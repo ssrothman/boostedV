@@ -40,25 +40,26 @@ systematic optimisation of the event selection (\code{ZX\_careful})}
 \maketitle
 
 \begin{abstract}
-\emph{Status: step 1 of the \code{ZX\_careful} plan (\code{ZX\_careful.md}): a first draft that reproduces the \code{ZX\_test}
-setup, which is the baseline (\code{simulation/configs/ZX\_careful\_step1.yaml}); nothing has been optimised yet. The
-results, tables and appendices of the \code{ZX\_test} note have been removed and are replaced by \code{ZX\_careful}
-results as the studies of the plan are done, each adding an appendix and updating the main body. Where the note says \code{ZX\_test}, it means this baseline.
-The simulation code and the MUO and EGM recommendations are to be followed as in the POG wikis, and each deviation is
-stated with its reason.}
+\emph{Status: draft in progress. Step~1 of the \code{ZX\_careful} plan (\code{ZX\_careful.md}) is a first draft that reproduces the
+\code{ZX\_test} setup, which is the baseline (\code{simulation/configs/ZX\_careful\_step1.yaml}); Section~\ref{sec:samples:careful} and
+Appendix~\ref{app:leptons} describe step~2, the study of the dilepton selection, whose production is running and whose numbers are
+first-draft numbers from small local runs. The results, tables and appendices of the \code{ZX\_test} note were removed and are replaced by
+\code{ZX\_careful} results as the studies of the plan are done, each updating the main body and adding an appendix. Numbers of the main body that
+describe checks of the \code{ZX\_test} code (Section~\ref{sec:validation}) are inherited from that note. Where the note says \code{ZX\_test}, it means the baseline. The MUO and
+EGM recommendations are followed as in the POG wikis wherever possible, and each deviation is stated with its reason.}
 
-This note describes, step by step, the \code{ZX\_test} configuration of the boostedV workflow: the simulated samples,
+This note describes, step by step, the \code{ZX\_careful} study of boosted $Z$-plus-boson events, starting from the \code{ZX\_test} baseline
+configuration of the boostedV workflow: the simulated samples,
 the reconstruction-level and generator-level event selections (including the back-to-back requirement on the
 recoiling jet), the muon momentum assignment and corrections, the AK8 jet processing (jet energy corrections re-applied
 from the raw momentum, jet energy resolution smearing, PUPPI-weighted constituents, jet identification, alternative jet
 axes and the corrected soft-drop mass, lepton--jet overlap flags), the energy correlator observables and their output
 format, the order in which corrections and selections are applied, the event weights
-stored, a cutflow, and the regions of the columnar analysis. Two appendices document the generator-level spin-density
-matrix of the vector bosons (its extraction, the generators' electroweak couplings, $\gamma^*/Z$ interference and the
-bias introduced by the selection) and the study of the jet axis for the one-point correlator. Each correction and identification is related to the
+stored, and the regions of the columnar analysis. The appendix documents the study of the dilepton selection (step~2): its method,
+tools, POG recommendations and first-draft numbers. Each correction and identification is related to the
 corresponding CMS physics object group (POG) recommendation, and deviations from it are stated. The note
-describes the simulation code of EventSelection \code{ee5149a}, JetSetup \code{6a349a6}, EECs \code{f9d33f2} and
-DataFormats \code{c2758a3}, the configuration and columnar analysis of boostedV \code{main} as of 18 November 2026, and
+describes the simulation code of EventSelection \code{2375c38}, JetSetup \code{b61501b}, EECs \code{cf3ca86} and
+DataFormats \code{d1bc8e3}, the configuration and columnar analysis of boostedV \code{main} as of 20 November 2026, and
 CMSSW\_15\_0\_22, applied to Run~3 2022 simulation with post-EE conditions. Values marked \emph{placeholder} are development choices, not CMS recommendations. Open points
 are collected in Section~\ref{sec:issues}.
 \end{abstract}
@@ -88,11 +89,19 @@ properties (Section~\ref{sec:objects}). Every selection step is evaluated both a
 and at generator level (\emph{gen}) with the same channel definitions, and an event is retained if it passes at either
 level.
 
-The entire configuration is defined in one YAML file, \code{simulation/configs/ZX\_test.yaml}, which is validated
+The \code{ZX\_careful} study (plan: \code{ZX\_careful.md}) proceeds in steps, each with its own production configuration, sample list and
+analysis configuration, and each ending with a check-in: (1) a first draft of this note from the baseline; (2) the efficiency, fake rate and
+resolution of the dilepton selection (Appendix~\ref{app:leptons}); (3) the efficiency and resolution of the hadronic-boson jet selection;
+(4) background rejection by simple kinematic requirements; (5) a settled event selection; (6) the energy-correlator observables. Only steps~1 and~2 are
+documented here. Sections~\ref{sec:overview}--\ref{sec:validation} describe the baseline, which the first three steps start from.
+
+The baseline configuration is defined in one YAML file, \code{simulation/configs/ZX\_test.yaml}, which is validated
 against a JSON schema (\code{analysis.schema.yaml}) and additional consistency checks (\code{analysisConfig.py});
 unknown or missing keys are errors. The CMSSW configuration \code{eecNano\_cfg.py} builds the full process from this
 file; only per-job settings (input and output files, number of events, data or simulation, and whether constituent
-tables are written) are command-line arguments. Configuration keys, module labels and output columns are written in
+tables are written) are command-line arguments. The step-2 production uses a separate, leaner CMSSW configuration,
+\code{leptonStudy\_cfg.py}, with its own YAML (\code{ZX\_careful\_step2.yaml}, generated by \code{make\_step2\_config.py}); it shares the
+selection, correction and table modules of the baseline. Configuration keys, module labels and output columns are written in
 \code{typewriter} font. The labels \code{<c>} and \code{<ch>} denote a channel name (\code{Zmumu} or \code{Zee}).
 
 %=======================================================================================================================
@@ -117,6 +126,10 @@ tables are written) are command-line arguments. Configuration keys, module label
   \code{genEventSumw} and \code{genEventSumw2} from the Runs trees of exactly those jobs; it refuses to merge with
   missing jobs unless explicitly allowed. The git state of all repositories, the manifest and the analysis YAML are
   recorded at submission.
+\item[Lepton study (step 2)] \code{cmsRun leptonStudy\_cfg.py config=ZX\_careful\_step2.yaml globalTag=<GT> inputFiles=<MiniAOD>} writes a small NANO
+  (selection variants, selected leptons and pairs, generator $Z\to\ell\ell$, trigger bits, weights; no jets or correlators) and an empty
+  histogram file (Appendix~\ref{app:leptons}). It is a manifest option (\code{cmsswConfig: leptonStudy\_cfg.py}) of the same production tooling;
+  \code{analysis/leptonStudy.py} reads its output.
 \item[Analysis] \code{analysis/} (package \code{bvana}): a coffea processor driven by a second YAML file,
   \code{analysis/configs/zxtest.yaml}, which defines regions, cuts, binnings and histograms (Section~\ref{sec:regions}).
 \end{description}
@@ -125,7 +138,9 @@ tables are written) are command-line arguments. Configuration keys, module label
 alternative jet axes were added (their cost has not been measured separately): a start-up time
 of 28\,s, then about 5\,ms per event for inclusive events and 42\,ms per event for events with $\ptll$ between 400 and
 600\GeV; peak resident memory 1.9\,GB; about 6.5\,kB of output per input event for the high-$\ptll$ events. Each NANO file
-also contains a fixed 2.5\,MB \code{ParameterSets} tree.
+also contains a fixed 2.5\,MB \code{ParameterSets} tree. For the lepton study (95 variants, no jets), local runs on Drell--Yan files take about 20\,ms per event,
+a CRAB dry run estimates about 160\,min and 1.4\,GB for a job of five $ZZ\to4\ell$ files, and the output is about 0.1--0.35\,kB per input event
+(compressed branch data, 300 events of each of six processes).
 
 \begin{table}[htbp]
 \centering
@@ -214,11 +229,11 @@ yields only 960 events in the boosted region of Section~\ref{sec:regions}. In \c
 copy of the $Z$ in \code{prunedGenParticles}) decays to $ee$, $\mu\mu$ and $\tau\tau$ in 33.3\%, 33.2\% and 33.5\% of
 the \code{ZZto2L2Q} events and in 33.5\%, 33.2\% and 33.3\% of the \code{WZto2L2Q} events. The samples also include
 low-mass $\gamma^*$: of 2029 $Z\to ee,\mu\mu$ decays in the first 3000 \code{ZZto2L2Q} events, 54\% have
-$m_{\ell\ell} < 40\GeV$ and 41\% lie in the mass window of Section~\ref{sec:dilepton}. Section~\ref{sec:cutflow} gives
-the resulting acceptance. The Drell--Yan samples binned in \code{PTLL} provide 13.3\,M events with $\code{PTLL} > 200\GeV$,
+$m_{\ell\ell} < 40\GeV$ and 41\% lie in the mass window of Section~\ref{sec:dilepton}. The cutflow with the resulting
+acceptance is to be given for \code{ZX\_careful} (Section~\ref{sec:cutflow}). The Drell--Yan samples binned in \code{PTLL} provide 13.3\,M events with $\code{PTLL} > 200\GeV$,
 compared with about 0.5\,M such events in the inclusive sample (0.21\% of its selected $Z\to\mu\mu$ events).
-\code{PTLL} is a generator-level dilepton $\pt$ (to be confirmed from the generator configuration); combining these
-samples with the inclusive one requires an overlap removal in that variable.
+\code{PTLL} is the LHE $V$ $\pt$ (confirmed by the analysers; a reference from the dataset documentation is to be added); combining these
+samples with the inclusive one requires an overlap removal in that variable (Section~\ref{sec:samples:careful}).
 
 \paragraph{Normalisation.} The NANO stores \code{genWeight} per event, and the Runs tree stores \code{genEventCount},
 \code{genEventSumw} and \code{genEventSumw2} summed over all processed events (the weight table is scheduled on its own
@@ -704,8 +719,7 @@ the JetMET POG for Summer22EE~\cite{JMEjerc}; the methods are described in Ref.~
   prescribes for MiniAOD. The CMSSW functor \code{PFJetIDSelectionFunctor} is not used: in CMSSW\_15\_0\_22 its
   TIGHTLEPVETO criteria for \code{RUN3PUPPIruns2022FGruns2023CD} keep a neutral hadron fraction below 0.90 (the
   assignment of 0.99 sits in an \code{else if} branch that is never reached), whereas the POG table and the TIGHT
-  criteria use 0.99, and it applies no lepton veto for $2.6 \leq |\eta| < 2.7$. On the 69\,298 reco jets of the seven
-  cutflow samples, the functor and the correctionlib file disagreed for 8 jets in TightLeptonVeto (2 of them at
+  criteria use 0.99, and it applies no lepton veto for $2.6 \leq |\eta| < 2.7$. On 69\,298 reco jets of the \code{ZX\_test} cutflow samples (inherited number), the functor and the correctionlib file disagreed for 8 jets in TightLeptonVeto (2 of them at
   $|\eta| \leq 2.4$) and for 1 jet in Tight, whose stored charged hadron fraction lies at the 0.01 boundary.
 \item \textbf{Constituent selection}: only charged constituents are kept (\code{chargedOnly: true}; no $\pt$ or PUPPI
   weight threshold).
@@ -946,7 +960,7 @@ factor 1. The frames are handled in one scheme (Table~\ref{tab:e1cframes}):
   its axes depend on both beams and not only on the reference axis.
 \end{itemize}
 The C++ helicity frame (\code{jetHelicity}) remains available in the library; it is no longer written by
-\code{ZX\_test}, and it serves as the reference of the closure test of the offline boost
+\code{ZX\_test}, and it serves as the reference of the closure test of the offline boost.
 
 \begin{table}[htbp]
 \centering
@@ -1055,7 +1069,8 @@ All are independent of the corrections below, and are combined with the dilepton
 
 \paragraph{Electrons.}
 \begin{enumerate}[label=E\arabic*.]
-\item The MiniAOD four-momentum is used (energy regression of the reconstruction; no scale or smearing correction).
+\item The MiniAOD four-momentum is used (energy regression of the reconstruction; no scale or smearing correction in the baseline; the
+  lepton study applies the simulation smearing, Appendix~\ref{app:leptons:pog}).
 \item Object selection ($\pt > 15\GeV$, $|\eta_\mathrm{SC}| < 2.5$ outside the transition region), then the dilepton
   selection and the extra-lepton veto as for muons.
 \end{enumerate}
@@ -1164,8 +1179,9 @@ Muon momentum & applied: hybrid assignment, MuonScaRe (medium regime), $\kappa_b
   regime)~\cite{MUOcorrections,MUOscare} \\
 Muon efficiency corrections & none (\code{muonScaleFactors: \{\}}): the selected muons have no identification or
   isolation requirement; the veto muons have, but no scale factors are applied for them \\
-Electron energy scale, resolution and efficiency corrections & none; the Run~3 scale (data) and smearing (simulation)
-  recommended by the EGamma POG~\cite{EGMsas} are not applied \\
+Electron energy scale, resolution and efficiency corrections & none in the baseline; the Run~3 scale (data) and smearing (simulation)
+  recommended by the EGamma POG~\cite{EGMsas} are not applied (the lepton study applies the smearing and the ID and reconstruction scale factors,
+  Appendix~\ref{app:leptons:pog}) \\
 Trigger efficiency corrections & none \\
 AK8 jet energy correction & re-applied (V4 L1L2L3Res)~\cite{JMEjerc} \\
 AK8 jet energy resolution & nominal hybrid smearing applied in simulation (JRV2), before the jet
@@ -1264,7 +1280,8 @@ The histograms of \code{zxtest.yaml} are:
 \section{Validation}
 \label{sec:validation}
 
-The following checks were made on the implementation; details are recorded in \code{simulation/JOURNAL.md}.
+The following checks were made on the \code{ZX\_test} implementation; they and their numbers are inherited from the \code{ZX\_test} note and were not re-derived for
+this draft, and details are recorded in \code{simulation/JOURNAL.md}. The checks of the step-2 tools are in Appendix~\ref{app:leptons:validation}.
 \begin{itemize}
 \item Unit tests of all modules and of the framework-independent selection, jet and correlator code
   (\code{scram b runtests}), and of the columnar analysis; deliberately altered versions of the logic are verified to
@@ -1304,16 +1321,6 @@ The following checks were made on the implementation; details are recorded in \c
   \code{checkUnbinned.py} recomputation agrees for \code{jetAxis} and \code{jetProjective} within $9\times10^{-5}$. For
   the rest frames, 4--18 of about $10^4$ entries per table exceed its $10^{-4}$ tolerance on the coordinates (at most
   $6\times10^{-4}$); the same entries do so with the code and checker before the revision of 15 November.
-\item Cutflow script: \code{ZX\_cutflow.yaml} and \code{ZX\_test.yaml} were run on the first 1000 events of the
-  \code{PTLL} 200--400 cutflow file. On the loose output, the last step of \code{make\_cutflow.py} selects exactly the
-  events with \code{<c>} in the full configuration, for all four level--channel pairs (reco $\mu\mu$, reco $ee$,
-  gen $\mu\mu$, gen $ee$: 114, 99, 149 and 145 events).
-  \begin{itemize}
-  \item Tightening the asymmetry requirement to 0.25 changes 2, 1, 2 and 3 events; tightening $\Delta\phi$ to 2.9
-    changes 15, 8, 20 and 12.
-  \item Removing the identification requirement changes no event: in these events, every jet that fails it overlaps a
-    lepton and is removed at the next step.
-  \end{itemize}
 \item Gen-jet boson association (\code{JetSetup/\allowbreak{}test/\allowbreak{}validation/\allowbreak{}checkGenJetMC.py}): \code{bosonPdgId},
   \code{bosonPt}, \code{bosonDR} and \code{nBosonDaughters} are recomputed from the NANO \code{GenPart} table. On
   30\,000 events each of $ZZ\to2\ell2q$ (419 gen jets, 160 associated with a $Z$) and $WZ\to2\ell2q$ (848 gen jets,
@@ -1343,7 +1350,7 @@ The following checks were made on the implementation; details are recorded in \c
   removed. An end-to-end check is reported in Section~\ref{sec:dilepton}.
 \item Soft drop and the corrected soft-drop mass against MiniAOD (Section~\ref{sec:axes}); unit tests of the groomers and
   of the WTA axis; \code{E1CLabTruth} equals \code{E1CLab} entry by entry when the
-  truth axis falls back to the jet; unit tests of the truth-axis rules, each failing when its rule is removed,.
+  truth axis falls back to the jet; unit tests of the truth-axis rules, each failing when its rule is removed.
 \item Charge and energy weights: sum rules on the stored entries (Section~\ref{sec:eec}).
 \item MET corrections (Section~\ref{sec:met}).
 \item Rest-frame conversion in the analysis against the C++ \code{E1CHelicity}.
@@ -1377,14 +1384,14 @@ The following checks were made on the implementation; details are recorded in \c
   impact of each correction and of its variations is to be studied.
 \item \textbf{Lepton identification, isolation, trigger and corrections.} By design, the selected leptons have no
   identification or isolation requirement (only the veto leptons have); all lepton and trigger efficiency corrections
-  are still missing. The Run~3 electron energy scale (data) and smearing
-  (simulation) recommended by the EGamma POG~\cite{EGMsas} are not applied (deferred). The muon scale and resolution
+  are still missing in the baseline (the lepton study adds them for simulation, Appendix~\ref{app:leptons:pog}). The Run~3 electron energy scale (data) is not
+  implemented, since it needs the seed-crystal gain. The muon scale and resolution
   corrections are applied to muons without identification or isolation, although they were derived for tightly
   identified and isolated muons~\cite{MUOscare}. Reco-level dressing and its systematic uncertainty are to be studied.
 \item \textbf{Electron no-isolation MVA identification.} The \code{mvaNoIsoWP80} and \code{mvaNoIsoWP90} columns are
   read from \code{slimmedElectrons}, whose Run~3 no-isolation MVA decisions include isolation in the
-  barrel~\cite{EGMmvaid}; the POG fix (re-running the identification on MiniAOD) is not applied, so these columns must
-  not be used as no-isolation identifications.
+  barrel~\cite{EGMmvaid}; the baseline does not apply the POG fix, so these columns must not be used as no-isolation identifications. The lepton study
+  re-runs the identification in the job with the fixed modules of the release (Appendix~\ref{app:leptons:pog}).
 \item \textbf{Questions for the POGs} (\code{OPEN\_QUESTIONS.md}). JetMET: the convention of the JRV2 JER
   scale-factor uncertainty (absolute or relative; we follow the reference code), whether reading the V4 and JRV2
   payloads from the JSON files with our own producers is acceptable on MiniAOD whose global tag carries older
@@ -1392,9 +1399,10 @@ The following checks were made on the implementation; details are recorded in \c
   EGamma: the removal of gen electrons in the ECAL transition. The MET-filter list has been checked against the
   current JetMET POG page (Section~\ref{sec:metfilters}).
 \item \textbf{Cross sections.} The diboson cross sections are the generators' LO or NLO values, not higher-order
-  predictions, and those of \code{ZZto4Q} and \code{WZto4Q} are missing (Section~\ref{sec:samples}). Combining the
-  \code{PTLL}-binned Drell--Yan samples with the inclusive one requires a generator-level overlap removal, and the
-  definition of \code{PTLL} is to be confirmed from the generator configuration.
+  predictions, and those of \code{ZZto4Q} and \code{WZto4Q} are missing (Section~\ref{sec:samples}); the cross sections of \code{ZZto4L} and
+  \code{WZto3LNu}, which are produced in step~2, are also not yet in \code{analysis/xsec.yaml}. The inclusive Drell--Yan, restricted to LHE
+  $V$ $\pt < 200\GeV$, is normalised with its inclusive cross section and the sums of weights of all events; the overlap with the \code{PTLL}-binned
+  samples is removed by this restriction, the definition of \code{PTLL} as the LHE $V$ $\pt$ having been confirmed by the analysers.
 \item \textbf{Placeholder values.} $\ptll \geq 200\GeV$, $\Delta\phi > 2.8$, $A < 0.3$, the disabled extra-jet veto
   and the gen-jet threshold of $150\GeV$ are development choices, as are the sizes of the constituent variations
   (charged-hadron drop 2\%; charged, neutral and photon scales $\pm1\%$, $\pm5\%$ and $\pm2\%$; not run in
@@ -1408,6 +1416,8 @@ The following checks were made on the implementation; details are recorded in \c
   identification or isolation is stored, so tighter requirements applied offline do not reproduce a tight selection
   exactly (a different pair could have been chosen). The size of the effect is to be studied, for example by storing
   the selected pair for several identifications.
+\item \textbf{Step-2 open points} (Appendix~\ref{app:leptons:open}): results on the full production, the prescales and choice of the electron
+  triggers, the correlations of the scale-factor uncertainties, trigger scale factors, and the treatment of collimated pairs.
 \item \textbf{NANO validation.} The content is documented in \code{simulation/NANO.md}; a systematic validation of
   every table is still to be done.
 \item \textbf{MET validation.} The corrected MET is to be validated with the $Z\to\mu\mu$ recoil (data versus

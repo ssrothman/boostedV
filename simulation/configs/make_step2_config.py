@@ -192,7 +192,7 @@ cfg = dict(
               doc='passes the cut-based %s ID' % n.lower()) for n in ('Veto', 'Loose', 'Medium', 'Tight')],
     triggers=['HLT_IsoMu24_v*', 'HLT_Mu50_v*', 'HLT_CascadeMu100_v*', 'HLT_HighPtTkMu100_v*',
               'HLT_Ele30_WPTight_Gsf_v*', 'HLT_Ele32_WPTight_Gsf_v*', 'HLT_Ele35_WPTight_Gsf_v*', 'HLT_Ele115_CaloIdVT_GsfTrkIdT_v*',
-              'HLT_Ele135_CaloIdVT_GsfTrkIdT_v*', 'HLT_Photon175_v*', 'HLT_Photon200_v*', 'HLT_DoubleEle33_CaloIdL_MW_v*',
+              'HLT_Ele135_CaloIdVT_GsfTrkIdT_v*', 'HLT_Ele50_CaloIdVT_GsfTrkIdT_PFJet165_v*', 'HLT_Photon175_v*', 'HLT_Photon200_v*', 'HLT_DoubleEle33_CaloIdL_MW_v*',
               'HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL_v*', 'HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL_DZ_v*'],
     variants=variants,
     output=dict(rho='fixedGridRhoFastjetAll',

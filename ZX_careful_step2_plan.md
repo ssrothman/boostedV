@@ -296,3 +296,9 @@ above 300 GeV OR with `HLT_Photon200`. Non-isolated single: `HLT_Ele115_CaloIdVT
 except `Ele50_PFJet165` is among the 14 stored bits (Ele30, Ele32, Ele35, Ele115, Ele135, Photon175, Photon200, DoubleEle33, Ele23_Ele12 with and without DZ);
 `Ele50_PFJet165` exists in the MC menu but its bit is not stored. The `ZX_test` choice Ele32 is not in the EGM list. `analysis/leptonStudy.py --trigger` now
 uses the EGM sets first.
+
+## Resubmission with the Ele50_PFJet165 bit (2026-11-20)
+The first submission (tag `20261120_zxcareful-step2`) was killed (about 170 jobs had just started) and the production resubmitted under the tag
+`20261120_zxcareful-step2v2` with 15 stored HLT bits: `HLT_Ele50_CaloIdVT_GsfTrkIdT_PFJet165_v*` was added to the `triggers` list of
+`make_step2_config.py` (all six profiled processes accept the new path; the cmsRun test on 5 events each did not throw). Each sample is submitted in
+its own `submit.py --only` call.
