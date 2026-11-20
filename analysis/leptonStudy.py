@@ -13,6 +13,8 @@ processed events (Runs tree), so they are rates per event of the sample.
 """
 import argparse
 import csv
+import json
+import os
 
 import awkward as ak
 import numpy as np
@@ -87,6 +89,26 @@ def summarize(events, sumw, variantNames, accept, flavourOfVariant):
     return out
 
 
+def triggerEfficiency(events, mask, combinations, values, edges):
+    """Efficiency of each trigger combination (name -> list of HLTBits columns, OR-ed) among the events in `mask`, in bins of
+    `values` (one number per event) with edges `edges`: {name: (eff, err)} arrays; weighted, binomial error of the weighted sum.
+    With negative generator weights (NLO samples) a bin's weighted efficiency can leave [0, 1] and the error is only indicative."""
+    w = ak.to_numpy(events['weight'])[ak.to_numpy(mask)]
+    x = ak.to_numpy(values)[ak.to_numpy(mask)]
+    den, den2 = np.histogram(x, edges, weights=w)[0], np.histogram(x, edges, weights=w * w)[0]
+    out = {}
+    for name, paths in combinations.items():
+        fired = np.zeros(len(w), dtype=bool)
+        for p in paths:
+            fired |= ak.to_numpy(events['HLT'][p])[ak.to_numpy(mask)].astype(bool)
+        num = np.histogram(x[fired], edges, weights=w[fired])[0]
+        with np.errstate(divide='ignore', invalid='ignore'):
+            eff = np.where(den > 0, num / den, np.nan)
+            err = np.sqrt(np.maximum(eff * (1 - eff), 0) * den2) / den
+        out[name] = (eff, err)
+    return out
+
+
 def robustWidth(x):
     """Median and half the 16-84% interval of x."""
     x = np.asarray(x)
@@ -133,31 +155,69 @@ def zipTable(tree, prefix):
     return ak.zip({k[len(prefix) + 1:]: arrays[k] for k in names})
 
 
-def load(files):
-    """(events record array, sum of generator weights of all processed events) of NANO files from leptonStudy_cfg.py."""
-    chunks, sumw = [], 0.0
+def load(files, sumw=None):
+    """(events record array, sum of generator weights of all processed events) of NANO files from leptonStudy_cfg.py;
+    `sumw` replaces the Runs-tree sum (the merged sample.json holds the sum over the jobs used)."""
+    chunks, total = [], 0.0
     for f in files:
-        with uproot.open(f) as root:
+        kw = {'handler': uproot.source.xrootd.XRootDSource} if f.startswith('root://') else {}
+        with uproot.open(f, **kw) as root:
             t = root['Events']
-            sumw += float(np.sum(root['Runs']['genEventSumw'].array(library='np')))
+            total += float(np.sum(root['Runs']['genEventSumw'].array(library='np')))
             chunks.append(ak.zip({'weight': t['Generator_weight'].array(library='ak'), 'GenZ': zipTable(t, 'GenZ'),
-                                  'Var': zipTable(t, 'LepStudyVar'), 'Mu': zipTable(t, 'LepStudyMu'),
+                                  'HLT': zipTable(t, 'HLTBits'), 'Var': zipTable(t, 'LepStudyVar'), 'Mu': zipTable(t, 'LepStudyMu'),
                                   'El': zipTable(t, 'LepStudyEl')}, depth_limit=1))
-    return ak.concatenate(chunks), sumw
+    return ak.concatenate(chunks), (total if sumw is None else sumw)
+
+
+TRIGGER_SETS = {
+    13: {'Mu50': ['HLT_Mu50'], 'Mu50|Cascade100|TkMu100': ['HLT_Mu50', 'HLT_CascadeMu100', 'HLT_HighPtTkMu100'],
+         'IsoMu24|Mu50|Cascade100|TkMu100': ['HLT_IsoMu24', 'HLT_Mu50', 'HLT_CascadeMu100', 'HLT_HighPtTkMu100']},
+    11: {'Ele32': ['HLT_Ele32_WPTight_Gsf'], 'Ele30|32|35': ['HLT_Ele30_WPTight_Gsf', 'HLT_Ele32_WPTight_Gsf', 'HLT_Ele35_WPTight_Gsf'],
+         '+Ele115|135': ['HLT_Ele30_WPTight_Gsf', 'HLT_Ele32_WPTight_Gsf', 'HLT_Ele35_WPTight_Gsf', 'HLT_Ele115_CaloIdVT_GsfTrkIdT',
+                         'HLT_Ele135_CaloIdVT_GsfTrkIdT'],
+         '+Photon175|200': ['HLT_Ele30_WPTight_Gsf', 'HLT_Ele32_WPTight_Gsf', 'HLT_Ele35_WPTight_Gsf', 'HLT_Ele115_CaloIdVT_GsfTrkIdT',
+                            'HLT_Ele135_CaloIdVT_GsfTrkIdT', 'HLT_Photon175', 'HLT_Photon200'],
+         '+DoubleEle33|Ele23_Ele12': ['HLT_Ele30_WPTight_Gsf', 'HLT_Ele32_WPTight_Gsf', 'HLT_Ele35_WPTight_Gsf',
+                                      'HLT_Ele115_CaloIdVT_GsfTrkIdT', 'HLT_Ele135_CaloIdVT_GsfTrkIdT', 'HLT_Photon175',
+                                      'HLT_Photon200', 'HLT_DoubleEle33_CaloIdL_MW', 'HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL']}}
+PT_EDGES = [0, 30, 50, 100, 200, 400, 1000]
+
+
+def triggerReport(events, accept):
+    """Print the efficiency of the trigger sets against the leading dressed gen lepton pt, for events in `accept` per flavour."""
+    for flavour, sets in TRIGGER_SETS.items():
+        genz = events['GenZ']
+        lead = np.maximum(genz['dressm_pt'], genz['dressp_pt'])
+        res = triggerEfficiency(events, accept[flavour], sets, lead, PT_EDGES)
+        print('flavour %d: efficiency vs leading dressed gen lepton pt, bins %s' % (flavour, PT_EDGES))
+        for name, (eff, err) in res.items():
+            print('  %-28s %s' % (name, '  '.join('%.3f+-%.3f' % (e, d) for e, d in zip(eff, err))))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--variants', required=True, help='ZX_careful_step2.yaml')
     ap.add_argument('--sample', required=True)
-    ap.add_argument('files', nargs='+')
+    ap.add_argument('files', nargs='*', help='NANO files (or use --merged)')
+    ap.add_argument('--merged', help='merged/ directory of merge.py: its sample.json gives the files and the sum of weights')
     ap.add_argument('--csv')
+    ap.add_argument('--trigger', action='store_true', help='print the trigger-set efficiencies and stop')
     args = ap.parse_args()
     variants = yaml.safe_load(open(args.variants))['variants']
     names = [v['name'] for v in variants]
     flav = [0 if v['name'].startswith('mu_') else 1 for v in variants]
-    events, sumw = load(args.files)
+    files, sumw0 = args.files, None
+    if args.merged:
+        info = json.load(open(os.path.join(args.merged, 'sample.json')))
+        files, sumw0 = info['nanoFiles'], info['genEventSumw']
+    if not files:
+        ap.error('no input files')
+    events, sumw = load(files, sumw0)
     accept = {13: inAcceptance(events['GenZ'], 13, (5, 5), 2.5), 11: inAcceptance(events['GenZ'], 11, (5, 5), 2.5)}
+    if args.trigger:
+        triggerReport(events, accept)
+        return
     rows = summarize(events, sumw, names, accept, flav)
     for r in rows:
         r['sample'] = args.sample

@@ -96,5 +96,20 @@ class Resolution(unittest.TestCase):
         self.assertEqual(ls.robustWidth([1.0, 1.0, 1.0])[1], 0.0)
 
 
+class Trigger(unittest.TestCase):
+    def test_or_and_binning(self):
+        ev = ak.Array([{'weight': w, 'HLT': h} for w, h in
+                       [(1.0, {'a': True, 'b': False}), (3.0, {'a': False, 'b': True}), (1.0, {'a': False, 'b': False}),
+                        (2.0, {'a': True, 'b': False}), (5.0, {'a': True, 'b': True})]])
+        mask = ak.Array([True, True, True, True, False])      # the last event is outside the denominator
+        x = ak.Array([10.0, 10.0, 30.0, 30.0, 10.0])
+        r = ls.triggerEfficiency(ev, mask, {'a': ['a'], 'a|b': ['a', 'b']}, x, [0, 20, 40])
+        # bin 0: events 0 (w 1, a) and 1 (w 3, b); bin 1: events 2 (w 1, none) and 3 (w 2, a)
+        np.testing.assert_allclose(r['a'][0], [1 / 4, 2 / 3])
+        np.testing.assert_allclose(r['a|b'][0], [1.0, 2 / 3])
+        np.testing.assert_allclose(r['a|b'][1][0], 0.0, atol=1e-12)   # efficiency 1 has no binomial error
+        self.assertGreater(r['a'][1][1], 0)
+
+
 if __name__ == '__main__':
     unittest.main()

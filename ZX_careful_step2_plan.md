@@ -280,3 +280,11 @@ had the unrelated uncommitted `planning/` edits, recorded in the provenance). `.
 Submission trap: CRAB caches one CMSSW configuration per Python process (`A different CMSSW configuration was already cached`), so samples with
 a different config (here the inclusive DY with `lheVptMax`) must be submitted in their own `submit.py --only` call; a failed call also stops the
 loop, so the samples after it were not attempted.
+
+## Checks while the production runs (2026-11-20)
+- `merge.py --dir` on two local lepton-study outputs: 2 jobs merged, eventsWritten 388 = 130 + 258, genEventCount 500 = 200 + 300; the empty
+  `hists.root` files hadd without error.
+- `analysis/leptonStudy.py` reads a merged sample (`--merged DIR`: the files and the sum of weights of `sample.json`, xrootd files supported) and
+  prints trigger-set efficiencies (`--trigger`) against the leading dressed gen lepton pT: Mu50, its OR with Cascade100/TkMu100, +IsoMu24;
+  Ele32, Ele30|32|35, +Ele115|135, +Photon175|200, +DoubleEle33|Ele23_Ele12. With negative generator weights a bin's efficiency can exceed 1.
+- Prescales of the 2022 EFG electron paths could not be recovered from MiniAOD provenance or the HLT prescale provider; the user is looking into them.
