@@ -1,0 +1,51 @@
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{6.9cm}rr>{\raggedright\arraybackslash}p{9.8cm}}
+\caption{Samples of the \code{ZX\_careful} study (Run3Summer22EE MiniAODv4, 13.6\TeV): number of events (DAS), cross section $\sigma$ and its source (\code{analysis/xsec.yaml}). $\dagger$: in the step-1 sample list but not in the step-2 production (single-top modes without two generator leptons). The \code{PTLL} and LHE $V\,\pt$ bins are on the LHE $V$ $\pt$. The diboson samples include $\tau$ decays and low-mass $\gamma^*$. Branching fractions: $\mathcal{B}(W\to\ell\nu) = 3\times0.1086$, $\mathcal{B}(W\to q\bar q') = 0.6741$, $\mathcal{B}(Z\to\ell\ell) = 3\times0.0336$.}
+\label{tab:samples}\\
+\toprule
+Sample (manifest key) & Events & $\sigma$ [pb] & Source \\
+\midrule
+\endfirsthead
+\toprule
+Sample (manifest key) & Events & $\sigma$ [pb] & Source \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{4}{l}{\emph{Drell--Yan}} \\
+\code{DYto2L-4Jets\_MLL-50\_PTLL-200to400\_MLM} & 6\,439\,323 & 7.784 & FEWZ inclusive $\times$ LO(bin)/LO(inclusive) (generator LO cross sections, XSDB) \\
+\code{DYto2L-4Jets\_MLL-50\_PTLL-400to600\_MLM} & 3\,669\,178 & 0.4468 & FEWZ inclusive $\times$ LO(bin)/LO(inclusive) (generator LO cross sections, XSDB) \\
+\code{DYto2L-4Jets\_MLL-50\_PTLL-600\_MLM} & 3\,234\,438 & 0.07976 & FEWZ inclusive $\times$ LO(bin)/LO(inclusive) (generator LO cross sections, XSDB) \\
+\code{DYto2L-4Jets\_MLL-50\_LHEVpt0to200\_MLM} & 264\,413\,000 & 6372 & FEWZ 3.1 (NNLO QCD + NLO EW, $m_{\ell\ell} > 50\GeV$, 13.6\TeV; GEN wiki) for the inclusive sample; the restriction to LHE $V\,\pt < 200\GeV$ is applied at production and the sum of weights counts every event \\
+\midrule
+\multicolumn{4}{l}{\emph{$ZV$ signal}} \\
+\code{ZZto2L2Q\_powheg} & 49\,084\,483 & 6.788 & generator (powheg+pythia8, NLO), user-given 2026-11-16; not a higher-order value \\
+\code{WZto2L2Q\_powheg} & 14\,954\,528 & 7.568 & generator (powheg+pythia8, NLO), user-given 2026-11-16; not a higher-order value \\
+\midrule
+\multicolumn{4}{l}{\emph{$ZH$ signal}} \\
+\code{ZH\_Hto2B\_Zto2L\_powheg} & 2\,062\,940 & 0.04742 & $q\bar q\to ZH$ 0.8079\,pb $\times\,\mathcal{B}(Z\to\ell\ell)$ $\mathcal{B}(H\to b\bar b)$ (Higgs group, GEN wiki) \\
+\code{ZH\_Hto2C\_Zto2L\_powheg} & 2\,955\,696 & 0.002354 & $q\bar q\to ZH$ 0.8079\,pb $\times\,\mathcal{B}(Z\to\ell\ell)$ $\mathcal{B}(H\to c\bar c)$ (Higgs group, GEN wiki) \\
+\code{ZH\_Hto2Glu\_Zto2L\_minlo} & 250\,000 & 0.006666 & $q\bar q\to ZH$ 0.8079\,pb $\times\,\mathcal{B}(Z\to\ell\ell)$ $\mathcal{B}(H\to gg)$ (Higgs group, GEN wiki) \\
+\code{ggZH\_Hto2B\_Zto2L\_powheg} & 2\,068\,050 & 0.007983 & gg$\to ZH$ 0.1360\,pb $\times\,\mathcal{B}(Z\to\ell\ell)$ $\mathcal{B}(H\to b\bar b)$ (Higgs group, GEN wiki) \\
+\code{ggZH\_Hto2C\_Zto2L\_powheg} & 2\,944\,353 & 0.0003963 & gg$\to ZH$ 0.1360\,pb $\times\,\mathcal{B}(Z\to\ell\ell)$ $\mathcal{B}(H\to c\bar c)$ (Higgs group, GEN wiki) \\
+\code{ggZH\_Hto2Glu\_Zto2L\_powheg} & 100\,000 & 0.001122 & gg$\to ZH$ 0.1360\,pb $\times\,\mathcal{B}(Z\to\ell\ell)$ $\mathcal{B}(H\to gg)$ (Higgs group, GEN wiki) \\
+\midrule
+\multicolumn{4}{l}{\emph{Background}} \\
+\code{TTto2L2Nu\_powheg} & 74\,311\,182 & 98.04 & NNLO+NNLL $t\bar t$ 923.6\,pb $\times\,(3\times0.1086)^2$ (GEN wiki, top group) \\
+\code{WWto2L2Nu\_powheg} & 22\,428\,584 & 11.79 & generator (powheg+pythia8, NLO), user-given 2026-11-16; not a higher-order value \\
+\code{TBbarQtoLNu-t-channel-4FS\_powheg}$^\dagger$ & 10\,476\,938 & 47.24 & NNLO $t$-channel (top 145.0\,pb, antitop 87.2\,pb) $\times$ $W$ branching fraction (GEN wiki, top group) \\
+\code{TbarBQtoLNu-t-channel-4FS\_powheg}$^\dagger$ & 5\,237\,722 & 28.41 & NNLO $t$-channel (top 145.0\,pb, antitop 87.2\,pb) $\times$ $W$ branching fraction (GEN wiki, top group) \\
+\code{TBbarQto2Q-t-channel-4FS\_powheg}$^\dagger$ & 24\,329\,504 & 97.74 & NNLO $t$-channel (top 145.0\,pb, antitop 87.2\,pb) $\times$ $W$ branching fraction (GEN wiki, top group) \\
+\code{TbarBQto2Q-t-channel-4FS\_powheg}$^\dagger$ & 12\,167\,374 & 58.78 & NNLO $t$-channel (top 145.0\,pb, antitop 87.2\,pb) $\times$ $W$ branching fraction (GEN wiki, top group) \\
+\code{TWminusto2L2Nu\_powheg} & 8\,065\,364 & 4.665 & NNLO $tW$ 87.9\,pb/2 $\times$ $W$ branching fractions (GEN wiki, top group) \\
+\code{TWminustoLNu2Q\_powheg}$^\dagger$ & 16\,687\,478 & 19.3 & NNLO $tW$ 87.9\,pb/2 $\times$ $W$ branching fractions (GEN wiki, top group) \\
+\code{TWminusto4Q\_powheg}$^\dagger$ & 13\,460\,118 & 19.97 & NNLO $tW$ 87.9\,pb/2 $\times$ $W$ branching fractions (GEN wiki, top group) \\
+\code{TbarWplusto2L2Nu\_powheg} & 8\,260\,009 & 4.665 & NNLO $tW$ 87.9\,pb/2 $\times$ $W$ branching fractions (GEN wiki, top group) \\
+\code{TbarWplustoLNu2Q\_powheg}$^\dagger$ & 16\,485\,994 & 19.3 & NNLO $tW$ 87.9\,pb/2 $\times$ $W$ branching fractions (GEN wiki, top group) \\
+\code{TbarWplusto4Q\_powheg}$^\dagger$ & 13\,447\,890 & 19.97 & NNLO $tW$ 87.9\,pb/2 $\times$ $W$ branching fractions (GEN wiki, top group) \\
+\code{TBbartoLplusNuBbar-s-channel-4FS\_amcatnlo}$^\dagger$ & 4\,363\,850 & 2.36 & NNLO $s$-channel (top 7.244\,pb, antitop 4.534\,pb) $\times$ $W$ branching fraction (GEN wiki, top group) \\
+\code{TbarBtoLminusNuB-s-channel-4FS\_amcatnlo}$^\dagger$ & 2\,762\,668 & 1.477 & NNLO $s$-channel (top 7.244\,pb, antitop 4.534\,pb) $\times$ $W$ branching fraction (GEN wiki, top group) \\
+\code{TBbarto2Q-s-channel\_powheg}$^\dagger$ & 3\,232\,538 & 4.883 & NNLO $s$-channel (top 7.244\,pb, antitop 4.534\,pb) $\times$ $W$ branching fraction (GEN wiki, top group) \\
+\code{ZZto4L\_powheg} & 61\,330\,176 & 1.39 & generator (powheg+pythia8, NLO), user-given 2026-11-16; not a higher-order value \\
+\code{WZto3LNu\_powheg} & 9\,716\,360 & 4.924 & generator (powheg+pythia8, NLO), user-given 2026-11-16; not a higher-order value \\
+\end{longtable}

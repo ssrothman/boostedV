@@ -182,10 +182,11 @@ Tables & jet, lepton, event, weight and generator tables & \ref{sec:output} \\
 
 All samples are Run3Summer22EE MiniAODv4 simulation (conditions of the 2022 eras E, F and G), processed with the global
 tag \code{130X\_mcRun3\_2022\_realistic\_postEE\_v6}. No collision data have been processed with \code{ZX\_test}.
-Table~\ref{tab:samples} lists the samples of the signal and Drell--Yan production (manifest
-\code{simulation/production/samples\_zxb2b.yaml}) and those of the first production (tag
-\code{20261113\_zxtest}), which used an earlier version of the configuration without the dilepton $\pt$ and back-to-back
-requirements. The manifest was first submitted as \code{20261115\_zxb2b}, whose jobs failed on AK8 jets without PF
+Table~\ref{tab:samples} lists all samples of the \code{ZX\_careful} study with their numbers of events and cross sections.
+The \code{ZX\_test} baseline was run in earlier productions: a first one (tag \code{20261113\_zxtest}) with an earlier version of
+the configuration without the dilepton $\pt$ and back-to-back requirements (inclusive Drell--Yan, $t\bar t$, and the inclusive
+\code{WZ} and \code{ZZ} pythia8 samples), and the signal and Drell--Yan production (manifest
+\code{simulation/production/samples\_zxb2b.yaml}). The latter manifest was first submitted as \code{20261115\_zxb2b}, whose jobs failed on AK8 jets without PF
 information (Section~\ref{sec:recojets}), and then, with the fix, as \code{20261116\_zxb2b} (374 jobs: \code{ZZto2L2Q} 149,
 \code{WZto2L2Q} 47, Drell--Yan 74, 50 and 54). Background samples ($t\bar t\to2\ell2\nu$, $WW$ and single top; manifest
 \code{samples\_zxb2b\_bkg.yaml}, 15 tasks, 839 jobs) were submitted as \code{20261117\_zxb2bbkg}, and $ZH$ samples with
@@ -195,32 +196,9 @@ extra-lepton veto of this note, and their $\ptll \geq 200\GeV$, back-to-back and
 The fully hadronic antitop $s$-channel sample does not exist in Summer22EE (the \code{TBbarto2Q-s-channel} dataset contains
 tops only); this gap is accepted if the acceptance of fully hadronic modes is negligible.
 
-\begin{table}[htbp]
-\centering
-\caption{Samples. Event and file counts from DAS. For \code{20261113\_zxtest}, the processed fraction is the
-\code{genEventCount} of the merged jobs divided by the DAS event count; the missing jobs are discussed in
-Section~\ref{sec:issues}. For \code{20261116\_zxb2b}, the splitting is given in input files per CRAB job.}
-\label{tab:samples}
-\small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xrrl}
-\toprule
-Dataset (\code{/<name>/Run3Summer22EEMiniAODv4-\allowbreak{}130X\_\allowbreak{}...\_\allowbreak{}postEE\_\allowbreak{}v6-\allowbreak{}v*/MINIAODSIM}) & Events & Files & Jobs \\
-\midrule
-\multicolumn{4}{l}{\emph{Production \code{20261116\_\allowbreak{}zxb2b}, manifest \code{samples\_\allowbreak{}zxb2b.yaml}}} \\
-\code{ZZto2L2Q\_\allowbreak{}TuneCP5\_\allowbreak{}13p6TeV\_\allowbreak{}powheg-\allowbreak{}pythia8} & 49\,084\,483 & 891 & 6 files/job \\
-\code{WZto2L2Q\_\allowbreak{}TuneCP5\_\allowbreak{}13p6TeV\_\allowbreak{}powheg-\allowbreak{}pythia8} & 14\,954\,528 & 278 & 6 files/job \\
-\code{DYto2L-\allowbreak{}4Jets\_\allowbreak{}MLL-\allowbreak{}50\_\allowbreak{}PTLL-\allowbreak{}200to400\_\allowbreak{}TuneCP5\_\allowbreak{}13p6TeV\_\allowbreak{}madgraphMLM-\allowbreak{}pythia8} & 6\,439\,323 & 286 & 4 files/job \\
-\code{DYto2L-\allowbreak{}4Jets\_\allowbreak{}MLL-\allowbreak{}50\_\allowbreak{}PTLL-\allowbreak{}400to600\_\allowbreak{}TuneCP5\_\allowbreak{}13p6TeV\_\allowbreak{}madgraphMLM-\allowbreak{}pythia8} & 3\,669\,178 & 180 & 4 files/job \\
-\code{DYto2L-\allowbreak{}4Jets\_\allowbreak{}MLL-\allowbreak{}50\_\allowbreak{}PTLL-\allowbreak{}600\_\allowbreak{}TuneCP5\_\allowbreak{}13p6TeV\_\allowbreak{}madgraphMLM-\allowbreak{}pythia8} & 3\,234\,438 & 186 & 4 files/job \\
-\midrule
-\multicolumn{4}{l}{\emph{First production \code{20261113\_\allowbreak{}zxtest} (earlier configuration), merged}} \\
-\code{DYto2L-\allowbreak{}4Jets\_\allowbreak{}MLL-\allowbreak{}50\_\allowbreak{}TuneCP5\_\allowbreak{}13p6TeV\_\allowbreak{}madgraphMLM-\allowbreak{}pythia8} & 264.4\,M & 6114 & 589/613, 96.0\% \\
-\code{TTto2L2Nu\_\allowbreak{}TuneCP5\_\allowbreak{}13p6TeV\_\allowbreak{}powheg-\allowbreak{}pythia8} & 74.3\,M & 1388 & 229/232, 98.7\% \\
-\code{WZ\_\allowbreak{}TuneCP5\_\allowbreak{}13p6TeV\_\allowbreak{}pythia8} & 26.7\,M & 391 & 79/79, 100\% \\
-\code{ZZ\_\allowbreak{}TuneCP5\_\allowbreak{}13p6TeV\_\allowbreak{}pythia8} & 4.04\,M & 82 & 17/17, 100\% \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\begin{landscape}
+\input{samples_table.tex}
+\end{landscape}
 
 \paragraph{Choice of samples.} The project plan requires $Z(\ell\ell)$+jets, $WZ$ and $ZZ$ samples, the latter two
 with $Z\to\ell\ell$ and a hadronically decaying $W$ or $Z$ boson. In the first production, the inclusive $ZZ$ sample
@@ -241,58 +219,13 @@ path, independent of the event filter). A sample is normalised with
 $w = \code{genWeight}\cdot\sigma\cdot L/\code{genEventSumw}$, where \code{genEventSumw} is summed over the merged jobs
 only, so that missing jobs do not bias the normalisation. The 13.6\TeV{} cross sections, with their sources, are
 collected in \code{analysis/xsec.yaml}, and \code{analysis/rescale.py} applies $\sigma L$ to an unnormalised analysis
-output. Table~\ref{tab:xsec} lists them for all produced samples. The diboson values are those of the generators (NLO
+output. Table~\ref{tab:samples} lists them for all samples. The diboson values are those of the generators (NLO
 for \textsc{Powheg}, LO for \textsc{Pythia}~8), not higher-order predictions; \code{ZZto2L2Q} and \code{WZto2L2Q}
-include the $\tau$ decays and the low-mass $\gamma^*$ of these samples. The values of \code{ZZto4Q} and \code{WZto4Q},
+include the $\tau$ decays and the low-mass $\gamma^*$ of these samples. The branching fractions used are
+$\mathcal{B}(W\to\ell\nu) = 3\times0.1086$, $\mathcal{B}(W\to q\bar q') = 0.6741$ and $\mathcal{B}(Z\to\ell\ell) = 3\times0.0336$, and the Higgs
+branching fractions for $m_H = 125\GeV$ are from the Higgs-group table of the GEN wiki. The values of \code{ZZto4Q} and \code{WZto4Q},
 which are not produced, are still missing.
 
-\begin{table}[htbp]
-\centering
-\caption{Cross sections at 13.6\TeV{} used for normalisation (\code{analysis/xsec.yaml}). BR: branching fractions
-$\mathcal{B}(W\to\ell\nu) = 3\times0.1086$, $\mathcal{B}(W\to q\bar q') = 0.6741$, $\mathcal{B}(Z\to\ell\ell) =
-3\times0.0336$; $H$ branching fractions for $m_H = 125\GeV$ from the same Higgs table.}
-\label{tab:xsec}
-\small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{6.6cm}r>{\raggedright\arraybackslash}X}
-\toprule
-Sample (manifest key) & $\sigma$ [pb] & Source \\
-\midrule
-\multicolumn{3}{l}{\emph{Signal and Drell--Yan (\code{20261116\_\allowbreak{}zxb2b})}} \\
-\code{ZZto2L2Q\_\allowbreak{}powheg} & 6.788 & generator (NLO) \\
-\code{WZto2L2Q\_\allowbreak{}powheg} & 7.568 & generator (NLO) \\
-\code{DYto2L-\allowbreak{}4Jets\_\allowbreak{}MLL-\allowbreak{}50\_\allowbreak{}PTLL-\allowbreak{}200to400\_\allowbreak{}MLM} & 7.784 & FEWZ NNLO QCD + NLO EW inclusive
-  ($m_{\ell\ell} > 50\GeV$, 6372\,pb) $\times$ ratio of the generator LO cross sections of the bin and of the inclusive
-  sample \\
-\code{DYto2L-\allowbreak{}4Jets\_\allowbreak{}MLL-\allowbreak{}50\_\allowbreak{}PTLL-\allowbreak{}400to600\_\allowbreak{}MLM} & 0.4468 & as above \\
-\code{DYto2L-\allowbreak{}4Jets\_\allowbreak{}MLL-\allowbreak{}50\_\allowbreak{}PTLL-\allowbreak{}600\_\allowbreak{}MLM} & 0.07976 & as above \\
-\midrule
-\multicolumn{3}{l}{\emph{Backgrounds (\code{20261117\_\allowbreak{}zxb2bbkg})}} \\
-\code{TTto2L2Nu\_\allowbreak{}powheg} & 98.04 & NNLO+NNLL $t\bar t$ (923.6\,pb) $\times\,\mathcal{B}(W\to\ell\nu)^2$ \\
-\code{WWto2L2Nu\_\allowbreak{}powheg} & 11.79 & generator (NLO) \\
-\code{TBbarQtoLNu-\allowbreak{}t-\allowbreak{}channel-\allowbreak{}4FS\_\allowbreak{}powheg} & 47.24 & NNLO $t$-channel top (145.0\,pb) $\times$ BR \\
-\code{TbarBQtoLNu-\allowbreak{}t-\allowbreak{}channel-\allowbreak{}4FS\_\allowbreak{}powheg} & 28.41 & NNLO $t$-channel antitop (87.2\,pb) $\times$ BR \\
-\code{TBbarQto2Q-\allowbreak{}t-\allowbreak{}channel-\allowbreak{}4FS\_\allowbreak{}powheg} & 97.74 & as above, $W\to q\bar q'$ \\
-\code{TbarBQto2Q-\allowbreak{}t-\allowbreak{}channel-\allowbreak{}4FS\_\allowbreak{}powheg} & 58.78 & as above, $W\to q\bar q'$ \\
-\code{TWminusto2L2Nu\_\allowbreak{}powheg}, \code{TbarWplusto2L2Nu\_\allowbreak{}powheg} & 4.665 each & NNLO $tW$ (87.9\,pb)/2 $\times$ BR \\
-\code{TWminustoLNu2Q\_\allowbreak{}powheg}, \code{TbarWplustoLNu2Q\_\allowbreak{}powheg} & 19.30 each & as above \\
-\code{TWminusto4Q\_\allowbreak{}powheg}, \code{TbarWplusto4Q\_\allowbreak{}powheg} & 19.97 each & as above \\
-\code{TBbartoLplusNuBbar-\allowbreak{}s-\allowbreak{}channel-\allowbreak{}4FS\_\allowbreak{}amcatnlo} & 2.360 & NNLO $s$-channel top (7.244\,pb) $\times$ BR \\
-\code{TbarBtoLminusNuB-\allowbreak{}s-\allowbreak{}channel-\allowbreak{}4FS\_\allowbreak{}amcatnlo} & 1.477 & NNLO $s$-channel antitop (4.534\,pb) $\times$ BR \\
-\code{TBbarto2Q-\allowbreak{}s-\allowbreak{}channel\_\allowbreak{}powheg} & 4.883 & NNLO $s$-channel top $\times$ BR (top only, see text) \\
-\midrule
-\multicolumn{3}{l}{\emph{$ZH$, $Z\to\ell\ell$ (\code{20261117\_\allowbreak{}zh}); $q\bar q\to ZH$ 0.8079\,pb, $gg\to ZH$ 0.1360\,pb (Higgs group)}} \\
-\code{ZH\_\allowbreak{}Hto2B\_\allowbreak{}Zto2L\_\allowbreak{}powheg}, \code{ggZH\_\allowbreak{}Hto2B\_\allowbreak{}Zto2L\_\allowbreak{}powheg} & 0.04742, 0.007983 & $\times\,\mathcal{B}(Z\to\ell\ell)\,\mathcal{B}(H\to b\bar b)$ \\
-\code{ZH\_\allowbreak{}Hto2C\_\allowbreak{}Zto2L\_\allowbreak{}powheg}, \code{ggZH\_\allowbreak{}Hto2C\_\allowbreak{}Zto2L\_\allowbreak{}powheg} & 0.002354, 0.0003963 & $\times\,\mathcal{B}(Z\to\ell\ell)\,\mathcal{B}(H\to c\bar c)$ \\
-\code{ZH\_\allowbreak{}Hto2Glu\_\allowbreak{}Zto2L\_\allowbreak{}minlo}, \code{ggZH\_\allowbreak{}Hto2Glu\_\allowbreak{}Zto2L\_\allowbreak{}powheg} & 0.006666, 0.001122 & $\times\,\mathcal{B}(Z\to\ell\ell)\,\mathcal{B}(H\to gg)$ \\
-\code{ZH\_\allowbreak{}Zto2L\_\allowbreak{}Hto2Wto4Q\_\allowbreak{}minlo-\allowbreak{}jhugen}, \code{GluGluZH\_\allowbreak{}Zto2L\_\allowbreak{}Hto2Wto4Q\_\allowbreak{}powheg-\allowbreak{}jhugen} & 0.007907, 0.001331 & $\times\,\mathcal{B}(Z\to\ell\ell)\,\mathcal{B}(H\to WW)\,\mathcal{B}(W\to q\bar q')^2$ \\
-\code{ZH\_\allowbreak{}Zto2L\_\allowbreak{}Hto2WtoLNu2Q\_\allowbreak{}minlo-\allowbreak{}jhugen}, \code{GluGluZH\_\allowbreak{}Zto2L\_\allowbreak{}Hto2WtoLNu2Q\_\allowbreak{}powheg-\allowbreak{}jhugen} & 0.007643, 0.001287 & $\times\,\mathcal{B}(Z\to\ell\ell)\,\mathcal{B}(H\to WW)\,2\mathcal{B}(W\to\ell\nu)\mathcal{B}(W\to q\bar q')$ \\
-\midrule
-\multicolumn{3}{l}{\emph{First production (\code{20261113\_\allowbreak{}zxtest})}} \\
-\code{DYto2L-\allowbreak{}4Jets\_\allowbreak{}MLL-\allowbreak{}50\_\allowbreak{}MLM} & 6372 & FEWZ (as above) \\
-\code{ZZ\_\allowbreak{}pythia8}, \code{WZ\_\allowbreak{}pythia8} & 12.75, 29.1 & generator (LO) \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \subsection{Processes of the \code{ZX\_careful} study}
 \label{sec:samples:careful}
@@ -1401,9 +1334,9 @@ this draft, and details are recorded in \code{simulation/JOURNAL.md}. The checks
   corrections, and the report of the \code{PFJetIDSelectionFunctor} TIGHTLEPVETO bug (Section~\ref{sec:recojets}).
   EGamma: the removal of gen electrons in the ECAL transition. The MET-filter list has been checked against the
   current JetMET POG page (Section~\ref{sec:metfilters}).
-\item \textbf{Cross sections.} The diboson cross sections are the generators' LO or NLO values, not higher-order
-  predictions, and those of \code{ZZto4Q} and \code{WZto4Q} are missing (Section~\ref{sec:samples}); the cross sections of \code{ZZto4L} and
-  \code{WZto3LNu}, which are produced in step~2, are also not yet in \code{analysis/xsec.yaml}. The inclusive Drell--Yan, restricted to LHE
+\item \textbf{Cross sections.} The diboson cross sections, including those of \code{ZZto4L} and \code{WZto3LNu}, are the generators' LO or NLO
+  values (user-given, 2026-11-16), not higher-order predictions, and those of \code{ZZto4Q} and \code{WZto4Q}, which are not produced here, are missing
+  (Section~\ref{sec:samples}). The inclusive Drell--Yan, restricted to LHE
   $V$ $\pt < 200\GeV$, is normalised with its inclusive cross section and the sums of weights of all events; the overlap with the \code{PTLL}-binned
   samples is removed by this restriction, the definition of \code{PTLL} as the LHE $V$ $\pt$ having been confirmed by the analysers.
 \item \textbf{Placeholder values.} $\ptll \geq 200\GeV$, $\Delta\phi > 2.8$, $A < 0.3$, the disabled extra-jet veto
