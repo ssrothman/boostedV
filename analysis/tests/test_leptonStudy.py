@@ -1,0 +1,100 @@
+"""Tests of leptonStudy: pair categories, acceptance and the per-variant summary on hand-built events."""
+import unittest
+
+import awkward as ak
+import numpy as np
+
+import leptonStudy as ls
+
+
+def genZ(found, flavour, postm, postp, dm=(50.0, 0.0, 0.0), dp=(40.0, 0.0, 3.14159)):
+    return {'found': found, 'flavour': flavour, 'postm_pt': postm, 'postp_pt': postp, 'dressm_pt': dm[0], 'dressm_eta': dm[1],
+            'dressm_phi': dm[2], 'dressp_pt': dp[0], 'dressp_eta': dp[1], 'dressp_phi': dp[2]}
+
+
+def cand(cls, genPt):
+    return {'genClass': cls, 'genPt': genPt}
+
+
+def pair(variant, flavour, lead, sub, mass=90.0, pt=10.0):
+    return {'variant': variant, 'flavour': flavour, 'lead': lead, 'sub': sub, 'pt': pt, 'eta': 0.0, 'phi': 0.0, 'mass': mass}
+
+
+# Muon variants 0 and 1, electron variant 2. Event weights 2, 1, 4, 1, 1.
+EVENTS = ak.Array([
+    # 0: Z -> mumu (pt 49.9 / 40): variant 0 selects the true pair (genPt close to the Z leptons, crossed order for the check),
+    #    variant 1 a pair with a non-lepton (class 0)
+    {'weight': 2.0, 'GenZ': genZ(True, 13, 49.9, 40.0),
+     'Var': [pair(0, 0, 0, 1), pair(1, 0, 2, 1)], 'Mu': [cand(1, 40.0), cand(1, 49.9), cand(0, 0.0)], 'El': []},
+    # 1: Z -> mumu, nothing selected
+    {'weight': 1.0, 'GenZ': genZ(True, 13, 49.9, 40.0), 'Var': [], 'Mu': [], 'El': []},
+    # 2: no Z (WW-like), variant 0 selects two prompt muons from W decays: wrong leptons
+    {'weight': 4.0, 'GenZ': genZ(False, 0, 0.0, 0.0, (0, 0, 0), (0, 0, 0)),
+     'Var': [pair(0, 0, 0, 1)], 'Mu': [cand(2, 30.0), cand(2, 25.0)], 'El': []},
+    # 3: Z -> ee, electron variant 2 selects the true pair
+    {'weight': 1.0, 'GenZ': genZ(True, 11, 60.0, 30.0, (60, 0.0, 0.0), (30, 0.0, 3.14159)),
+     'Var': [pair(2, 1, 0, 1)], 'Mu': [], 'El': [cand(1, 60.0), cand(1, 30.0)]},
+    # 4: Z -> mumu, variant 0 selects two class-1 muons that are not the Z pair (a second Z in the event): wrong leptons
+    {'weight': 1.0, 'GenZ': genZ(True, 13, 49.9, 40.0), 'Var': [pair(0, 0, 0, 1)],
+     'Mu': [cand(1, 70.0), cand(1, 20.0)], 'El': []},
+])
+NAMES, FLAV = ['mu_a', 'mu_b', 'el_c'], [0, 0, 1]
+
+
+class Categories(unittest.TestCase):
+    def test_pair_category(self):
+        cat = ls.pairCategory(ak.Array([1, 1, 2, 1, 1, 1, 3, 4]), ak.Array([1, 1, 2, 0, 1, 1, 1, 1]),
+                              ak.Array([49.9, 40.0, 30.0, 49.9, 70.0, 49.9, 49.9, 49.9]),
+                              ak.Array([40.0, 49.9, 25.0, 0.0, 20.0, 40.0, 40.0, 40.0]),
+                              ak.Array([True, True, False, True, True, False, True, True]),
+                              ak.Array([49.9] * 8), ak.Array([40.0] * 8))
+        # straight, crossed, wrong (prompt, no Z), not a lepton, wrong (other leptons), matching pT but no Z in the event
+        # (wrong), non-prompt (not a lepton), other flavour (not a lepton)
+        self.assertEqual(cat.tolist(), [0, 0, 1, 2, 1, 1, 2, 2])
+
+    def test_tolerance_is_relative(self):
+        self.assertTrue(ls.isClose(49.9, 50.0))
+        self.assertFalse(ls.isClose(45.0, 50.0))
+
+    def test_acceptance(self):
+        genz = ak.Array([genZ(True, 13, 49.9, 40.0), genZ(True, 13, 49.9, 40.0, dp=(10.0, 0.0, 0.0)),
+                         genZ(True, 11, 49.9, 40.0), genZ(True, 13, 49.9, 40.0, dp=(40.0, 2.6, 0.0))])
+        self.assertEqual(ls.inAcceptance(genz, 13, (45, 15), 2.5).tolist(), [True, False, False, False])
+        self.assertEqual(ls.inAcceptance(genz, 13, (5, 5), 2.5).tolist(), [True, True, False, False])
+
+
+class Summary(unittest.TestCase):
+    def setUp(self):
+        accept = {13: ls.inAcceptance(EVENTS['GenZ'], 13, (5, 5), 2.5), 11: ls.inAcceptance(EVENTS['GenZ'], 11, (5, 5), 2.5)}
+        self.rows = {r['variant']: r for r in ls.summarize(EVENTS, 10.0, NAMES, accept, FLAV)}
+
+    def test_muon_variant_a(self):
+        r = self.rows['mu_a']
+        # den: events 0, 1, 4 (weights 2 + 1 + 1); true: event 0 (2); wrong: events 2 and 4 (4 + 1)
+        self.assertEqual((r['den'], r['true'], r['wrong'], r['notLepton']), (4.0, 2.0, 5.0, 0.0))
+        self.assertAlmostEqual(r['eff'], 0.5)
+        self.assertAlmostEqual(r['wrongRate'], 0.5)
+        self.assertAlmostEqual(r['effErr'], np.sqrt(0.25 * (4 + 1 + 1)) / 4)
+
+    def test_muon_variant_b_and_electron(self):
+        b = self.rows['mu_b']
+        self.assertEqual((b['true'], b['wrong'], b['notLepton']), (0.0, 0.0, 2.0))
+        self.assertAlmostEqual(b['notLeptonRate'], 0.2)
+        e = self.rows['el_c']
+        self.assertEqual((e['den'], e['true'], e['wrong'], e['notLepton']), (1.0, 1.0, 0.0, 0.0))
+        self.assertAlmostEqual(e['eff'], 1.0)
+
+
+class Resolution(unittest.TestCase):
+    def test_true_pairs_only(self):
+        # event 0's true pair has mass 90 against a dressed gen pair of 2 sqrt(50*40) = 89.4 (back to back, same eta)
+        rows = {r['variant']: r for r in ls.resolution(EVENTS, NAMES, FLAV)}
+        self.assertEqual(rows['mu_a']['n'], 1)
+        self.assertAlmostEqual(rows['mu_a']['massMedian'], 90.0 / (2 * np.sqrt(2000.0)) - 1, places=3)
+        self.assertEqual(rows['mu_b']['n'], 0)
+        self.assertTrue(np.isnan(rows['mu_b']['massMedian']))
+        self.assertEqual(ls.robustWidth([1.0, 1.0, 1.0])[1], 0.0)
+
+
+if __name__ == '__main__':
+    unittest.main()
