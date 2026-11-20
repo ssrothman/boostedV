@@ -397,6 +397,9 @@ matches no path of the menu is a configuration error (\code{allowMissingTriggers
 \item \code{Zmumu}: \code{HLT\_IsoMu24}, \code{HLT\_Mu50}, \code{HLT\_CascadeMu100}, \code{HLT\_HighPtTkMu100};
 \item \code{Zee}: \code{HLT\_Ele32\_WPTight\_Gsf}, \code{HLT\_Ele115\_CaloIdVT\_GsfTrkIdT}, \code{HLT\_Photon200}.
 \end{itemize}
+These are the baseline paths. The EGM POG recommends \code{HLT\_Ele30\_WPTight\_Gsf} as the single isolated electron path for 2022, with
+\code{HLT\_Photon200} added above 300~GeV, among others; \code{Ele32} is not in its list. The choice for \code{ZX\_careful} is part of the step-2 study
+(Appendix~\ref{app:leptons:trigger}).
 The selection does not require trigger matching. Each selected lepton carries the column \code{triggerMatched}, true if
 the lepton lies within $\Delta R < 0.1$ of an HLT object from the last filter of a fired path among the channel's
 paths. No trigger efficiency corrections are applied (Section~\ref{sec:weights}).
