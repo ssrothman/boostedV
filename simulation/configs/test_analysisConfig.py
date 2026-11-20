@@ -355,6 +355,39 @@ class BuiltProcess(unittest.TestCase):
         with self.assertRaises(analysisConfig.ConfigError):
             buildProcess(cfg, isMC=0)
 
+    def test_electron_corrections(self):
+        cfg = loadDefault()
+        cfg['selection']['reco']['electronCorrections'] = dict(
+            apply=True, ptMin=10.0, variation='smearUp',
+            correctionFile='/cvmfs/cms-griddata.cern.ch/cat/metadata/EGM/Run3-22EFGSep23-Summer22EE-NanoAODv12/latest/electronSS_EtDependent.json.gz')
+        p = buildProcess(cfg)
+        self.assertEqual(p.correctedElectrons.variation.value(), 'smearUp')
+        self.assertEqual(p.tightElectrons.src.value(), 'correctedElectrons')
+        self.assertFalse(hasattr(buildProcess(loadDefault()), 'correctedElectrons'))
+        cfg['selection']['reco']['electronCorrections']['variation'] = 'x'
+        with self.assertRaises(analysisConfig.ConfigError):
+            buildProcess(cfg)
+        cfg['selection']['reco']['electronCorrections']['variation'] = 'nominal'
+        with self.assertRaises(ValueError):
+            buildProcess(cfg, isMC=0)
+
+    def test_lhe_vpt_max(self):
+        cfg = loadDefault()
+        cfg['selection']['lheVptMax'] = 200.0
+        p = buildProcess(cfg)
+        self.assertEqual(p.lheVptFilter.vptMax.value(), 200.0)
+        self.assertTrue(str(p.anySelectedPath).startswith('lheVptFilter+anySelectedFilter'))
+        self.assertTrue(str(p.Zmumu_reco_AggPath).startswith('lheVptFilter+ZmumuFilter'))
+        self.assertNotIn('lheVptFilter', p.genWeightsPath.moduleNames())   # sums of weights count every event
+        self.assertFalse(hasattr(buildProcess(loadDefault()), 'lheVptFilter'))
+        for bad in (0, -5, 'x'):
+            cfg['selection']['lheVptMax'] = bad
+            with self.assertRaises(analysisConfig.ConfigError):
+                buildProcess(cfg)
+        cfg['selection']['lheVptMax'] = 200.0
+        with self.assertRaises(analysisConfig.ConfigError):
+            buildProcess(cfg, isMC=0)
+
     def test_levels_select_written_events_and_aggregation(self):
         for levels in (['reco'], ['gen'], ['reco', 'gen']):
             cfg = loadDefault()

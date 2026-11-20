@@ -8,7 +8,7 @@ import tarfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIGS = os.path.join(os.path.dirname(HERE), 'configs')
-CFG_FILES = [os.path.join(CONFIGS, f) for f in ('analysisConfig.py', 'analysis.schema.yaml')]
+CFG_FILES = [os.path.join(CONFIGS, f) for f in ('analysisConfig.py', 'analysis.schema.yaml', 'leptonStudyConfig.py')]
 # Not needed at run time; EECs/build also contains symlink loops back into the package.
 TAR_EXCLUDE = {'tmp', '.git', 'build', '__pycache__', 'test', 'bench', 'docs'}
 

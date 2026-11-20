@@ -28,7 +28,7 @@ definitions:
       isMC: {type: boolean}
       globalTag: {$ref: '#/definitions/str'}
       config: {$ref: '#/definitions/str'}         # analysis YAML, relative to this manifest
-      cmsswConfig: {enum: [eecNano_cfg.py, lheNano_cfg.py]}   # optional, default eecNano_cfg.py (in ../configs)
+      cmsswConfig: {enum: [eecNano_cfg.py, lheNano_cfg.py, leptonStudy_cfg.py]}   # optional, default eecNano_cfg.py (in ../configs)
       writeConstituents: {type: boolean}           # optional, default false: cmsRun writeConstituents=1 (eecNano_cfg.py)
       lumiMask: {type: string}                     # certification JSON for data, '' for MC
       backend: {enum: [crab, condor]}

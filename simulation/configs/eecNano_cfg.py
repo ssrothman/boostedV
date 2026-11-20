@@ -69,7 +69,16 @@ if not isMC and muCorr['variation'] != 'nominal':
     raise analysisConfig.ConfigError('%s: selection/reco/muonCorrections/variation %s is for MC only'
                                      % (cfgPath, muCorr['variation']))
 selFlags = addSelection(process, sel, inputs, levels, isMC, task)
-process.anySelectedPath = cms.Path(process.anySelectedFilter, task)
+# Gates the output and the aggregators, not genWeightsPath: the sums of weights keep counting every event.
+lheGate = None
+if 'lheVptMax' in sel:
+    if not isMC:
+        raise analysisConfig.ConfigError('%s: selection/lheVptMax is for MC only' % cfgPath)
+    process.lheVptFilter = cms.EDFilter('LHEVptFilter', lheInfo=cms.VInputTag(*inputs['lheInfo']),
+                                        vptMax=cms.double(sel['lheVptMax']))
+    lheGate = process.lheVptFilter
+process.anySelectedPath = cms.Path(process.anySelectedFilter if lheGate is None
+                                   else lheGate + process.anySelectedFilter, task)
 
 # ---- jets ----
 cleaning = cfg['jets']['cleaning']['channels']
@@ -125,6 +134,8 @@ genInfo = inputs['genEventInfo'] if isMC else ''
 for level in levels:
     for ch in agg['channels']:
         seq = getattr(process, label(level, ch) + 'Filter')
+        if lheGate is not None:
+            seq = lheGate + seq
         # Reco-level MC histograms carry the channel's muon efficiency scale factors.
         weights = [muonSFLabel(ch)] if isMC and level == 'reco' and ch in sel['reco']['muonScaleFactors'] else []
         for prefix, jets, cname in collections:

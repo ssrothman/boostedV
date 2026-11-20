@@ -76,6 +76,26 @@ class Manifest(unittest.TestCase):
         self.assertEqual(s[DATA]['cmsswConfig'], 'lheNano_cfg.py')
         self.assertIs(s[MC]['writeConstituents'], False)
 
+    def test_lepton_study_manifest(self):
+        path = os.path.join(HERE, 'samples_ZX_careful_step2.yaml')
+        man = manifest.load(path)
+        s = man['samples']['ZZto4L_powheg']
+        self.assertEqual(s['cmsswConfig'], 'leptonStudy_cfg.py')
+        shipped = [os.path.basename(f) for f in condorBackend.jobInputs(s)]
+        self.assertIn('leptonStudy_cfg.py', shipped)
+        self.assertIn('leptonStudyConfig.py', shipped)
+        self.assertIn('ZX_careful_step2.yaml', shipped)
+        self.assertTrue(man['samples']['DYto2L-4Jets_MLL-50_LHEVpt0to200_MLM']['config'].endswith('_lowpt.yaml'))
+        raw = yaml.safe_load(open(path))
+        raw['samples']['ZZto4L_powheg']['config'] = '../configs/ZX_test.yaml'     # an analysis config is not a lepton-study one
+        bad = writeManifest(raw)
+        try:
+            with self.assertRaises(manifest.ManifestError) as ctx:
+                manifest.load(bad)
+        finally:
+            os.unlink(bad)
+        self.assertIn('unknown keys', str(ctx.exception))
+
     def test_cross_checks(self):
         self.assertRejected(lambda m: m['samples'][DATA].update(lumiMask=''), 'data needs a lumiMask')
         self.assertRejected(lambda m: m['samples'][MC].update(lumiMask=m['samples'][DATA]['lumiMask']),

@@ -11,6 +11,7 @@ CONFIGS = os.path.join(os.path.dirname(HERE), 'configs')
 SCHEMA = os.path.join(HERE, 'samples.schema.yaml')
 sys.path.insert(0, CONFIGS)
 import analysisConfig  # noqa: E402
+import leptonStudyConfig  # noqa: E402
 
 TAG_RE = re.compile(r'^\d{8}_[A-Za-z0-9-]+$')
 # GT embedded in a central MC processed-dataset name, e.g. Run3Summer22EEMiniAODv4-130X_mcRun3_..._v6-v3
@@ -63,10 +64,15 @@ def _check(s):
         if not os.path.isfile(s['input']['fileList']):
             p.append('fileList %s not found' % s['input']['fileList'])
     try:
-        cfg = analysisConfig.load(s['config'])
-        if not s['isMC'] and 'reco' not in cfg['selection']['levels']:
-            p.append('data with selection levels %s, which need gen' % cfg['selection']['levels'])
-    except (analysisConfig.ConfigError, OSError) as e:
+        if s['cmsswConfig'] == 'leptonStudy_cfg.py':
+            leptonStudyConfig.load(s['config'])
+            if not s['isMC']:
+                p.append('leptonStudy_cfg.py is for MC only')
+        else:
+            cfg = analysisConfig.load(s['config'])
+            if not s['isMC'] and 'reco' not in cfg['selection']['levels']:
+                p.append('data with selection levels %s, which need gen' % cfg['selection']['levels'])
+    except (analysisConfig.ConfigError, leptonStudyConfig.ConfigError, OSError) as e:
         p.append('config: %s' % e)
     return p
 
