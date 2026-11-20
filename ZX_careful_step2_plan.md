@@ -271,3 +271,12 @@ To do: decide the sample list for the production (see below), per-variant plots 
 and `TbarWplusto2L2Nu` are kept; the single-lepton modes, which could feed a one-real-lepton fake background, are not in this production);
 the inclusive Drell-Yan runs the first 101 of 1019 jobs (~10%, `maxJobs`; the merged sums of weights are those of the processed files, so the
 normalisation stays consistent). `leptonStudy_cfg.py` is a manifest option; the job tooling ships `leptonStudyConfig.py`.
+
+## Submission (2026-11-20)
+All 18 samples of `samples_ZX_careful_step2.yaml` submitted to CRAB under the tag `20261120_zxcareful-step2` (`submit.py --allow-dirty`: the tree
+had the unrelated uncommitted `planning/` edits, recorded in the provenance). `./status.py --tag 20261120_zxcareful-step2` for progress,
+`./merge.py --tag ...` afterwards. A one-sample CRAB dry run (ZZto4L) ran the config locally through CRAB: about 160 min per 5-file job and
+1.35 GB estimated; CRAB warns that the 3000 MB request exceeds the 2500 MB guaranteed per slot (the existing `crabBackend` setting).
+Submission trap: CRAB caches one CMSSW configuration per Python process (`A different CMSSW configuration was already cached`), so samples with
+a different config (here the inclusive DY with `lheVptMax`) must be submitted in their own `submit.py --only` call; a failed call also stops the
+loop, so the samples after it were not attempted.
