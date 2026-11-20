@@ -492,7 +492,7 @@ its systematic variations on the selection and on the correlators remains to be 
 Electrons are reconstructed as described in Ref.~\cite{CMS:2020uim}. \code{slimmedElectrons} are used with their
 MiniAOD four-momentum, which includes the energy regression of the reconstruction. The EGamma POG recommends in
 addition, for Run~3, an energy scale correction in data and a resolution smearing in simulation~\cite{EGMsas}; these are
-\emph{not} applied in \code{ZX\_test} and are to be implemented in a later version (Section~\ref{sec:issues}).
+\emph{not} applied in the \code{ZX\_test} baseline. The \code{ZX\_careful} lepton study applies the simulation smearing and its variations (Appendix~\ref{app:leptons:pog}); the data scale needs the seed-crystal gain and is not implemented yet (Section~\ref{sec:issues}).
 
 \subsection{Missing transverse momentum}
 \label{sec:met}
@@ -596,7 +596,9 @@ All pairs of selected leptons of the channel's collection are considered. A pair
 Among the accepted pairs, the one with mass closest to $m_Z$ is chosen. The channel then requires this pair to have
 $\ptll \geq 200\GeV$ (\code{pairPtMin}, placeholder, equal to the jet $\pt$ threshold of Section~\ref{sec:recojets}); if it does not, the channel fails, even if another accepted pair
 has a larger $\pt$. The $Z$ candidate (table \code{<c>Boson}) is the sum of the two lepton four-momenta, and the two
-leptons (table \code{<c>Leptons}) are stored with the leading one first.
+leptons (table \code{<c>Leptons}) are stored with the leading one first. The thresholds, the mass window, the pair choice
+and the identification and isolation of the leptons are the subject of the \code{ZX\_careful} lepton study
+(Appendix~\ref{app:leptons}); the values above are the \code{ZX\_test} baseline.
 
 \paragraph{Extra-lepton veto.} Finally, the event fails the channel if any lepton of \code{vetoMuons} or
 \code{vetoElectrons} (key \code{vetoes}) lies farther than $\Delta R = 0.01$ from both selected leptons. Both channels
@@ -1418,6 +1420,7 @@ The following checks were made on the implementation; details are recorded in \c
 
 \appendix
 % New study appendices are added here.
+\input{appendix_leptons.tex}
 
 \printbibliography[heading=bibintoc]
 

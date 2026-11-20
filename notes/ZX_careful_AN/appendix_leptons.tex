@@ -1,0 +1,174 @@
+%=======================================================================================================================
+\section{Dilepton selection study (step 2)}
+\label{app:leptons}
+
+\paragraph{Status.} This appendix describes the \code{ZX\_careful} study of the dilepton selection: its method, the tools, the
+POG recommendations followed and the deviations from them, and first-draft numbers. The numbers of
+Section~\ref{app:leptons:draft} come from a single file of each process, 300 input events each, run locally with the same
+configuration as the production; they have large statistical uncertainties and are shown to document the method and the
+tools, not as results. The production on the full samples (CRAB tag \code{20261120\_zxcareful-step2}) was in progress when
+this draft was written. Design and decisions: \code{ZX\_careful\_step2\_plan.md}.
+
+\subsection{Method}
+\label{app:leptons:method}
+All other requirements are relaxed (no jets, no back-to-back requirement, no extra-lepton veto, which is studied in a later
+step), so that the lepton and dilepton selection is studied in isolation, for $Z\to\mu\mu$ and $Z\to ee$.
+The configuration \code{leptonStudy\_cfg.py} evaluates 95 selection \emph{variants} on the same candidates in one pass
+(\code{LeptonStudyProducer}): 55 for muons and 40 for electrons, generated from compact tables by \code{make\_step2\_config.py}.
+A variant reads one lepton collection (for example with a different momentum correction), applies an object cut, and
+chooses a pair by thresholds on the leading and subleading $\pt$, a mass window, the charge, a minimum pair $\pt$ and
+$\Delta R$, and a pair choice (closest to $m_Z$ or largest scalar $\pt$ sum). The scans, one at a time around a nominal
+point per flavour, are over the muon identification (none, loose, medium, tight, high-$\pt$, tracker high-$\pt$) and its
+isolation (PF, tracker, mini-isolation), the electron identification (cut-based veto to tight, MVA with and without isolation),
+the $\pt$ thresholds, the mass window, the pair choice, the charge requirement, a minimum pair $\pt$ and $\Delta R$, the
+impact-parameter cuts, and the lepton collection (muon momentum assignment and corrections, electron smearing).
+The trigger is not part of a variant: the bits of 14 muon and electron HLT paths are stored per event and combined offline.
+
+Per event the output holds the selected leptons and pairs of every variant that has one, with all corrections applied, a
+generator match for every selected lepton, the generator $Z\to\ell\ell$, the weights and the trigger bits. Variants that are
+subsets of one another (a variant whose pass or fail follows from the selected leptons of another) can be recomputed offline;
+the others are separate variants. Events are written if any variant has a pair or if the event has a generator $Z\to ee$ or
+$\mu\mu$, so that efficiencies and fake rates can be computed from the output; the sums of weights of all processed events are
+kept in the Runs tree.
+
+\paragraph{Generator $Z\to\ell\ell$ and acceptance.} The generator $Z$ is the last-copy $Z$ with two leptons of the same
+flavour; with several (ZZ$\to4\ell$) the one with the highest $\pt$. About 11\% of the Drell--Yan events of the MadGraph samples
+have no boson in the generator record at all: the LHE record contains only the incoming and outgoing partons and the two
+leptons, with no $Z$ and no photon, so this is not an effect of the slimming of the generator particles. For these events
+the hard-process lepton pair with a $Z$-like origin (no $W$ or top in its ancestry) stands for the $Z$. The \code{DYto2L} samples
+contain $Z\to\tau\tau$ (about a third of the events). The reference leptons are the Rivet-like dressed leptons (cone 0.1),
+with the undressed (post-radiation) and the pre-radiation leptons also stored. The denominator of an efficiency is the events
+with a generator $Z\to\ell\ell$ of the flavour whose dressed leptons have $\pt > 5\GeV$ and $|\eta| < 2.5$.
+
+\paragraph{Efficiency, fake rates and resolution.}
+A selected pair is \emph{true} if both leptons are matched to the two leptons of the generator $Z$ (matched final-state
+$\pt$, opposite members). The efficiency of a variant is the weighted fraction of the denominator events with a true pair.
+Fakes are the other selected pairs, in two classes, and are quoted per event of the sample (the sum of weights of all
+processed events):
+\begin{itemize}
+\item \emph{wrong} (class a): both selected leptons are genuine prompt leptons of the right flavour, but they are not the
+  pair of the generator $Z$: no $Z$ in the event (for example $WW$, whose non-resonant pairs in the mass window cannot be avoided), or the
+  wrong leptons chosen;
+\item \emph{not lepton} (class b): at least one selected lepton is not a genuine prompt lepton of the right flavour: no
+  generator electron or muon within $\Delta R < 0.1$ (a jet, for example from $W\to q\bar q$), a lepton of the other flavour, a non-prompt
+  lepton or a lepton from a $\tau$ decay.
+\end{itemize}
+The resolution is the median and half the 16--84\% interval of $(x_\mathrm{reco} - x_\mathrm{gen})/x_\mathrm{gen}$ for the pair
+mass and $\pt$ of true pairs, against the dressed generator pair.
+
+\subsection{Corrections, scale factors and POG recommendations}
+\label{app:leptons:pog}
+The MUO and EGM POG recommendations are followed as given in the wikis~\cite{MUOrecommendations,MUOcorrections,EGMcutid,EGMmvaid,EGMsas};
+Table~\ref{tab:leptonpog} lists what is applied and every deviation or gap.
+\begin{table}[htbp]
+\centering
+\caption{POG recommendations for the leptons and their status in the study.}
+\label{tab:leptonpog}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X}
+\toprule
+Item & Status \\
+\midrule
+Muon momentum & Hybrid (PF below 200 GeV, TuneP above) with the MuonScaRe corrections for the medium regime and the Generalised-Endpoint
+  scale and smearing for the high-$\pt$ regime; the open questions to the MUO POG are in \code{OPEN\_QUESTIONS.md}. The PF, TuneP and
+  uncorrected collections are variants. \\
+Muon ID, isolation & POG selectors (PAT \code{passed}): loose, medium, tight, high-$\pt$, tracker high-$\pt$; PF, tracker and mini-isolation.
+  The high-$\pt$ ID uses the TuneP momentum and the wiki advises against PF quantities with it without a dedicated study; the
+  tracker isolation is the combination the wiki scale factors exist for. \\
+Muon scale factors & ID and isolation from \code{muon\_Z.json.gz} by the variant's working points. Keys absent from the file are not applied
+  (factor 1): the mini-isolation over the high-$\pt$, tracker high-$\pt$ and tight IDs, the medium mini-isolation over the loose and tight IDs, and
+  the tight PF isolation over the loose ID. No trigger scale factors (the trigger is chosen offline). The uncertainty of a pair is the quadrature
+  sum of the relative stat and syst uncertainties of all leptons and terms, as if uncorrelated. The low- and medium-$\pt$ efficiencies were measured with the
+  two muons at $\Delta R > 0.3$; their validity for collimated pairs is not established. \\
+Muon tracking, prefiring & No Run-3 tracking-efficiency recommendation yet; the L1 DPG recommends no prefiring correction. Neither is applied. \\
+Electron energy & EGM smearing in simulation (\code{electronSS\_EtDependent.json.gz}, $\pt \geq 10\GeV$) and its scale and smearing
+  variations. The data energy scale needs the seed-crystal gain and is not implemented (the study is simulation only). Not propagated to MET. \\
+Electron ID & Cut-based Winter22 V1 veto to tight and MVA with and without isolation. The no-isolation decisions stored in Run-3 MiniAOD include
+  isolation in the barrel~\cite{EGMmvaid}; they are recomputed in-job with the VID modules of the release (CMSSW $\geq$ 13\_3\_0), and the
+  stored decisions are kept as comparison variants. \\
+Electron scale factors & Reconstruction (three $\pt$ ranges) and ID from \code{electron.json.gz}. The separate EGM high-$\pt$ ID file covers the Tight ID only; at one point evaluated
+  (500~GeV) the Tight ID factor of the main file is 1 with a 20\% uncertainty, so large uncertainties appear at high $\pt$. HLT scale factors exist only
+  for \code{HLT\_Ele30\_WPTight\_Gsf} and are not applied. \\
+Custom variables & PF isolation of each selected lepton with and without the PF candidates near the other lepton (for collimated pairs): a study
+  variable, not a POG working point, so without scale factors. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Triggers}
+\label{app:leptons:trigger}
+The EGM recommendation for 2022 (as quoted by the EGM POG; to be cited from its source) is: single isolated electron
+\code{HLT\_Ele30\_WPTight\_Gsf}, the lowest unprescaled path of its series, seeded by L1\_SingleIsoEG30er2p5; analyses with a
+significant signal above 300 GeV should OR \code{HLT\_Photon200}; non-isolated single electron \code{HLT\_Ele115\_CaloIdVT\_GsfTrkIdT} and
+\code{HLT\_Ele50\_CaloIdVT\_GsfTrkIdT\_PFJet165}, which may be OR-ed with \code{HLT\_Photon200}; double electron \code{HLT\_Ele23\_Ele12\_CaloIdL\_TrackIdL\_IsoVL}
+(isolated) and \code{HLT\_DoubleEle33\_CaloIdL\_MW} (non-isolated). \code{HLT\_Ele27} and \code{Ele28} were active only in a strongly prescaled
+column. The paths stored in the production are \code{Ele30}, \code{Ele32}, \code{Ele35}, \code{Ele115}, \code{Ele135}, \code{Photon175},
+\code{Photon200}, \code{DoubleEle33}, \code{Ele23\_Ele12} (with and without \code{DZ}) and the muon paths \code{IsoMu24},
+\code{Mu50}, \code{CascadeMu100} and \code{HighPtTkMu100}. \emph{The path \code{HLT\_Ele50\_CaloIdVT\_GsfTrkIdT\_PFJet165}, recommended by EGM, is not among
+the stored bits}; its efficiency cannot be evaluated from the current production. The earlier \code{ZX\_test} choice,
+\code{Ele32}, is not in the EGM list.
+
+\subsection{Validation of the tools}
+\label{app:leptons:validation}
+Every module has unit tests whose expected values are computed independently (the correction files evaluated directly) and that fail
+when the corresponding logic is mutated (comparisons, sign conventions, thresholds, lookups). Checks on the data:
+\begin{itemize}
+\item The Run-3 no-isolation MVA decisions stored in MiniAOD pass in 33 events at working point 80 against 32 for the isolated ID, and are
+  identical in 209 of 210 events, as expected from the bug; the recomputed decision passes in 45 events.
+\item In the Drell--Yan sample at $\ptll$ of 400--600~GeV, for $Z\to\mu\mu$ the reconstructed pair is found in every one of the 81 events
+  that pass the kinematic selection and mass window on the generator leptons, so the efficiency of the no-identification muon variant (0.80)
+  is entirely the acceptance of the thresholds, $|\eta| < 2.4$ and the window; for electrons the pair is missing in 9 of 78 such events.
+\item The trigger bits behave as expected: \code{Mu50} fires in 97\% of the $\mu\mu$ events and \code{Ele32} in 94\% of the $ee$ events of that sample.
+\item The merging tool applied to two local outputs reproduces the sums of the event counts and of the weights.
+\end{itemize}
+
+\subsection{First-draft numbers}
+\label{app:leptons:draft}
+Table~\ref{tab:leptoneff} gives the efficiency of key variants (thresholds 26/15~GeV for muons and 35/15~GeV for electrons, mass window
+$m_Z \pm 30$~GeV, closest-to-$m_Z$ pair choice), Figure~\ref{fig:leptonid} shows them for two samples, Table~\ref{tab:leptonfake} the fake rates of the
+nominal variants and Table~\ref{tab:leptonres} the resolution.
+\begin{table}[htbp]
+\centering
+\caption{Efficiency of selection variants in 300 events per process (statistical uncertainties of the weighted fractions); first draft, not a result.
+The efficiency includes the acceptance of the thresholds, $|\eta|$ and mass window; for $ZZ\to4\ell$ it also contains the choice of the wrong $Z$.}
+\label{tab:leptoneff}
+\scriptsize
+\input{appendix_leptons_table_eff.tex}
+\end{table}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/leptonID_eff.pdf}
+\caption{Efficiency of the muon (blue) and electron (orange) identification variants for Drell--Yan with the LHE $V$ $\pt < 200$~GeV (left) and the
+$\ptll$ 400--600~GeV (right) samples; 300 events each, statistical uncertainties.}
+\label{fig:leptonid}
+\end{figure}
+\begin{table}[htbp]
+\centering
+\caption{Fake rates per event of the sample for the nominal variants (wrong: pair of genuine prompt leptons that is not the $Z$ pair or no $Z$; not lepton: a selected
+lepton is not a genuine prompt lepton). Zero means none in 300 events; the $WW$ and $t\bar t$ samples have 24 and 31 written events.}
+\label{tab:leptonfake}
+\small
+\input{appendix_leptons_table_fakes.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Resolution of the pair mass and $\pt$ of true pairs against the dressed generator pair (median and half the 16--84\% interval of the relative difference).}
+\label{tab:leptonres}
+\small
+\input{appendix_leptons_table_res.tex}
+\end{table}
+In the $\ptll$ 400--600~GeV sample the recomputed no-isolation MVA ID is more efficient (0.48) than the isolated MVA ID (0.34) and than the stored
+no-isolation decision (0.35), which behaves as the isolated ID; in the inclusive sample the three agree within the uncertainties. The cut-based tight electron
+ID is about 18 points less efficient than the veto in both Drell--Yan samples. The muon identification changes the efficiency by a few points, and the tracker
+isolation costs 3, 6 and 14 points in the 400--600, inclusive and $ZH$ samples. The electron mass and $\pt$ resolution is better than the muon one in the
+$\ptll$ 400--600~GeV sample. With 300 events per process none of this is quantitative.
+
+\subsection{Open items}
+\label{app:leptons:open}
+\begin{itemize}
+\item Results on the full production (merged samples, all variants, trigger sets, scale-factor impact, resolution against the generator for lepton
+  and boson separately).
+\item The prescales of the 2022 electron paths and the trigger choice per flavour; the missing \code{Ele50\_PFJet165} bit.
+\item Correlations of the scale-factor uncertainties; trigger scale factors; the treatment of collimated pairs (isolation and efficiency scale factors).
+\item Settling the nominal selection of each flavour for the following steps.
+\end{itemize}

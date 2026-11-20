@@ -173,14 +173,19 @@ def load(files, sumw=None):
 TRIGGER_SETS = {
     13: {'Mu50': ['HLT_Mu50'], 'Mu50|Cascade100|TkMu100': ['HLT_Mu50', 'HLT_CascadeMu100', 'HLT_HighPtTkMu100'],
          'IsoMu24|Mu50|Cascade100|TkMu100': ['HLT_IsoMu24', 'HLT_Mu50', 'HLT_CascadeMu100', 'HLT_HighPtTkMu100']},
-    11: {'Ele32': ['HLT_Ele32_WPTight_Gsf'], 'Ele30|32|35': ['HLT_Ele30_WPTight_Gsf', 'HLT_Ele32_WPTight_Gsf', 'HLT_Ele35_WPTight_Gsf'],
-         '+Ele115|135': ['HLT_Ele30_WPTight_Gsf', 'HLT_Ele32_WPTight_Gsf', 'HLT_Ele35_WPTight_Gsf', 'HLT_Ele115_CaloIdVT_GsfTrkIdT',
-                         'HLT_Ele135_CaloIdVT_GsfTrkIdT'],
-         '+Photon175|200': ['HLT_Ele30_WPTight_Gsf', 'HLT_Ele32_WPTight_Gsf', 'HLT_Ele35_WPTight_Gsf', 'HLT_Ele115_CaloIdVT_GsfTrkIdT',
-                            'HLT_Ele135_CaloIdVT_GsfTrkIdT', 'HLT_Photon175', 'HLT_Photon200'],
-         '+DoubleEle33|Ele23_Ele12': ['HLT_Ele30_WPTight_Gsf', 'HLT_Ele32_WPTight_Gsf', 'HLT_Ele35_WPTight_Gsf',
-                                      'HLT_Ele115_CaloIdVT_GsfTrkIdT', 'HLT_Ele135_CaloIdVT_GsfTrkIdT', 'HLT_Photon175',
-                                      'HLT_Photon200', 'HLT_DoubleEle33_CaloIdL_MW', 'HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL']}}
+    # EGM-recommended 2022 paths (single isolated Ele30; Photon200 for electrons above 300 GeV; non-isolated Ele115 and Ele50_PFJet165;
+    # double Ele23_Ele12 and DoubleEle33), then the others stored in the production.
+    11: {'Ele30': ['HLT_Ele30_WPTight_Gsf'], 'Ele30|Photon200': ['HLT_Ele30_WPTight_Gsf', 'HLT_Photon200'],
+         '+Ele115': ['HLT_Ele30_WPTight_Gsf', 'HLT_Photon200', 'HLT_Ele115_CaloIdVT_GsfTrkIdT'],
+         '+Ele50_PFJet165': ['HLT_Ele30_WPTight_Gsf', 'HLT_Photon200', 'HLT_Ele115_CaloIdVT_GsfTrkIdT',
+                             'HLT_Ele50_CaloIdVT_GsfTrkIdT_PFJet165'],
+         '+Ele23_Ele12|DoubleEle33': ['HLT_Ele30_WPTight_Gsf', 'HLT_Photon200', 'HLT_Ele115_CaloIdVT_GsfTrkIdT',
+                                      'HLT_Ele50_CaloIdVT_GsfTrkIdT_PFJet165', 'HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL',
+                                      'HLT_DoubleEle33_CaloIdL_MW'],
+         'all stored paths': ['HLT_Ele30_WPTight_Gsf', 'HLT_Ele32_WPTight_Gsf', 'HLT_Ele35_WPTight_Gsf', 'HLT_Photon175',
+                              'HLT_Photon200', 'HLT_Ele115_CaloIdVT_GsfTrkIdT', 'HLT_Ele135_CaloIdVT_GsfTrkIdT',
+                              'HLT_Ele50_CaloIdVT_GsfTrkIdT_PFJet165', 'HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL',
+                              'HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL_DZ', 'HLT_DoubleEle33_CaloIdL_MW']}}
 PT_EDGES = [0, 30, 50, 100, 200, 400, 1000]
 
 
@@ -189,6 +194,13 @@ def triggerReport(events, accept):
     for flavour, sets in TRIGGER_SETS.items():
         genz = events['GenZ']
         lead = np.maximum(genz['dressm_pt'], genz['dressp_pt'])
+        have = set(events['HLT'].fields)
+        for name in list(sets):
+            missing = [p for p in sets[name] if p not in have]
+            if missing:
+                print('  note: %s lacks %s in the sample (the bits were not stored); left out' % (name, missing))
+                sets[name] = [p for p in sets[name] if p in have]
+        sets = {n: p for n, p in sets.items() if p}
         res = triggerEfficiency(events, accept[flavour], sets, lead, PT_EDGES)
         print('flavour %d: efficiency vs leading dressed gen lepton pt, bins %s' % (flavour, PT_EDGES))
         for name, (eff, err) in res.items():

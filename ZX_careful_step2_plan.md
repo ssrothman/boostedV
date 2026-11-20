@@ -288,3 +288,11 @@ loop, so the samples after it were not attempted.
   prints trigger-set efficiencies (`--trigger`) against the leading dressed gen lepton pT: Mu50, its OR with Cascade100/TkMu100, +IsoMu24;
   Ele32, Ele30|32|35, +Ele115|135, +Photon175|200, +DoubleEle33|Ele23_Ele12. With negative generator weights a bin's efficiency can exceed 1.
 - Prescales of the 2022 EFG electron paths could not be recovered from MiniAOD provenance or the HLT prescale provider; the user is looking into them.
+
+## EGM-recommended 2022 triggers (user, 2026-11-20)
+Single isolated: `HLT_Ele30_WPTight_Gsf` (lowest unprescaled; Ele27/Ele28 only in a strongly prescaled column; L1_SingleIsoEG30er2p5 seed); for electrons
+above 300 GeV OR with `HLT_Photon200`. Non-isolated single: `HLT_Ele115_CaloIdVT_GsfTrkIdT`, `HLT_Ele50_CaloIdVT_GsfTrkIdT_PFJet165` (may OR with Photon200). Double:
+`HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL` (isolated), `HLT_DoubleEle33_CaloIdL_MW` (non-isolated). Compatibility with the submitted production: every path
+except `Ele50_PFJet165` is among the 14 stored bits (Ele30, Ele32, Ele35, Ele115, Ele135, Photon175, Photon200, DoubleEle33, Ele23_Ele12 with and without DZ);
+`Ele50_PFJet165` exists in the MC menu but its bit is not stored. The `ZX_test` choice Ele32 is not in the EGM list. `analysis/leptonStudy.py --trigger` now
+uses the EGM sets first.
