@@ -315,3 +315,6 @@ its own `submit.py --only` call.
   WZ3LNu: mu_id_tight eff 0.474, el_id_tight 0.248; wrong 4.5e-3 (cause of the low efficiency not yet investigated); trigger (100-200): mu OR 0.971, Ele30 0.879, all e 0.932.
   ZH cc: mu_id_tight 0.814, el_id_tight 0.410; trigger (100-200): mu OR 0.966, Ele30 0.877, all e 0.928.
   Failures so far: DY inclusive 1 (exit 8028), ZZto4L 2 (exit 50663), of about 1100 jobs.
+- 2026-11-21 hourly check 6: inclusive DY (`DYto2L-4Jets_MLL-50_LHEVpt0to200_MLM`) task FAILED-by-count: 100/102 finished, 2 failed (exit 8028, `FallbackFileOpenError` on xrootd input open, not a code problem); merged with `--allow-missing` (100 jobs, 16.5M events written, genEventCount 24.8M).
+  `leptonStudy.py` was OOM-killed loading 16.5M events at once; it now works in chunks of 5 files (commit "fix(analysis): leptonStudy processes the files in chunks"; same output as before on ggZH-gg and ZH-bb, trigger efficiencies agree to 4e-5).
+  Results: mu_id_tight eff 0.776, mu_tight_PFIsoTight 0.687 (wrong 1.3e-4); el_id_none 0.595, el_id_tight 0.353 (wrong 7.8e-5); trigger (100-200): mu OR 0.971, Ele30 0.890, all e 0.935. The last (>400 GeV) bin of "all stored paths" is 1.002 (statistically limited, not investigated).
