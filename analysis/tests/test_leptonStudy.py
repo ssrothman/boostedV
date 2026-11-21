@@ -110,6 +110,18 @@ class Trigger(unittest.TestCase):
         np.testing.assert_allclose(r['a|b'][1][0], 0.0, atol=1e-12)   # efficiency 1 has no binomial error
         self.assertGreater(r['a'][1][1], 0)
 
+    def test_chunk_counts_add_up(self):
+        ev = ak.Array([{'weight': w, 'HLT': {'a': h}} for w, h in [(1.0, True), (3.0, False), (1.0, False), (2.0, True), (4.0, True)]])
+        mask = ak.Array([True] * 5)
+        x = ak.Array([10.0, 10.0, 30.0, 30.0, 30.0])
+        whole = ls.triggerEfficiency(ev, mask, {'a': ['a']}, x, [0, 20, 40])['a']
+        c1 = ls.triggerCounts(ev[:2], mask[:2], {'a': ['a']}, x[:2], [0, 20, 40])
+        c2 = ls.triggerCounts(ev[2:], mask[2:], {'a': ['a']}, x[2:], [0, 20, 40])
+        eff, err = ls.efficiencies(c1[0] + c2[0], c1[1] + c2[1], {'a': c1[2]['a'] + c2[2]['a']})['a']
+        np.testing.assert_allclose(eff, whole[0])
+        np.testing.assert_allclose(err, whole[1])
+        self.assertGreater(err[1], 0)
+
 
 if __name__ == '__main__':
     unittest.main()

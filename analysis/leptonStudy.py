@@ -79,31 +79,54 @@ def summarize(events, sumw, variantNames, accept, flavourOfVariant):
             for key, mask in (('den', den), ('true', den & (cat == 0)), ('wrong', has & (cat == 1)), ('notLepton', has & (cat == 2))):
                 x = w[mask]
                 rec[key], rec[key + '2'] = float(ak.sum(x)), float(ak.sum(x * x))
-            d = rec['den']
-            rec['eff'] = rec['true'] / d if d else float('nan')
-            rec['effErr'] = np.sqrt(max(rec['eff'] * (1 - rec['eff']), 0) * rec['den2']) / d if d else float('nan')
-            for key in ('wrong', 'notLepton'):
-                rec[key + 'Rate'] = rec[key] / sumw
-                rec[key + 'RateErr'] = np.sqrt(rec[key + '2']) / sumw
-            out.append(rec)
+            out.append(withRates(rec, sumw))
     return out
+
+
+def withRates(rec, sumw):
+    """`rec` (the weighted sums) with the efficiency and the fake rates added."""
+    d = rec['den']
+    rec['eff'] = rec['true'] / d if d else float('nan')
+    rec['effErr'] = np.sqrt(max(rec['eff'] * (1 - rec['eff']), 0) * rec['den2']) / d if d else float('nan')
+    for key in ('wrong', 'notLepton'):
+        rec[key + 'Rate'] = rec[key] / sumw
+        rec[key + 'RateErr'] = np.sqrt(rec[key + '2']) / sumw
+    return rec
+
+
+def chunked(files, size):
+    """Yield load(...) of consecutive groups of `size` files, to bound the memory."""
+    for i in range(0, len(files), size):
+        yield load(files[i:i + size])
+
+
+def triggerCounts(events, mask, combinations, values, edges):
+    """Weighted counts behind triggerEfficiency: (den, den2, {name: num}) per bin, which add up over chunks of events."""
+    w = ak.to_numpy(events['weight'])[ak.to_numpy(mask)]
+    x = ak.to_numpy(values)[ak.to_numpy(mask)]
+    den, den2 = np.histogram(x, edges, weights=w)[0], np.histogram(x, edges, weights=w * w)[0]
+    num = {}
+    for name, paths in combinations.items():
+        fired = np.zeros(len(w), dtype=bool)
+        for p in paths:
+            fired |= ak.to_numpy(events['HLT'][p])[ak.to_numpy(mask)].astype(bool)
+        num[name] = np.histogram(x[fired], edges, weights=w[fired])[0]
+    return den, den2, num
 
 
 def triggerEfficiency(events, mask, combinations, values, edges):
     """Efficiency of each trigger combination (name -> list of HLTBits columns, OR-ed) among the events in `mask`, in bins of
     `values` (one number per event) with edges `edges`: {name: (eff, err)} arrays; weighted, binomial error of the weighted sum.
     With negative generator weights (NLO samples) a bin's weighted efficiency can leave [0, 1] and the error is only indicative."""
-    w = ak.to_numpy(events['weight'])[ak.to_numpy(mask)]
-    x = ak.to_numpy(values)[ak.to_numpy(mask)]
-    den, den2 = np.histogram(x, edges, weights=w)[0], np.histogram(x, edges, weights=w * w)[0]
+    return efficiencies(*triggerCounts(events, mask, combinations, values, edges))
+
+
+def efficiencies(den, den2, num):
+    """{name: (eff, err)} from the counts of triggerCounts."""
     out = {}
-    for name, paths in combinations.items():
-        fired = np.zeros(len(w), dtype=bool)
-        for p in paths:
-            fired |= ak.to_numpy(events['HLT'][p])[ak.to_numpy(mask)].astype(bool)
-        num = np.histogram(x[fired], edges, weights=w[fired])[0]
+    for name, n in num.items():
         with np.errstate(divide='ignore', invalid='ignore'):
-            eff = np.where(den > 0, num / den, np.nan)
+            eff = np.where(den > 0, n / den, np.nan)
             err = np.sqrt(np.maximum(eff * (1 - eff), 0) * den2) / den
         out[name] = (eff, err)
     return out
@@ -189,21 +212,29 @@ TRIGGER_SETS = {
 PT_EDGES = [0, 30, 50, 100, 200, 400, 1000]
 
 
-def triggerReport(events, accept):
-    """Print the efficiency of the trigger sets against the leading dressed gen lepton pt, for events in `accept` per flavour."""
-    for flavour, sets in TRIGGER_SETS.items():
+def triggerReport(chunks):
+    """Print the efficiency of the trigger sets against the leading dressed gen lepton pt, for the events in `accept` per flavour;
+    `chunks` yields (events, accept) and the counts are summed."""
+    totals = {}
+    for events, accept in chunks:
         genz = events['GenZ']
         lead = np.maximum(genz['dressm_pt'], genz['dressp_pt'])
         have = set(events['HLT'].fields)
-        for name in list(sets):
-            missing = [p for p in sets[name] if p not in have]
-            if missing:
-                print('  note: %s lacks %s in the sample (the bits were not stored); left out' % (name, missing))
-                sets[name] = [p for p in sets[name] if p in have]
-        sets = {n: p for n, p in sets.items() if p}
-        res = triggerEfficiency(events, accept[flavour], sets, lead, PT_EDGES)
+        for flavour, sets in TRIGGER_SETS.items():
+            usable = {n: [p for p in ps if p in have] for n, ps in sets.items()}
+            for n in sets:
+                if usable[n] != sets[n] and n not in totals.setdefault(('note', flavour), {}):
+                    totals[('note', flavour)][n] = [p for p in sets[n] if p not in have]
+            usable = {n: ps for n, ps in usable.items() if ps}
+            den, den2, num = triggerCounts(events, accept[flavour], usable, lead, PT_EDGES)
+            old = totals.get(flavour)
+            totals[flavour] = (den, den2, num) if old is None else (
+                old[0] + den, old[1] + den2, {n: old[2].get(n, 0) + v for n, v in num.items()})
+    for flavour in TRIGGER_SETS:
+        for n, missing in totals.get(('note', flavour), {}).items():
+            print('  note: %s lacks %s in the sample (the bits were not stored); left out' % (n, missing))
         print('flavour %d: efficiency vs leading dressed gen lepton pt, bins %s' % (flavour, PT_EDGES))
-        for name, (eff, err) in res.items():
+        for name, (eff, err) in efficiencies(*totals[flavour]).items():
             print('  %-28s %s' % (name, '  '.join('%.3f+-%.3f' % (e, d) for e, d in zip(eff, err))))
 
 
@@ -225,12 +256,23 @@ def main():
         files, sumw0 = info['nanoFiles'], info['genEventSumw']
     if not files:
         ap.error('no input files')
-    events, sumw = load(files, sumw0)
-    accept = {13: inAcceptance(events['GenZ'], 13, (5, 5), 2.5), 11: inAcceptance(events['GenZ'], 11, (5, 5), 2.5)}
+    size = 5
+
+    def acceptance(events):
+        return {13: inAcceptance(events['GenZ'], 13, (5, 5), 2.5), 11: inAcceptance(events['GenZ'], 11, (5, 5), 2.5)}
+
     if args.trigger:
-        triggerReport(events, accept)
+        triggerReport((ev, acceptance(ev)) for ev, _ in chunked(files, size))
         return
-    rows = summarize(events, sumw, names, accept, flav)
+    parts, sumw = {}, 0.0
+    for events, total in chunked(files, size):
+        sumw += total
+        for r in summarize(events, 1.0, names, acceptance(events), flav):
+            acc = parts.setdefault(r['variant'], {k: r[k] for k in ('variant', 'flavour')})
+            for k in ('den', 'true', 'wrong', 'notLepton'):
+                acc[k] = acc.get(k, 0.0) + r[k]
+                acc[k + '2'] = acc.get(k + '2', 0.0) + r[k + '2']
+    rows = [withRates(r, sumw if sumw0 is None else sumw0) for r in parts.values()]
     for r in rows:
         r['sample'] = args.sample
         print('%-28s eff %.3f +- %.3f  wrong %.2e  notLepton %.2e  (den %.3g)' % (
