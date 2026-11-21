@@ -328,3 +328,7 @@ its own `submit.py --only` call.
   WW: no gen Z->ll (eff NaN); mu_id_tight wrong 2.6e-2 / notLepton 9.1e-5, el_id_tight wrong 1.2e-2 / notLepton 6.5e-5.
   ZZ2L2Q: mu_id_tight 0.554, mu_tight_PFIsoTight 0.451; el_id_none 0.462, el_id_tight 0.261; trigger (gen pT 100-200): mu OR 0.962, Ele30 0.858, all e 0.913.
   Slow tasks: ttbar 8 jobs at T2_BE_IIHE running ~10 h (CPU 55%, finished jobs average ~3 h); ggZH_Hto2C all 10 remaining jobs at T2_IT_Pisa, 1.7-10 h, CPU 3-22% (ggZH bb jobs took <1 h). No failures; resubmission not done (needs user decision).
+- 2026-11-21 hourly check 10: merged (0 missing) and analysed `DYto2L-4Jets_MLL-50_PTLL-600_MLM` (19/19): mu_id_tight 0.734, mu_tight_PFIsoTight 0.644; el_id_none 0.738, el_id_tight 0.503.
+  Trigger vs leading gen lepton pT (bins 0/30/50/100/200/400/1000): Ele30 0.27/0.65/0.63/0.41/0.29/0.63, all stored paths 0.96/0.98/0.98/0.99/0.995/0.99; muon OR 0.95-0.99 above 100 GeV.
+  In boosted-Z events the single isolated Ele30 efficiency falls to 0.3-0.4 above 100 GeV while the full set stays above 0.98 (the non-isolated paths recover it).
+  Still running: DY 400-600 (1 job), ttbar (8), ZZto4L (3, plus 2 failed), ggZH cc (10).
