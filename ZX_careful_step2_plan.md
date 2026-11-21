@@ -324,3 +324,7 @@ its own `submit.py --only` call.
   ggZH bb: mu_id_tight 0.855, el_id_tight 0.499; trigger (100-200): mu OR 0.982, Ele30 0.916, all e 0.954.
   Failures: DY inclusive 2 (8028), ZZto4L 2 (50663).
 - 2026-11-21 hourly check 8: merged (0 missing) and analysed `WZto2L2Q_powheg` (56/56): mu_id_tight eff 0.561, mu_tight_PFIsoTight 0.464; el_id_none 0.481, el_id_tight 0.279; trigger (gen pT 100-200): mu OR 0.964, Ele30 0.860, all e 0.916. No new failures (DY inclusive 2 x 8028, ZZto4L 2 x 50663).
+- 2026-11-21 hourly check 9: merged (0 missing) and analysed `WWto2L2Nu_powheg` (78/78) and `ZZto2L2Q_powheg` (179/179).
+  WW: no gen Z->ll (eff NaN); mu_id_tight wrong 2.6e-2 / notLepton 9.1e-5, el_id_tight wrong 1.2e-2 / notLepton 6.5e-5.
+  ZZ2L2Q: mu_id_tight 0.554, mu_tight_PFIsoTight 0.451; el_id_none 0.462, el_id_tight 0.261; trigger (gen pT 100-200): mu OR 0.962, Ele30 0.858, all e 0.913.
+  Slow tasks: ttbar 8 jobs at T2_BE_IIHE running ~10 h (CPU 55%, finished jobs average ~3 h); ggZH_Hto2C all 10 remaining jobs at T2_IT_Pisa, 1.7-10 h, CPU 3-22% (ggZH bb jobs took <1 h). No failures; resubmission not done (needs user decision).
