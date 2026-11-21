@@ -31,6 +31,12 @@ Status: approved 2026-11-21. Step 1 (A.2 inventory table, A.3 trigger table, A.5
   single V in a two-boson event (not verified).
 - Current trigger efficiency is vs leading dressed gen lepton pT, with a per-flavour gen acceptance not tied to the reco one;
   only trigger-set sums and per-path counts exist, no joint bit patterns.
+- Per-lepton tables (LepStudyMu/El) hold only leptons that are in the selected pair of at least one variant (LeptonStudyProducer.cc
+  header), and gen leptons are stored only for the Z (GenZ). So the A.5.2 quantities (ID efficiency of all prompt leptons, rate of
+  non-prompt candidates, vs pT(l), lepton-level resolution of leptons that fail a pair) CANNOT be computed from the existing
+  production without selection bias; only leptons of true Z pairs are available. Needs a new production with (a) a table of all
+  reco leptons before the object cut with ID/isolation/dxy/dz decisions and gen match, (b) a table of all gen prompt leptons
+  (dressed, undressed, hard). This is a CRAB submission and needs your go-ahead.
 - Resolution histograms exist for the pair pT and mass vs dressed gen only; no lepton-level, DeltaR or opening-angle ones.
 
 ## 3. Work items per AN section
