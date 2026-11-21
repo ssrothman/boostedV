@@ -57,10 +57,12 @@ def combined(res, xs, samples, getter):
     return tot
 
 
-def effCurve(res, xs, samples, variant):
-    s = lambda key: combined(res, xs, samples, lambda d: d['binned']['summary'][variant][key])
-    den, true = s('den'), s('true')
-    den2 = sum(scale(res, xs, x) ** 2 * np.asarray(res[x]['binned']['summary'][variant]['den2']) for x in samples if x in res)
+def effCurve(res, xs, samples, variant, reco=False):
+    """Efficiency against the generator pT(ll); the denominator is the generator Z in the reco acceptance (`reco`) or in the loose acceptance."""
+    d, t = ('denReco', 'trueReco') if reco else ('den', 'true')
+    s = lambda key: combined(res, xs, samples, lambda x: x['binned']['summary'][variant][key])
+    den, true = s(d), s(t)
+    den2 = sum(scale(res, xs, x) ** 2 * np.asarray(res[x]['binned']['summary'][variant]['denReco2' if reco else 'den2']) for x in samples if x in res)
     with np.errstate(divide='ignore', invalid='ignore'):
         eff = true / den
         err = np.sqrt(np.maximum(eff * (1 - eff), 0) * den2) / den
@@ -86,13 +88,13 @@ def style(ax):
     ax.tick_params(labelsize=7)
 
 
-def variantFigure(res, xs, groups, name, effSamples=DY, fakeSamples=BKG):
+def variantFigure(res, xs, groups, name, reco, effSamples=DY, fakeSamples=BKG):
     """One column per group of variants: efficiency against the generator pT(ll) (top), fake yield per fb^-1 against the reco pT(ll) (bottom)."""
     fig, axes = plt.subplots(2, len(groups), figsize=(3.6 * len(groups), 5.4), sharex=True, squeeze=False)
     for col, (title, variants) in enumerate(groups):
         for i, v in enumerate(variants):
             c = PALETTE[i % len(PALETTE)]
-            eff, err = effCurve(res, xs, effSamples, v)
+            eff, err = effCurve(res, xs, effSamples, v, reco)
             axes[0][col].errorbar(CENTERS * (1 + 0.012 * i), eff, yerr=err, marker='o', ms=3, lw=1.0, color=c, label=v)
             axes[1][col].step(EDGES, np.append(fakeCurve(res, xs, fakeSamples, v), 0), where='post', color=c, lw=1.1)
         axes[0][col].set_title(title, fontsize=8)
@@ -105,7 +107,7 @@ def variantFigure(res, xs, groups, name, effSamples=DY, fakeSamples=BKG):
         for r in (0, 1):
             style(axes[r][col])
             plainTicks(axes[r][col])
-    axes[0][0].set_ylabel('efficiency (DY, all slices)', fontsize=8)
+    axes[0][0].set_ylabel('efficiency (DY, all slices; %s acceptance)' % ('reco' if reco else 'loose'), fontsize=8)
     axes[1][0].set_ylabel('fake pairs per fb$^{-1}$ per bin ($WW$, $t\\bar t$, $tW$)', fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, 'figures', name))
@@ -129,11 +131,73 @@ SRC = {'mu': ['mu_source_mu_hybrid', 'mu_source_mu_pf', 'mu_source_mu_tunep', 'm
 
 def selectionFigures(res, xs):
     variantFigure(res, xs, [('muon identification', MU_ID), ('muon isolation', MU_ISO), ('muon impact parameter', MU_IP)],
-                  'leptonSel_mu.pdf')
-    variantFigure(res, xs, [('electron identification', EL_ID)], 'leptonSel_el.pdf')
+                  'leptonSel_mu.pdf', True)
+    variantFigure(res, xs, [('electron identification', EL_ID)], 'leptonSel_el.pdf', True)
     for f in ('mu', 'el'):
         variantFigure(res, xs, [('thresholds', THR[f]), ('mass window', WIN[f]), ('pair choice, charge, pair pt, $\\Delta R$', OTH[f]),
-                                ('momentum collection / smearing', SRC[f])], 'leptonPair_%s.pdf' % f)
+                                ('momentum collection / smearing', SRC[f])], 'leptonPair_%s.pdf' % f, False)
+
+
+# ---- tables in coarse bins of pT(ll) ----
+COARSE = [(0, 4, '0--100'), (4, 6, '100--200'), (6, 8, '200--400'), (8, 9, '400--600'), (9, 10, '600--1000')]
+
+
+def tex(name):
+    return '\\code{%s}' % name.replace('_', '\\_')
+
+
+def selectionTable(res, xs, variants, fname, reco):
+    """Efficiency (DY, all slices; against the generator pT(ll)) and yield of fake pairs per fb^-1 (WW, ttbar, tW; against the reco pT(ll)) in
+    coarse bins of pT(ll) for `variants`."""
+    with open(os.path.join(HERE, fname), 'w') as f:
+        f.write('\\begin{tabular}{l' + 'c' * len(COARSE) + 'r' * len(COARSE) + '}\n\\toprule\n')
+        f.write('& \\multicolumn{%d}{c}{efficiency} & \\multicolumn{%d}{c}{fake pairs per fb$^{-1}$} \\\\\n' % (len(COARSE), len(COARSE)))
+        f.write('Variant & ' + ' & '.join(c[2] for c in COARSE) + ' & ' + ' & '.join(c[2] for c in COARSE) + ' \\\\\n\\midrule\n')
+        for v in variants:
+            den = combined(res, xs, DY, lambda d: d['binned']['summary'][v]['denReco' if reco else 'den'])
+            true = combined(res, xs, DY, lambda d: d['binned']['summary'][v]['trueReco' if reco else 'true'])
+            fake = fakeCurve(res, xs, BKG, v)
+            eff = ['%.3f' % (true[a:b].sum() / den[a:b].sum()) for a, b, _ in COARSE]
+            fk = [('%.0f' % fake[a:b].sum()) if fake[a:b].sum() >= 10 else '%.1f' % fake[a:b].sum() for a, b, _ in COARSE]
+            f.write('%s & %s & %s \\\\\n' % (tex(v), ' & '.join(eff), ' & '.join(fk)))
+        f.write('\\bottomrule\n\\end{tabular}\n')
+
+
+def triggerTable(res, xs, flav, rows, fname):
+    """Efficiency in coarse bins of the dressed generator pT(ll) of the paths / sets in `rows` (name -> list of path names or a set name)."""
+    recs = [res[s]['binned']['trigger'][flav] for s in DY if s in res]
+    w = [scale(res, xs, s) for s in DY if s in res]
+    den = sum(k * np.asarray(r['den']) for k, r in zip(w, recs))
+    paths = recs[0]['paths']
+    joint = sum(k * np.asarray(r['joint']) for k, r in zip(w, recs))
+    with open(os.path.join(HERE, fname), 'w') as f:
+        f.write('\\begin{tabular}{l' + 'c' * len(COARSE) + '}\n\\toprule\nPath or set & ' + ' & '.join(c[2] for c in COARSE) + ' \\\\\n\\midrule\n')
+        for label, key in rows:
+            if key in paths:
+                num = joint[:, paths.index(key), paths.index(key)]
+            else:
+                num = sum(k * np.asarray(r['sets'][key]) for k, r in zip(w, recs))
+            f.write('%s & %s \\\\\n' % (label, ' & '.join('%.3f' % (num[a:b].sum() / den[a:b].sum()) for a, b, _ in COARSE)))
+        f.write('\\bottomrule\n\\end{tabular}\n')
+
+
+def tables(res, xs):
+    for name, variants in (('muid', MU_ID), ('muiso', MU_ISO), ('muip', MU_IP), ('elid', EL_ID), ('thr_mu', THR['mu']), ('thr_el', THR['el']),
+                           ('win_mu', WIN['mu']), ('win_el', WIN['el']), ('oth_mu', OTH['mu']), ('oth_el', OTH['el']),
+                           ('src_mu', SRC['mu']), ('src_el', SRC['el'])):
+        selectionTable(res, xs, variants, 'appendix_leptons_table_pt_%s.tex' % name, name in ('muid', 'muiso', 'muip', 'elid'))
+    P = lambda *n: n
+    triggerTable(res, xs, '13', [('\\code{IsoMu24}', 'HLT_IsoMu24'), ('\\code{Mu50}', 'HLT_Mu50'), ('\\code{CascadeMu100}', 'HLT_CascadeMu100'),
+                                 ('\\code{HighPtTkMu100}', 'HLT_HighPtTkMu100'), ('OR of the four', 'IsoMu24|Mu50|Cascade100|TkMu100')],
+                 'appendix_leptons_table_trig_mu.tex')
+    triggerTable(res, xs, '11', [('\\code{Ele30}', 'HLT_Ele30_WPTight_Gsf'), ('\\code{Ele32}', 'HLT_Ele32_WPTight_Gsf'),
+                                 ('\\code{Ele35}', 'HLT_Ele35_WPTight_Gsf'), ('\\code{Photon200}', 'HLT_Photon200'),
+                                 ('\\code{Ele115}', 'HLT_Ele115_CaloIdVT_GsfTrkIdT'), ('\\code{Ele135}', 'HLT_Ele135_CaloIdVT_GsfTrkIdT'),
+                                 ('\\code{Ele50\\_PFJet165}', 'HLT_Ele50_CaloIdVT_GsfTrkIdT_PFJet165'),
+                                 ('\\code{Ele23\\_Ele12}', 'HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL'),
+                                 ('\\code{DoubleEle33}', 'HLT_DoubleEle33_CaloIdL_MW'),
+                                 ('lowest thresholds: \\code{Ele30|Photon200|Ele115|Ele50\\_PFJet165|Ele23\\_Ele12|DoubleEle33}', '+Ele23_Ele12|DoubleEle33'),
+                                 ('all unprescaled paths', 'all unprescaled')], 'appendix_leptons_table_trig_el.tex')
 
 
 # ---- trigger ----
@@ -297,6 +361,7 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(HERE, 'figures'), exist_ok=True)
     notes = {}
     selectionFigures(res, xs)
+    tables(res, xs)
     triggerFigures(res, xs, notes)
     resolutionFigures(res, xs, notes)
     json.dump(notes, open(os.path.join(HERE, 'step2_results', 'binned_numbers.json'), 'w'), default=lambda x: x.tolist() if hasattr(x, 'tolist') else float(x))
