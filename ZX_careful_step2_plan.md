@@ -309,3 +309,4 @@ its own `submit.py --only` call.
   el_id_none 0.771, el_id_tight 0.496. Trigger efficiency (dressed gen lepton pT 100-200 GeV): mu IsoMu24|Mu50|Cascade100|TkMu100 0.980; e Ele30 0.912, Ele30|Photon200 0.912, all stored paths 0.949.
 - 2026-11-21 hourly check 3: `ZH_Hto2Glu_Zto2L_minlo` COMPLETED (15/15), merged (0 missing). mu_id_tight eff 0.815, mu_tight_PFIsoTight 0.655; el_id_none 0.707, el_id_tight 0.400;
   trigger (gen pT 100-200): IsoMu24|Mu50|Cascade100|TkMu100 0.965, Ele30 0.872, all stored e paths 0.926. `den` in the `leptonStudy.py` summary is the generator-weight sum, not an event count. ZZto4L: 2 failed jobs of 230 (accepted).
+- 2026-11-21 hourly check 4: `ZH_Hto2B_Zto2L_powheg` COMPLETED (8/8), merged (0 missing). Failures so far: ZZto4L 2 jobs (exit 50663), inclusive DY 1 job (exit 8028), all of ~1000 jobs (accepted).
