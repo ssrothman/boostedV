@@ -307,3 +307,5 @@ its own `submit.py --only` call.
 - 2026-11-20 hourly check 2: no failed jobs in any of the 18 tasks. `ggZH_Hto2Glu_Zto2L_powheg` COMPLETED (12/12), merged (0 missing) into `work/20261120_zxcareful-step2v2/ggZH_Hto2Glu_Zto2L_powheg/merged`.
   `leptonStudy.py --merged` (outputs in `/tmp/claude-58327/step2/{an,trig}_ggZH_Hto2Glu_Zto2L_powheg.txt`): mu_id_tight eff 0.861, mu_tight_PFIsoTight 0.754;
   el_id_none 0.771, el_id_tight 0.496. Trigger efficiency (dressed gen lepton pT 100-200 GeV): mu IsoMu24|Mu50|Cascade100|TkMu100 0.980; e Ele30 0.912, Ele30|Photon200 0.912, all stored paths 0.949.
+- 2026-11-21 hourly check 3: `ZH_Hto2Glu_Zto2L_minlo` COMPLETED (15/15), merged (0 missing). mu_id_tight eff 0.815, mu_tight_PFIsoTight 0.655; el_id_none 0.707, el_id_tight 0.400;
+  trigger (gen pT 100-200): IsoMu24|Mu50|Cascade100|TkMu100 0.965, Ele30 0.872, all stored e paths 0.926. `den` in the `leptonStudy.py` summary is the generator-weight sum, not an event count. ZZto4L: 2 failed jobs of 230 (accepted).
