@@ -312,6 +312,6 @@ its own `submit.py --only` call.
 - 2026-11-21 hourly check 4: `ZH_Hto2B_Zto2L_powheg` COMPLETED (8/8), merged (0 missing). Failures so far: ZZto4L 2 jobs (exit 50663), inclusive DY 1 job (exit 8028), all of ~1000 jobs (accepted).
 - 2026-11-21 hourly check 5: merged (0 missing) and analysed `TWminusto2L2Nu_powheg` (30/30), `WZto3LNu_powheg` (39/39), `ZH_Hto2C_Zto2L_powheg` (11/11).
   TW: no generator Z->ll (den 0, eff NaN by construction); fake rates mu_id_tight wrong 3.5e-2 / notLepton 5.8e-3, el_id_tight wrong 1.7e-2 / notLepton 1.5e-4.
-  WZ3LNu: mu_id_tight eff 0.474, el_id_tight 0.248 (WZ has other-W leptons outside the dressed-Z acceptance conditions; wrong 4.5e-3); trigger (100-200): mu OR 0.971, Ele30 0.879, all e 0.932.
+  WZ3LNu: mu_id_tight eff 0.474, el_id_tight 0.248; wrong 4.5e-3 (cause of the low efficiency not yet investigated); trigger (100-200): mu OR 0.971, Ele30 0.879, all e 0.932.
   ZH cc: mu_id_tight 0.814, el_id_tight 0.410; trigger (100-200): mu OR 0.966, Ele30 0.877, all e 0.928.
   Failures so far: DY inclusive 1 (exit 8028), ZZto4L 2 (exit 50663), of about 1100 jobs.
