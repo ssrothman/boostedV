@@ -10,7 +10,7 @@ Status: approved 2026-11-21. Step 1 (A.2 inventory table, A.3 trigger table, A.5
 5. Open questions
 
 ## 1. Conventions
-- Single-lepton quantities (ID, isolation, dxy/dz, trigger-independent lepton results) vs pT(l); everything else vs pT(ll).
+- Selection efficiencies and fake rates (including the single-lepton ID/isolation variants, evaluated on pairs) vs pT(ll); only the single-lepton resolutions (true-pair leptons) are in pT(l).
 - Trigger and ID/selection efficiencies use one common denominator, defined to equal the reco-level acceptance
   (kinematic cuts of the nominal pair), so they can be multiplied.
 - Resolutions, for each reference level (hard, dressed, undressed) and for single leptons (in pT(l) bins) and dileptons (in pT(ll) bins):
@@ -31,8 +31,8 @@ Status: approved 2026-11-21. Step 1 (A.2 inventory table, A.3 trigger table, A.5
   single V in a two-boson event (not verified).
 - Current trigger efficiency is vs leading dressed gen lepton pT, with a per-flavour gen acceptance not tied to the reco one;
   only trigger-set sums and per-path counts exist, no joint bit patterns.
-- Per-lepton tables (LepStudyMu/El) hold only leptons that are in the selected pair of at least one variant, and gen leptons are
-  stored only for the Z (GenZ). DECISION (user, 2026-11-21): the single-lepton study (A.5.2) uses the stored population, i.e. all
+- (Superseded by the pair-level decision in A.5.2 below.) Per-lepton tables (LepStudyMu/El) hold only leptons that are in the selected
+  pair of at least one variant, and gen leptons are stored only for the Z (GenZ). Earlier decision (user, 2026-11-21): the single-lepton study (A.5.2) uses the stored population, i.e. all
   leptons that pass the loosest selection (the selected pair of mu_id_none / el_id_none), prompt or not, and NOT only leptons of true Z
   pairs; no new production. The text must state this: efficiencies are conditional on the lepton being in the loosest variant's pair
   (thresholds, mass window, pair choice, object cut pT > 5 and |eta| < 2.4/2.5), and leptons outside it (below threshold, not chosen
@@ -50,10 +50,11 @@ A.5.1 trigger:
  - efficiency vs pT(ll), denominator = reco acceptance; one curve per path + OR curve(s) per flavour;
  - joint bit-pattern counts over all 15 paths -> overlap matrix (does path B ever fire without A?), inclusive and in pT(ll) bins;
  - proposal: lowest-threshold member of each overlapping family.
-A.5.2 single-lepton selections:
- - efficiency for prompt gen-matched leptons (not necessarily from Z) vs pT(l); fake rate (reco lepton passing, not matched to a
-   prompt lepton) vs pT(l); several candidate IDs/isolations per plot; includes dxy/dz variants;
- - needs a per-lepton table (reco lepton, gen-match class, variant bits, pT, eta) read from LepStudyMu/El; to check what is stored.
+A.5.2 single-lepton selections (DECISION 2026-11-21, supersedes the per-lepton study): studied at pair level with the existing
+ production. The ID, isolation and dxy/dz variants (one lepton cut changed at a time, pair setup fixed) are shown as efficiency
+ (true Z pair / generator Z in the reco acceptance, vs dressed generator pT(ll)) and fake rates (wrong, not-lepton pairs, vs reco
+ pT(ll), per event of the sample, for the backgrounds without a Z). Several variants per plot. Variants whose decision is not
+ stored per lepton (mini-isolation, MVA) are therefore included. The text states that the selection is evaluated on pairs.
 A.5.3 dilepton selection: Z(ll) efficiency and fake rate vs pT(ll) for pair choice, thresholds, mass windows, jets/b2b/extra-lepton
  vetoes, per sample group. Existing per-sample tables go here.
 A.5.4 resolutions: leptons in pT(l) bins (pT, DeltaR); dileptons in pT(ll) bins (pT, DeltaR, mass); muon momentum collection and
