@@ -150,10 +150,9 @@ def dressedPair(genz):
     return np.hypot(px, py), np.sqrt(np.maximum(m2, 0))
 
 
-def resolution(events, variantNames, flavourOfVariant):
-    """Per variant, for true pairs: (reco - gen) / gen of the pair pt and mass against the dressed gen pair; median and robust width."""
+def resolutionValues(events, variantNames, flavourOfVariant):
+    """Per variant, for true pairs, (name, (reco - gen) / gen of the pair pt, the same of the mass) against the dressed gen pair."""
     genPt, genMass = dressedPair(events['GenZ'])
-    out = []
     for flavour in (0, 1):
         rows = pairRows(events, flavour)
         for v, name in enumerate(variantNames):
@@ -162,13 +161,41 @@ def resolution(events, variantNames, flavourOfVariant):
             mine = rows[(rows['variant'] == v) & (rows['category'] == 0)]
             has = ak.num(mine) > 0
             r = ak.firsts(mine[has])
-            dpt = (r['pt'] - genPt[has]) / genPt[has]
-            dm = (r['mass'] - genMass[has]) / genMass[has]
-            rec = {'variant': name, 'n': int(ak.sum(has))}
-            rec['ptMedian'], rec['ptWidth'] = robustWidth(ak.to_numpy(dpt))
-            rec['massMedian'], rec['massWidth'] = robustWidth(ak.to_numpy(dm))
-            out.append(rec)
+            yield name, ak.to_numpy((r['pt'] - genPt[has]) / genPt[has]), ak.to_numpy((r['mass'] - genMass[has]) / genMass[has])
+
+
+def resolution(events, variantNames, flavourOfVariant):
+    """Per variant, for true pairs: (reco - gen) / gen of the pair pt and mass against the dressed gen pair; median and robust width."""
+    out = []
+    for name, dpt, dm in resolutionValues(events, variantNames, flavourOfVariant):
+        rec = {'variant': name, 'n': len(dpt)}
+        rec['ptMedian'], rec['ptWidth'] = robustWidth(dpt)
+        rec['massMedian'], rec['massWidth'] = robustWidth(dm)
+        out.append(rec)
     return out
+
+
+RES_EDGES = np.linspace(-1.0, 1.0, 2001)
+
+
+def resolutionHists(events, variantNames, flavourOfVariant):
+    """{variant: {'n', 'pt', 'mass'}}: unweighted counts of the relative differences in RES_EDGES (out-of-range values in the end bins);
+    they add up over chunks."""
+    out = {}
+    for name, dpt, dm in resolutionValues(events, variantNames, flavourOfVariant):
+        clip = lambda x: np.clip(x, RES_EDGES[0], RES_EDGES[-1] - 1e-9)
+        out[name] = {'n': len(dpt), 'pt': np.histogram(clip(dpt), RES_EDGES)[0], 'mass': np.histogram(clip(dm), RES_EDGES)[0]}
+    return out
+
+
+def histQuantiles(counts, edges=RES_EDGES):
+    """Median and half the 16-84% interval from histogram counts (linear interpolation inside the bin)."""
+    counts = np.asarray(counts, dtype=float)
+    if counts.sum() == 0:
+        return float('nan'), float('nan')
+    cdf = np.concatenate([[0.0], np.cumsum(counts)]) / counts.sum()
+    lo, med, hi = np.interp([0.1587, 0.5, 0.8413], cdf, edges)
+    return float(med), float((hi - lo) / 2)
 
 
 def zipTable(tree, prefix):
@@ -212,30 +239,62 @@ TRIGGER_SETS = {
 PT_EDGES = [0, 30, 50, 100, 200, 400, 1000]
 
 
+def triggerAdd(totals, events, accept):
+    """Add the trigger-set counts of one chunk to `totals`: {flavour: (den, den2, {set: num})} and {('note', flavour): {set: missing paths}}."""
+    genz = events['GenZ']
+    lead = np.maximum(genz['dressm_pt'], genz['dressp_pt'])
+    have = set(events['HLT'].fields)
+    for flavour, sets in TRIGGER_SETS.items():
+        usable = {n: [p for p in ps if p in have] for n, ps in sets.items()}
+        for n in sets:
+            if usable[n] != sets[n]:
+                totals.setdefault(('note', flavour), {}).setdefault(n, [p for p in sets[n] if p not in have])
+        usable = {n: ps for n, ps in usable.items() if ps}
+        den, den2, num = triggerCounts(events, accept[flavour], usable, lead, PT_EDGES)
+        old = totals.get(flavour)
+        totals[flavour] = (den, den2, num) if old is None else (
+            old[0] + den, old[1] + den2, {n: old[2].get(n, 0) + v for n, v in num.items()})
+
+
 def triggerReport(chunks):
     """Print the efficiency of the trigger sets against the leading dressed gen lepton pt, for the events in `accept` per flavour;
     `chunks` yields (events, accept) and the counts are summed."""
     totals = {}
     for events, accept in chunks:
-        genz = events['GenZ']
-        lead = np.maximum(genz['dressm_pt'], genz['dressp_pt'])
-        have = set(events['HLT'].fields)
-        for flavour, sets in TRIGGER_SETS.items():
-            usable = {n: [p for p in ps if p in have] for n, ps in sets.items()}
-            for n in sets:
-                if usable[n] != sets[n] and n not in totals.setdefault(('note', flavour), {}):
-                    totals[('note', flavour)][n] = [p for p in sets[n] if p not in have]
-            usable = {n: ps for n, ps in usable.items() if ps}
-            den, den2, num = triggerCounts(events, accept[flavour], usable, lead, PT_EDGES)
-            old = totals.get(flavour)
-            totals[flavour] = (den, den2, num) if old is None else (
-                old[0] + den, old[1] + den2, {n: old[2].get(n, 0) + v for n, v in num.items()})
+        triggerAdd(totals, events, accept)
     for flavour in TRIGGER_SETS:
         for n, missing in totals.get(('note', flavour), {}).items():
             print('  note: %s lacks %s in the sample (the bits were not stored); left out' % (n, missing))
         print('flavour %d: efficiency vs leading dressed gen lepton pt, bins %s' % (flavour, PT_EDGES))
         for name, (eff, err) in efficiencies(*totals[flavour]).items():
             print('  %-28s %s' % (name, '  '.join('%.3f+-%.3f' % (e, d) for e, d in zip(eff, err))))
+
+
+def writeJson(path, sample, files, sumw0, names, flav, acceptance, size):
+    """All the numbers of the step-2 results for one sample in one pass; the sums add up over samples' chunks."""
+    parts, trig, res, sumw, nEvents = {}, {}, {}, 0.0, 0
+    for events, total in chunked(files, size):
+        sumw += total
+        nEvents += len(events['weight'])
+        accept = acceptance(events)
+        for r in summarize(events, 1.0, names, accept, flav):
+            acc = parts.setdefault(r['variant'], {k: r[k] for k in ('variant', 'flavour')})
+            for k in ('den', 'true', 'wrong', 'notLepton'):
+                acc[k] = acc.get(k, 0.0) + r[k]
+                acc[k + '2'] = acc.get(k + '2', 0.0) + r[k + '2']
+        triggerAdd(trig, events, accept)
+        for name, h in resolutionHists(events, names, flav).items():
+            old = res.get(name)
+            res[name] = h if old is None else {k: old[k] + h[k] for k in h}
+    sumw = sumw if sumw0 is None else sumw0
+    out = {'sample': sample, 'sumw': sumw, 'nEvents': nEvents, 'ptEdges': PT_EDGES,
+           'rows': [withRates(r, sumw) for r in parts.values()],
+           'trigger': {str(f): {'den': t[0].tolist(), 'den2': t[1].tolist(), 'num': {n: np.asarray(v).tolist() for n, v in t[2].items()},
+                                'note': trig.get(('note', f), {})} for f, t in trig.items() if not isinstance(f, tuple)},
+           'resolution': {n: {'n': int(h['n']), 'pt': list(histQuantiles(h['pt'])), 'mass': list(histQuantiles(h['mass']))}
+                          for n, h in res.items()}}
+    with open(path, 'w') as f:
+        json.dump(out, f)
 
 
 def main():
@@ -246,6 +305,7 @@ def main():
     ap.add_argument('--merged', help='merged/ directory of merge.py: its sample.json gives the files and the sum of weights')
     ap.add_argument('--csv')
     ap.add_argument('--trigger', action='store_true', help='print the trigger-set efficiencies and stop')
+    ap.add_argument('--json', help='one pass over the sample that writes the summary sums, trigger counts and resolution histograms')
     args = ap.parse_args()
     variants = yaml.safe_load(open(args.variants))['variants']
     names = [v['name'] for v in variants]
@@ -261,6 +321,9 @@ def main():
     def acceptance(events):
         return {13: inAcceptance(events['GenZ'], 13, (5, 5), 2.5), 11: inAcceptance(events['GenZ'], 11, (5, 5), 2.5)}
 
+    if args.json:
+        writeJson(args.json, args.sample, files, sumw0, names, flav, acceptance, size)
+        return
     if args.trigger:
         triggerReport((ev, acceptance(ev)) for ev, _ in chunked(files, size))
         return

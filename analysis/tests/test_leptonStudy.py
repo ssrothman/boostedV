@@ -95,6 +95,25 @@ class Resolution(unittest.TestCase):
         self.assertTrue(np.isnan(rows['mu_b']['massMedian']))
         self.assertEqual(ls.robustWidth([1.0, 1.0, 1.0])[1], 0.0)
 
+    def test_resolution_histograms(self):
+        h = ls.resolutionHists(EVENTS, NAMES, FLAV)
+        r = {x['variant']: x for x in ls.resolution(EVENTS, NAMES, FLAV)}
+        self.assertEqual(h['mu_a']['n'], 1)
+        self.assertEqual(int(h['mu_a']['mass'].sum()), 1)
+        # one entry: the median is the centre of the bin that holds the value to within the bin width
+        med, _ = ls.histQuantiles(h['mu_a']['mass'])
+        self.assertAlmostEqual(med, r['mu_a']['massMedian'], delta=2.0 / 2000 * 2)
+        self.assertEqual(h['mu_b']['n'], 0)
+        self.assertTrue(np.isnan(ls.histQuantiles(h['mu_b']['mass'])[0]))
+
+    def test_hist_quantiles(self):
+        x = np.random.RandomState(1).normal(0.01, 0.05, 20000)
+        h = np.histogram(np.clip(x, -1, 1 - 1e-9), ls.RES_EDGES)[0]
+        med, width = ls.histQuantiles(h)
+        ref = ls.robustWidth(x)
+        self.assertAlmostEqual(med, ref[0], delta=2e-3)
+        self.assertAlmostEqual(width, ref[1], delta=2e-3)
+
 
 class Trigger(unittest.TestCase):
     def test_or_and_binning(self):
