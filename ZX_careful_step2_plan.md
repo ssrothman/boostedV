@@ -323,3 +323,4 @@ its own `submit.py --only` call.
   TbarW: no gen Z->ll (eff NaN); mu_id_tight wrong 3.5e-2 / notLepton 5.9e-3, el_id_tight wrong 1.7e-2 / notLepton 1.5e-4 (same as TW).
   ggZH bb: mu_id_tight 0.855, el_id_tight 0.499; trigger (100-200): mu OR 0.982, Ele30 0.916, all e 0.954.
   Failures: DY inclusive 2 (8028), ZZto4L 2 (50663).
+- 2026-11-21 hourly check 8: merged (0 missing) and analysed `WZto2L2Q_powheg` (56/56): mu_id_tight eff 0.561, mu_tight_PFIsoTight 0.464; el_id_none 0.481, el_id_tight 0.279; trigger (gen pT 100-200): mu OR 0.964, Ele30 0.860, all e 0.916. No new failures (DY inclusive 2 x 8028, ZZto4L 2 x 50663).
