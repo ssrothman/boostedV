@@ -336,7 +336,8 @@ def resolutionFigures(res, xs, notes):
                     for level, (ls_, lname) in LEVEL_STYLE.items():
                         counts = sum(scale(res, xs, s) * usable(s, binEdges, q)[:, None] *
                                      np.asarray(res[s]['binned']['resolution'][scheme][level][q]) for s in samples)
-                        y = [quantiles(counts[b], edges, q)[i] for b in range(len(binEdges) - 1)]
+                        raw = sum(np.asarray(res[s]['binned']['resolution'][scheme][level][q]) for s in samples)
+                        y = [quantiles(counts[b], edges, q)[i] if raw[b].sum() >= 100 else np.nan for b in range(len(binEdges) - 1)]
                         ax.plot(centers, y, ls=ls_, marker='o', ms=2.5, lw=1.1, color=PALETTE[ci],
                                 label='%s, %s' % (scheme.split('_source_')[1], lname) if q == quantities[0] else None)
                         notes.setdefault('resolution', {}).setdefault(scheme, {}).setdefault(level, {}).setdefault(q, {})[what] = y
