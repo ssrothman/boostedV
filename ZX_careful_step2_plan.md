@@ -302,3 +302,8 @@ The first submission (tag `20261120_zxcareful-step2`) was killed (about 170 jobs
 `20261120_zxcareful-step2v2` with 15 stored HLT bits: `HLT_Ele50_CaloIdVT_GsfTrkIdT_PFJet165_v*` was added to the `triggers` list of
 `make_step2_config.py` (all six profiled processes accept the new path; the cmsRun test on 5 events each did not throw). Each sample is submitted in
 its own `submit.py --only` call.
+
+## Production monitoring log
+- 2026-11-20 hourly check 2: no failed jobs in any of the 18 tasks. `ggZH_Hto2Glu_Zto2L_powheg` COMPLETED (12/12), merged (0 missing) into `work/20261120_zxcareful-step2v2/ggZH_Hto2Glu_Zto2L_powheg/merged`.
+  `leptonStudy.py --merged` (outputs in `/tmp/claude-58327/step2/{an,trig}_ggZH_Hto2Glu_Zto2L_powheg.txt`): mu_id_tight eff 0.861, mu_tight_PFIsoTight 0.754;
+  el_id_none 0.771, el_id_tight 0.496. Trigger efficiency (dressed gen lepton pT 100-200 GeV): mu IsoMu24|Mu50|Cascade100|TkMu100 0.980; e Ele30 0.912, Ele30|Photon200 0.912, all stored paths 0.949.
