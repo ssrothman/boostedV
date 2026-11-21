@@ -333,3 +333,8 @@ its own `submit.py --only` call.
   In boosted-Z events the single isolated Ele30 efficiency falls to 0.3-0.4 above 100 GeV while the full set stays above 0.98 (the non-isolated paths recover it).
   Still running: DY 400-600 (1 job), ttbar (8), ZZto4L (3, plus 2 failed), ggZH cc (10).
 - 2026-11-21 hourly check 11: merged (0 missing) and analysed `DYto2L-4Jets_MLL-50_PTLL-400to600_MLM` (20/20): mu_id_tight 0.790, mu_tight_PFIsoTight 0.717; el_id_none 0.712, el_id_tight 0.512; trigger vs leading gen lepton pT (bins 0/30/50/100/200/400/1000): Ele30 0.27/0.52/0.64/0.69/0.94/0.91, all stored e paths 0.93/0.98/0.98/0.99/0.99/0.98, muon OR 0.34/0.69/0.95/0.98/0.99/0.97. Still running: ttbar (8 jobs, T2_BE_IIHE), ZZto4L (3, plus 2 failed), ggZH cc (10, T2_IT_Pisa).
+
+## Prescales of the stored HLT paths (reported by the user, 2026-11-21)
+Unprescaled: IsoMu24, Mu50, CascadeMu100, HighPtTkMu100; Ele30/32/35_WPTight_Gsf; Ele115, Ele135, Ele50_PFJet165; DoubleEle33_CaloIdL_MW, Ele23_Ele12 (with and without DZ); Photon200.
+Prescaled: `HLT_Photon175`, effective luminosity 0.55 fb^-1 of an actual 35.2 fb^-1 (about 1.6%), so it is not usable for the trigger choice and is left out of the trigger sets (it is only in the stored bits).
+Consequence: every path in the EGM sets of `leptonStudy.py` is unprescaled, so the efficiencies need no prescale weighting; Ele30 is not specially preferred over Ele32/Ele35 on prescale grounds.
