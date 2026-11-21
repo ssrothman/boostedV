@@ -55,8 +55,20 @@ processed events):
 The resolution is the median and half the 16--84\% interval of $(x_\mathrm{reco} - x_\mathrm{gen})/x_\mathrm{gen}$ for the pair
 mass and $\pt$ of true pairs, against the dressed generator pair.
 
-\subsection{Corrections, scale factors and POG recommendations}
+\subsection{Samples, corrections, scale factors and POG recommendations}
 \label{app:leptons:pog}
+Table~\ref{tab:leptoninventory} lists the samples of the production. Failed or killed jobs are left out and the sum of weights covers the jobs
+used, so the normalisation stays consistent. The failed jobs were 2 inclusive Drell--Yan jobs (input file could not be opened over xrootd, exit
+code 8028) and 2 $ZZ\to4\ell$ jobs (exit code 50663, not investigated); the $ggZH$, $H\to c\bar c$ task was killed with 2 of 11 jobs merged (the gap is accepted for now).
+\begin{table}[htbp]
+\centering
+\caption{Production samples (CRAB tag \code{20261120\_zxcareful-step2v2}): jobs merged of those submitted, events processed (generator event count of the merged jobs) and
+events written (events with a variant pair or a generator $Z\to\ell\ell$).}
+\label{tab:leptoninventory}
+\small
+\input{appendix_leptons_table_inventory.tex}
+\end{table}
+
 The MUO and EGM POG recommendations are followed as given in the wikis~\cite{MUOrecommendations,MUOcorrections,EGMcutid,EGMmvaid,EGMsas};
 Table~\ref{tab:leptonpog} lists what is applied and every deviation or gap.
 \begin{table}[htbp]
@@ -108,6 +120,35 @@ column. The paths stored in the production are \code{Ele30}, \code{Ele32}, \code
 All the muon and electron paths above are unprescaled in 2022; \code{HLT\_Photon175} is prescaled (effective luminosity 0.55~fb$^{-1}$ of 35.2~fb$^{-1}$, about 1.6\%) and is not used in the trigger sets;
 \code{HLT\_Photon200} is unprescaled. The efficiencies therefore need no prescale weights.
 
+\begin{table}[htbp]
+\centering
+\caption{HLT paths stored in the production (all versions, \code{\_v*}). Prescales are as reported for 2022; ``EGM'' is the status in the EGM POG recommendation quoted above.}
+\label{tab:leptontriggers}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Path & Flavour & Prescale & EGM POG list \\
+\midrule
+\code{HLT\_IsoMu24} & muon & unprescaled & --- \\
+\code{HLT\_Mu50} & muon & unprescaled & --- \\
+\code{HLT\_CascadeMu100} & muon & unprescaled & --- \\
+\code{HLT\_HighPtTkMu100} & muon & unprescaled & --- \\
+\code{HLT\_Ele30\_WPTight\_Gsf} & electron & unprescaled & recommended \\
+\code{HLT\_Ele32\_WPTight\_Gsf} & electron & unprescaled & not listed \\
+\code{HLT\_Ele35\_WPTight\_Gsf} & electron & unprescaled & not listed \\
+\code{HLT\_Ele115\_CaloIdVT\_GsfTrkIdT} & electron & unprescaled & non-isolated, recommended \\
+\code{HLT\_Ele135\_CaloIdVT\_GsfTrkIdT} & electron & unprescaled & not listed \\
+\code{HLT\_Ele50\_CaloIdVT\_GsfTrkIdT\_PFJet165} & electron & unprescaled & non-isolated, recommended \\
+\code{HLT\_Photon175} & photon & prescaled (0.55 of 35.2~fb$^{-1}$) & not listed; not used \\
+\code{HLT\_Photon200} & photon & unprescaled & OR with the single electron \\
+\code{HLT\_DoubleEle33\_CaloIdL\_MW} & electron & unprescaled & non-isolated double, recommended \\
+\code{HLT\_Ele23\_Ele12\_CaloIdL\_TrackIdL\_IsoVL} & electron & unprescaled & isolated double, recommended \\
+\code{HLT\_Ele23\_Ele12\_CaloIdL\_TrackIdL\_IsoVL\_DZ} & electron & unprescaled & not listed \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
 \subsection{Validation of the tools}
 \label{app:leptons:validation}
 Every module has unit tests whose expected values are computed independently (the correction files evaluated directly) and that fail
@@ -124,11 +165,51 @@ when the corresponding logic is mutated (comparisons, sign conventions, threshol
 
 \subsection{Results}
 \label{app:leptons:results}
-All 18 samples of the production were processed (Table~\ref{tab:samples}; every number below is read from the merged production
-files, one JSON per sample from \code{leptonStudy.py --json}). Failed or killed jobs are left out and the sum of weights covers the jobs used, so the
-normalisation stays consistent: the inclusive Drell--Yan task has 100 of 102 jobs, $ZZ\to4\ell$ 218 of 222, $t\bar t$ 270 of 278 and
-$ggZH$, $H\to c\bar c$ only 2 of 11 (killed, the gap is accepted for now; its statistics are small); all other tasks are complete. The failed jobs were
-2 inclusive Drell--Yan jobs (input file could not be opened over xrootd, exit code 8028) and 2 $ZZ\to4\ell$ jobs (exit code 50663, not investigated).
+The results are being reworked into the sections below (plan: \code{ZX\_careful\_step2\_rework\_plan.md}); the sections marked as pending are
+filled as the study proceeds, and the first-pass results are kept in Section~\ref{app:leptons:firstpass} until they are replaced.
+
+\subsubsection{Trigger}
+\label{app:leptons:res:trigger}
+Pending: efficiency of each path and of the OR as functions of $\ptll$, with the denominator equal to the reco-level acceptance, and the overlap of the paths.
+
+\subsubsection{Single-lepton selections}
+\label{app:leptons:res:single}
+Pending: identification, isolation and impact-parameter cuts as functions of the lepton $\pt$: efficiency for prompt leptons and the rate of lepton candidates that are not prompt leptons.
+
+\subsubsection{Dilepton selection}
+\label{app:leptons:res:dilepton}
+Pending: efficiency and fake rate of the $Z\to\ell\ell$ selection against $\ptll$ for the pair choice, thresholds and mass windows.
+
+\subsubsection{Resolutions}
+\label{app:leptons:res:resolution}
+Pending: resolutions of the single leptons (in lepton $\pt$) and of the dileptons (in $\ptll$) against the hard-process, dressed and undressed generator leptons, for the momentum collections and smearing schemes.
+
+\subsubsection{Proposed final setup}
+\label{app:leptons:res:final}
+Pending the decisions on the studies above.
+
+\subsubsection{All variants}
+\label{app:leptons:scan}
+\begin{table}[htbp]
+\centering
+\caption{All muon variants: efficiency in four samples and the yield of fake pairs per fb$^{-1}$ of $WW$, $t\bar t$ and $tW$. The variant \code{mu\_samesign}
+has no charge requirement. Starting point of each scan: \code{mu\_highpt\_TkIsoLoose}, 26/15~GeV, window $61.2$--$121.2$.}
+\label{tab:scanmu}
+\scriptsize
+\input{appendix_leptons_table_scan_mu.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{All electron variants (as Table~\ref{tab:scanmu}). Starting point of each scan: \code{el\_id\_tight}, 35/15~GeV, window $61.2$--$121.2$.}
+\label{tab:scanel}
+\scriptsize
+\input{appendix_leptons_table_scan_el.tex}
+\end{table}
+
+\subsubsection{First-pass results}
+\label{app:leptons:firstpass}
+All 18 samples of the production were processed (Table~\ref{tab:leptoninventory}; every number below is read from the merged production
+files, one JSON per sample from \code{leptonStudy.py --json}). Failed or killed jobs are left out (Section~\ref{app:leptons:pog}).
 Efficiencies and fake rates are those of the variants with thresholds 26/15~GeV for muons and 35/15~GeV for electrons, a mass window of $m_Z\pm30$~GeV and the
 pair closest to $m_Z$, changing one element at a time (Tables~\ref{tab:scanmu} and~\ref{tab:scanel}); the statistical uncertainties are below 0.001 in all cells shown and are not
 quoted. Yields of fake pairs are per fb$^{-1}$ of the sum of the $WW$, $t\bar t$ and $tW$ samples (cross sections of \code{xsec.yaml}), the processes without a generator
@@ -199,22 +280,6 @@ with a generator $Z\to\mu\mu$ (left) and $Z\to ee$ (right) in the acceptance; al
   400~GeV against 0.98 for the full electron set; \code{Ele30|Photon200} is 0.96 and 0.98 in the 200--400 and above 400~GeV bins, and the double-electron paths raise the
   30--50~GeV bin from 0.75 to 0.83. In the Drell--Yan sample above 600~GeV the \code{Ele30} efficiency is 0.29 for leptons of 200--400~GeV and the full set 0.995.
 \end{itemize}
-
-\begin{table}[htbp]
-\centering
-\caption{All muon variants: efficiency in four samples and the yield of fake pairs per fb$^{-1}$ of $WW$, $t\bar t$ and $tW$. The variant \code{mu\_samesign}
-has no charge requirement. Starting point of each scan: \code{mu\_highpt\_TkIsoLoose}, 26/15~GeV, window $61.2$--$121.2$.}
-\label{tab:scanmu}
-\scriptsize
-\input{appendix_leptons_table_scan_mu.tex}
-\end{table}
-\begin{table}[htbp]
-\centering
-\caption{All electron variants (as Table~\ref{tab:scanmu}). Starting point of each scan: \code{el\_id\_tight}, 35/15~GeV, window $61.2$--$121.2$.}
-\label{tab:scanel}
-\scriptsize
-\input{appendix_leptons_table_scan_el.tex}
-\end{table}
 
 \subsection{Open items}
 \label{app:leptons:open}

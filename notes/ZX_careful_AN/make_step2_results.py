@@ -87,6 +87,20 @@ def resolutionTable(res):
         f.write('\\bottomrule\n\\end{tabular}\n')
 
 
+def inventoryTable():
+    """Jobs merged of the CRAB task, and the events of the sample processed (generator count) and written, from step2_results/jobs.csv."""
+    import csv
+    jobs = {r['sample']: r for r in csv.DictReader(open(os.path.join(HERE, 'step2_results', 'jobs.csv')))}
+    with open(os.path.join(HERE, 'appendix_leptons_table_inventory.tex'), 'w') as f:
+        f.write('\\begin{tabular}{lrrr}\n\\toprule\nSample & Jobs merged / submitted & Events processed & Events written \\\\\n\\midrule\n')
+        for k, label, _ in SAMPLES:
+            r = jobs[k]
+            f.write('%s & %s / %s & %s & %s \\\\\n' % (label, r['jobsMerged'], r['jobsTotal'],
+                                                  format(int(r['genEventCount']), ',').replace(',', '\\,'),
+                                                  format(int(r['eventsWritten']), ',').replace(',', '\\,')))
+        f.write('\\bottomrule\n\\end{tabular}\n')
+
+
 SCAN_COLS = [('ZZto2L2Q_powheg', '$ZZ$'), ('ZH_Hto2B_Zto2L_powheg', '$ZH\\to b\\bar b$'),
              ('DYto2L-4Jets_MLL-50_PTLL-400to600_MLM', 'DY 400--600'), ('DYto2L-4Jets_MLL-50_PTLL-600_MLM', 'DY $>$ 600')]
 SCAN_BKG = ['WWto2L2Nu_powheg', 'TTto2L2Nu_powheg', 'TWminusto2L2Nu_powheg', 'TbarWplusto2L2Nu_powheg']
@@ -191,3 +205,4 @@ if __name__ == '__main__':
     idFigure(res)
     triggerFigure(res)
     scanTables(res)
+    inventoryTable()

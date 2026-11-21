@@ -1,6 +1,6 @@
 # Step 2 rework plan (from step-2-human-review-1.md)
 
-Status: DRAFT, awaiting approval. No code changed yet.
+Status: approved 2026-11-21. Step 1 (A.2 inventory table, A.3 trigger table, A.5 skeleton) done; ZZ resolutions dropped (LHE_Vpt unusable there); "hard" is its own reference level, no LHE-level leptons; pT(l) bins 5,10,20,30,50,100,200,400,1000.
 
 ## Contents
 1. Conventions
