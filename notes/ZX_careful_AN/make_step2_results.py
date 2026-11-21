@@ -1,9 +1,11 @@
-"""Tables and figures of the lepton-selection appendix from the production results of `leptonStudy.py --json` (one JSON per sample in
-step2_results/). Writes appendix_leptons_table_*.tex and figures/lepton*.pdf.
+"""Tables and the leading-lepton trigger figure of the lepton-selection appendix (inventory, all-variant scan) from the `leptonStudy.py --json`
+results (one json.gz per sample in step2_results/). Writes appendix_leptons_table_{inventory,scan_*}.tex and figures/leptonTrigger_eff.pdf;
+the binned figures and tables are written by make_step2_binned.py.
 
     source mambaforge dev; python3 make_step2_results.py
 """
 import glob
+import gzip
 import json
 import os
 
@@ -25,10 +27,6 @@ SAMPLES = [  # (file stem, label, group)
     ('ggZH_Hto2C_Zto2L_powheg', '$ggZH$, $H\\to c\\bar c$', 'ZH'), ('ggZH_Hto2Glu_Zto2L_powheg', '$ggZH$, $H\\to gg$', 'ZH'),
     ('ZZto4L_powheg', '$ZZ\\to4\\ell$', 'bkg'), ('WZto3LNu_powheg', '$WZ\\to3\\ell\\nu$', 'bkg'), ('WWto2L2Nu_powheg', '$WW$', 'bkg'),
     ('TTto2L2Nu_powheg', '$t\\bar t$', 'bkg'), ('TWminusto2L2Nu_powheg', '$tW^-$', 'bkg'), ('TbarWplusto2L2Nu_powheg', '$\\bar tW^+$', 'bkg')]
-KEY = ['mu_id_none', 'mu_id_loose', 'mu_id_medium', 'mu_id_tight', 'mu_id_highpt', 'mu_tight_PFIsoTight', 'mu_tight_MiniIsoLoose',
-       'mu_highpt_TkIsoLoose', 'mu_highpt_MiniIsoLoose',
-       'el_id_none', 'el_id_veto', 'el_id_medium', 'el_id_tight', 'el_id_mvaIsoWP80', 'el_id_mvaNoIsoWP80', 'el_id_mvaNoIsoWP80Stored']
-NOMINAL = ['mu_highpt_TkIsoLoose', 'el_id_tight']
 BLUE, ORANGE, INK, GRID = '#2a78d6', '#eb6834', '#0b0b0b', '#d9d8d4'
 
 
@@ -39,52 +37,12 @@ def tex(name):
 def load():
     out = {}
     for stem, label, group in SAMPLES:
-        path = os.path.join(HERE, 'step2_results', stem + '.json')
+        path = os.path.join(HERE, 'step2_results', stem + '.json.gz')
         if os.path.exists(path):
-            d = json.load(open(path))
+            d = json.load(gzip.open(path, 'rt'))
             d['byVariant'] = {r['variant']: r for r in d['rows']}
             out[stem] = d
     return out
-
-
-def efficiencyTable(res):
-    cols = [s for s in SAMPLES if s[0] in res and (s[2] in ('DY', 'ZV') or s[0] in ('ZH_Hto2B_Zto2L_powheg', 'ggZH_Hto2B_Zto2L_powheg'))]
-    with open(os.path.join(HERE, 'appendix_leptons_table_eff.tex'), 'w') as f:
-        f.write('\\begin{tabular}{l' + 'c' * len(cols) + '}\n\\toprule\nVariant & ' + ' & '.join(l for _, l, _ in cols) + ' \\\\\n\\midrule\n')
-        for v in KEY:
-            cells = []
-            for k, _, _ in cols:
-                r = res[k]['byVariant'][v]
-                cells.append('%.3f' % r['eff'] if r['den'] > 0 else '---')
-            f.write('%s & %s \\\\\n' % (tex(v), ' & '.join(cells)))
-        f.write('\\bottomrule\n\\end{tabular}\n')
-
-
-def fakeTable(res):
-    with open(os.path.join(HERE, 'appendix_leptons_table_fakes.tex'), 'w') as f:
-        f.write('\\begin{tabular}{l' + 'cc' * len(NOMINAL) + '}\n\\toprule\n& ' + ' & '.join(
-            '\\multicolumn{2}{c}{%s}' % tex(v) for v in NOMINAL) + ' \\\\\nSample & ' + ' & '.join(['wrong', 'not lepton'] * len(NOMINAL)) +
-                ' \\\\\n\\midrule\n')
-        for k, label, _ in SAMPLES:
-            if k in res:
-                cells = []
-                for v in NOMINAL:
-                    r = res[k]['byVariant'][v]
-                    cells += ['%.1e' % r['wrongRate'], '%.1e' % r['notLeptonRate']]
-                f.write('%s & %s \\\\\n' % (label, ' & '.join(cells)))
-        f.write('\\bottomrule\n\\end{tabular}\n')
-
-
-def resolutionTable(res):
-    with open(os.path.join(HERE, 'appendix_leptons_table_res.tex'), 'w') as f:
-        f.write('\\begin{tabular}{llccc}\n\\toprule\nSample & Variant & $n$ & $m_{\\ell\\ell}$ median / width & $\\pt^{\\ell\\ell}$ median / width \\\\\n\\midrule\n')
-        for k, label, group in SAMPLES:
-            if group == 'DY' and k in res:
-                for v in NOMINAL:
-                    r = res[k]['resolution'][v]
-                    f.write('%s & %s & %d & %+.4f / %.4f & %+.4f / %.4f \\\\\n' % (
-                        label, tex(v), r['n'], r['mass'][0], r['mass'][1], r['pt'][0], r['pt'][1]))
-        f.write('\\bottomrule\n\\end{tabular}\n')
 
 
 def inventoryTable():
@@ -139,31 +97,6 @@ def style(ax):
     ax.tick_params(labelsize=8)
 
 
-PLAIN = {'ZZto2L2Q_powheg': 'ZZ → 2ℓ2q', 'DYto2L-4Jets_MLL-50_PTLL-400to600_MLM': 'DY, pT(ℓℓ) 400–600 GeV',
-         'DYto2L-4Jets_MLL-50_PTLL-600_MLM': 'DY, pT(ℓℓ) > 600 GeV'}
-
-
-def idFigure(res):
-    ids = [v for v in KEY if not v.endswith('Stored')]
-    keys = [k for k in ('ZZto2L2Q_powheg', 'DYto2L-4Jets_MLL-50_PTLL-400to600_MLM', 'DYto2L-4Jets_MLL-50_PTLL-600_MLM') if k in res]
-    labels = {k: l for k, l, _ in SAMPLES}
-    fig, axes = plt.subplots(1, len(keys), figsize=(10.0, 4.6), sharey=True, squeeze=False)
-    for ax, key in zip(axes[0], keys):
-        y = np.arange(len(ids))[::-1]
-        for yi, v in zip(y, ids):
-            r = res[key]['byVariant'][v]
-            ax.errorbar(r['eff'], yi, xerr=r['effErr'], fmt='o', color=BLUE if v.startswith('mu_') else ORANGE, ms=5, lw=1.2, capsize=0)
-        ax.set_yticks(y)
-        ax.set_yticklabels([v.replace('_', ' ') for v in ids], fontsize=8)
-        ax.set_xlim(0, 1.05)
-        ax.set_xlabel('efficiency (true $Z$ pair / gen $Z\\to\\ell\\ell$ in acceptance)', fontsize=8)
-        ax.set_title(PLAIN[key], fontsize=9)
-        style(ax)
-    fig.tight_layout()
-    os.makedirs(os.path.join(HERE, 'figures'), exist_ok=True)
-    fig.savefig(os.path.join(HERE, 'figures', 'leptonID_eff.pdf'))
-
-
 def triggerFigure(res):
     """Efficiency of the trigger sets against the leading dressed gen lepton pt; muons (left) and electrons (right), one sample each."""
     key = 'ZZto2L2Q_powheg' if 'ZZto2L2Q_powheg' in res else None
@@ -199,10 +132,6 @@ def triggerFigure(res):
 if __name__ == '__main__':
     res = load()
     print('samples:', len(res), 'of', len(SAMPLES))
-    efficiencyTable(res)
-    fakeTable(res)
-    resolutionTable(res)
-    idFigure(res)
     triggerFigure(res)
     scanTables(res)
     inventoryTable()
