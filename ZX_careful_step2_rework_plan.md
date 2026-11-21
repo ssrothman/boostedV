@@ -1,0 +1,65 @@
+# Step 2 rework plan (from step-2-human-review-1.md)
+
+Status: DRAFT, awaiting approval. No code changed yet.
+
+## Contents
+1. Conventions
+2. Findings that constrain the plan
+3. Work items per AN section
+4. Order of work
+5. Open questions
+
+## 1. Conventions
+- Single-lepton quantities (ID, isolation, dxy/dz, trigger-independent lepton results) vs pT(l); everything else vs pT(ll).
+- Trigger and ID/selection efficiencies use one common denominator, defined to equal the reco-level acceptance
+  (kinematic cuts of the nominal pair), so they can be multiplied.
+- Resolutions, for each reference level (hard, dressed, undressed) and for single leptons (in pT(l) bins) and dileptons (in pT(ll) bins):
+  (reco - gen)/gen of pT; DeltaR(reco, gen) of the lepton direction, resp. of the dilepton axis (direction of the dilepton
+  3-momentum); dilepton only: (reco - gen)/gen of the mass and the resolution of the lab-frame opening angle between the two leptons.
+- Single-lepton pT thresholds follow the trigger choice: a few GeV above the threshold of the lowest-threshold trigger in the OR,
+  i.e. on the trigger plateau. The threshold scan of A.5.2/A.5.3 is therefore done after A.5.1.
+- Reference levels: dressed, undressed (post-FSR), hard-process (see 2.).
+
+## 2. Findings that constrain the plan
+- LHE leptons are NOT stored (`storeLHEParticles=False`; only LHE Vpt). `GenZllProducer` stores "hard" (Z daughter before FSR,
+  from the gen record), "post" (undressed) and "dress" leptons. So the LHE-level reference is available only as LHE Vpt (pT of the
+  dilepton); hard-process leptons are the closest lepton-level proxy. To be stated in the AN as such. Real LHE leptons would need
+  re-production (storeLHEParticles) - not proposed unless you want it.
+- "hard" vs LHE: not identical. In DY 400-600 (first NANO file, 200k events) hard-pair pT / LHE_Vpt has median 1.000 and
+  5-95% range 0.976-1.029; only 16% of events agree to 1e-3. Cause not verified (hypothesis: Pythia recoil from the shower
+  changes the hard-process copy). LHE_Vpt is not comparable in ZZ (ratio 5-95%: 0.35-4.4), presumably because it is defined for a
+  single V in a two-boson event (not verified).
+- Current trigger efficiency is vs leading dressed gen lepton pT, with a per-flavour gen acceptance not tied to the reco one;
+  only trigger-set sums and per-path counts exist, no joint bit patterns.
+- Resolution histograms exist for the pair pT and mass vs dressed gen only; no lepton-level, DeltaR or opening-angle ones.
+
+## 3. Work items per AN section
+A.3: triggers as a table (no analysis needed).
+A.2: open with a table of the sample inventory (xsec, events, jobs, missing).
+A.5.1 trigger:
+ - efficiency vs pT(ll), denominator = reco acceptance; one curve per path + OR curve(s) per flavour;
+ - joint bit-pattern counts over all 15 paths -> overlap matrix (does path B ever fire without A?), inclusive and in pT(ll) bins;
+ - proposal: lowest-threshold member of each overlapping family.
+A.5.2 single-lepton selections:
+ - efficiency for prompt gen-matched leptons (not necessarily from Z) vs pT(l); fake rate (reco lepton passing, not matched to a
+   prompt lepton) vs pT(l); several candidate IDs/isolations per plot; includes dxy/dz variants;
+ - needs a per-lepton table (reco lepton, gen-match class, variant bits, pT, eta) read from LepStudyMu/El; to check what is stored.
+A.5.3 dilepton selection: Z(ll) efficiency and fake rate vs pT(ll) for pair choice, thresholds, mass windows, jets/b2b/extra-lepton
+ vetoes, per sample group. Existing per-sample tables go here.
+A.5.4 resolutions: leptons in pT(l) bins (pT, DeltaR); dileptons in pT(ll) bins (pT, DeltaR, mass); muon momentum collection and
+ electron smearing schemes; effect of those on efficiency/fakes; references dressed / undressed / hard (+ LHE Vpt for pT(ll)).
+ The "DeltaR > 0.1" item (gen-reco matching and dressing cone) goes here as a matching-sensitivity check.
+A.5.5 proposed final setup (after your decisions).
+A.5.6 (follow-up) full 95-variant tables (existing).
+
+## 4. Order of work
+1. A.3 table, A.2 inventory table, AN restructure into A.5.1-5.6 skeleton (no analysis) - commit.
+2. Extend leptonStudy.py `--json`: pT(ll)/pT(l) binning, joint trigger bits, per-lepton rows, DeltaR and multi-reference resolution
+   histograms; unit tests with mutation checks; chunked and additive as now.
+3. Rerun the 18 samples (no new production; ~hours); regenerate JSON.
+4. Plot scripts (make_step2_results.py) per section; AN text; commit per section; check in before A.5.5.
+
+## 5. Open questions
+- Is hard-process lepton level (not LHE record) acceptable as the "LHE-level" lepton reference, with LHE Vpt for pT(ll)?
+- DeltaR(reco, gen) for dileptons = DeltaR of the reco pair axis to the gen pair axis (assumed).
+- pT(l) bins for leptons (open): same edges as pT(ll) (0,30,50,100,200,400,1000)? Proposal: finer at low pT (e.g. 5,10,20,30,50,100,200,400,1000).
