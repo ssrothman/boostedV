@@ -321,15 +321,16 @@ def addCounts(total, new):
     return total
 
 
-def binnedSummary(events, names, accept, flavourOfVariant):
+def binnedSummary(events, names, accept, flavourOfVariant, acceptReco):
     """{variant: {den, true: against the dressed generator pair pt; wrong, notLepton: against the reco pair pt; each with a '2' sum of
-    squared weights}} in PTLL_EDGES."""
+    squared weights}} in PTLL_EDGES. denReco and trueReco are den and true for the events in `acceptReco` (the reco-level acceptance)."""
     w = ak.to_numpy(events['weight'])
     genPt = ak.to_numpy(dressedPair(events['GenZ'])[0])
     out = {}
     for flavour, label in ((0, 13), (1, 11)):
         rows = pairRows(events, flavour)
         den = ak.to_numpy(accept[label])
+        denReco = ak.to_numpy(acceptReco[label])
         for v, name in enumerate(names):
             if flavourOfVariant[v] != flavour:
                 continue
@@ -338,7 +339,8 @@ def binnedSummary(events, names, accept, flavourOfVariant):
             cat = ak.to_numpy(ak.fill_none(ak.firsts(mine['category']), -1))
             recoPt = ak.to_numpy(ak.fill_none(ak.firsts(mine['pt']), 0.0))
             rec = {}
-            for key, mask, x in (('den', den, genPt), ('true', den & (cat == 0), genPt), ('wrong', has & (cat == 1), recoPt),
+            for key, mask, x in (('den', den, genPt), ('true', den & (cat == 0), genPt), ('denReco', denReco, genPt),
+                                 ('trueReco', denReco & (cat == 0), genPt), ('wrong', has & (cat == 1), recoPt),
                                  ('notLepton', has & (cat == 2), recoPt)):
                 rec[key], rec[key + '2'] = binHist(x[mask], w[mask]), binHist(x[mask], w[mask] ** 2)
             out[name] = rec
@@ -476,7 +478,7 @@ def writeJson(path, sample, files, sumw0, names, flav, acceptance, size):
                 acc[k + '2'] = acc.get(k + '2', 0.0) + r[k + '2']
         triggerAdd(trig, events, accept)
         recoAccept = {f: recoAcceptance(events['GenZ'], f) for f in (13, 11)}
-        addCounts(binned, {'summary': binnedSummary(events, names, accept, flav), 'trigger': triggerBinned(events, recoAccept),
+        addCounts(binned, {'summary': binnedSummary(events, names, accept, flav, recoAccept), 'trigger': triggerBinned(events, recoAccept),
                            'resolution': resolutionBinned(events, names, flav, selected)})
         for name, h in resolutionHists(events, names, flav).items():
             old = res.get(name)

@@ -176,11 +176,15 @@ class Binned(unittest.TestCase):
             {'weight': 3.0, 'GenZ': genZ(False, 0, 0.0, 0.0, (0, 0, 0), (0, 0, 0)), 'Var': [pair(0, 0, 0, 1, pt=60.0)],
              'Mu': [cand(2, 30.0), cand(2, 25.0)], 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]}])
         accept = {13: ls.inAcceptance(ev['GenZ'], 13, (5, 5), 2.5), 11: ls.inAcceptance(ev['GenZ'], 11, (5, 5), 2.5)}
-        r = ls.binnedSummary(ev, ['mu_a'], accept, [0])['mu_a']
+        reco = {13: ak.Array([False, True]), 11: ak.Array([False, False])}      # only event 1 (no Z) is in the reco acceptance
+        r = ls.binnedSummary(ev, ['mu_a'], accept, [0], reco)['mu_a']
         np.testing.assert_allclose(r['den'], [2.0] + [0] * 9)
         np.testing.assert_allclose(r['true'], [2.0] + [0] * 9)
         np.testing.assert_allclose(r['wrong'], [0, 0, 3.0] + [0] * 7)
         np.testing.assert_allclose(r['wrong2'], [0, 0, 9.0] + [0] * 7)
+        # the reco-acceptance denominator holds event 1 only (gen pt 0: first bin) and event 1 has no true pair
+        np.testing.assert_allclose(r['denReco'], [3.0] + [0] * 9)
+        np.testing.assert_allclose(r['trueReco'], [0] * 10)
 
     def test_trigger_joint_counts(self):
         paths = sorted({p for ps in ls.TRIGGER_SETS[13].values() for p in ps} | {p for ps in ls.TRIGGER_SETS[11].values() for p in ps})
