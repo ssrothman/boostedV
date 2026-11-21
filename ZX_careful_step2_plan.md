@@ -332,3 +332,4 @@ its own `submit.py --only` call.
   Trigger vs leading gen lepton pT (bins 0/30/50/100/200/400/1000): Ele30 0.27/0.65/0.63/0.41/0.29/0.63, all stored paths 0.96/0.98/0.98/0.99/0.995/0.99; muon OR 0.95-0.99 above 100 GeV.
   In boosted-Z events the single isolated Ele30 efficiency falls to 0.3-0.4 above 100 GeV while the full set stays above 0.98 (the non-isolated paths recover it).
   Still running: DY 400-600 (1 job), ttbar (8), ZZto4L (3, plus 2 failed), ggZH cc (10).
+- 2026-11-21 hourly check 11: merged (0 missing) and analysed `DYto2L-4Jets_MLL-50_PTLL-400to600_MLM` (20/20): mu_id_tight 0.790, mu_tight_PFIsoTight 0.717; el_id_none 0.712, el_id_tight 0.512; trigger vs leading gen lepton pT (bins 0/30/50/100/200/400/1000): Ele30 0.27/0.52/0.64/0.69/0.94/0.91, all stored e paths 0.93/0.98/0.98/0.99/0.99/0.98, muon OR 0.34/0.69/0.95/0.98/0.99/0.97. Still running: ttbar (8 jobs, T2_BE_IIHE), ZZto4L (3, plus 2 failed), ggZH cc (10, T2_IT_Pisa).
