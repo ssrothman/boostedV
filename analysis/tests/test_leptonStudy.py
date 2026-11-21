@@ -142,5 +142,114 @@ class Trigger(unittest.TestCase):
         self.assertGreater(err[1], 0)
 
 
+def fullGenZ(dm, dp, post=None, found=True, flavour=13):
+    """GenZ record with hard, post and dressed leptons given as (pt, eta, phi) of the negative (m) and positive (p) lepton."""
+    post = post or (dm, dp)
+    rec = {'found': found, 'flavour': flavour}
+    for level, (m, p) in (('hard', (dm, dp)), ('post', post), ('dress', (dm, dp))):
+        for sign, v in (('m', m), ('p', p)):
+            for k, x in zip(('pt', 'eta', 'phi'), v):
+                rec['%s%s_%s' % (level, sign, k)] = x
+    return rec
+
+
+def lepton(pt, eta, phi, genPt, cls=1):
+    return {'pt': pt, 'eta': eta, 'phi': phi, 'genClass': cls, 'genPt': genPt}
+
+
+class Binned(unittest.TestCase):
+    def test_reco_acceptance(self):
+        z = lambda dm, dp, flavour=13: fullGenZ(dm, dp, flavour=flavour)
+        genz = ak.Array([z((50, 0, 0), (40, 0, np.pi)),          # in
+                         z((50, 0, 0), (40, 2.5, np.pi)),        # |eta| above 2.4
+                         z((20, 0, 0), (40, 0, np.pi)),          # lead below 26
+                         z((50, 0, 0), (50, 0, 0.5)),            # mass 2 sqrt(...) too small
+                         z((50, 0, 0), (40, 0, np.pi), flavour=11),   # electron lead above 35 in
+                         z((50, 1.5, 0), (40, 0, np.pi), flavour=11)])   # electron in the ECAL gap
+        self.assertEqual(ls.recoAcceptance(genz, 13).tolist(), [True, False, False, False, False, False])
+        self.assertEqual(ls.recoAcceptance(genz, 11).tolist(), [False, False, False, False, True, False])
+
+    def test_summary_bins_denominator_by_gen_and_fakes_by_reco(self):
+        # event 0: Z (gen pair pt 10, bin 0): true pair, reco pair pt 60 is irrelevant; event 1: no Z, wrong pair of reco pt 60 (bin 2)
+        ev = ak.Array([
+            {'weight': 2.0, 'GenZ': genZ(True, 13, 49.9, 40.0), 'Var': [pair(0, 0, 0, 1, pt=10.0)], 'Mu': [cand(1, 40.0), cand(1, 49.9)], 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]},
+            {'weight': 3.0, 'GenZ': genZ(False, 0, 0.0, 0.0, (0, 0, 0), (0, 0, 0)), 'Var': [pair(0, 0, 0, 1, pt=60.0)],
+             'Mu': [cand(2, 30.0), cand(2, 25.0)], 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]}])
+        accept = {13: ls.inAcceptance(ev['GenZ'], 13, (5, 5), 2.5), 11: ls.inAcceptance(ev['GenZ'], 11, (5, 5), 2.5)}
+        r = ls.binnedSummary(ev, ['mu_a'], accept, [0])['mu_a']
+        np.testing.assert_allclose(r['den'], [2.0] + [0] * 9)
+        np.testing.assert_allclose(r['true'], [2.0] + [0] * 9)
+        np.testing.assert_allclose(r['wrong'], [0, 0, 3.0] + [0] * 7)
+        np.testing.assert_allclose(r['wrong2'], [0, 0, 9.0] + [0] * 7)
+
+    def test_trigger_joint_counts(self):
+        paths = sorted({p for ps in ls.TRIGGER_SETS[13].values() for p in ps} | {p for ps in ls.TRIGGER_SETS[11].values() for p in ps})
+        def hlt(*fired):
+            return {p: (p in fired) for p in paths}
+        ev = ak.Array([
+            {'weight': 2.0, 'GenZ': genZ(True, 13, 49.9, 40.0), 'HLT': hlt('HLT_Mu50')},
+            {'weight': 1.0, 'GenZ': genZ(True, 13, 49.9, 40.0), 'HLT': hlt('HLT_Mu50', 'HLT_IsoMu24')},
+            {'weight': 4.0, 'GenZ': genZ(True, 13, 49.9, 40.0), 'HLT': hlt('HLT_IsoMu24')},
+            {'weight': 8.0, 'GenZ': genZ(True, 13, 49.9, 40.0), 'HLT': hlt()}])
+        accept = {13: ak.Array([True, True, True, False]), 11: ak.Array([False] * 4)}     # the last event is outside the acceptance
+        t = ls.triggerBinned(ev, accept)['13']
+        i, j = t['paths'].index('HLT_Mu50'), t['paths'].index('HLT_IsoMu24')
+        self.assertEqual(t['den'][0], 7.0)
+        self.assertEqual((t['joint'][0, i, i], t['joint'][0, j, j], t['joint'][0, i, j]), (3.0, 5.0, 1.0))
+        self.assertEqual((t['jointRaw'][0, i, i], t['jointRaw'][0, j, j], t['jointRaw'][0, i, j]), (2, 2, 1))
+        self.assertEqual(t['sets']['IsoMu24|Mu50|Cascade100|TkMu100'][0], 7.0)
+        self.assertEqual(t['sets']['Mu50'][0], 3.0)
+
+    def test_resolution_known_values(self):
+        # gen: negative lepton 50 GeV at phi 0 (post-radiation pt 49.9), positive 40 GeV at phi pi. Reco: lead 49 GeV (matches the
+        # negative one through genPt) displaced by (eta 0.02, phi 0.01); sub 40 GeV at phi -pi + 0.0102 (the same as pi + 0.0102: wrap-around),
+        # pair mass 95, pair axis displaced by (0.05, 0.03).
+        gz = fullGenZ((50.0, 0.0, 0.0), (40.0, 0.0, np.pi), post=((49.9, 0.0, 0.0), (40.0, 0.0, np.pi)))
+        row = pair(0, 0, 0, 1, mass=95.0, pt=11.0)
+        row.update(eta=0.05, phi=0.03)
+        ev = ak.Array([{'weight': 1.0, 'GenZ': gz, 'Var': [row],
+                        'Mu': [lepton(49.0, 0.02, 0.01, 49.9), lepton(40.0, 0.0, -np.pi + 0.0102, 40.0)], 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]}])
+        r = ls.resolutionBinned(ev, ['mu_a'], [0], {'mu_a'})['mu_a']
+        edges = ls.QUANTITY_EDGES
+        at = lambda q, value: np.searchsorted(edges[q], value, side='right') - 1
+        # lead: -0.02 against the dressed 50 GeV lepton, filed in the bin of the generator pt [50, 100) (index 4), not of the reco pt (49)
+        h = r['dress']['lepPt']
+        self.assertEqual(h.sum(), 2)
+        self.assertEqual(h[4, at('lepPt', -0.02)], 1)
+        self.assertEqual(h[3, at('lepPt', 0.0)], 1)      # sub: dressed 40 GeV, bin [30, 50)
+        # the lead lepton is 0.0224 and the sub 0.0102 from its generator lepton (the sub's phi wraps around)
+        d = r['dress']['lepDR']
+        self.assertEqual(d[4, at('lepDR', np.hypot(0.02, 0.01))], 1)
+        self.assertEqual(d[3, at("lepDR", 0.0102)], 1)
+        # pair: pt 11 against 10, mass 95 against 2 sqrt(2000)
+        self.assertEqual(r['dress']['pairPt'][0, at('pairPt', 0.1)], 1)
+        self.assertEqual(r['dress']['pairMass'][0, at('pairMass', 95.0 / np.sqrt(8000.0) - 1)], 1)
+        self.assertEqual(r['dress']['pairDR'][0, at('pairDR', np.hypot(0.05, 0.03))], 1)
+        a = np.array([49.0 * np.cos(0.01), 49.0 * np.sin(0.01), 49.0 * np.sinh(0.02)])
+        b = np.array([40.0 * np.cos(np.pi + 0.0102), 40.0 * np.sin(np.pi + 0.0102), 0.0])
+        angle = np.arccos(a @ b / np.linalg.norm(a) / np.linalg.norm(b))
+        self.assertEqual(r['dress']['pairAngle'][0, at('pairAngle', angle - np.pi)], 1)
+        # post-radiation reference: the lead lepton is 49 / 49.9 - 1 = -0.018
+        self.assertEqual(r['post']['lepPt'][4, at('lepPt', 49 / 49.9 - 1)], 1)
+        self.assertEqual(r['hard']['lepPt'].sum(), 2)
+
+    def test_assignment_follows_the_gen_pt_match(self):
+        # the lead reco lepton matches the positive gen lepton: its pt is compared with the 40 GeV lepton, not the 50 GeV one
+        gz = fullGenZ((50.0, 0.0, 0.0), (40.0, 0.0, np.pi), post=((49.9, 0.0, 0.0), (39.9, 0.0, np.pi)))
+        ev = ak.Array([{'weight': 1.0, 'GenZ': gz, 'Var': [pair(0, 0, 0, 1)],
+                        'Mu': [lepton(41.0, 0.0, np.pi, 39.9), lepton(50.0, 0.0, 0.0, 49.9)], 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]}])
+        r = ls.resolutionBinned(ev, ['mu_a'], [0], {'mu_a'})['mu_a']['dress']['lepPt']
+        k = np.searchsorted(ls.REL_EDGES, 41 / 40 - 1, side='right') - 1
+        self.assertEqual(r[:, k].sum(), 1)     # 41 against 40 (not against 50, which would be -0.18)
+        self.assertEqual(r[:, np.searchsorted(ls.REL_EDGES, 0.0, side='right') - 1].sum(), 1)
+
+    def test_counts_add_over_chunks(self):
+        a = {'x': {'y': np.array([1.0, 2.0])}, 'p': ['a']}
+        ls.addCounts(a, {'x': {'y': np.array([3.0, 4.0])}, 'p': ['a']})
+        np.testing.assert_allclose(a['x']['y'], [4.0, 6.0])
+        with self.assertRaises(ValueError):
+            ls.addCounts(a, {'p': ['b']})
+
+
 if __name__ == '__main__':
     unittest.main()

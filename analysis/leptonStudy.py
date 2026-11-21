@@ -13,6 +13,7 @@ processed events (Runs tree), so they are rates per event of the sample.
 """
 import argparse
 import csv
+import gzip
 import json
 import os
 
@@ -232,6 +233,10 @@ TRIGGER_SETS = {
          '+Ele23_Ele12|DoubleEle33': ['HLT_Ele30_WPTight_Gsf', 'HLT_Photon200', 'HLT_Ele115_CaloIdVT_GsfTrkIdT',
                                       'HLT_Ele50_CaloIdVT_GsfTrkIdT_PFJet165', 'HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL',
                                       'HLT_DoubleEle33_CaloIdL_MW'],
+         'all unprescaled': ['HLT_Ele30_WPTight_Gsf', 'HLT_Ele32_WPTight_Gsf', 'HLT_Ele35_WPTight_Gsf',
+                             'HLT_Photon200', 'HLT_Ele115_CaloIdVT_GsfTrkIdT', 'HLT_Ele135_CaloIdVT_GsfTrkIdT',
+                             'HLT_Ele50_CaloIdVT_GsfTrkIdT_PFJet165', 'HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL',
+                             'HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL_DZ', 'HLT_DoubleEle33_CaloIdL_MW'],
          'all stored paths': ['HLT_Ele30_WPTight_Gsf', 'HLT_Ele32_WPTight_Gsf', 'HLT_Ele35_WPTight_Gsf', 'HLT_Photon175',
                               'HLT_Photon200', 'HLT_Ele115_CaloIdVT_GsfTrkIdT', 'HLT_Ele135_CaloIdVT_GsfTrkIdT',
                               'HLT_Ele50_CaloIdVT_GsfTrkIdT_PFJet165', 'HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL',
@@ -270,9 +275,196 @@ def triggerReport(chunks):
             print('  %-28s %s' % (name, '  '.join('%.3f+-%.3f' % (e, d) for e, d in zip(eff, err))))
 
 
+# ---- Counts in bins of the dilepton pt (and of the lepton pt), the inputs of the step-2 plots. All additive over chunks. ----
+PTLL_EDGES = np.array([0, 25, 50, 75, 100, 150, 200, 300, 400, 600, 1000.0])
+PTL_EDGES = np.array([5, 10, 20, 30, 50, 100, 200, 400, 1000.0])
+RECO_ACCEPT = {13: ((26, 15), 2.4, False), 11: ((35, 15), 2.5, True)}   # thresholds, |eta| max, ECAL barrel-endcap gap
+WINDOW = (61.1876, 121.1876)
+REL_EDGES, DR_EDGES, ANGLE_EDGES = np.linspace(-0.4, 0.4, 401), np.linspace(0, 0.2, 801), np.linspace(-0.1, 0.1, 801)
+LEVELS = ('hard', 'post', 'dress')   # generator lepton levels: pre-radiation, post-radiation (undressed), dressed
+QUANTITY_EDGES = {'lepPt': REL_EDGES, 'lepDR': DR_EDGES, 'pairPt': REL_EDGES, 'pairMass': REL_EDGES, 'pairDR': DR_EDGES,
+                  'pairAngle': ANGLE_EDGES}
+
+
+def recoAcceptance(genz, flavour):
+    """Events whose dressed generator leptons pass the kinematic cuts of the nominal pair of the flavour (thresholds, |eta|, ECAL gap on
+    the generator eta, mass window), the denominator that matches the reco-level acceptance."""
+    (lead, sub), etaMax, gap = RECO_ACCEPT[flavour]
+    ok = inAcceptance(genz, flavour, (lead, sub), etaMax)
+    mass = dressedPair(genz)[1]
+    ok = ok & (mass > WINDOW[0]) & (mass < WINDOW[1])
+    if gap:
+        for e in (genz['dressm_eta'], genz['dressp_eta']):
+            ok = ok & ~((abs(e) > 1.4442) & (abs(e) < 1.566))
+    return ok
+
+
+def clipTo(x, edges):
+    """Values outside the edges go to the end bins."""
+    return np.clip(x, edges[0], np.nextafter(edges[-1], edges[0]))
+
+
+def binHist(x, w, edges=PTLL_EDGES):
+    return np.histogram(clipTo(x, edges), edges, weights=w)[0]
+
+
+def addCounts(total, new):
+    """Add the nested dict of arrays `new` to `total` in place."""
+    for k, v in new.items():
+        if isinstance(v, dict):
+            addCounts(total.setdefault(k, {}), v)
+        elif isinstance(v, list):
+            if total.setdefault(k, v) != v:
+                raise ValueError('%s differs between chunks' % k)
+        else:
+            total[k] = total[k] + v if k in total else v
+    return total
+
+
+def binnedSummary(events, names, accept, flavourOfVariant):
+    """{variant: {den, true: against the dressed generator pair pt; wrong, notLepton: against the reco pair pt; each with a '2' sum of
+    squared weights}} in PTLL_EDGES."""
+    w = ak.to_numpy(events['weight'])
+    genPt = ak.to_numpy(dressedPair(events['GenZ'])[0])
+    out = {}
+    for flavour, label in ((0, 13), (1, 11)):
+        rows = pairRows(events, flavour)
+        den = ak.to_numpy(accept[label])
+        for v, name in enumerate(names):
+            if flavourOfVariant[v] != flavour:
+                continue
+            mine = rows[rows['variant'] == v]
+            has = ak.to_numpy(ak.num(mine) > 0)
+            cat = ak.to_numpy(ak.fill_none(ak.firsts(mine['category']), -1))
+            recoPt = ak.to_numpy(ak.fill_none(ak.firsts(mine['pt']), 0.0))
+            rec = {}
+            for key, mask, x in (('den', den, genPt), ('true', den & (cat == 0), genPt), ('wrong', has & (cat == 1), recoPt),
+                                 ('notLepton', has & (cat == 2), recoPt)):
+                rec[key], rec[key + '2'] = binHist(x[mask], w[mask]), binHist(x[mask], w[mask] ** 2)
+            out[name] = rec
+    return out
+
+
+def triggerBinned(events, accept):
+    """Per flavour (13, 11), for the events in the reco acceptance, in bins of the dressed generator pair pt: weighted denominator and
+    its squared weights, the weighted and raw joint counts of the paths ([bin, i, j]: paths i and j both fired; the diagonal is the
+    count of the path) and the counts of the OR sets of TRIGGER_SETS."""
+    w0 = ak.to_numpy(events['weight'])
+    x0 = ak.to_numpy(dressedPair(events['GenZ'])[0])
+    have = set(events['HLT'].fields)
+    out = {}
+    nb = len(PTLL_EDGES) - 1
+    for flavour, sets in TRIGGER_SETS.items():
+        paths = sorted({p for ps in sets.values() for p in ps if p in have})
+        mask = ak.to_numpy(accept[flavour])
+        w, x = w0[mask], x0[mask]
+        fired = np.stack([ak.to_numpy(events['HLT'][p])[mask].astype(bool) for p in paths], axis=1)
+        idx = np.clip(np.searchsorted(PTLL_EDGES, x, side='right') - 1, 0, nb - 1)
+        rec = {'den': np.bincount(idx, w, nb), 'den2': np.bincount(idx, w * w, nb),
+               'joint': np.zeros((nb, len(paths), len(paths))), 'jointRaw': np.zeros((nb, len(paths), len(paths)))}
+        for b in range(nb):
+            f = fired[idx == b].astype(float)
+            rec['joint'][b] = (f * w[idx == b, None]).T @ f
+            rec['jointRaw'][b] = f.T @ f
+        rec['sets'] = {}
+        for n, ps in sets.items():
+            ps = [p for p in ps if p in have]
+            if ps:
+                any_ = fired[:, [paths.index(p) for p in ps]].any(axis=1)
+                rec['sets'][n] = np.bincount(idx, w * any_, nb)
+        out[str(flavour)] = rec
+        out[str(flavour)]['paths'] = paths
+    return out
+
+
+def vec3(pt, eta, phi):
+    return pt * np.cos(phi), pt * np.sin(phi), pt * np.sinh(eta)
+
+
+def pairKinematics(a, b):
+    """pt, eta, phi, mass of the sum of two massless 3-vectors a, b (each a tuple of x, y, z arrays)."""
+    px, py, pz = a[0] + b[0], a[1] + b[1], a[2] + b[2]
+    energy = np.sqrt(sum(c ** 2 for c in a)) + np.sqrt(sum(c ** 2 for c in b))
+    pt = np.hypot(px, py)
+    return pt, np.arcsinh(pz / np.maximum(pt, 1e-9)), np.arctan2(py, px), np.sqrt(np.maximum(energy ** 2 - px ** 2 - py ** 2 - pz ** 2, 0))
+
+
+def openingAngle(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    norm = np.sqrt(sum(c ** 2 for c in a)) * np.sqrt(sum(c ** 2 for c in b))
+    return np.arccos(np.clip(dot / np.maximum(norm, 1e-9), -1, 1))
+
+
+def deltaPhi(a, b):
+    return (a - b + np.pi) % (2 * np.pi) - np.pi
+
+
+def hist2(binValue, binEdges, value, edges):
+    """Counts [bin, value bin] with out-of-range values in the end bins."""
+    return np.histogram2d(clipTo(binValue, binEdges), clipTo(value, edges), [binEdges, edges])[0]
+
+
+def resolutionBinned(events, names, flavourOfVariant, selected):
+    """{variant: {level: {quantity: counts[bin, value]}}} for true pairs of the variants in `selected`: lepton pt (relative) and
+    DeltaR(reco, gen) of the leptons in bins of the dressed generator lepton pt; pair pt and mass (relative), DeltaR of the pair axes
+    (direction of the 3-momentum) and the difference of the lab-frame opening angle (reco - gen) in bins of the dressed generator pair
+    pt; against the generator leptons of each level of LEVELS."""
+    out = {}
+    for flavour in (0, 1):
+        rows = pairRows(events, flavour)
+        cands = events['Mu'] if flavour == 0 else events['El']
+        for v, name in enumerate(names):
+            if flavourOfVariant[v] != flavour or name not in selected:
+                continue
+            mine = rows[(rows['variant'] == v) & (rows['category'] == 0)]
+            has = ak.to_numpy(ak.num(mine) > 0)
+            r = ak.firsts(mine[has])
+            cand = cands[has]
+            lepton = [ak.firsts(cand[ak.to_numpy(r[k])[:, None]]) for k in ('lead', 'sub')]
+            reco = [{k: ak.to_numpy(l[k]).astype(float) for k in ('pt', 'eta', 'phi', 'genPt')} for l in lepton]
+            gen = events['GenZ'][has]
+            g = lambda level, sign, k: ak.to_numpy(gen['%s%s_%s' % (level, sign, k)]).astype(float)
+            # the lepton of each reco lepton: the generator negative lepton when its post-radiation pt matches
+            negative = [np.abs(x['genPt'] - g('post', 'm', 'pt')) <= RTOL * g('post', 'm', 'pt') for x in reco]
+            recoPair = [ak.to_numpy(r[k]).astype(float) for k in ('pt', 'eta', 'phi', 'mass')]
+            recoAngle = openingAngle(vec3(*[reco[0][k] for k in ('pt', 'eta', 'phi')]), vec3(*[reco[1][k] for k in ('pt', 'eta', 'phi')]))
+            dressedPt = dressedPair(gen)[0]
+            dressedPt = ak.to_numpy(dressedPt).astype(float)
+            res = {}
+            for level in LEVELS:
+                q = {k: 0.0 for k in QUANTITY_EDGES}
+                for i, x in enumerate(reco):
+                    pick = lambda k: np.where(negative[i], g(level, 'm', k), g(level, 'p', k))
+                    gpt, geta, gphi = pick('pt'), pick('eta'), pick('phi')
+                    binPt = np.where(negative[i], g('dress', 'm', 'pt'), g('dress', 'p', 'pt'))
+                    ok = gpt > 0
+                    q['lepPt'] = q['lepPt'] + hist2(binPt[ok], PTL_EDGES, ((x['pt'] - gpt) / gpt)[ok], REL_EDGES)
+                    dr = np.hypot(x['eta'] - geta, deltaPhi(x['phi'], gphi))
+                    q['lepDR'] = q['lepDR'] + hist2(binPt[ok], PTL_EDGES, dr[ok], DR_EDGES)
+                gm = [vec3(g(level, s, 'pt'), g(level, s, 'eta'), g(level, s, 'phi')) for s in ('m', 'p')]
+                gpt, geta, gphi, gmass = pairKinematics(*gm)
+                ok = (gpt > 0) & (gmass > 0)
+                q['pairPt'] = hist2(dressedPt[ok], PTLL_EDGES, ((recoPair[0] - gpt) / gpt)[ok], REL_EDGES)
+                q['pairMass'] = hist2(dressedPt[ok], PTLL_EDGES, ((recoPair[3] - gmass) / gmass)[ok], REL_EDGES)
+                dr = np.hypot(recoPair[1] - geta, deltaPhi(recoPair[2], gphi))
+                q['pairDR'] = hist2(dressedPt[ok], PTLL_EDGES, dr[ok], DR_EDGES)
+                q['pairAngle'] = hist2(dressedPt[ok], PTLL_EDGES, (recoAngle - openingAngle(*gm))[ok], ANGLE_EDGES)
+                res[level] = q
+            out[name] = res
+    return out
+
+
+def jsonDefault(x):
+    if isinstance(x, np.ndarray):
+        return x.tolist()
+    raise TypeError(type(x))
+
+
 def writeJson(path, sample, files, sumw0, names, flav, acceptance, size):
     """All the numbers of the step-2 results for one sample in one pass; the sums add up over samples' chunks."""
     parts, trig, res, sumw, nEvents = {}, {}, {}, 0.0, 0
+    binned = {}
+    selected = [n for n in names if '_source_' in n]
     for events, total in chunked(files, size):
         sumw += total
         nEvents += len(events['weight'])
@@ -283,6 +475,9 @@ def writeJson(path, sample, files, sumw0, names, flav, acceptance, size):
                 acc[k] = acc.get(k, 0.0) + r[k]
                 acc[k + '2'] = acc.get(k + '2', 0.0) + r[k + '2']
         triggerAdd(trig, events, accept)
+        recoAccept = {f: recoAcceptance(events['GenZ'], f) for f in (13, 11)}
+        addCounts(binned, {'summary': binnedSummary(events, names, accept, flav), 'trigger': triggerBinned(events, recoAccept),
+                           'resolution': resolutionBinned(events, names, flav, selected)})
         for name, h in resolutionHists(events, names, flav).items():
             old = res.get(name)
             res[name] = h if old is None else {k: old[k] + h[k] for k in h}
@@ -293,8 +488,9 @@ def writeJson(path, sample, files, sumw0, names, flav, acceptance, size):
                                 'note': trig.get(('note', f), {})} for f, t in trig.items() if not isinstance(f, tuple)},
            'resolution': {n: {'n': int(h['n']), 'pt': list(histQuantiles(h['pt'])), 'mass': list(histQuantiles(h['mass']))}
                           for n, h in res.items()}}
-    with open(path, 'w') as f:
-        json.dump(out, f)
+    out['binned'] = {'ptllEdges': PTLL_EDGES, 'ptlEdges': PTL_EDGES, 'edges': QUANTITY_EDGES, **binned}
+    with (gzip.open(path, 'wt') if path.endswith('.gz') else open(path, 'w')) as f:
+        json.dump(out, f, default=jsonDefault)
 
 
 def main():
