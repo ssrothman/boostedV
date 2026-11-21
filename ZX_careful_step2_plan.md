@@ -318,3 +318,8 @@ its own `submit.py --only` call.
 - 2026-11-21 hourly check 6: inclusive DY (`DYto2L-4Jets_MLL-50_LHEVpt0to200_MLM`) task FAILED-by-count: 100/102 finished, 2 failed (exit 8028, `FallbackFileOpenError` on xrootd input open, not a code problem); merged with `--allow-missing` (100 jobs, 16.5M events written, genEventCount 24.8M).
   `leptonStudy.py` was OOM-killed loading 16.5M events at once; it now works in chunks of 5 files (commit "fix(analysis): leptonStudy processes the files in chunks"; same output as before on ggZH-gg and ZH-bb, trigger efficiencies agree to 4e-5).
   Results: mu_id_tight eff 0.776, mu_tight_PFIsoTight 0.687 (wrong 1.3e-4); el_id_none 0.595, el_id_tight 0.353 (wrong 7.8e-5); trigger (100-200): mu OR 0.971, Ele30 0.890, all e 0.935. The last (>400 GeV) bin of "all stored paths" is 1.002 (statistically limited, not investigated).
+- 2026-11-21 hourly check 7: merged (0 missing) and analysed `DYto2L-4Jets_MLL-50_PTLL-200to400_MLM` (28/28), `TbarWplusto2L2Nu_powheg` (29/29), `ggZH_Hto2B_Zto2L_powheg` (8/8).
+  DY 200-400: mu_id_tight 0.762, mu_tight_PFIsoTight 0.687; el_id_none 0.672, el_id_tight 0.466; trigger (gen pT 100-200): mu OR 0.967, Ele30 0.759, all e 0.954 (Ele30 is lower than in the signal samples at 100-200 GeV; not investigated).
+  TbarW: no gen Z->ll (eff NaN); mu_id_tight wrong 3.5e-2 / notLepton 5.9e-3, el_id_tight wrong 1.7e-2 / notLepton 1.5e-4 (same as TW).
+  ggZH bb: mu_id_tight 0.855, el_id_tight 0.499; trigger (100-200): mu OR 0.982, Ele30 0.916, all e 0.954.
+  Failures: DY inclusive 2 (8028), ZZto4L 2 (50663).
