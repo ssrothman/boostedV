@@ -3,12 +3,10 @@
 \label{app:leptons}
 
 \paragraph{Status.} This appendix describes the \code{ZX\_careful} study of the dilepton selection: its method, the tools, the
-POG recommendations followed and the deviations from them, and first-draft numbers. The numbers of
-Section~\ref{app:leptons:draft} come from a single file of each process, 300 input events each, run locally with the same
-configuration as the production; they have large statistical uncertainties and are shown to document the method and the
-tools, not as results. The production on the full samples (CRAB tag \code{20261120\_zxcareful-step2v2}; a first submission under
-\code{20261120\_zxcareful-step2} was killed to add one trigger bit, Section~\ref{app:leptons:trigger}) was in progress when
-this draft was written. Design and decisions: \code{ZX\_careful\_step2\_plan.md}.
+POG recommendations followed and the deviations from them, the validation, and the results of the production on the full samples
+(CRAB tag \code{20261120\_zxcareful-step2v2}; a first submission under \code{20261120\_zxcareful-step2} was killed to add one trigger bit,
+Section~\ref{app:leptons:trigger}). The nominal selection of each flavour is not yet chosen: Section~\ref{app:leptons:results} gives the comparison of the 95 variants
+for that decision. Design and decisions: \code{ZX\_careful\_step2\_plan.md}.
 
 \subsection{Method}
 \label{app:leptons:method}
@@ -105,8 +103,7 @@ significant signal above 300 GeV should OR \code{HLT\_Photon200}; non-isolated s
 (isolated) and \code{HLT\_DoubleEle33\_CaloIdL\_MW} (non-isolated). \code{HLT\_Ele27} and \code{Ele28} were active only in a strongly prescaled
 column. The paths stored in the production are \code{Ele30}, \code{Ele32}, \code{Ele35}, \code{Ele115}, \code{Ele135}, \code{Ele50\_PFJet165}, \code{Photon175},
 \code{Photon200}, \code{DoubleEle33}, \code{Ele23\_Ele12} (with and without \code{DZ}) and the muon paths \code{IsoMu24},
-\code{Mu50}, \code{CascadeMu100} and \code{HighPtTkMu100}. The path \code{HLT\_Ele50\_CaloIdVT\_GsfTrkIdT\_PFJet165} was not in the bits of a first submission and was added to the production (the local
-numbers of Section~\ref{app:leptons:draft} and the first-draft trigger studies were made without it). The earlier \code{ZX\_test} choice,
+\code{Mu50}, \code{CascadeMu100} and \code{HighPtTkMu100}. The path \code{HLT\_Ele50\_CaloIdVT\_GsfTrkIdT\_PFJet165} was not in the bits of a first submission and was added to the production (the checks of Section~\ref{app:leptons:validation} on small local runs were made without it). The earlier \code{ZX\_test} choice,
 \code{Ele32}, is not in the EGM list.
 All the muon and electron paths above are unprescaled in 2022; \code{HLT\_Photon175} is prescaled (effective luminosity 0.55~fb$^{-1}$ of 35.2~fb$^{-1}$, about 1.6\%) and is not used in the trigger sets;
 \code{HLT\_Photon200} is unprescaled. The efficiencies therefore need no prescale weights.
@@ -114,7 +111,7 @@ All the muon and electron paths above are unprescaled in 2022; \code{HLT\_Photon
 \subsection{Validation of the tools}
 \label{app:leptons:validation}
 Every module has unit tests whose expected values are computed independently (the correction files evaluated directly) and that fail
-when the corresponding logic is mutated (comparisons, sign conventions, thresholds, lookups). Checks on the data:
+when the corresponding logic is mutated (comparisons, sign conventions, thresholds, lookups). Checks on the data (small local runs of 300 input events per process, before the production):
 \begin{itemize}
 \item The Run-3 no-isolation MVA decisions stored in MiniAOD pass in 33 events at working point 80 against 32 for the isolated ID, and are
   identical in 209 of 210 events, as expected from the bug; the recomputed decision passes in 45 events.
@@ -125,30 +122,37 @@ when the corresponding logic is mutated (comparisons, sign conventions, threshol
 \item The merging tool applied to two local outputs reproduces the sums of the event counts and of the weights.
 \end{itemize}
 
-\subsection{First-draft numbers}
-\label{app:leptons:draft}
-Table~\ref{tab:leptoneff} gives the efficiency of key variants (thresholds 26/15~GeV for muons and 35/15~GeV for electrons, mass window
-$m_Z \pm 30$~GeV, closest-to-$m_Z$ pair choice), Figure~\ref{fig:leptonid} shows them for two samples, Table~\ref{tab:leptonfake} the fake rates of the
-nominal variants and Table~\ref{tab:leptonres} the resolution.
+\subsection{Results}
+\label{app:leptons:results}
+All 18 samples of the production were processed (Table~\ref{tab:samples}; every number below is read from the merged production
+files, one JSON per sample from \code{leptonStudy.py --json}). Failed or killed jobs are left out and the sum of weights covers the jobs used, so the
+normalisation stays consistent: the inclusive Drell--Yan task has 100 of 102 jobs, $ZZ\to4\ell$ 218 of 222, $t\bar t$ 270 of 278 and
+$ggZH$, $H\to c\bar c$ only 2 of 11 (killed, the gap is accepted for now; its statistics are small); all other tasks are complete. The failed jobs were
+2 inclusive Drell--Yan jobs (input file could not be opened over xrootd, exit code 8028) and 2 $ZZ\to4\ell$ jobs (exit code 50663, not investigated).
+Efficiencies and fake rates are those of the variants with thresholds 26/15~GeV for muons and 35/15~GeV for electrons, a mass window of $m_Z\pm30$~GeV and the
+pair closest to $m_Z$, changing one element at a time (Tables~\ref{tab:scanmu} and~\ref{tab:scanel}); the statistical uncertainties are below 0.001 in all cells shown and are not
+quoted. Yields of fake pairs are per fb$^{-1}$ of the sum of the $WW$, $t\bar t$ and $tW$ samples (cross sections of \code{xsec.yaml}), the processes without a generator
+$Z\to\ell\ell$, so that they do not depend on the luminosity; they are \emph{wrong} pairs of genuine prompt leptons and \emph{not lepton} pairs, as defined in Section~\ref{app:leptons:method}.
+
 \begin{table}[htbp]
 \centering
-\caption{Efficiency of selection variants in 300 events per process (statistical uncertainties of the weighted fractions); first draft, not a result.
-The efficiency includes the acceptance of the thresholds, $|\eta|$ and mass window; for $ZZ\to4\ell$ it also contains the choice of the wrong $Z$.}
+\caption{Efficiency of key variants (true $Z$ pair over generator $Z\to\ell\ell$ of the flavour in the acceptance). It includes the acceptance of the thresholds,
+$|\eta|$ and the mass window, and for $ZZ$ the choice of the wrong $Z$. The $ZH$ and $ggZH$ samples with $H\to c\bar c$ and $H\to gg$ agree with $H\to b\bar b$ to within 0.02 in all 95 variants.}
 \label{tab:leptoneff}
 \scriptsize
-\input{appendix_leptons_table_eff.tex}
+\resizebox{\textwidth}{!}{\input{appendix_leptons_table_eff.tex}}
 \end{table}
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/leptonID_eff.pdf}
-\caption{Efficiency of the muon (blue) and electron (orange) identification variants for Drell--Yan with the LHE $V$ $\pt < 200$~GeV (left) and the
-$\ptll$ 400--600~GeV (right) samples; 300 events each, statistical uncertainties.}
+\caption{Efficiency of the muon (blue) and electron (orange) identification and isolation variants for $ZZ\to2\ell2q$ and the Drell--Yan samples at $\ptll$
+400--600 and above 600~GeV.}
 \label{fig:leptonid}
 \end{figure}
 \begin{table}[htbp]
 \centering
-\caption{Fake rates per event of the sample for the nominal variants (wrong: pair of genuine prompt leptons that is not the $Z$ pair or no $Z$; not lepton: a selected
-lepton is not a genuine prompt lepton). Zero means none in 300 events; the $WW$ and $t\bar t$ samples have 24 and 31 written events.}
+\caption{Fake rates per event of the sample for the nominal starting variants (wrong: pair of genuine prompt leptons that is not the $Z$ pair, or no $Z$; not lepton: a selected
+lepton is not a genuine prompt lepton).}
 \label{tab:leptonfake}
 \small
 \input{appendix_leptons_table_fakes.tex}
@@ -160,18 +164,65 @@ lepton is not a genuine prompt lepton). Zero means none in 300 events; the $WW$ 
 \small
 \input{appendix_leptons_table_res.tex}
 \end{table}
-In the $\ptll$ 400--600~GeV sample the recomputed no-isolation MVA ID is more efficient (0.48) than the isolated MVA ID (0.34) and than the stored
-no-isolation decision (0.35), which behaves as the isolated ID; in the inclusive sample the three agree within the uncertainties. The cut-based tight electron
-ID is about 18 points less efficient than the veto in both Drell--Yan samples. The muon identification changes the efficiency by a few points, and the tracker
-isolation costs 3, 6 and 14 points in the 400--600, inclusive and $ZH$ samples. The electron mass and $\pt$ resolution is better than the muon one in the
-$\ptll$ 400--600~GeV sample. With 300 events per process none of this is quantitative.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/leptonTrigger_eff.pdf}
+\caption{Efficiency of the trigger sets (Section~\ref{app:leptons:trigger}) against the $\pt$ of the leading dressed generator lepton, for $ZZ\to2\ell2q$ events
+with a generator $Z\to\mu\mu$ (left) and $Z\to ee$ (right) in the acceptance; all paths are unprescaled except \code{Photon175}, which is not in the sets.}
+\label{fig:leptontrigger}
+\end{figure}
+
+\paragraph{Observations.} The numbers below are read from Tables~\ref{tab:leptoneff}, \ref{tab:scanmu} and \ref{tab:scanel} and the figures.
+\begin{itemize}
+\item \emph{Muon identification.} Loose and medium lose at most 2.4 points of efficiency with respect to no identification (DY 400--600: 0.840, 0.841, 0.829; DY above 600~GeV: 0.849, 0.843, 0.825) and
+  reduce the not-lepton pairs of the backgrounds from 1519 to 967 and 927 per fb$^{-1}$; tight costs 5.0 (DY 400--600) to 11.5 points (DY above 600~GeV: 0.849 to 0.734).
+  The isolation reduces the not-lepton pairs much more, to 40--250 per fb$^{-1}$.
+\item \emph{Muon isolation at high $\pt$.} The tracker isolation with the high-$\pt$ identification drops from 0.778 (DY 400--600) to 0.454 (DY above 600~GeV), against 0.776 for the
+  mini-isolation and 0.644 for the tight PF isolation with the tight identification; the muon momentum collection, the pair choice, the $\Delta R$ and the impact-parameter cut change the efficiency of the starting variant by at most 0.001 in all four samples.
+  The cause is not established: a partner muon inside the isolation cone of a collimated pair is one candidate, but the PF isolation, with a larger cone, loses less (0.771 for the loose
+  identification with the loose PF isolation); the isolation without the partner is stored per lepton and not yet used.
+\item \emph{Electron identification.} The cut-based veto, loose, medium and tight identifications have 0.416, 0.390, 0.336 and 0.261 efficiency in $ZZ\to2\ell2q$ and
+  243, 111, 46 and 20 not-lepton pairs per fb$^{-1}$. The isolated MVA (WP80) falls from 0.395 (DY 400--600) to 0.179 (above 600~GeV), as the stored
+  no-isolation decision does (0.408 to 0.201, behaving as the isolated one, as expected from the bug); the recomputed no-isolation MVA stays at 0.535 and 0.539 (0.314 in $ZZ$,
+  152 not-lepton pairs per fb$^{-1}$, against 0.261 and 20 for tight).
+\item \emph{Thresholds.} Lowering the muon thresholds from 26/15 to 20/10 gains 2.9 points in $ZZ$ (0.506 to 0.535) and 3.8 in $ZH$ and raises the wrong pairs from 3588 to 3899 per fb$^{-1}$
+  (+9\%); 40/25 loses 14.5 points. For electrons 35/15 to 35/10 gains 1.0 point of efficiency in $ZZ$ and 25/10 gains 2.6 points (0.261, 0.271, 0.287), with 6.6\% and 13\% more wrong pairs (1828, 1948, 2067).
+  Thresholds below 35~GeV lie close to the \code{Ele30} threshold, where the trigger efficiency is 0.75 for leading electrons of 30--50~GeV (Figure~\ref{fig:leptontrigger}).
+\item \emph{Mass window.} Narrowing the window from $61$--$121$ to $81$--$101$~GeV costs 8.6 points for muons (0.506 to 0.420) and 3.6 for electrons (0.261 to 0.225) and reduces the
+  wrong pairs by a factor 2.9 (3588 to 1228) and 2.9 (1828 to 637).
+\item \emph{Charge requirement.} Removing the opposite-charge requirement leaves the efficiency unchanged to three digits and nearly doubles the not-lepton pairs of the muon backgrounds (69 to 128 per fb$^{-1}$).
+\item \emph{Pair $\pt$.} A minimum pair $\pt$ of 100~GeV leaves the Drell--Yan samples above 400~GeV unchanged and reduces the $ZZ$ and $ZH$ efficiency (0.506 to 0.077 and 0.745 to 0.284), so most of
+  their events have a muon pair below 100~GeV.
+\item \emph{Resolution.} The $m_{\ell\ell}$ width of muon pairs worsens with $\ptll$ (1.5, 2.2, 2.8 and 3.2\% over the four Drell--Yan samples) while that of electron pairs improves
+  (2.4, 1.7, 1.4, 1.3\%); the $\pt^{\ell\ell}$ widths are 7.2, 2.8, 3.8, 4.9\% for muons and 12.1, 1.6, 1.4, 1.3\% for electrons. The medians are within 0.6\% of zero everywhere.
+\item \emph{Triggers.} The muon set \code{IsoMu24|Mu50|CascadeMu100|HighPtTkMu100} is 0.96--0.98 efficient above 50~GeV; the single-electron path \code{Ele30} alone is 0.82 for leading leptons above
+  400~GeV against 0.98 for the full electron set; \code{Ele30|Photon200} is 0.96 and 0.98 in the 200--400 and above 400~GeV bins, and the double-electron paths raise the
+  30--50~GeV bin from 0.75 to 0.83. In the Drell--Yan sample above 600~GeV the \code{Ele30} efficiency is 0.29 for leptons of 200--400~GeV and the full set 0.995.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{All muon variants: efficiency in four samples and the yield of fake pairs per fb$^{-1}$ of $WW$, $t\bar t$ and $tW$. The variant \code{mu\_samesign}
+has no charge requirement. Starting point of each scan: \code{mu\_highpt\_TkIsoLoose}, 26/15~GeV, window $61.2$--$121.2$.}
+\label{tab:scanmu}
+\scriptsize
+\input{appendix_leptons_table_scan_mu.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{All electron variants (as Table~\ref{tab:scanmu}). Starting point of each scan: \code{el\_id\_tight}, 35/15~GeV, window $61.2$--$121.2$.}
+\label{tab:scanel}
+\scriptsize
+\input{appendix_leptons_table_scan_el.tex}
+\end{table}
 
 \subsection{Open items}
 \label{app:leptons:open}
 \begin{itemize}
-\item Results on the full production (merged samples, all variants, trigger sets, scale-factor impact, resolution against the generator for lepton
-  and boson separately).
-\item The prescales of the 2022 electron paths and the trigger choice per flavour; the missing \code{Ele50\_PFJet165} bit.
+\item The nominal selection of each flavour for the following steps (a decision of the plan, not made here); the scale-factor impact on the choice and its uncertainties.
+\item The cause of the muon efficiency loss of the tracker isolation above 600~GeV (study with the stored isolation without the partner).
+\item The low efficiency of $WZ\to3\ell\nu$, the lower Ele30 efficiency in the Drell--Yan 200--400~GeV sample than in the
+  signal samples, and a trigger-efficiency bin slightly above 1 in the inclusive Drell--Yan sample: not investigated.
 \item Correlations of the scale-factor uncertainties; trigger scale factors; the treatment of collimated pairs (isolation and efficiency scale factors).
-\item Settling the nominal selection of each flavour for the following steps.
+\item The cross sections of the $ZZ\to4q$ and $WZ\to4q$ samples (not part of this study).
 \end{itemize}

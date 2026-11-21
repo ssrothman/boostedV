@@ -338,3 +338,6 @@ its own `submit.py --only` call.
 Unprescaled: IsoMu24, Mu50, CascadeMu100, HighPtTkMu100; Ele30/32/35_WPTight_Gsf; Ele115, Ele135, Ele50_PFJet165; DoubleEle33_CaloIdL_MW, Ele23_Ele12 (with and without DZ); Photon200.
 Prescaled: `HLT_Photon175`, effective luminosity 0.55 fb^-1 of an actual 35.2 fb^-1 (about 1.6%), so it is not usable for the trigger choice and is left out of the trigger sets (it is only in the stored bits).
 Consequence: every path in the EGM sets of `leptonStudy.py` is unprescaled, so the efficiencies need no prescale weighting; Ele30 is not specially preferred over Ele32/Ele35 on prescale grounds.
+
+## Production results and decision summary (2026-11-21)
+All 18 samples merged and analysed with `leptonStudy.py --json` (one JSON per sample in `notes/ZX_careful_AN/step2_results/`; ggZH->cc has 2/11 jobs, accepted). AN appendix A.5 holds the tables, figures and observations; `ZX_careful_step2_summary.md` lists the findings and the decisions needed before step 3. The hourly CRAB monitor is no longer needed.

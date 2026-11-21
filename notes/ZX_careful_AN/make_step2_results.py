@@ -11,6 +11,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+import yaml  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = [  # (file stem, label, group)
@@ -24,7 +25,8 @@ SAMPLES = [  # (file stem, label, group)
     ('ggZH_Hto2C_Zto2L_powheg', '$ggZH$, $H\\to c\\bar c$', 'ZH'), ('ggZH_Hto2Glu_Zto2L_powheg', '$ggZH$, $H\\to gg$', 'ZH'),
     ('ZZto4L_powheg', '$ZZ\\to4\\ell$', 'bkg'), ('WZto3LNu_powheg', '$WZ\\to3\\ell\\nu$', 'bkg'), ('WWto2L2Nu_powheg', '$WW$', 'bkg'),
     ('TTto2L2Nu_powheg', '$t\\bar t$', 'bkg'), ('TWminusto2L2Nu_powheg', '$tW^-$', 'bkg'), ('TbarWplusto2L2Nu_powheg', '$\\bar tW^+$', 'bkg')]
-KEY = ['mu_id_none', 'mu_id_loose', 'mu_id_medium', 'mu_id_tight', 'mu_id_highpt', 'mu_highpt_TkIsoLoose',
+KEY = ['mu_id_none', 'mu_id_loose', 'mu_id_medium', 'mu_id_tight', 'mu_id_highpt', 'mu_tight_PFIsoTight', 'mu_tight_MiniIsoLoose',
+       'mu_highpt_TkIsoLoose', 'mu_highpt_MiniIsoLoose',
        'el_id_none', 'el_id_veto', 'el_id_medium', 'el_id_tight', 'el_id_mvaIsoWP80', 'el_id_mvaNoIsoWP80', 'el_id_mvaNoIsoWP80Stored']
 NOMINAL = ['mu_highpt_TkIsoLoose', 'el_id_tight']
 BLUE, ORANGE, INK, GRID = '#2a78d6', '#eb6834', '#0b0b0b', '#d9d8d4'
@@ -46,7 +48,7 @@ def load():
 
 
 def efficiencyTable(res):
-    cols = [s for s in SAMPLES if s[2] in ('DY', 'ZV', 'ZH') and s[0] in res]
+    cols = [s for s in SAMPLES if s[0] in res and (s[2] in ('DY', 'ZV') or s[0] in ('ZH_Hto2B_Zto2L_powheg', 'ggZH_Hto2B_Zto2L_powheg'))]
     with open(os.path.join(HERE, 'appendix_leptons_table_eff.tex'), 'w') as f:
         f.write('\\begin{tabular}{l' + 'c' * len(cols) + '}\n\\toprule\nVariant & ' + ' & '.join(l for _, l, _ in cols) + ' \\\\\n\\midrule\n')
         for v in KEY:
@@ -85,6 +87,37 @@ def resolutionTable(res):
         f.write('\\bottomrule\n\\end{tabular}\n')
 
 
+SCAN_COLS = [('ZZto2L2Q_powheg', '$ZZ$'), ('ZH_Hto2B_Zto2L_powheg', '$ZH\\to b\\bar b$'),
+             ('DYto2L-4Jets_MLL-50_PTLL-400to600_MLM', 'DY 400--600'), ('DYto2L-4Jets_MLL-50_PTLL-600_MLM', 'DY $>$ 600')]
+SCAN_BKG = ['WWto2L2Nu_powheg', 'TTto2L2Nu_powheg', 'TWminusto2L2Nu_powheg', 'TbarWplusto2L2Nu_powheg']
+
+
+def scanTables(res):
+    """One longtable per flavour for every variant: efficiency in four samples, and the yield per fb^-1 of selected fake pairs of the
+    processes without a Z (sum of sigma x wrong / notLepton rate over WW, ttbar, tW)."""
+    xs = {k: v['xsec'] for k, v in yaml.safe_load(open(os.path.join(HERE, '..', '..', 'analysis', 'xsec.yaml'))).items()
+          if v and v.get('xsec')}
+    names = [r['variant'] for r in res[SCAN_COLS[0][0]]['rows']]
+    rows = []
+    for n in names:
+        eff = [res[k]['byVariant'][n]['eff'] for k, _ in SCAN_COLS]
+        wrong = sum(xs[b] * 1000 * res[b]['byVariant'][n]['wrongRate'] for b in SCAN_BKG)       # pb -> fb
+        notlep = sum(xs[b] * 1000 * res[b]['byVariant'][n]['notLeptonRate'] for b in SCAN_BKG)
+        rows.append((n, eff, wrong, notlep))
+    with open(os.path.join(HERE, 'step2_results', 'variant_scan.csv'), 'w') as f:
+        f.write('variant,' + ','.join('eff_' + k for k, _ in SCAN_COLS) + ',nonZ_wrong_per_fb,nonZ_notLepton_per_fb\n')
+        for n, eff, w, nl in rows:
+            f.write('%s,%s,%.6g,%.6g\n' % (n, ','.join('%.5f' % e for e in eff), w, nl))
+    for flav, prefix in (('mu', 'mu_'), ('el', 'el_')):
+        with open(os.path.join(HERE, 'appendix_leptons_table_scan_%s.tex' % flav), 'w') as f:
+            f.write('\\begin{longtable}{l' + 'c' * len(SCAN_COLS) + 'rr}\n\\toprule\nVariant & ' + ' & '.join(l for _, l in SCAN_COLS) +
+                    ' & wrong & not lepton \\\\\n\\midrule\n\\endhead\n')
+            for n, eff, w, nl in rows:
+                if n.startswith(prefix):
+                    f.write('%s & %s & %.0f & %.1f \\\\\n' % (tex(n), ' & '.join('%.3f' % e for e in eff), w, nl))
+            f.write('\\bottomrule\n\\end{longtable}\n')
+
+
 def style(ax):
     ax.grid(axis='x', color=GRID, lw=0.6)
     for s in ('top', 'right'):
@@ -92,11 +125,15 @@ def style(ax):
     ax.tick_params(labelsize=8)
 
 
+PLAIN = {'ZZto2L2Q_powheg': 'ZZ → 2ℓ2q', 'DYto2L-4Jets_MLL-50_PTLL-400to600_MLM': 'DY, pT(ℓℓ) 400–600 GeV',
+         'DYto2L-4Jets_MLL-50_PTLL-600_MLM': 'DY, pT(ℓℓ) > 600 GeV'}
+
+
 def idFigure(res):
     ids = [v for v in KEY if not v.endswith('Stored')]
-    keys = [k for k in ('DYto2L-4Jets_MLL-50_LHEVpt0to200_MLM', 'DYto2L-4Jets_MLL-50_PTLL-400to600_MLM') if k in res]
+    keys = [k for k in ('ZZto2L2Q_powheg', 'DYto2L-4Jets_MLL-50_PTLL-400to600_MLM', 'DYto2L-4Jets_MLL-50_PTLL-600_MLM') if k in res]
     labels = {k: l for k, l, _ in SAMPLES}
-    fig, axes = plt.subplots(1, len(keys), figsize=(9.0, 4.2), sharey=True, squeeze=False)
+    fig, axes = plt.subplots(1, len(keys), figsize=(10.0, 4.6), sharey=True, squeeze=False)
     for ax, key in zip(axes[0], keys):
         y = np.arange(len(ids))[::-1]
         for yi, v in zip(y, ids):
@@ -106,7 +143,7 @@ def idFigure(res):
         ax.set_yticklabels([v.replace('_', ' ') for v in ids], fontsize=8)
         ax.set_xlim(0, 1.05)
         ax.set_xlabel('efficiency (true $Z$ pair / gen $Z\\to\\ell\\ell$ in acceptance)', fontsize=8)
-        ax.set_title(labels[key].replace('$', '').replace('\\ptll', 'pT(ll)').replace('\\,\\pt', ' pT').replace('\\', ''), fontsize=9)
+        ax.set_title(PLAIN[key], fontsize=9)
         style(ax)
     fig.tight_layout()
     os.makedirs(os.path.join(HERE, 'figures'), exist_ok=True)
@@ -153,3 +190,4 @@ if __name__ == '__main__':
     resolutionTable(res)
     idFigure(res)
     triggerFigure(res)
+    scanTables(res)
