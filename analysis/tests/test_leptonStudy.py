@@ -12,12 +12,13 @@ def genZ(found, flavour, postm, postp, dm=(50.0, 0.0, 0.0), dp=(40.0, 0.0, 3.141
             'dressm_phi': dm[2], 'dressp_pt': dp[0], 'dressp_eta': dp[1], 'dressp_phi': dp[2]}
 
 
-def cand(cls, genPt):
-    return {'genClass': cls, 'genPt': genPt}
+def cand(cls, genPt, pt=40.0, dxy=0.0, dz=0.0):
+    return {'genClass': cls, 'genPt': genPt, 'pt': pt, 'dxy': dxy, 'dz': dz}
 
 
-def pair(variant, flavour, lead, sub, mass=90.0, pt=10.0):
-    return {'variant': variant, 'flavour': flavour, 'lead': lead, 'sub': sub, 'pt': pt, 'eta': 0.0, 'phi': 0.0, 'mass': mass}
+def pair(variant, flavour, lead, sub, mass=90.0, pt=10.0, iso=(0.0, 0.0), isoNoPartner=(0.0, 0.0)):
+    return {'variant': variant, 'flavour': flavour, 'lead': lead, 'sub': sub, 'pt': pt, 'eta': 0.0, 'phi': 0.0, 'mass': mass,
+            'leadIso': iso[0], 'subIso': iso[1], 'leadIsoNoPartner': isoNoPartner[0], 'subIsoNoPartner': isoNoPartner[1]}
 
 
 # Muon variants 0 and 1, electron variant 2. Event weights 2, 1, 4, 1, 1.
@@ -153,8 +154,8 @@ def fullGenZ(dm, dp, post=None, found=True, flavour=13):
     return rec
 
 
-def lepton(pt, eta, phi, genPt, cls=1):
-    return {'pt': pt, 'eta': eta, 'phi': phi, 'genClass': cls, 'genPt': genPt}
+def lepton(pt, eta, phi, genPt, cls=1, dxy=0.0, dz=0.0):
+    return {'pt': pt, 'eta': eta, 'phi': phi, 'genClass': cls, 'genPt': genPt, 'dxy': dxy, 'dz': dz}
 
 
 class Binned(unittest.TestCase):
@@ -162,12 +163,14 @@ class Binned(unittest.TestCase):
         z = lambda dm, dp, flavour=13: fullGenZ(dm, dp, flavour=flavour)
         genz = ak.Array([z((50, 0, 0), (40, 0, np.pi)),          # in
                          z((50, 0, 0), (40, 2.5, np.pi)),        # |eta| above 2.4
-                         z((20, 0, 0), (40, 0, np.pi)),          # lead below 26
+                         z((20, 1.2, 0), (20, -1.2, np.pi)),     # lead below 27 (mass 72 inside the window)
+                         z((26.5, 1.2, 0), (26.5, -1.2, np.pi)),  # lead between 26 and 27: out (nominal muon threshold 27)
                          z((50, 0, 0), (50, 0, 0.5)),            # mass 2 sqrt(...) too small
                          z((50, 0, 0), (40, 0, np.pi), flavour=11),   # electron lead above 35 in
                          z((50, 1.5, 0), (40, 0, np.pi), flavour=11)])   # electron in the ECAL gap
-        self.assertEqual(ls.recoAcceptance(genz, 13).tolist(), [True, False, False, False, False, False])
-        self.assertEqual(ls.recoAcceptance(genz, 11).tolist(), [False, False, False, False, True, False])
+        self.assertEqual(ls.recoAcceptance(genz, 13).tolist(), [True, False, False, False, False, False, False])
+        self.assertEqual(ls.recoAcceptance(genz, 11).tolist(), [False, False, False, False, False, True, False])
+        self.assertEqual(ls.recoAcceptance(genz, 13, leadMin=10).tolist(), [True, False, True, True, False, False, False])
 
     def test_summary_bins_denominator_by_gen_and_fakes_by_reco(self):
         # event 0: Z (gen pair pt 10, bin 0): true pair, reco pair pt 60 is irrelevant; event 1: no Z, wrong pair of reco pt 60 (bin 2)
@@ -237,6 +240,16 @@ class Binned(unittest.TestCase):
         self.assertEqual(r['post']['lepPt'][4, at('lepPt', 49 / 49.9 - 1)], 1)
         self.assertEqual(r['hard']['lepPt'].sum(), 2)
 
+    def test_resolution_uses_the_dressed_lepton_columns_when_present(self):
+        gz = fullGenZ((50.0, 0.0, 0.0), (40.0, 0.0, np.pi))
+        mu = [dict(lepton(40.0, 0.5, 1.0, 49.9), dressPt=50.0, dressEta=0.0, dressPhi=0.0),
+              dict(lepton(30.0, 0.5, 1.0, 40.0), dressPt=40.0, dressEta=0.0, dressPhi=np.pi)]
+        ev = ak.Array([{'weight': 1.0, 'GenZ': gz, 'Var': [pair(0, 0, 0, 1)], 'Mu': mu, 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]}])
+        r = ls.resolutionBinned(ev, ['mu_a'], [0], {'mu_a'})['mu_a']['dress']
+        zero = np.searchsorted(ls.REL_EDGES, 0.0, side='right') - 1
+        self.assertEqual(r['lepPt'][:, zero].sum(), 2)       # the dressed pt equals the generator's: no shift; the bare one would be -0.2
+        self.assertEqual(r['lepDR'][:, 0].sum(), 2)          # and the dressed direction coincides with it
+
     def test_assignment_follows_the_gen_pt_match(self):
         # the lead reco lepton matches the positive gen lepton: its pt is compared with the 40 GeV lepton, not the 50 GeV one
         gz = fullGenZ((50.0, 0.0, 0.0), (40.0, 0.0, np.pi), post=((49.9, 0.0, 0.0), (39.9, 0.0, np.pi)))
@@ -253,6 +266,81 @@ class Binned(unittest.TestCase):
         np.testing.assert_allclose(a['x']['y'], [4.0, 6.0])
         with self.assertRaises(ValueError):
             ls.addCounts(a, {'p': ['b']})
+
+
+class Offline(unittest.TestCase):
+    def events(self, variants):
+        """Z events (true pair) whose pair has the given nominal quantities, as (weight, lead pt, sub pt, mass)."""
+        out = []
+        for w, lead, sub, mass in variants:
+            out.append({'weight': w, 'GenZ': genZ(True, 13, 49.9, 40.0), 'Var': [pair(0, 0, 0, 1, mass=mass, pt=10.0)],
+                        'Mu': [cand(1, 49.9, pt=lead), cand(1, 40.0, pt=sub)], 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]})
+        return out
+
+    def test_nominal_cuts_apply_to_reco_pairs_of_the_reco_family(self):
+        ev = self.events([(1.0, 50.0, 40.0, 90.0),    # nominal
+                          (2.0, 26.5, 40.0, 90.0),    # lead below 27
+                          (4.0, 50.0, 14.0, 90.0),    # sub below 15
+                          (8.0, 50.0, 40.0, 115.0),   # mass outside 71.2-111.2
+                          (16.0, 50.0, 40.0, 72.0)])  # inside
+        ev = ak.Array(ev + [
+            {'weight': 32.0, 'GenZ': genZ(False, 0, 0.0, 0.0, (0, 0, 0), (0, 0, 0)), 'Var': [pair(0, 0, 0, 1, pt=60.0)],
+             'Mu': [cand(2, 30.0, pt=30.0), cand(2, 25.0, pt=20.0)], 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]},
+            {'weight': 64.0, 'GenZ': genZ(False, 0, 0.0, 0.0, (0, 0, 0), (0, 0, 0)), 'Var': [pair(0, 0, 0, 1, pt=60.0)],
+             'Mu': [cand(2, 30.0, pt=30.0), cand(0, 0.0, pt=10.0)], 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]},   # sub below 15 and not a lepton
+            {'weight': 128.0, 'GenZ': genZ(False, 0, 0.0, 0.0, (0, 0, 0), (0, 0, 0)), 'Var': [pair(0, 0, 0, 1, pt=60.0)],
+             'Mu': [cand(2, 30.0, pt=30.0), cand(2, 25.0, pt=10.0)], 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]}])   # wrong pair, sub below 15
+        accept = {13: ls.inAcceptance(ev['GenZ'], 13, (5, 5), 2.5), 11: ls.inAcceptance(ev['GenZ'], 11, (5, 5), 2.5)}
+        reco = {13: ak.Array([True] * 5 + [False] * 3), 11: ak.Array([False] * 8)}
+        r = ls.binnedSummary(ev, ['mu_a'], accept, [0], reco)['mu_a']
+        self.assertEqual(r['denReco'][0], 31.0)                 # the five Z events
+        self.assertEqual(r['true'][0], 31.0)                    # the variant's own pairs: all true
+        self.assertEqual(r['trueReco'][0], 1.0 + 16.0)          # only the pairs passing the nominal cuts
+        self.assertEqual(r['wrongReco'][2], 32.0)               # nominal wrong pair at reco pt 60 (bin 2)
+        self.assertEqual(r['notLeptonReco'].sum(), 0.0)         # the non-lepton pair fails the sub threshold
+        self.assertEqual(r['wrong'][2], 32.0 + 128.0)
+        self.assertEqual(r['wrongReco'].sum(), 32.0)            # the second wrong pair fails the nominal sub threshold
+        self.assertEqual(r['notLepton'][2], 64.0)               # the variant's own count is not cut
+
+    def test_derived_selections(self):
+        base = [pair(0, 0, 0, 1, iso=(0.1, 0.1), isoNoPartner=(0.1, 0.1)),
+                pair(0, 0, 0, 1, iso=(0.3, 0.1), isoNoPartner=(0.1, 0.1)),    # the partner spoils the isolation
+                pair(0, 0, 0, 1, iso=(0.3, 0.1), isoNoPartner=(0.3, 0.1))]    # isolated in neither
+        base.append(pair(0, 0, 0, 1, iso=(0.1, 0.3), isoNoPartner=(0.1, 0.3)))       # only the subleading muon is not isolated
+        base.append(pair(0, 0, 0, 1, iso=(0.1, 0.1), isoNoPartner=(0.1, 0.1)))
+        good = cand(1, 49.9)
+        bads = [cand(1, 40.0, dxy=0.3), cand(1, 40.0, dz=0.9)]
+        ev = ak.Array([{'weight': 1.0, 'GenZ': genZ(True, 13, 49.9, 40.0), 'Var': [b], 'Mu': [good, good], 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]}
+                       for b in base[:4]] + [{'weight': 1.0, 'GenZ': genZ(True, 13, 49.9, 40.0), 'Var': [base[0]], 'Mu': mu,
+                                              'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]}
+                                             for mu in ([good, bads[0]], [good, bads[1]], [cand(1, 49.9, dxy=0.3), good], [cand(1, 49.9, dz=0.9), good])])
+        derived = [(1, 0, ls.ipPass), (2, 0, lambda r: ls.isoPass(r, 0.25, False)), (3, 0, lambda r: ls.isoPass(r, 0.25, True))]
+        rows = ls.pairRows(ev, 0, derived)
+        count = lambda v: ak.num(rows[rows['variant'] == v]).tolist()
+        self.assertEqual(count(0), [1] * 8)
+        self.assertEqual(count(1), [1, 1, 1, 1, 0, 0, 0, 0])      # |dxy| or |dz| out of range for the subleading, then the leading muon
+        self.assertEqual(count(2), [1, 0, 0, 0, 1, 1, 1, 1])      # the last base pair is the fourth entry (index 3): only sub not isolated
+        self.assertEqual(count(3), [1, 1, 0, 0, 1, 1, 1, 1])
+        names, flav, d = ls.expandDerived(['mu_id_loose', 'mu_id_highpt', 'el_x'], [0, 0, 1])
+        self.assertIn('mu_id_loose+ip+pfIso25NP', names)
+        self.assertEqual(flav[names.index('mu_id_loose+ip')], 0)
+        self.assertEqual(sorted(i for i, _, _ in d), list(range(3, len(names))))
+
+    def test_fine_trigger_bins(self):
+        paths = sorted({p for ps in ls.TRIGGER_SETS[13].values() for p in ps} | {p for ps in ls.TRIGGER_SETS[11].values() for p in ps})
+        hlt = lambda *f: {p: (p in f) for p in paths}
+        z = lambda lead, sub: fullGenZ((lead, 1.2, 0.0), (sub, -1.2, np.pi))
+        ev = ak.Array([{'weight': 2.0, 'GenZ': z(30.0, 30.0), 'HLT': hlt('HLT_IsoMu24')},
+                       {'weight': 3.0, 'GenZ': z(30.5, 30.0), 'HLT': hlt()},
+                       {'weight': 5.0, 'GenZ': z(9.0, 9.0), 'HLT': hlt('HLT_IsoMu24')},       # lead below 10 (and sub below 15): out
+                       {'weight': 7.0, 'GenZ': z(60.0, 14.0), 'HLT': hlt('HLT_IsoMu24')}])    # sub below 15: out
+        t = ls.triggerFine(ev)['13']
+        k = np.searchsorted(ls.FINE_EDGES, 30.0, side='right') - 1
+        self.assertEqual(t['den'][k], 5.0)
+        self.assertEqual(t['den'].sum(), 5.0)
+        self.assertEqual(t['num']['HLT_IsoMu24'][k], 2.0)
+        self.assertEqual(t['sets']['IsoMu24|Mu50|Cascade100|TkMu100'][k], 2.0)
+        self.assertEqual(t['den2'][k], 13.0)
 
 
 if __name__ == '__main__':

@@ -84,9 +84,35 @@ process.electronIDPath = cms.Path(process.egmGsfElectronIDSequence * process.ele
 mc, ec = cfg['muonCorrections'], cfg['electronCorrections']
 hp = mc['highPt']
 sources = []
+dressing = cfg.get('dressing', {})
+if any(s.get('dressing') and dressing[s['dressing']]['mode'] == 'fsr' for s in cfg['sources']):
+    f = next(d for d in dressing.values() if d['mode'] == 'fsr')
+    add('leptonFSRphotons', cms.EDProducer('LeptonFSRProducer', packedPFCandidates=cms.InputTag(inputs['pfCandidates']),
+                                           slimmedElectrons=cms.InputTag(inputs['electrons']), muons=cms.InputTag(inputs['muons']),
+                                           electrons=cms.InputTag(inputs['electrons']), muonPtMin=cms.double(f['muonPtMin']),
+                                           muonEtaMax=cms.double(f['muonEtaMax']), elePtMin=cms.double(f['elePtMin']),
+                                           eleEtaMax=cms.double(f['eleEtaMax']), photonPtMin=cms.double(f['photonPtMin']),
+                                           deltaROverEt2Max=cms.double(f['deltaROverEt2Max']), isolation=cms.double(f['isolation'])))
 for s in cfg['sources']:
-    label = 'src' + s['name'].replace('_', '')
-    if s['flavour'] == 'muon':
+    label = 'src' + s.get('base', s['name']).replace('_', '')
+    dressedLabel = ''
+    if s.get('base'):
+        # the same lepton collection as the base source with photons added (DressedLeptonProducer keeps the order)
+        d = dressing[s['dressing']]
+        muon = s['flavour'] == 'muon'
+        if d['mode'] == 'cone':
+            dressed = cms.EDProducer('DressedLeptonProducer', src=cms.InputTag(label), mode=cms.string('cone'),
+                                     pfCandidates=cms.InputTag(inputs['pfCandidates']),
+                                     footprintElectrons=cms.InputTag(inputs['electrons']), coneSize=cms.double(d['coneSize']),
+                                     photonPtMin=cms.double(d['photonPtMin']), applyPuppiWeights=cms.bool(d['applyPuppiWeights']))
+        else:
+            dressed = cms.EDProducer('DressedLeptonProducer', src=cms.InputTag(label), mode=cms.string('fsr'),
+                                     fsrPhotons=cms.InputTag('leptonFSRphotons'),
+                                     fsrIndex=cms.InputTag('leptonFSRphotons', 'muFsrIndex' if muon else 'eleFsrIndex'),
+                                     originals=cms.InputTag(inputs['muons'] if muon else inputs['electrons']),
+                                     matchByIndex=cms.bool(True))
+        dressedLabel = add('dress' + s['name'].replace('_', ''), dressed)
+    elif s['flavour'] == 'muon':
         add(label, cms.EDProducer('MuonCorrectionProducer', src=cms.InputTag(inputs['muons']), isData=cms.bool(False),
                                   momentum=cms.string(s['momentum']), regimeThreshold=cms.double(mc['regimeThreshold']),
                                   applyCorrections=cms.bool(s['corrections']), correctionFile=cms.string(mc['correctionFile']),
@@ -102,7 +128,8 @@ for s in cfg['sources']:
                                   ptMin=cms.double(ec['ptMin'] if s['corrections'] else 1.0e9),
                                   variation=cms.string(ec['variation'])))
     sources.append(cms.PSet(name=cms.string(s['name']), flavour=cms.string(s['flavour']), src=cms.InputTag(label),
-                            candidateCut=cms.string(s['candidateCut'])))
+                            candidateCut=cms.string(s['candidateCut']), storeAll=cms.bool(s.get('storeAll', False)),
+                            dressedSrc=cms.InputTag(dressedLabel)))
 
 
 def variables(vs):

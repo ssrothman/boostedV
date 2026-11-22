@@ -50,9 +50,13 @@ def inAcceptance(genz, flavour, ptMin, absEtaMax):
     return genz['found'] & (genz['flavour'] == flavour) & ok
 
 
-def pairRows(events, flavour):
+def pairRows(events, flavour, derived=()):
     """The pair rows of the variants of `flavour` (0 muon, 1 electron) with the category of each, as an awkward record array
-    (event axis kept): variant, category and the pair's pt, eta, phi, mass."""
+    (event axis kept): variant, category, the pair's pt, eta, phi, mass, the leading and subleading candidate (fields L, S), the
+    per-pair isolation columns, and `nominal` (the pair passes the nominal lepton thresholds and mass window of NOMINAL, WINDOW).
+    `derived` is a list of (variant index, base variant index, predicate): for each, the base variant's pairs that pass
+    predicate(rows) are added as variant `index` (a pair-level cut after the pair choice, so an event with another pair that would
+    pass is not recovered)."""
     var = events['Var']
     cand = events['Mu'] if flavour == 0 else events['El']
     rows = var[var['flavour'] == flavour]
@@ -60,15 +64,63 @@ def pairRows(events, flavour):
     genz = events['GenZ']
     cat = pairCategory(lead['genClass'], sub['genClass'], lead['genPt'], sub['genPt'], genz['found'],
                        genz['postm_pt'], genz['postp_pt'])
-    return ak.with_field(rows, cat, 'category')
+    nom = NOMINAL[13 if flavour == 0 else 11]
+    nominal = (lead['pt'] >= nom['lead']) & (sub['pt'] >= nom['sub']) & (rows['mass'] > WINDOW[0]) & (rows['mass'] < WINDOW[1])
+    keep = [f for f in ('pt', 'dxy', 'dz') if f in cand.fields]     # only what the derived selections read, to bound the memory
+    asRecord = lambda c: ak.zip({f: c[f] for f in keep}, depth_limit=2)
+    rows = ak.with_field(ak.with_field(ak.with_field(ak.with_field(rows, cat, 'category'), nominal, 'nominal'), asRecord(lead), 'L'), asRecord(sub), 'S')
+    extra = []
+    for index, base, predicate in derived:
+        chosen = rows[rows['variant'] == base]
+        if ak.sum(ak.num(chosen)) == 0:
+            continue
+        extra.append(ak.with_field(chosen[predicate(chosen)], index, 'variant'))
+    return ak.concatenate([rows] + extra, axis=1) if extra else rows
 
 
-def summarize(events, sumw, variantNames, accept, flavourOfVariant):
+def ipPass(rows):
+    """Both leptons of each pair have |dxy| < 0.2 cm and |dz| < 0.5 cm (the cuts of the high-pT muon ID)."""
+    return ((abs(rows['L']['dxy']) < 0.2) & (abs(rows['L']['dz']) < 0.5) & (abs(rows['S']['dxy']) < 0.2) & (abs(rows['S']['dz']) < 0.5))
+
+
+def isoPass(rows, cut, partner):
+    """Both leptons' relative PF isolation (cone 0.4, deltaBeta) is below `cut`; with `partner` the PF candidates within 0.1 of the
+    other lepton of the pair are left out of the cone."""
+    suffix = 'IsoNoPartner' if partner else 'Iso'
+    return (rows['lead' + suffix] < cut) & (rows['sub' + suffix] < cut)
+
+
+def derivedSpecs():
+    """(name, base variant, predicate) of the selections evaluated offline on the stored pairs of a variant: the impact-parameter cut
+    on other baselines, and the PF-isolation cut with and without the partner lepton in the cone."""
+    specs = [(base + '+ip', base, ipPass) for base in ('mu_id_loose', 'mu_id_medium', 'mu_loose_MiniIsoLoose', 'mu_highpt_MiniIsoLoose')]
+    for base in ('mu_id_loose', 'mu_id_highpt'):
+        for cut in (0.25, 0.15):
+            for partner in (False, True):
+                specs.append(('%s+ip+pfIso%d%s' % (base, round(100 * cut), 'NP' if partner else ''), base,
+                              lambda r, cut=cut, partner=partner: ipPass(r) & isoPass(r, cut, partner)))
+    return specs
+
+
+def expandDerived(names, flavourOfVariant):
+    """(names, flavourOfVariant, derived) with the derived selections of derivedSpecs appended; `derived` is the list of
+    (index, base index, predicate) for pairRows. Specs whose base is not among `names` are skipped."""
+    names, flavourOfVariant, derived = list(names), list(flavourOfVariant), []
+    for name, base, predicate in derivedSpecs():
+        if base not in names or name in names:
+            continue
+        derived.append((len(names), names.index(base), predicate))
+        flavourOfVariant.append(flavourOfVariant[names.index(base)])
+        names.append(name)
+    return names, flavourOfVariant, derived
+
+
+def summarize(events, sumw, variantNames, accept, flavourOfVariant, derived=()):
     """One dict per variant: weighted den, true, wrong, notLepton (with sums of squares, suffix 2) and the rates."""
     w = events['weight']
     out = []
     for flavour, label in ((0, 13), (1, 11)):
-        rows = pairRows(events, flavour)
+        rows = pairRows(events, flavour, derived)
         den = accept[label]
         for v, name in enumerate(variantNames):
             if flavourOfVariant[v] != flavour:
@@ -151,11 +203,11 @@ def dressedPair(genz):
     return np.hypot(px, py), np.sqrt(np.maximum(m2, 0))
 
 
-def resolutionValues(events, variantNames, flavourOfVariant):
+def resolutionValues(events, variantNames, flavourOfVariant, derived=()):
     """Per variant, for true pairs, (name, (reco - gen) / gen of the pair pt, the same of the mass) against the dressed gen pair."""
     genPt, genMass = dressedPair(events['GenZ'])
     for flavour in (0, 1):
-        rows = pairRows(events, flavour)
+        rows = pairRows(events, flavour, derived)
         for v, name in enumerate(variantNames):
             if flavourOfVariant[v] != flavour:
                 continue
@@ -165,10 +217,10 @@ def resolutionValues(events, variantNames, flavourOfVariant):
             yield name, ak.to_numpy((r['pt'] - genPt[has]) / genPt[has]), ak.to_numpy((r['mass'] - genMass[has]) / genMass[has])
 
 
-def resolution(events, variantNames, flavourOfVariant):
+def resolution(events, variantNames, flavourOfVariant, derived=()):
     """Per variant, for true pairs: (reco - gen) / gen of the pair pt and mass against the dressed gen pair; median and robust width."""
     out = []
-    for name, dpt, dm in resolutionValues(events, variantNames, flavourOfVariant):
+    for name, dpt, dm in resolutionValues(events, variantNames, flavourOfVariant, derived):
         rec = {'variant': name, 'n': len(dpt)}
         rec['ptMedian'], rec['ptWidth'] = robustWidth(dpt)
         rec['massMedian'], rec['massWidth'] = robustWidth(dm)
@@ -179,11 +231,11 @@ def resolution(events, variantNames, flavourOfVariant):
 RES_EDGES = np.linspace(-1.0, 1.0, 2001)
 
 
-def resolutionHists(events, variantNames, flavourOfVariant):
+def resolutionHists(events, variantNames, flavourOfVariant, derived=()):
     """{variant: {'n', 'pt', 'mass'}}: unweighted counts of the relative differences in RES_EDGES (out-of-range values in the end bins);
     they add up over chunks."""
     out = {}
-    for name, dpt, dm in resolutionValues(events, variantNames, flavourOfVariant):
+    for name, dpt, dm in resolutionValues(events, variantNames, flavourOfVariant, derived):
         clip = lambda x: np.clip(x, RES_EDGES[0], RES_EDGES[-1] - 1e-9)
         out[name] = {'n': len(dpt), 'pt': np.histogram(clip(dpt), RES_EDGES)[0], 'mass': np.histogram(clip(dm), RES_EDGES)[0]}
     return out
@@ -278,18 +330,20 @@ def triggerReport(chunks):
 # ---- Counts in bins of the dilepton pt (and of the lepton pt), the inputs of the step-2 plots. All additive over chunks. ----
 PTLL_EDGES = np.array([0, 25, 50, 75, 100, 150, 200, 300, 400, 600, 1000.0])
 PTL_EDGES = np.array([5, 10, 20, 30, 50, 100, 200, 400, 1000.0])
-RECO_ACCEPT = {13: ((26, 15), 2.4, False), 11: ((35, 15), 2.5, True)}   # thresholds, |eta| max, ECAL barrel-endcap gap
-WINDOW = (61.1876, 121.1876)
+NOMINAL = {13: {'lead': 27.0, 'sub': 15.0}, 11: {'lead': 35.0, 'sub': 15.0}}   # nominal lepton thresholds (electrons: the production's 35 GeV)
+RECO_ACCEPT = {13: ((27, 15), 2.4, False), 11: ((35, 15), 2.5, True)}   # thresholds, |eta| max, ECAL barrel-endcap gap
+WINDOW = (91.1876 - 20.0, 91.1876 + 20.0)
 REL_EDGES, DR_EDGES, ANGLE_EDGES = np.linspace(-0.4, 0.4, 401), np.linspace(0, 0.2, 801), np.linspace(-0.1, 0.1, 801)
 LEVELS = ('hard', 'post', 'dress')   # generator lepton levels: pre-radiation, post-radiation (undressed), dressed
 QUANTITY_EDGES = {'lepPt': REL_EDGES, 'lepDR': DR_EDGES, 'pairPt': REL_EDGES, 'pairMass': REL_EDGES, 'pairDR': DR_EDGES,
                   'pairAngle': ANGLE_EDGES}
 
 
-def recoAcceptance(genz, flavour):
+def recoAcceptance(genz, flavour, leadMin=None):
     """Events whose dressed generator leptons pass the kinematic cuts of the nominal pair of the flavour (thresholds, |eta|, ECAL gap on
-    the generator eta, mass window), the denominator that matches the reco-level acceptance."""
+    the generator eta, mass window), the denominator that matches the reco-level acceptance; `leadMin` replaces the leading threshold."""
     (lead, sub), etaMax, gap = RECO_ACCEPT[flavour]
+    lead = lead if leadMin is None else leadMin
     ok = inAcceptance(genz, flavour, (lead, sub), etaMax)
     mass = dressedPair(genz)[1]
     ok = ok & (mass > WINDOW[0]) & (mass < WINDOW[1])
@@ -321,14 +375,15 @@ def addCounts(total, new):
     return total
 
 
-def binnedSummary(events, names, accept, flavourOfVariant, acceptReco):
+def binnedSummary(events, names, accept, flavourOfVariant, acceptReco, derived=()):
     """{variant: {den, true: against the dressed generator pair pt; wrong, notLepton: against the reco pair pt; each with a '2' sum of
-    squared weights}} in PTLL_EDGES. denReco and trueReco are den and true for the events in `acceptReco` (the reco-level acceptance)."""
+    squared weights}} in PTLL_EDGES. denReco and trueReco are den and true for the events in `acceptReco` (the reco-level acceptance)
+    with, for trueReco and for wrongReco and notLeptonReco (wrong and notLepton), the pair passing the nominal thresholds and window."""
     w = ak.to_numpy(events['weight'])
     genPt = ak.to_numpy(dressedPair(events['GenZ'])[0])
     out = {}
     for flavour, label in ((0, 13), (1, 11)):
-        rows = pairRows(events, flavour)
+        rows = pairRows(events, flavour, derived)
         den = ak.to_numpy(accept[label])
         denReco = ak.to_numpy(acceptReco[label])
         for v, name in enumerate(names):
@@ -338,10 +393,12 @@ def binnedSummary(events, names, accept, flavourOfVariant, acceptReco):
             has = ak.to_numpy(ak.num(mine) > 0)
             cat = ak.to_numpy(ak.fill_none(ak.firsts(mine['category']), -1))
             recoPt = ak.to_numpy(ak.fill_none(ak.firsts(mine['pt']), 0.0))
+            nominal = has & ak.to_numpy(ak.fill_none(ak.firsts(mine['nominal']), False))
             rec = {}
             for key, mask, x in (('den', den, genPt), ('true', den & (cat == 0), genPt), ('denReco', denReco, genPt),
-                                 ('trueReco', denReco & (cat == 0), genPt), ('wrong', has & (cat == 1), recoPt),
-                                 ('notLepton', has & (cat == 2), recoPt)):
+                                 ('trueReco', denReco & (cat == 0) & nominal, genPt), ('wrong', has & (cat == 1), recoPt),
+                                 ('notLepton', has & (cat == 2), recoPt), ('wrongReco', nominal & (cat == 1), recoPt),
+                                 ('notLeptonReco', nominal & (cat == 2), recoPt)):
                 rec[key], rec[key + '2'] = binHist(x[mask], w[mask]), binHist(x[mask], w[mask] ** 2)
             out[name] = rec
     return out
@@ -379,6 +436,35 @@ def triggerBinned(events, accept):
     return out
 
 
+FINE_EDGES = np.concatenate([[10.0, 15.0], np.arange(20.0, 46.0), [47.0, 50.0, 55.0, 60.0, 70.0, 80.0, 100.0, 150.0, 200.0, 400.0, 1000.0]])
+
+
+def triggerFine(events):
+    """Per flavour (13, 11): the efficiency counts of every path and OR set of TRIGGER_SETS in bins of the leading dressed generator
+    lepton pt (FINE_EDGES), for the events that pass the nominal acceptance except for the leading threshold (which is lowered to 10 GeV
+    to see the turn-on): subleading threshold, |eta|, ECAL gap and mass window. Weighted counts, additive over chunks."""
+    w0 = ak.to_numpy(events['weight'])
+    genz = events['GenZ']
+    x0 = ak.to_numpy(np.maximum(genz['dressm_pt'], genz['dressp_pt']))
+    have = set(events['HLT'].fields)
+    nb = len(FINE_EDGES) - 1
+    out = {}
+    for flavour, sets in TRIGGER_SETS.items():
+        paths = sorted({p for ps in sets.values() for p in ps if p in have})
+        mask = ak.to_numpy(recoAcceptance(genz, flavour, leadMin=FINE_EDGES[0]))
+        w, x = w0[mask], x0[mask]
+        fired = np.stack([ak.to_numpy(events['HLT'][p])[mask].astype(bool) for p in paths], axis=1)
+        idx = np.clip(np.searchsorted(FINE_EDGES, x, side='right') - 1, 0, nb - 1)
+        rec = {'den': np.bincount(idx, w, nb), 'den2': np.bincount(idx, w * w, nb),
+               'num': {p: np.bincount(idx, w * fired[:, i], nb) for i, p in enumerate(paths)}, 'sets': {}}
+        for n, ps in sets.items():
+            ps = [p for p in ps if p in have]
+            if ps:
+                rec['sets'][n] = np.bincount(idx, w * fired[:, [paths.index(p) for p in ps]].any(axis=1), nb)
+        out[str(flavour)] = rec
+    return out
+
+
 def vec3(pt, eta, phi):
     return pt * np.cos(phi), pt * np.sin(phi), pt * np.sinh(eta)
 
@@ -406,14 +492,15 @@ def hist2(binValue, binEdges, value, edges):
     return np.histogram2d(clipTo(binValue, binEdges), clipTo(value, edges), [binEdges, edges])[0]
 
 
-def resolutionBinned(events, names, flavourOfVariant, selected):
-    """{variant: {level: {quantity: counts[bin, value]}}} for true pairs of the variants in `selected`: lepton pt (relative) and
+def resolutionBinned(events, names, flavourOfVariant, selected, derived=()):
+    """{variant: {level: {quantity: counts[bin, value]}}} for true pairs of the variants in `selected` (the leptons' dressPt, dressEta
+    and dressPhi when the candidate table has them, else pt, eta and phi): lepton pt (relative) and
     DeltaR(reco, gen) of the leptons in bins of the dressed generator lepton pt; pair pt and mass (relative), DeltaR of the pair axes
     (direction of the 3-momentum) and the difference of the lab-frame opening angle (reco - gen) in bins of the dressed generator pair
     pt; against the generator leptons of each level of LEVELS."""
     out = {}
     for flavour in (0, 1):
-        rows = pairRows(events, flavour)
+        rows = pairRows(events, flavour, derived)
         cands = events['Mu'] if flavour == 0 else events['El']
         for v, name in enumerate(names):
             if flavourOfVariant[v] != flavour or name not in selected:
@@ -423,7 +510,8 @@ def resolutionBinned(events, names, flavourOfVariant, selected):
             r = ak.firsts(mine[has])
             cand = cands[has]
             lepton = [ak.firsts(cand[ak.to_numpy(r[k])[:, None]]) for k in ('lead', 'sub')]
-            reco = [{k: ak.to_numpy(l[k]).astype(float) for k in ('pt', 'eta', 'phi', 'genPt')} for l in lepton]
+            keys = {'pt': 'dressPt', 'eta': 'dressEta', 'phi': 'dressPhi'} if 'dressPt' in cands.fields else {k: k for k in ('pt', 'eta', 'phi')}
+            reco = [{k: ak.to_numpy(l[v]).astype(float) for k, v in keys.items()} | {'genPt': ak.to_numpy(l['genPt']).astype(float)} for l in lepton]
             gen = events['GenZ'][has]
             g = lambda level, sign, k: ak.to_numpy(gen['%s%s_%s' % (level, sign, k)]).astype(float)
             # the lepton of each reco lepton: the generator negative lepton when its post-radiation pt matches
@@ -462,7 +550,7 @@ def jsonDefault(x):
     raise TypeError(type(x))
 
 
-def writeJson(path, sample, files, sumw0, names, flav, acceptance, size):
+def writeJson(path, sample, files, sumw0, names, flav, acceptance, size, derived=()):
     """All the numbers of the step-2 results for one sample in one pass; the sums add up over samples' chunks."""
     parts, trig, res, sumw, nEvents = {}, {}, {}, 0.0, 0
     binned = {}
@@ -471,16 +559,16 @@ def writeJson(path, sample, files, sumw0, names, flav, acceptance, size):
         sumw += total
         nEvents += len(events['weight'])
         accept = acceptance(events)
-        for r in summarize(events, 1.0, names, accept, flav):
+        for r in summarize(events, 1.0, names, accept, flav, derived):
             acc = parts.setdefault(r['variant'], {k: r[k] for k in ('variant', 'flavour')})
             for k in ('den', 'true', 'wrong', 'notLepton'):
                 acc[k] = acc.get(k, 0.0) + r[k]
                 acc[k + '2'] = acc.get(k + '2', 0.0) + r[k + '2']
         triggerAdd(trig, events, accept)
         recoAccept = {f: recoAcceptance(events['GenZ'], f) for f in (13, 11)}
-        addCounts(binned, {'summary': binnedSummary(events, names, accept, flav, recoAccept), 'trigger': triggerBinned(events, recoAccept),
-                           'resolution': resolutionBinned(events, names, flav, selected)})
-        for name, h in resolutionHists(events, names, flav).items():
+        addCounts(binned, {'summary': binnedSummary(events, names, accept, flav, recoAccept, derived), 'trigger': triggerBinned(events, recoAccept),
+                           'triggerFine': triggerFine(events), 'resolution': resolutionBinned(events, names, flav, selected, derived)})
+        for name, h in resolutionHists(events, names, flav, derived).items():
             old = res.get(name)
             res[name] = h if old is None else {k: old[k] + h[k] for k in h}
     sumw = sumw if sumw0 is None else sumw0
@@ -490,7 +578,7 @@ def writeJson(path, sample, files, sumw0, names, flav, acceptance, size):
                                 'note': trig.get(('note', f), {})} for f, t in trig.items() if not isinstance(f, tuple)},
            'resolution': {n: {'n': int(h['n']), 'pt': list(histQuantiles(h['pt'])), 'mass': list(histQuantiles(h['mass']))}
                           for n, h in res.items()}}
-    out['binned'] = {'ptllEdges': PTLL_EDGES, 'ptlEdges': PTL_EDGES, 'edges': QUANTITY_EDGES, **binned}
+    out['binned'] = {'ptllEdges': PTLL_EDGES, 'ptlEdges': PTL_EDGES, 'fineEdges': FINE_EDGES, 'edges': QUANTITY_EDGES, **binned}
     with (gzip.open(path, 'wt') if path.endswith('.gz') else open(path, 'w')) as f:
         json.dump(out, f, default=jsonDefault)
 
@@ -502,6 +590,7 @@ def main():
     ap.add_argument('files', nargs='*', help='NANO files (or use --merged)')
     ap.add_argument('--merged', help='merged/ directory of merge.py: its sample.json gives the files and the sum of weights')
     ap.add_argument('--csv')
+    ap.add_argument('--chunk', type=int, default=5, help='files per chunk in memory')
     ap.add_argument('--trigger', action='store_true', help='print the trigger-set efficiencies and stop')
     ap.add_argument('--json', help='one pass over the sample that writes the summary sums, trigger counts and resolution histograms')
     args = ap.parse_args()
@@ -514,13 +603,14 @@ def main():
         files, sumw0 = info['nanoFiles'], info['genEventSumw']
     if not files:
         ap.error('no input files')
-    size = 5
+    size = args.chunk
 
     def acceptance(events):
         return {13: inAcceptance(events['GenZ'], 13, (5, 5), 2.5), 11: inAcceptance(events['GenZ'], 11, (5, 5), 2.5)}
 
     if args.json:
-        writeJson(args.json, args.sample, files, sumw0, names, flav, acceptance, size)
+        names, flav, derived = expandDerived(names, flav)
+        writeJson(args.json, args.sample, files, sumw0, names, flav, acceptance, size, derived)
         return
     if args.trigger:
         triggerReport((ev, acceptance(ev)) for ev, _ in chunked(files, size))

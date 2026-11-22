@@ -3,6 +3,9 @@ ZX_careful plan (ZX_careful_step2_plan.md) expanded from compact tables. The inp
 settings are copied from ZX_test.yaml so that they stay in sync.
 
     python3 make_step2_config.py [ZX_test.yaml] [ZX_careful_step2.yaml]
+python3 make_step2_config.py --set=nominal    -> ZX_careful_step2b.yaml: the nominal selections of the review (muon loose + mini-isolation + impact
+    parameter, or high-pT + mini-isolation; electron medium; 27/15 and 33/15 GeV, window mZ +- 20 GeV) with the bare, PF-photon-cone and
+    FSR-dressed sources, the ID scan at the nominal thresholds, every candidate stored per lepton, and more per-lepton variables.
 
 Variants are one-at-a-time scans around a nominal point per flavour, plus a few combinations. The muon IDs and isolations
 are PAT selector names (MUO POG), the electron IDs are the Run-3 Winter22 cut-based and MVA IDs of slimmedElectrons.
@@ -13,10 +16,13 @@ import sys
 import yaml
 
 here = os.path.dirname(os.path.abspath(__file__))
-src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, 'ZX_test.yaml')
-dst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, 'ZX_careful_step2.yaml')
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+SET = 'nominal' if '--set=nominal' in sys.argv else 'scan'
+src = args[0] if len(args) > 0 else os.path.join(here, 'ZX_test.yaml')
+dst = args[1] if len(args) > 1 else os.path.join(here, 'ZX_careful_step2%s.yaml' % ('b' if SET == 'nominal' else ''))
 base = yaml.safe_load(open(src))
 
+MZ = 91.1876
 MZ_WINDOW = (61.1876, 121.1876)
 GAP = '(abs(superCluster().eta()) < 1.4442 || abs(superCluster().eta()) > 1.566)'
 MU_KIN = 'pt > 5 && abs(eta) < 2.4'
@@ -153,6 +159,24 @@ for ptll in (100.0, 200.0):
     add('el_pairPt_%d' % ptll, 'el_smeared', NOM_EL, 35, 15, pairPtMin=ptll, sf=NOM_EL_SF)
 add('el_dR_0p1', 'el_smeared', NOM_EL, 35, 15, dRMin=0.1, sf=NOM_EL_SF)
 
+if SET == 'nominal':
+    variants.clear()
+    MU_IP = "abs(dB('PV2D')) < 0.2 && abs(dB('PVDZ')) < 0.5"
+    NOM_WINDOW = (MZ - 20.0, MZ + 20.0)
+    NOM_A = join(MU_KIN, mu('CutBasedIdLoose', 'MiniIsoLoose'), MU_IP)     # loose ID + mini-isolation + impact parameter
+    NOM_B = join(MU_KIN, mu('CutBasedIdGlobalHighPt', 'MiniIsoLoose'))     # high-pT ID (contains the impact-parameter cuts) + mini-isolation
+    for src_ in ('mu_hybrid', 'mu_hybrid_nocorr', 'mu_tunep', 'mu_hybrid_dress01', 'mu_hybrid_dress03', 'mu_hybrid_dressFsr'):
+        add('mu_source_A_%s' % src_[3:], src_, NOM_A, 27, 15, NOM_WINDOW, sf=muonSF('loose', 'MiniIsoLoose'))
+    for src_ in ('mu_hybrid', 'mu_hybrid_dress01', 'mu_hybrid_dress03', 'mu_hybrid_dressFsr'):
+        add('mu_source_B_%s' % src_[3:], src_, NOM_B, 27, 15, NOM_WINDOW, sf=muonSF('highpt', 'MiniIsoLoose'))
+    for k, c in mids.items():
+        add('mu_id27_%s' % k, 'mu_hybrid', join(MU_KIN, c), 27, 15, NOM_WINDOW, sf=muonSF(k, None))
+    NOM_E = join(EL_KIN, cutBased('medium'))
+    for src_ in ('el_smeared', 'el_raw', 'el_smeared_dress01', 'el_smeared_dress03', 'el_smeared_dressFsr'):
+        add('el_source_M_%s' % src_[3:], src_, NOM_E, 33, 15, NOM_WINDOW, sf=electronSF('medium'))
+    for k, c in eids.items():
+        add('el_id33_%s' % k, 'el_smeared', join(EL_KIN, c), 33, 15, NOM_WINDOW, sf=electronSF(k))
+
 names = [v['name'] for v in variants]
 assert len(names) == len(set(names)), 'duplicate variant names'
 
@@ -199,6 +223,28 @@ cfg = dict(
                 pileupWeights=dict(file='/cvmfs/cms-griddata.cern.ch/cat/metadata/LUM/Run3-22EFGSep23-Summer22EE-NanoAODv12/'
                                         '2024-01-31/puWeights.json.gz', key='Collisions2022_359022_362760_eraEFG_GoldenJson')),
 )
+if SET == 'nominal':
+    cfg['sources'] = [x for x in cfg['sources'] if x['name'] != 'mu_pf']
+    for x in cfg['sources']:
+        x['storeAll'] = x['name'] in ('mu_hybrid', 'el_smeared')
+    dressing = base['selection']['reco']['dressing']
+    cfg['dressing'] = dict(
+        cone01=dict(dressing['cone'], mode='cone', coneSize=0.1), cone03=dict(dressing['cone'], mode='cone', coneSize=0.3),
+        fsr=dict(dressing['fsr'], mode='fsr'))
+    for flavour, root, cut in (('muon', 'mu_hybrid', MU_KIN), ('electron', 'el_smeared', EL_KIN)):
+        for tag, scheme in (('dress01', 'cone01'), ('dress03', 'cone03'), ('dressFsr', 'fsr')):
+            cfg['sources'].append(dict(name='%s_%s' % (root, tag), flavour=flavour, base=root, dressing=scheme, candidateCut=cut))
+    cfg['muonVariables'] += [dict(name='iso' + n, expr="?passed('%sIso%s')?1:0" % (k, w), doc='passes %sIso%s' % (k, w))
+                             for n, (k, w) in {'MiniLoose': ('Mini', 'Loose'), 'MiniMedium': ('Mini', 'Medium'), 'PFLoose': ('PF', 'Loose'),
+                                               'PFTight': ('PF', 'Tight'), 'TkLoose': ('Tk', 'Loose'), 'TkTight': ('Tk', 'Tight')}.items()]
+    cfg['electronVariables'] += [
+        dict(name='dxy', expr="dB('PV2D')", doc='transverse impact parameter w.r.t. the first PV (cm)'),
+        dict(name='dz', expr="dB('PVDZ')", doc='longitudinal impact parameter w.r.t. the first PV (cm)'),
+        dict(name='isoPF03', expr='(pfIsolationVariables().sumChargedHadronPt + max(0., pfIsolationVariables().sumNeutralHadronEt + '
+                                  'pfIsolationVariables().sumPhotonEt - 0.5*pfIsolationVariables().sumPUPt))/pt',
+             doc='PF isolation with deltaBeta, dR 0.3')] + [
+        dict(name='mva%s%s' % (k, wp), expr="userInt('mva%s_WP%s')" % (k, wp), doc='MVA ID decision, recomputed in-job')
+        for k in ('Iso', 'NoIso') for wp in ('80', '90')]
 with open(dst, 'w') as f:
     f.write('# GENERATED by make_step2_config.py from %s; do not edit.\n' % os.path.relpath(src, os.path.dirname(dst)))
     yaml.safe_dump(cfg, f, sort_keys=False, width=140)

@@ -3,7 +3,7 @@ import yaml
 
 REQUIRED = {'inputs', 'particleLevel', 'muonCorrections', 'electronCorrections', 'sources', 'muonVariables',
             'electronVariables', 'variants', 'triggers', 'output'}
-OPTIONAL = {'lheVptMax'}
+OPTIONAL = {'lheVptMax', 'dressing'}
 
 
 class ConfigError(ValueError):
@@ -19,8 +19,11 @@ def load(path):
         raise ConfigError('%s: unknown keys %s, missing keys %s' % (path, sorted(keys - REQUIRED - OPTIONAL),
                                                                     sorted(REQUIRED - keys)))
     sources = {s['name'] for s in cfg['sources']}
+    schemes = cfg.get('dressing', {})
+    bad = ['source %s: unknown dressing %s' % (s['name'], s['dressing']) for s in cfg['sources'] if s.get('dressing') and s['dressing'] not in schemes]
+    bad += ['source %s: unknown base %s' % (s['name'], s['base']) for s in cfg['sources'] if s.get('base') and s['base'] not in sources]
     names = [v['name'] for v in cfg['variants']]
-    problems = ['variant %s: unknown source %s' % (v['name'], v['source']) for v in cfg['variants'] if v['source'] not in sources]
+    problems = bad + ['variant %s: unknown source %s' % (v['name'], v['source']) for v in cfg['variants'] if v['source'] not in sources]
     if len(names) != len(set(names)):
         problems.append('duplicate variant names')
     if problems:
