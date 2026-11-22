@@ -158,10 +158,16 @@ def withRates(rec, sumw):
     return rec
 
 
-def chunked(files, size):
-    """Yield load(...) of consecutive groups of `size` files, to bound the memory."""
-    for i in range(0, len(files), size):
-        yield load(files[i:i + size])
+def chunked(files, step):
+    """Yield (events, sum of generator weights) of consecutive slices of `step` entries of each file, to bound the memory; the sum of
+    weights of a file (Runs tree) comes with its first slice and is 0 for the others."""
+    for f in files:
+        kw = {'handler': uproot.source.xrootd.XRootDSource} if f.startswith('root://') else {}
+        with uproot.open(f, **kw) as root:
+            n = root['Events'].num_entries
+            total = float(np.sum(root['Runs']['genEventSumw'].array(library='np')))
+            for start in range(0, max(n, 1), step):
+                yield loadSlice(root, start, min(start + step, n)), total if start == 0 else 0.0
 
 
 def triggerCounts(events, mask, combinations, values, edges):
@@ -262,26 +268,20 @@ def histQuantiles(counts, edges=RES_EDGES):
     return float(med), float((hi - lo) / 2)
 
 
-def zipTable(tree, prefix):
-    """The columns <prefix>_<field> of a NANO tree as an array of records (event axis kept)."""
+def zipTable(tree, prefix, start=None, stop=None):
+    """The columns <prefix>_<field> of a NANO tree as an array of records (event axis kept), for the entries [start, stop)."""
     names = [k for k in tree.keys() if k.startswith(prefix + '_')]
-    arrays = tree.arrays(names, library='ak')
+    arrays = tree.arrays(names, library='ak', entry_start=start, entry_stop=stop)
     return ak.zip({k[len(prefix) + 1:]: arrays[k] for k in names})
 
 
-def load(files, sumw=None):
-    """(events record array, sum of generator weights of all processed events) of NANO files from leptonStudy_cfg.py;
-    `sumw` replaces the Runs-tree sum (the merged sample.json holds the sum over the jobs used)."""
-    chunks, total = [], 0.0
-    for f in files:
-        kw = {'handler': uproot.source.xrootd.XRootDSource} if f.startswith('root://') else {}
-        with uproot.open(f, **kw) as root:
-            t = root['Events']
-            total += float(np.sum(root['Runs']['genEventSumw'].array(library='np')))
-            chunks.append(ak.zip({'weight': t['Generator_weight'].array(library='ak'), 'GenZ': zipTable(t, 'GenZ'),
-                                  'HLT': zipTable(t, 'HLTBits'), 'Var': zipTable(t, 'LepStudyVar'), 'Mu': zipTable(t, 'LepStudyMu'),
-                                  'El': zipTable(t, 'LepStudyEl')}, depth_limit=1))
-    return ak.concatenate(chunks), (total if sumw is None else sumw)
+def loadSlice(root, start, stop):
+    """The events [start, stop) of an open NANO file from leptonStudy_cfg.py as a record array."""
+    t = root['Events']
+    return ak.zip({'weight': t['Generator_weight'].array(library='ak', entry_start=start, entry_stop=stop),
+                   'GenZ': zipTable(t, 'GenZ', start, stop), 'HLT': zipTable(t, 'HLTBits', start, stop),
+                   'Var': zipTable(t, 'LepStudyVar', start, stop), 'Mu': zipTable(t, 'LepStudyMu', start, stop),
+                   'El': zipTable(t, 'LepStudyEl', start, stop)}, depth_limit=1)
 
 
 TRIGGER_SETS = {
@@ -602,7 +602,7 @@ def main():
     ap.add_argument('files', nargs='*', help='NANO files (or use --merged)')
     ap.add_argument('--merged', help='merged/ directory of merge.py: its sample.json gives the files and the sum of weights')
     ap.add_argument('--csv')
-    ap.add_argument('--chunk', type=int, default=5, help='files per chunk in memory')
+    ap.add_argument('--chunk', type=int, default=20000, help='entries per slice of a file held in memory')
     ap.add_argument('--trigger', action='store_true', help='print the trigger-set efficiencies and stop')
     ap.add_argument('--json', help='one pass over the sample that writes the summary sums, trigger counts and resolution histograms')
     args = ap.parse_args()
