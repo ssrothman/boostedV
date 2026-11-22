@@ -176,6 +176,13 @@ if SET == 'nominal':
         add('el_source_M_%s' % src_[3:], src_, NOM_E, 33, 15, NOM_WINDOW, sf=electronSF('medium'))
     for k, c in eids.items():
         add('el_id33_%s' % k, 'el_smeared', join(EL_KIN, c), 33, 15, NOM_WINDOW, sf=electronSF(k))
+    # pair-level choices around the nominal selection of each flavour (pair choice, charge requirement, pair pt, minimum deltaR)
+    for flavour, source_, cut, lead_ in (('mu', 'mu_hybrid', NOM_A, 27), ('el', 'el_smeared', NOM_E, 33)):
+        sf_ = muonSF('loose', 'MiniIsoLoose') if flavour == 'mu' else electronSF('medium')
+        add('%s_pair_scalarSum' % flavour, source_, cut, lead_, 15, NOM_WINDOW, sf=sf_, pairChoice='scalarSum')
+        add('%s_pair_samesign' % flavour, source_, cut, lead_, 15, NOM_WINDOW, sf=sf_, oppositeCharge=False)
+        add('%s_pair_pairPt100' % flavour, source_, cut, lead_, 15, NOM_WINDOW, sf=sf_, pairPtMin=100.0)
+        add('%s_pair_dR0p1' % flavour, source_, cut, lead_, 15, NOM_WINDOW, sf=sf_, dRMin=0.1)
 
 names = [v['name'] for v in variants]
 assert len(names) == len(set(names)), 'duplicate variant names'

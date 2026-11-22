@@ -957,6 +957,130 @@ variants:
     - ptMin: 0.0
       ptMax: 1000000000.0
       name: wp90noiso
+- name: mu_pair_scalarSum
+  source: mu_hybrid
+  objectCut: pt > 5 && abs(eta) < 2.4 && passed('CutBasedIdLoose') && passed('MiniIsoLoose') && abs(dB('PV2D')) < 0.2 && abs(dB('PVDZ')) < 0.5
+  leadPtMin: 27.0
+  subleadPtMin: 15.0
+  massMin: 71.1876
+  massMax: 111.1876
+  sfTerms:
+  - &id001
+    name: id
+    file: /cvmfs/cms-griddata.cern.ch/cat/metadata/MUO/Run3-22EFGSep23-Summer22EE-NanoAODv12/2026-06-18/muon_Z.json.gz
+    key: NUM_LooseID_DEN_TrackerMuons
+    convention: muon
+  - &id002
+    name: iso
+    file: /cvmfs/cms-griddata.cern.ch/cat/metadata/MUO/Run3-22EFGSep23-Summer22EE-NanoAODv12/2026-06-18/muon_Z.json.gz
+    key: NUM_LooseMiniIso_DEN_LooseID
+    convention: muon
+  pairChoice: scalarSum
+- name: mu_pair_samesign
+  source: mu_hybrid
+  objectCut: pt > 5 && abs(eta) < 2.4 && passed('CutBasedIdLoose') && passed('MiniIsoLoose') && abs(dB('PV2D')) < 0.2 && abs(dB('PVDZ')) < 0.5
+  leadPtMin: 27.0
+  subleadPtMin: 15.0
+  massMin: 71.1876
+  massMax: 111.1876
+  sfTerms:
+  - *id001
+  - *id002
+  oppositeCharge: false
+- name: mu_pair_pairPt100
+  source: mu_hybrid
+  objectCut: pt > 5 && abs(eta) < 2.4 && passed('CutBasedIdLoose') && passed('MiniIsoLoose') && abs(dB('PV2D')) < 0.2 && abs(dB('PVDZ')) < 0.5
+  leadPtMin: 27.0
+  subleadPtMin: 15.0
+  massMin: 71.1876
+  massMax: 111.1876
+  sfTerms:
+  - *id001
+  - *id002
+  pairPtMin: 100.0
+- name: mu_pair_dR0p1
+  source: mu_hybrid
+  objectCut: pt > 5 && abs(eta) < 2.4 && passed('CutBasedIdLoose') && passed('MiniIsoLoose') && abs(dB('PV2D')) < 0.2 && abs(dB('PVDZ')) < 0.5
+  leadPtMin: 27.0
+  subleadPtMin: 15.0
+  massMin: 71.1876
+  massMax: 111.1876
+  sfTerms:
+  - *id001
+  - *id002
+  dRMin: 0.1
+- name: el_pair_scalarSum
+  source: el_smeared
+  objectCut: pt > 5 && abs(superCluster().eta()) < 2.5 && (abs(superCluster().eta()) < 1.4442 || abs(superCluster().eta()) > 1.566) && electronID('cutBasedElectronID-RunIIIWinter22-V1-medium')
+    > 0.5
+  leadPtMin: 33.0
+  subleadPtMin: 15.0
+  massMin: 71.1876
+  massMax: 111.1876
+  sfTerms:
+  - &id003
+    name: reco
+    file: /cvmfs/cms-griddata.cern.ch/cat/metadata/EGM/Run3-22EFGSep23-Summer22EE-NanoAODv12/latest/electron.json.gz
+    key: Electron-ID-SF
+    convention: electron
+    year: 2022Re-recoE+PromptFG
+    workingPoints:
+    - ptMin: 0.0
+      ptMax: 20.0
+      name: RecoBelow20
+    - ptMin: 20.0
+      ptMax: 75.0
+      name: Reco20to75
+    - ptMin: 75.0
+      ptMax: 1000000000.0
+      name: RecoAbove75
+  - &id004
+    name: id
+    file: /cvmfs/cms-griddata.cern.ch/cat/metadata/EGM/Run3-22EFGSep23-Summer22EE-NanoAODv12/latest/electron.json.gz
+    key: Electron-ID-SF
+    convention: electron
+    year: 2022Re-recoE+PromptFG
+    workingPoints:
+    - ptMin: 0.0
+      ptMax: 1000000000.0
+      name: Medium
+  pairChoice: scalarSum
+- name: el_pair_samesign
+  source: el_smeared
+  objectCut: pt > 5 && abs(superCluster().eta()) < 2.5 && (abs(superCluster().eta()) < 1.4442 || abs(superCluster().eta()) > 1.566) && electronID('cutBasedElectronID-RunIIIWinter22-V1-medium')
+    > 0.5
+  leadPtMin: 33.0
+  subleadPtMin: 15.0
+  massMin: 71.1876
+  massMax: 111.1876
+  sfTerms:
+  - *id003
+  - *id004
+  oppositeCharge: false
+- name: el_pair_pairPt100
+  source: el_smeared
+  objectCut: pt > 5 && abs(superCluster().eta()) < 2.5 && (abs(superCluster().eta()) < 1.4442 || abs(superCluster().eta()) > 1.566) && electronID('cutBasedElectronID-RunIIIWinter22-V1-medium')
+    > 0.5
+  leadPtMin: 33.0
+  subleadPtMin: 15.0
+  massMin: 71.1876
+  massMax: 111.1876
+  sfTerms:
+  - *id003
+  - *id004
+  pairPtMin: 100.0
+- name: el_pair_dR0p1
+  source: el_smeared
+  objectCut: pt > 5 && abs(superCluster().eta()) < 2.5 && (abs(superCluster().eta()) < 1.4442 || abs(superCluster().eta()) > 1.566) && electronID('cutBasedElectronID-RunIIIWinter22-V1-medium')
+    > 0.5
+  leadPtMin: 33.0
+  subleadPtMin: 15.0
+  massMin: 71.1876
+  massMax: 111.1876
+  sfTerms:
+  - *id003
+  - *id004
+  dRMin: 0.1
 output:
   rho: fixedGridRhoFastjetAll
   pileupWeights:
