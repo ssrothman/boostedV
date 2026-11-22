@@ -476,6 +476,74 @@ def triggerFine(events):
     return out
 
 
+# ---- Per-lepton counts (production with storeAll sources: every candidate of the source is in the table) ----
+def _ip(c):
+    return (abs(c['dxy']) < 0.2) & (abs(c['dz']) < 0.5)
+
+
+LEPTON_SELECTIONS = {
+    13: {'candidate': lambda c: np.ones(len(c['pt']), dtype=bool), 'loose': lambda c: c['idLoose'] > 0.5, 'medium': lambda c: c['idMedium'] > 0.5,
+         'tight': lambda c: c['idTight'] > 0.5, 'highpt': lambda c: c['idGlobalHighPt'] > 0.5, 'trkhighpt': lambda c: c['idTrkHighPt'] > 0.5,
+         'loose+ip': lambda c: (c['idLoose'] > 0.5) & _ip(c), 'medium+ip': lambda c: (c['idMedium'] > 0.5) & _ip(c),
+         'loose+ip+miniLoose': lambda c: (c['idLoose'] > 0.5) & _ip(c) & (c['isoMiniLoose'] > 0.5),
+         'loose+ip+pfLoose': lambda c: (c['idLoose'] > 0.5) & _ip(c) & (c['isoPFLoose'] > 0.5),
+         'highpt+miniLoose': lambda c: (c['idGlobalHighPt'] > 0.5) & (c['isoMiniLoose'] > 0.5),
+         'highpt+tkLoose': lambda c: (c['idGlobalHighPt'] > 0.5) & (c['isoTkLoose'] > 0.5)},
+    11: {'candidate': lambda c: np.ones(len(c['pt']), dtype=bool), 'veto': lambda c: c['cbVeto'] > 0.5, 'loose': lambda c: c['cbLoose'] > 0.5,
+         'medium': lambda c: c['cbMedium'] > 0.5, 'tight': lambda c: c['cbTight'] > 0.5, 'mvaIso80': lambda c: c['mvaIso80'] > 0.5,
+         'mvaNoIso80': lambda c: c['mvaNoIso80'] > 0.5, 'medium+ip': lambda c: (c['cbMedium'] > 0.5) & _ip(c),
+         'loose+ip': lambda c: (c['cbLoose'] > 0.5) & _ip(c)}}
+
+
+def perLepton(events, sourceIndex, flavours=(13, 11)):
+    """Per flavour (13, 11) the weighted counts, in bins of the lepton pT (PTL_EDGES), of the candidates of the source `sourceIndex[flavour]`
+    (a `storeAll` source: every candidate is in the table) that pass each selection of LEPTON_SELECTIONS, with their sums of squared weights:
+      prompt     candidates matched to a prompt lepton of the flavour (genClass 1 or 2), against the matched generator pT
+      nonprompt  the other candidates (no match, non-prompt, other flavour), against the reco pT
+      gen        the generator leptons of the Z -> ll of the flavour inside the acceptance (|eta|, ECAL gap), against the dressed pT:
+                 `den`, `reco` (a Z-class candidate matches the generator lepton) and, per selection, those that also pass it.
+    All additive over chunks."""
+    out = {}
+    w = events['weight']
+    for flavour, label in ((0, 13), (1, 11)):
+        if label not in flavours:
+            continue
+        cand = (events['Mu'] if flavour == 0 else events['El'])
+        cand = cand[cand['source'] == sourceIndex[label]]
+        weight = ak.to_numpy(ak.flatten(ak.broadcast_arrays(w, cand['pt'])[0]))
+        flat = {f: ak.to_numpy(ak.flatten(cand[f])) for f in cand.fields}
+        prompt = (flat['genClass'] >= CLASS_Z) & (flat['genClass'] <= CLASS_PROMPT)
+        masks = {n: f(flat) for n, f in LEPTON_SELECTIONS[label].items()}
+        rec = {'prompt': {}, 'nonprompt': {}, 'gen': {}}
+        for kind, sel, x in (('prompt', prompt, flat['genPt']), ('nonprompt', ~prompt, flat['pt'])):
+            for name, m in masks.items():
+                k = sel & m
+                rec[kind][name] = binHist(x[k], weight[k], PTL_EDGES)
+                rec[kind][name + '2'] = binHist(x[k], weight[k] ** 2, PTL_EDGES)
+        genz = events['GenZ']
+        accepted = genz['found'] & (genz['flavour'] == label)
+        for sign in ('m', 'p'):
+            gpt, geta = genz['dress%s_pt' % sign], genz['dress%s_eta' % sign]
+            ok = accepted & (gpt >= PTL_EDGES[0]) & (abs(geta) < (2.4 if label == 13 else 2.5))
+            if label == 11:
+                ok = ok & ~((abs(geta) > 1.4442) & (abs(geta) < 1.566))
+            near = (cand['genClass'] == CLASS_Z) & isClose(cand['genPt'], genz['post%s_pt' % sign])
+            ev = ak.to_numpy(ok)
+            x, wt = ak.to_numpy(gpt)[ev], ak.to_numpy(w)[ev]
+            rec['gen'].setdefault('den', 0)
+            rec['gen']['den'] = rec['gen']['den'] + binHist(x, wt, PTL_EDGES)
+            for name, f in (('reco', None), *LEPTON_SELECTIONS[label].items()):
+                if f is None:
+                    found = ak.any(near, axis=1)
+                else:
+                    # the selection function works on flat columns: evaluate it on the jagged candidates through their flat copy
+                    passing = ak.unflatten(f(flat), ak.num(cand['pt']))
+                    found = ak.any(near & passing, axis=1)
+                rec['gen'][name] = rec['gen'].get(name, 0) + binHist(x, wt * ak.to_numpy(found)[ev], PTL_EDGES)
+        out[str(label)] = rec
+    return out
+
+
 def vec3(pt, eta, phi):
     return pt * np.cos(phi), pt * np.sin(phi), pt * np.sinh(eta)
 
@@ -561,7 +629,7 @@ def jsonDefault(x):
     raise TypeError(type(x))
 
 
-def writeJson(path, sample, files, sumw0, names, flav, acceptance, size, derived=()):
+def writeJson(path, sample, files, sumw0, names, flav, acceptance, size, derived=(), perLeptonSources=None):
     """All the numbers of the step-2 results for one sample in one pass; the sums add up over samples' chunks."""
     parts, trig, res, sumw, nEvents = {}, {}, {}, 0.0, 0
     binned = {}
@@ -578,7 +646,8 @@ def writeJson(path, sample, files, sumw0, names, flav, acceptance, size, derived
         triggerAdd(trig, events, accept)
         recoAccept = {f: recoAcceptance(events['GenZ'], f) for f in (13, 11)}
         addCounts(binned, {'summary': binnedSummary(events, names, accept, flav, recoAccept, derived), 'trigger': triggerBinned(events, recoAccept),
-                           'triggerFine': triggerFine(events), 'resolution': resolutionBinned(events, names, flav, selected, derived)})
+                           'triggerFine': triggerFine(events), 'resolution': resolutionBinned(events, names, flav, selected, derived),
+                           **({'perLepton': perLepton(events, perLeptonSources)} if perLeptonSources else {})})
         for name, h in resolutionHists(events, names, flav, derived).items():
             old = res.get(name)
             res[name] = h if old is None else {k: old[k] + h[k] for k in h}
@@ -606,7 +675,11 @@ def main():
     ap.add_argument('--trigger', action='store_true', help='print the trigger-set efficiencies and stop')
     ap.add_argument('--json', help='one pass over the sample that writes the summary sums, trigger counts and resolution histograms')
     args = ap.parse_args()
-    variants = yaml.safe_load(open(args.variants))['variants']
+    cfg = yaml.safe_load(open(args.variants))
+    variants = cfg['variants']
+    sourceNames = [x['name'] for x in cfg['sources']]
+    stored = {x['name'] for x in cfg['sources'] if x.get('storeAll')}
+    perLeptonSources = {13: sourceNames.index('mu_hybrid'), 11: sourceNames.index('el_smeared')} if {'mu_hybrid', 'el_smeared'} <= stored else None
     names = [v['name'] for v in variants]
     flav = [0 if v['name'].startswith('mu_') else 1 for v in variants]
     files, sumw0 = args.files, None
@@ -622,7 +695,7 @@ def main():
 
     if args.json:
         names, flav, derived = expandDerived(names, flav)
-        writeJson(args.json, args.sample, files, sumw0, names, flav, acceptance, size, derived)
+        writeJson(args.json, args.sample, files, sumw0, names, flav, acceptance, size, derived, perLeptonSources)
         return
     if args.trigger:
         triggerReport((ev, acceptance(ev)) for ev, _ in chunked(files, size))

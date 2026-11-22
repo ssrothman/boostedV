@@ -358,5 +358,41 @@ class Offline(unittest.TestCase):
         self.assertEqual(t['den2'][k], 13.0)
 
 
+class PerLepton(unittest.TestCase):
+    FIELDS = dict(dxy=0.0, dz=0.0, idLoose=0, idMedium=0, idTight=0, idGlobalHighPt=0, idTrkHighPt=0, isoMiniLoose=0, isoPFLoose=0, isoTkLoose=0)
+
+    def mu(self, source, cls, genPt, pt, **kw):
+        return dict(self.FIELDS, source=source, genClass=cls, genPt=genPt, pt=pt, **kw)
+
+    def test_prompt_nonprompt_and_generator_lepton_counts(self):
+        ev = ak.Array([{'weight': 2.0, 'GenZ': fullGenZ((50.0, 0.0, 0.0), (40.0, 0.0, np.pi), post=((49.9, 0.0, 0.0), (39.9, 0.0, np.pi))),
+                        'Mu': [self.mu(0, 1, 49.9, 51.0, idLoose=1), self.mu(0, 1, 39.9, 40.0), self.mu(0, 0, 0.0, 12.0, idLoose=1),
+                               self.mu(0, 3, 8.0, 9.0), self.mu(1, 1, 49.9, 49.0, idLoose=1)]}])
+        r = ls.perLepton(ev, {13: 0}, flavours=(13,))['13']
+        bin_ = lambda x: np.searchsorted(ls.PTL_EDGES, x, side='right') - 1
+        np.testing.assert_allclose(r['prompt']['candidate'][bin_(40)], 4.0)               # two prompt candidates of weight 2, genPt bin [30, 50)
+        np.testing.assert_allclose(r['prompt']['candidate'].sum(), 4.0)
+        np.testing.assert_allclose(r['prompt']['loose'][bin_(40)], 2.0)                    # only the first passes
+        np.testing.assert_allclose(r['prompt']['loose2'][bin_(40)], 4.0)
+        np.testing.assert_allclose(r['nonprompt']['candidate'][bin_(12)], 2.0)             # filed by the reco pt: 12 and 9 GeV, bins [10, 20) and [5, 10)
+        np.testing.assert_allclose(r['nonprompt']['candidate'][bin_(9)], 2.0)
+        np.testing.assert_allclose(r['nonprompt']['loose'][bin_(12)], 2.0)
+        np.testing.assert_allclose(r['nonprompt']['loose'][bin_(9)], 0.0)
+        # generator leptons: dressed 50 (bin [50, 100)) and 40 GeV (bin [30, 50)), both reconstructed; only the 50 GeV one passes loose
+        np.testing.assert_allclose(r['gen']['den'][bin_(50)], 2.0)
+        np.testing.assert_allclose(r['gen']['den'][bin_(40)], 2.0)
+        np.testing.assert_allclose(r['gen']['reco'][bin_(50)], 2.0)
+        np.testing.assert_allclose(r['gen']['reco'][bin_(40)], 2.0)
+        np.testing.assert_allclose(r['gen']['loose'][bin_(50)], 2.0)
+        np.testing.assert_allclose(r['gen']['loose'][bin_(40)], 0.0)
+
+    def test_gen_lepton_outside_the_acceptance_or_without_a_candidate(self):
+        ev = ak.Array([{'weight': 1.0, 'GenZ': fullGenZ((50.0, 2.6, 0.0), (40.0, 0.0, np.pi), post=((49.9, 2.6, 0.0), (39.9, 0.0, np.pi))),
+                        'Mu': [self.mu(0, 1, 49.9, 49.0, idLoose=1)]}])
+        r = ls.perLepton(ev, {13: 0}, flavours=(13,))['13']['gen']
+        self.assertEqual(r['den'].sum(), 1.0)       # the |eta| 2.6 muon is outside; the other one has no candidate
+        self.assertEqual(r['reco'].sum(), 0.0)
+
+
 if __name__ == '__main__':
     unittest.main()
