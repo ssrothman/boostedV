@@ -99,7 +99,18 @@ def derivedSpecs():
             for partner in (False, True):
                 specs.append(('%s+ip+pfIso%d%s' % (base, round(100 * cut), 'NP' if partner else ''), base,
                               lambda r, cut=cut, partner=partner: ipPass(r) & isoPass(r, cut, partner)))
+    for base, withIp in (('mu_loose_MiniIsoLoose', True), ('mu_highpt_MiniIsoLoose', False), ('el_id_medium', False)):
+        nom = NOMINAL[13 if base.startswith('mu_') else 11]
+        for half in (10, 15, 20, 25, 30):
+            specs.append(('%s%s+win%d' % (base, '+ip' if withIp else '', half), base,
+                          lambda r, half=half, nom=nom, withIp=withIp: windowPass(r, half, nom) & (ipPass(r) if withIp else True)))
     return specs
+
+
+def windowPass(rows, half, nom):
+    """The pair's mass is within `half` GeV of the Z mass and its leptons pass the nominal thresholds `nom` (the selections of the window
+    scan share the thresholds, so that only the window changes)."""
+    return ((abs(rows['mass'] - 91.1876) < half) & (rows['L']['pt'] >= nom['lead']) & (rows['S']['pt'] >= nom['sub']))
 
 
 def expandDerived(names, flavourOfVariant):
@@ -571,6 +582,7 @@ def writeJson(path, sample, files, sumw0, names, flav, acceptance, size, derived
         for name, h in resolutionHists(events, names, flav, derived).items():
             old = res.get(name)
             res[name] = h if old is None else {k: old[k] + h[k] for k in h}
+        del events, accept, recoAccept   # the generator loads the next chunk before the loop variable is rebound: free this one first
     sumw = sumw if sumw0 is None else sumw0
     out = {'sample': sample, 'sumw': sumw, 'nEvents': nEvents, 'ptEdges': PT_EDGES,
            'rows': [withRates(r, sumw) for r in parts.values()],

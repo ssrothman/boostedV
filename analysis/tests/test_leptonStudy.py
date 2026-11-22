@@ -326,6 +326,21 @@ class Offline(unittest.TestCase):
         self.assertEqual(flav[names.index('mu_id_loose+ip')], 0)
         self.assertEqual(sorted(i for i, _, _ in d), list(range(3, len(names))))
 
+    def test_window_scan_selections(self):
+        nom = ls.NOMINAL[13]
+        pairs = [pair(0, 0, 0, 1, mass=m) for m in (91.0, 100.0, 108.0, 65.0)]
+        cands = [cand(1, 49.9, pt=40.0), cand(1, 40.0, pt=30.0)]
+        ev = ak.Array([{'weight': 1.0, 'GenZ': genZ(True, 13, 49.9, 40.0), 'Var': [p], 'Mu': cands, 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]}
+                       for p in pairs] + [{'weight': 1.0, 'GenZ': genZ(True, 13, 49.9, 40.0), 'Var': [pair(0, 0, 0, 1, mass=91.0)],
+                                           'Mu': [cand(1, 49.9, pt=26.5), cand(1, 40.0, pt=30.0)], 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]},
+                      {'weight': 1.0, 'GenZ': genZ(True, 13, 49.9, 40.0), 'Var': [pair(0, 0, 0, 1, mass=91.0)],
+                       'Mu': [cand(1, 49.9, pt=40.0), cand(1, 40.0, pt=14.0)], 'El': [lepton(10.0, 0.0, 0.0, 0.0, 0)]}])
+        derived = [(1, 0, lambda r, h=h: ls.windowPass(r, h, nom)) for h in (10, 20)]
+        rows = ls.pairRows(ev, 0, [derived[0]] + [(2, 0, derived[1][2])])
+        count = lambda v: ak.num(rows[rows['variant'] == v]).tolist()
+        self.assertEqual(count(1), [1, 1, 0, 0, 0, 0])   # 91 and 100 (within 10), not 108 or 65; lead 26.5 fails 27; sub 14 fails 15
+        self.assertEqual(count(2), [1, 1, 1, 0, 0, 0])   # 108 is within 20, 65 is not
+
     def test_fine_trigger_bins(self):
         paths = sorted({p for ps in ls.TRIGGER_SETS[13].values() for p in ps} | {p for ps in ls.TRIGGER_SETS[11].values() for p in ps})
         hlt = lambda *f: {p: (p in f) for p in paths}
