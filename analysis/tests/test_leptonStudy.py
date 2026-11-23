@@ -394,5 +394,32 @@ class PerLepton(unittest.TestCase):
         self.assertEqual(r['reco'].sum(), 0.0)
 
 
+class MergeJson(unittest.TestCase):
+    def part(self, k):
+        rec = {'variant': 'v', 'flavour': 13, 'den': 4.0 * k, 'den2': 8.0 * k, 'true': 2.0 * k, 'true2': 4.0 * k, 'wrong': 1.0 * k, 'wrong2': 1.0 * k,
+               'notLepton': 0.0, 'notLepton2': 0.0}
+        return {'sample': 's', 'sumw': 10.0 * k, 'nEvents': 3 * k, 'ptEdges': [0, 1], 'rows': [ls.withRates(dict(rec), 10.0 * k)], 'resolution': {'v': {'n': k}},
+                'trigger': {'13': {'den': [1.0 * k, 2.0 * k], 'den2': [1.0 * k, 2.0 * k], 'num': {'a': [1.0 * k, 0.0]}, 'note': {}}},
+                'binned': {'ptllEdges': [0, 1, 2], 'edges': {'x': [0, 1]}, 'trigger': {'13': {'paths': ['p', 'q'], 'joint': [[[1.0 * k]]]}}}}
+
+    def test_counts_add_and_metadata_is_kept(self):
+        m = ls.mergeJsons([self.part(1), self.part(2)])
+        self.assertEqual((m['sumw'], m['nEvents']), (30.0, 9))
+        self.assertEqual(m['trigger']['13']['den'], [3.0, 6.0])
+        self.assertEqual(m['trigger']['13']['num']['a'], [3.0, 0.0])
+        self.assertEqual(m['binned']['ptllEdges'], [0, 1, 2])             # not doubled
+        self.assertEqual(m['binned']['trigger']['13']['paths'], ['p', 'q'])
+        self.assertEqual(m['binned']['trigger']['13']['joint'], [[[3.0]]])
+        self.assertEqual(m['ptEdges'], [0, 1])
+        self.assertEqual(m['sample'], 's')
+
+    def test_rows_are_summed_and_rates_recomputed(self):
+        r = ls.mergeJsons([self.part(1), self.part(2)])['rows'][0]
+        self.assertEqual((r['den'], r['true'], r['wrong']), (12.0, 6.0, 3.0))
+        self.assertAlmostEqual(r['eff'], 0.5)
+        self.assertAlmostEqual(r['wrongRate'], 3.0 / 30.0)                # the summed sum of weights, not one part's
+        self.assertAlmostEqual(r['effErr'], np.sqrt(0.25 * 24.0) / 12.0)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -664,17 +664,52 @@ def writeJson(path, sample, files, sumw0, names, flav, acceptance, size, derived
         json.dump(out, f, default=jsonDefault)
 
 
+JSON_META = {'paths', 'ptllEdges', 'ptlEdges', 'fineEdges', 'edges', 'note', 'ptEdges', 'sample'}
+
+
+def mergeValue(a, b, key=None):
+    """Sum of two nested json values (dicts, lists of numbers, numbers); the entries named in JSON_META are taken from `a`."""
+    if key in JSON_META:
+        return a
+    if isinstance(a, dict):
+        return {k: mergeValue(a[k], b[k], k) for k in a}
+    return (np.asarray(a, dtype=float) + np.asarray(b, dtype=float)).tolist() if isinstance(a, list) else a + b
+
+
+def mergeJsons(parts):
+    """The json of one sample from the jsons of disjoint subsets of its files (leptonStudy.py --part): all counts add; the per-variant rows are
+    summed and their rates recomputed; the quantile summary `resolution` is not additive and is dropped (the histograms in `binned` are)."""
+    total = parts[0]
+    for q in parts[1:]:
+        total = {k: (mergeValue(total[k], q[k], k) if k not in ('rows', 'resolution') else total[k]) for k in total}
+        total['rows'] = [dict(a, **{key: a[key] + b[key] for key in a if key not in ('variant', 'flavour') and not key.endswith(('Rate', 'RateErr'))
+                                    and key not in ('eff', 'effErr')}) for a, b in zip(total['rows'], q['rows'])]
+    total['rows'] = [withRates({k: v for k, v in r.items()}, total['sumw']) for r in total['rows']]
+    total['resolution'] = {}
+    return total
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--variants', required=True, help='ZX_careful_step2.yaml')
-    ap.add_argument('--sample', required=True)
+    ap.add_argument('--variants', help='ZX_careful_step2.yaml')
+    ap.add_argument('--sample')
     ap.add_argument('files', nargs='*', help='NANO files (or use --merged)')
     ap.add_argument('--merged', help='merged/ directory of merge.py: its sample.json gives the files and the sum of weights')
     ap.add_argument('--csv')
     ap.add_argument('--chunk', type=int, default=20000, help='entries per slice of a file held in memory')
+    ap.add_argument('--part', nargs=2, type=int, metavar=('I', 'N'), help='only the files I, I+N, I+2N ... (its own sum of weights; merge the jsons with --merge-json)')
+    ap.add_argument('--merge-json', nargs='+', metavar='JSON', help='OUT.json.gz PART.json.gz ...: add up the jsons of --part runs and stop')
     ap.add_argument('--trigger', action='store_true', help='print the trigger-set efficiencies and stop')
     ap.add_argument('--json', help='one pass over the sample that writes the summary sums, trigger counts and resolution histograms')
     args = ap.parse_args()
+    if args.merge_json:
+        load = lambda f: json.load(gzip.open(f, 'rt'))
+        out = mergeJsons([load(f) for f in args.merge_json[1:]])
+        with gzip.open(args.merge_json[0], 'wt') as f:
+            json.dump(out, f)
+        return
+    if not args.variants or not args.sample:
+        ap.error('--variants and --sample are required')
     cfg = yaml.safe_load(open(args.variants))
     variants = cfg['variants']
     sourceNames = [x['name'] for x in cfg['sources']]
@@ -686,6 +721,8 @@ def main():
     if args.merged:
         info = json.load(open(os.path.join(args.merged, 'sample.json')))
         files, sumw0 = info['nanoFiles'], info['genEventSumw']
+    if args.part:
+        files, sumw0 = files[args.part[0]::args.part[1]], None
     if not files:
         ap.error('no input files')
     size = args.chunk
