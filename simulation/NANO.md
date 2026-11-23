@@ -22,6 +22,7 @@ below only as a worked example.
   - [4.11 Vertices, rho, gen vertex, pileup weights](#411-vertices-rho-gen-vertex-pileup-weights)
   - [4.12 Gen particles](#412-gen-particles)
   - [4.13 AK4 jets](#413-ak4-jets)
+  - [4.14 Generator AK4 jets and hadronic boson](#414-generator-ak4-jets-and-hadronic-boson)
 - [5. Worked example: default.yaml](#5-worked-example-defaultyaml)
 - [6. Pitfalls](#6-pitfalls)
 
@@ -413,7 +414,10 @@ hadronisation.
 - **Built-in columns:** `pt`, `eta`, `phi`, `mass` (corrected), `rawPt`, `jecFactor` (C), `jetId` (bit 0 Tight, bit 1
   TightLeptonVeto, JME correctionlib `jetId`), `srcIdx` (index in `src`), and with `jec.uncKey` `jesUncTotal` (the relative Total JES
   uncertainty at the corrected pt; shift with pt × (1 ± jesUncTotal)).
-- **Not applied:** JER smearing.
+- **Not applied:** JER smearing, unless `jer: true` (below).
+- **`jer: true`** (optional, default false; needs `jec.uncKey: ''`): the table holds the jets of the extra-jet veto
+  (`selection.reco.extraJets`: V4 JEC and, in MC, the nominal JER; `pt`, `mass` include the smearing; `jecFactor` is the JEC factor only),
+  in the source order (`srcIdx` is the position), not pt-sorted.
 - **`variables` in `default.yaml`:**
   - `area`;
   - DeepJet: `btagDeepFlavB`, `CvL`, `CvB`, `QG`;
@@ -422,6 +426,15 @@ hadronisation.
   - energy fractions and `nConstituents`;
   - MC only: `hadronFlavour`, `partonFlavour`.
 - The AK4 jets are not cleaned against leptons, and they are not used by the selection or the EECs.
+
+### 4.14 Generator AK4 jets and hadronic boson
+- `output.genAK4Jets` (optional, MC): table `name` (`GenAK4Jet`) with `pt`, `eta`, `phi`, `mass` of the jets of `src`
+  (`slimmedGenJets`) passing `cut`; the generator jets of the extra-jet veto of the gen channels.
+- `output.genHadBoson` (optional, MC): singleton table `name` (`GenHadV`), `GenHadBosonProducer`: the last-copy Z, W or H
+  (|pdgId| 23, 24, 25) of `prunedGenParticles` with at least two quark or gluon daughters, the highest-pt one if there are
+  several. Columns: `found`, `nHad` (number of such bosons), `pdgId`, `pt`, `eta`, `phi`, `mass`, `q1_*`, `q2_*` (`pdgId`, `pt`,
+  `eta`, `phi` of the two highest-pt daughters), `dRqq`, `mqq`. All zero when `found` is false. Replaces `GenPart` in
+  the step-3 production (`ZX_careful_step3_plan.md`).
 
 ## 5. Worked example: default.yaml
 Measured on 300 events of `DYto2L-4Jets_MLL-50_PTLL-400to600` (Summer22EE MC, 222 written) and on Run2022F Muon data.

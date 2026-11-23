@@ -174,7 +174,7 @@ definitions:
       ptMin: {$ref: '#/definitions/num'}
       absEtaMax: {$ref: '#/definitions/num'}
       idMask: {$ref: '#/definitions/uint'}
-      minConstituents: {type: integer, minimum: 2}   # after constituentCuts
+      minConstituents: {type: integer, minimum: 0}   # after constituentCuts; < 2 is rejected for collections that have observables (analysisConfig.py)
 
   constituentCuts:
     type: object
@@ -807,4 +807,21 @@ properties:
               mcKey: {$ref: '#/definitions/str'}
               dataKey: {$ref: '#/definitions/str'}
               uncKey: {type: string}
+          jer: {type: boolean}   # optional, default false; true: the table holds the extra-jet-veto jets (V4 JEC and, in MC, the nominal JER); needs jec.uncKey ''
           variables: {type: array, items: {$ref: '#/definitions/tableVariable'}}
+      genAK4Jets:            # optional: MC only, table of the generator AK4 jets
+        type: object
+        additionalProperties: false
+        required: [enabled, name, src, cut]
+        properties:
+          enabled: {type: boolean}
+          name: {type: string, pattern: '^[A-Z][A-Za-z0-9]*$'}
+          src: {$ref: '#/definitions/str'}
+          cut: {type: string}
+      genHadBoson:           # optional: MC only, table of the generator hadronic Z, W or H (GenHadBosonProducer)
+        type: object
+        additionalProperties: false
+        required: [enabled, name]
+        properties:
+          enabled: {type: boolean}
+          name: {type: string, pattern: '^[A-Z][A-Za-z0-9]*$'}

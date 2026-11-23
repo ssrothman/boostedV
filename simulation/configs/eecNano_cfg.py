@@ -15,7 +15,7 @@ from FWCore.ParameterSet.VarParsing import VarParsing
 from SRothman.EECs.eecTools import addAggregator, addObservable
 from SRothman.EventSelection.eventSelection_cff import (addSelection, bosonTag, extraJetsTag, label, muonSFLabel,
                                                         processModifiers, selectedLeptonPtrs, selectedObjects)
-from SRothman.EventSelection.eventTables_cff import addAK4Jets, addEventTables
+from SRothman.EventSelection.eventTables_cff import addAK4Jets, addEventTables, addGenAK4Jets, addGenHadBoson
 from SRothman.JetSetup.eecJets_cff import backToBackFlag, setupJets
 
 # edmConfigDump does not define __file__; the code object's filename is set by every loader.
@@ -168,6 +168,8 @@ if isMC and cfg['output']['lheTables']:
     task.add(process.lheInfoTable)
 addEventTables(process, cfg['output'], inputs, sel['reco']['vertex'], isMC, task)
 addAK4Jets(process, cfg['output']['ak4Jets'], isMC, task)
+addGenAK4Jets(process, cfg['output'].get('genAK4Jets', {}), isMC, task)
+addGenHadBoson(process, cfg['output'].get('genHadBoson', {}), inputs, isMC, task)
 
 keep = ['drop *', 'keep nanoaodFlatTable_*Table_*_*', 'keep nanoaodMergeableCounterTable_*Table_*_*',
         'keep nanoaodUniqueString_nanoMetadata_*_*']

@@ -102,6 +102,19 @@ class LoaderRejects(unittest.TestCase):
             Tight={'type': 'cuts', 'jetCuts': dict(jc(c, 'Reco'), minConstituents=1),
                    'constituentCuts': c['jets']['collections']['Reco']['constituentCuts']}), 'variations/Tight: jetCuts minConstituents must be >= 2')
 
+    def test_min_constituents_below_two_without_observables(self):
+        cfg = loadDefault()
+        for o in cfg['observables'].values():
+            o['collections'] = []
+        for n in ('Reco', 'Gen'):
+            cfg['jets']['collections'][n]['jetCuts']['minConstituents'] = 0
+        analysisConfig.load(writeTmp(cfg))   # accepted: no observable uses a collection with fewer than two constituents
+        cfg['observables']['E2C']['collections'] = ['Reco']
+        with self.assertRaises(analysisConfig.ConfigError) as ctx:
+            analysisConfig.load(writeTmp(cfg))
+        self.assertIn('jets/collections/Reco/jetCuts', str(ctx.exception))
+        self.assertNotIn('jets/collections/Gen/jetCuts', str(ctx.exception))
+
     def test_jec_only_on_reco_pat_jets(self):
         self.assertRejected(lambda c: c['jets']['collections']['Reco'].pop('jec'),
                             'a jec block is needed exactly for reco MiniAOD jets')
@@ -616,6 +629,68 @@ class BuiltProcess(unittest.TestCase):
         self.assertNotIn('jesUncTotal', buildProcess(cfg).ak4JetTable.variables.parameterNames_())
         cfg['output']['ak4Jets']['enabled'] = False
         self.assertFalse(hasattr(buildProcess(cfg), 'ak4JetTable'))
+
+    def test_step3_config_generator(self):
+        import subprocess, sys, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            for alpha, name in ((None, 'relaxed.yaml'), ('0.1', 'injob.yaml')):
+                dst = os.path.join(d, name)
+                subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'make_step3_config.py')]
+                               + (['--in-job-alpha', alpha] if alpha else []) + [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ZX_careful_step1.yaml'), dst],
+                               check=True)
+                c = analysisConfig.load(dst)
+                reco, gen = c['selection']['reco'], c['selection']['gen']
+                self.assertEqual(reco['dressing']['mode'], 'fsr')
+                self.assertIn('CutBasedIdGlobalHighPt', reco['objects']['looseMuons']['cut'])
+                self.assertIn('abs(dB(\'PVDZ\')) < 0.5', reco['objects']['looseElectrons']['cut'])
+                for lev in (reco, gen):
+                    z = lev['channels']['Zee']
+                    self.assertEqual((z['leadPtMin'], z['subleadPtMin'], z['pairPtMin'], z['vetoes']), (33.0, 15.0, 150.0, []))
+                    self.assertAlmostEqual(z['massMax'] - z['massMin'], 40.0)
+                self.assertEqual(len(reco['channels']['Zee']['triggers']), 6)
+                self.assertNotIn('recoil', [x['type'] for x in c['jets']['collections']['Reco']['axes']['definitions']])
+                self.assertEqual(c['output']['genHadBoson']['enabled'], True)
+                self.assertFalse(c['output']['genParticles'])
+                b2b = reco['channels']['Zmumu']['backToBack']
+                cuts = c['jets']['collections']['Reco']['jetCuts']
+                if alpha is None:
+                    self.assertEqual((b2b['enabled'], b2b['extraJetAlphaMax']), (False, -1.0))
+                    self.assertEqual((cuts['ptMin'], cuts['idMask'], cuts['minConstituents']), (100.0, 0, 0))
+                    self.assertEqual(c['jets']['collections']['Gen']['jetCuts']['ptMin'], 120.0)
+                else:
+                    self.assertEqual((b2b['enabled'], b2b['extraJetAlphaMax']), (True, 0.1))
+                    self.assertEqual((cuts['ptMin'], cuts['idMask'], cuts['minConstituents']), (200.0, 3, 2))
+                self.assertTrue(all(o['collections'] == [] for o in c['observables'].values()))
+                for col in c['jets']['collections'].values():
+                    self.assertEqual(col['translator']['ptMin'], col['jetCuts']['ptMin'])
+
+    def test_extension_match_radius_follows_dressing(self):
+        cfg = loadDefault()
+        self.assertEqual(buildProcess(cfg).ZmumuObjectsExtTable.matchDeltaR.value(), 0.1)
+        cfg['selection']['reco']['dressing']['mode'] = 'fsr'
+        self.assertEqual(buildProcess(cfg).ZmumuObjectsExtTable.matchDeltaR.value(), 0.5)
+
+    def test_ak4_jer_gen_ak4_and_gen_boson_tables(self):
+        cfg = loadDefault()
+        cfg['output']['ak4Jets'].update(jer=True)
+        cfg['output']['ak4Jets']['jec']['uncKey'] = ''
+        cfg['output']['genAK4Jets'] = {'enabled': True, 'name': 'GenAK4Jet', 'src': 'slimmedGenJets', 'cut': 'pt > 20'}
+        cfg['output']['genHadBoson'] = {'enabled': True, 'name': 'GenHadV'}
+        mc, data = buildProcess(cfg), buildProcess(cfg, isMC=0)
+        self.assertEqual(mc.ak4JetTable.src.getModuleLabel(), 'extraJetsJER')      # the jets of the in-job extra-jet veto, with JER
+        self.assertEqual(data.ak4JetTable.src.getModuleLabel(), 'extraJetsJEC')
+        self.assertFalse(hasattr(mc, 'ak4JetsCorrected'))
+        self.assertEqual((mc.genAK4JetTable.name.value(), mc.genAK4JetTable.src.getModuleLabel(), mc.genAK4JetTable.cut.value()),
+                         ('GenAK4Jet', 'slimmedGenJets', 'pt > 20'))
+        h = mc.genHadBosonTable
+        self.assertEqual((h.type_(), h.name.value(), h.prunedGenParticles.getModuleLabel()), ('GenHadBosonProducer', 'GenHadV', 'prunedGenParticles'))
+        for t in ('ak4JetTable', 'genAK4JetTable', 'genHadBosonTable'):
+            self.assertIn(t, mc.outPath.moduleNames())
+        self.assertFalse(hasattr(data, 'genAK4JetTable') or hasattr(data, 'genHadBosonTable'))   # MC only
+        cfg['output']['ak4Jets']['jec']['uncKey'] = 'Summer22EE_22Sep2023_V4_MC_Total_AK4PFPuppi'
+        with self.assertRaises(analysisConfig.ConfigError) as ctx:
+            analysisConfig.load(writeTmp(cfg))
+        self.assertIn('output/ak4Jets: jer needs jec.uncKey', str(ctx.exception))
 
     def test_met_corrections(self):
         r = loadDefault()['selection']['reco']['metCorrections']

@@ -110,6 +110,13 @@ def crossCheck(cfg):
     reserved = {'pt', 'eta', 'phi', 'mass', 'rawPt', 'jecFactor', 'jetId', 'srcIdx', 'jesUncTotal'}
     if len(set(ak4)) != len(ak4) or reserved & set(ak4):
         p.append('output/ak4Jets/variables: duplicate or reserved column names %s' % sorted(reserved & set(ak4)))
+    if out['ak4Jets'].get('jer') and out['ak4Jets']['jec']['uncKey']:
+        p.append("output/ak4Jets: jer needs jec.uncKey '' (the extra-jet jets carry no JES uncertainty)")
+    for name, c in cfg['jets']['collections'].items():
+        if c['jetCuts']['minConstituents'] < 2:
+            withObs = [o for o, spec in obs.items() if name in spec.get('collections', list(cfg['jets']['collections']))]
+            if withObs:
+                p.append('jets/collections/%s/jetCuts: minConstituents < 2 but observables %s use the collection' % (name, withObs))
     if out['pileupWeights']['file'] and not out['mcEventTables']:
         p.append('output/pileupWeights: needs mcEventTables (the weights extend the Pileup table)')
     if bool(out['pileupWeights']['file']) != bool(out['pileupWeights']['key']):
