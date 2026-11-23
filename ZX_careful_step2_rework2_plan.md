@@ -50,6 +50,11 @@ opposite charge, no deltaR requirement, impact-parameter cut. Parent plans: `ZX_
 - Derived selections are pair-level cuts after the pair choice (an event with a second pair that would pass is not recovered).
 - Electron dxy/dz are not stored in the first production.
 
+- User decision (2026-11-22): no rerun of the backgrounds in the new production (dressing is not expected to change the fake yields); electron fake yields are quoted at 35/15 GeV, the 33 GeV fake yield is not measured.
+
 ## 5. Order of work
 1. Offline analysis changes, condor rerun of the 18 samples (done: submitted), figures/tables, AN A.5.1-A.5.5, replies in the review file.
 2. When the new production finishes (CRAB `20261122_zxcareful-step2b2`): merge, per-lepton tables, dressing study (A.5.4), electron 33/15, pair-choice table (A.5.3), A.5.5 final.
+
+Status 2026-11-22 (evening): item 1 done (54 condor part jobs merged, sumw checked; figures/tables/AN A.5.1-A.5.5 text and review replies written; commit 316a175 + AN text commit).
+Open: CRAB DY tasks (3 inclusive jobs resubmitted after xrootd 8028), then merge, `leptonStudy.py --variants ZX_careful_step2b.yaml` on the four DY samples into `notes/ZX_careful_AN/step2b_results/`, `make_step2b.py` (untested), AN section `app:leptons:res:step2b`.

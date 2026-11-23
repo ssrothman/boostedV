@@ -166,18 +166,19 @@ when the corresponding logic is mutated (comparisons, sign conventions, threshol
 \label{app:leptons:results}
 All numbers come from the production of Section~\ref{app:leptons:pog} (Table~\ref{tab:leptoninventory}), analysed by \code{leptonStudy.py} in one pass per sample
 and plotted by \code{make\_step2\_binned.py}. Quantities are shown as functions of the dilepton $\ptll$, because every selection is evaluated on the selected pair
-(the stored per-lepton tables contain only leptons that are in the selected pair of a variant, so a per-lepton efficiency of prompt leptons is not available);
+(the stored per-lepton tables of the first production contain only leptons that are in the selected pair of a variant; per-lepton rates come from the second production);
 a single-lepton selection is therefore the change of the pair efficiency and fake yield when only that lepton requirement is changed. The common conventions are:
 \begin{itemize}
 \item \emph{Efficiency.} The fraction of the events with a generator $Z\to\ell\ell$ of the flavour in the denominator in which the selected pair is the true $Z$ pair (Section~\ref{app:leptons:method}),
   as a function of the $\pt$ of the dressed generator pair. For the trigger and the identification and isolation variants (Sections~\ref{app:leptons:res:trigger} and~\ref{app:leptons:res:single})
-  the denominator is the \emph{reco-level acceptance}: the dressed generator leptons pass the thresholds (26/15~GeV for muons, 35/15~GeV for electrons), $|\eta| < 2.4$ (muons) or $2.5$ (electrons, with the barrel--endcap gap $1.4442 < |\eta| < 1.566$ removed on the generator $\eta$)
-  and the mass of the dressed pair is in 61.2--121.2~GeV, so that the trigger and identification efficiencies can be multiplied. For the thresholds, mass window and other pair variants (Section~\ref{app:leptons:res:dilepton}),
+  the denominator is the \emph{reco-level acceptance}: the dressed generator leptons pass the thresholds (27/15~GeV for muons, 35/15~GeV for electrons; the electron threshold of the production, 33~GeV needs the second production of Section~\ref{app:leptons:res:dilepton}), $|\eta| < 2.4$ (muons) or $2.5$ (electrons, with the barrel--endcap gap $1.4442 < |\eta| < 1.566$ removed on the generator $\eta$)
+  and the mass of the dressed pair is within $\pm20$~GeV of $m_Z$ (71.2--111.2~GeV), and the reco pair must pass the same thresholds and window, so that the trigger and identification efficiencies can be multiplied. For the mass-window variants (Section~\ref{app:leptons:res:dilepton}),
   which change this acceptance, the denominator is the loose generator acceptance of Section~\ref{app:leptons:method} ($\pt > 5\GeV$, $|\eta| < 2.5$).
-\item \emph{Fake yield.} The number of selected pairs per fb$^{-1}$ that are not the true $Z$ pair (\emph{wrong} plus \emph{not lepton} of Section~\ref{app:leptons:method}) in the processes without a generator $Z\to\ell\ell$, $WW$, $t\bar t$ and $tW$
-  (cross sections of \code{xsec.yaml}; per bin of the $\pt$ of the selected pair).
+\item \emph{Fake yield.} The number of selected pairs per fb$^{-1}$ that are not the true $Z$ pair in the processes without a generator $Z\to\ell\ell$, $WW$, $t\bar t$ and $tW$
+  (cross sections of \code{xsec.yaml}; per bin of the $\pt$ of the selected pair), in two classes (Section~\ref{app:leptons:method}): \emph{wrong} (two genuine prompt leptons that are not the $Z$ pair) and \emph{not lepton} (at least one reconstructed lepton that is not a prompt lepton at all); the tables give their sum.
 \item \emph{Samples.} The efficiencies and resolutions use all Drell--Yan slices together (the inclusive sample with LHE $V\,\pt < 200\GeV$ and the three $\ptll$ slices), weighted by cross section over sum of weights; the trigger efficiency of other processes is also shown.
-  The numbers in the tables are in five coarse $\ptll$ bins (in GeV); the figures use ten bins. The statistical uncertainties of the efficiencies in the tables (weighted binomial) are below 0.003 in every cell; those of the fake yields are not quoted.
+  The numbers in the tables are in five coarse $\ptll$ bins (in GeV); the figures use ten bins. All figures have error bars: weighted binomial for the efficiencies, the square root of the sum of squared weights for the yields and a bootstrap for the resolution widths and medians.
+  The largest uncertainty of an efficiency in the tables of this section is 0.002 (the fake yields are shown with their error bars in the figures only).
 \end{itemize}
 
 \subsubsection{Trigger}
@@ -233,60 +234,69 @@ the fraction of the events in which B fired and A did not (raw event counts of a
   \code{Ele23\_Ele12\_DZ} never without \code{Ele23\_Ele12} (0 of $9.8\times10^6$); the reverse is not true (\code{Ele30} fires without \code{Ele32} in 0.9\% of its events and without \code{Ele35} in 3.0\%, \code{Ele23\_Ele12} without the \code{DZ} version in 0.6\%).
   For muons, \code{Mu50} fires without \code{IsoMu24} in 1.6\% of its events and \code{IsoMu24} without \code{Mu50} in 33\%; \code{CascadeMu100} and \code{HighPtTkMu100} fire without \code{Mu50} in 0.3\% and 0.2\% of their events and without \code{IsoMu24} in 2.0\% each.
   The overlap is measured pairwise: how much \code{CascadeMu100} and \code{HighPtTkMu100} add to \code{IsoMu24} and \code{Mu50} together was not measured.
-\item \emph{Proposal (not decided).} For electrons the OR of \code{Ele30}, \code{Photon200}, \code{Ele115}, \code{Ele50\_PFJet165}, \code{Ele23\_Ele12} and \code{DoubleEle33}, which is as efficient as the OR of all unprescaled paths (the paths dropped never fire without a kept one in the pairwise comparison);
-  for muons the OR of the four paths until their separate contribution is measured. The lepton thresholds follow from the trigger thresholds (a few GeV above the lowest-threshold unprescaled path of the set, \code{IsoMu24} and \code{Ele30}); the nominal 26~GeV (muon) and 35~GeV (electron) leading thresholds satisfy this
-  for \code{IsoMu24} and \code{Ele30} with margins of 2 and 5~GeV. The efficiency against the lepton $\pt$ is in Figure~\ref{fig:leptontrigger}.
+\item \emph{Trigger sets (agreed).} Electrons: the OR of \code{Ele30}, \code{Photon200}, \code{Ele115}, \code{Ele50\_PFJet165}, \code{Ele23\_Ele12} and \code{DoubleEle33}, as efficient as the OR of all unprescaled paths (the paths dropped never fire without a kept one in the pairwise comparison);
+  muons: the OR of \code{IsoMu24}, \code{Mu50}, \code{CascadeMu100} and \code{HighPtTkMu100}.
+\item \emph{Thresholds (decided).} The leading-lepton thresholds are set by the triggers, 3~GeV above the lowest unprescaled single-lepton path: 27~GeV for muons (\code{IsoMu24}) and 33~GeV for electrons (\code{Ele30}); the subleading threshold is 15~GeV for both flavours.
+  Figure~\ref{fig:trigfine} shows the efficiency in 1~GeV bins of the leading dressed generator lepton $\pt$. The muon OR is 0.90 in the 27--28~GeV bin, 0.94 at 30, 0.96 at 33 and 0.98 above 40~GeV (\code{IsoMu24} alone is identical below 50~GeV); the efficiency is below 0.01 under 23~GeV and still rises by 0.06 between 27 and 33~GeV.
+  \code{Ele30} alone is 0.01 at 27, 0.40 at 30, 0.70 at 32, 0.76 at 33, 0.84 at 36 and 0.92 above 45~GeV; the OR of the six lowest-threshold paths (equal to the OR of all unprescaled paths) is 0.67 at 27, 0.79 at 30, 0.88 at 33, 0.92 at 36 and 0.96 above 45~GeV. Its early turn-on comes from \code{Ele23\_Ele12}, which fires for leading electrons below the single-electron threshold when the subleading one is above 12~GeV.
 \end{itemize}
-
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figures/leptonTrigger_eff.pdf}
-\caption{Efficiency of OR sets of paths (Section~\ref{app:leptons:trigger}) against the $\pt$ of the leading dressed generator lepton, for $ZZ\to2\ell2q$ events
-with a generator $Z\to\mu\mu$ (left) and $Z\to ee$ (right) in the loose acceptance of Section~\ref{app:leptons:method} (not the reco-level acceptance of the other figures of this section); all paths are unprescaled except \code{Photon175}, which is not in the sets.}
-\label{fig:leptontrigger}
+\includegraphics[width=\textwidth]{figures/leptonTriggerFine.pdf}
+\caption{Trigger efficiency against the $\pt$ of the leading dressed generator lepton in 1~GeV bins (Drell--Yan, all slices; nominal pair acceptance with the leading threshold lowered to 10~GeV). The dotted lines mark the nominal leading thresholds (27~GeV muons, 33~GeV electrons).}
+\label{fig:trigfine}
 \end{figure}
-\begin{itemize}
-\item \emph{Plateau against the lepton $\pt$.} In $ZZ\to2\ell2q$ the OR of the four muon paths is 0.176 for leading muons below 30~GeV and 0.916, 0.962, 0.958, 0.967 and 0.976 in the bins 30--50, 50--100, 100--200, 200--400 and 400--1000~GeV.
-  \code{Ele30} alone is 0.007 below 30~GeV and 0.748, 0.858, 0.872, 0.891 and 0.820 in the same bins; the OR of the lowest-threshold paths (\code{Ele30}, \code{Photon200}, \code{Ele115}, \code{Ele50\_PFJet165}, \code{Ele23\_Ele12}, \code{DoubleEle33}) is 0.083, 0.833, 0.913, 0.936, 0.972 and 0.983.
-\end{itemize}
 
 \subsubsection{Single-lepton selections}
 \label{app:leptons:res:single}
-The selections that act on one lepton at a time are the muon identification (none, loose, medium, tight, high-$\pt$, tracker high-$\pt$), the muon isolation with its identification (PF, tracker and mini-isolation), the electron identification (cut-based, MVA), and the
-impact-parameter cut; each variant keeps the pair setup fixed (thresholds, window, pair choice) and is shown as the efficiency of the true pair and the fake-pair yield, in the reco-level acceptance, against $\ptll$.
-\emph{All these results are for pairs: an efficiency here is that of the whole pair (two leptons), and the fake yield is that of the pairs selected in the non-$Z$ processes, not a per-lepton rate.}
+The selections that act on one lepton at a time are the muon identification (none, loose, medium, tight, high-$\pt$, tracker high-$\pt$), the muon isolation with its identification (PF, tracker and mini-isolation), the impact-parameter cut, and the electron identification (cut-based, MVA); each variant keeps the pair setup fixed (thresholds, window, pair choice) and is shown as the efficiency of the true pair and the fake-pair yield, in the reco-level acceptance, against $\ptll$.
+\emph{All these results are for pairs: an efficiency here is that of the whole pair (two leptons), and the fake yield is that of the pairs selected in the non-$Z$ processes, not a per-lepton rate.} The per-lepton rates are measured in the second production (Section~\ref{app:leptons:res:perlepton}).
+The impact-parameter cut is $|d_{xy}| < 0.2$~cm and $|d_z| < 0.5$~cm on both leptons, the cuts contained in the high-$\pt$ muon identification; it is applied to the stored pair (a second pair that would pass is not recovered).
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/leptonSel_mu.pdf}
-\caption{Muon identification, isolation and impact-parameter variants: efficiency of the true pair against the generator $\ptll$ in the reco-level acceptance (top; Drell--Yan, all slices) and yield of fake pairs per fb$^{-1}$ per bin of the reco pair $\pt$ in $WW$, $t\bar t$ and $tW$ (bottom).}
+\caption{Muon identification (left) and isolation (right) variants: efficiency of the true pair against the generator $\ptll$ in the reco-level acceptance (top; Drell--Yan, all slices), and yield of fake pairs per fb$^{-1}$ per bin of the reco pair $\pt$ in $WW$, $t\bar t$ and $tW$ split into pairs of two prompt leptons that are not the $Z$ pair (centre) and pairs with at least one non-prompt lepton (bottom).}
 \label{fig:selmu}
 \end{figure}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.45\textwidth]{figures/leptonSel_el.pdf}
-\caption{As Figure~\ref{fig:selmu} for the electron identification variants.}
+\includegraphics[width=\textwidth]{figures/leptonSelIP_mu.pdf}
+\caption{Impact-parameter cut (left: without solid, with dashed) and PF isolation with and without the partner lepton's neighbourhood (centre: loose identification; right: high-$\pt$ identification; ``NP'' variants leave out the PF candidates within $\Delta R < 0.1$ of the other lepton), in the layout of Figure~\ref{fig:selmu}. The pair $\pt$ axis is the reco pair $\pt$ for the fakes.}
+\label{fig:selip}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/leptonSel_el.pdf}
+\caption{As Figure~\ref{fig:selmu} for the electron identification variants, with the fake yield relative to the medium identification in the bottom row.}
 \label{fig:selel}
 \end{figure}
 \begin{table}[htbp]
 \centering
-\caption{Muon identification without isolation: efficiency (reco-level acceptance) and fake pairs per fb$^{-1}$ in coarse bins of $\ptll$ (GeV).}
+\caption{Muon identification without isolation: efficiency (reco-level acceptance) and fake pairs per fb$^{-1}$ (both classes) in coarse bins of $\ptll$ (GeV).}
 \label{tab:muid}
 \scriptsize
 \resizebox{\textwidth}{!}{\input{appendix_leptons_table_pt_muid.tex}}
 \end{table}
 \begin{table}[htbp]
 \centering
-\caption{Muon isolation variants (each with its identification) as Table~\ref{tab:muid}; \code{mu\_id\_highpt} is the high-$\pt$ identification without isolation.}
+\caption{Muon isolation variants (each with its identification) as Table~\ref{tab:muid}; \code{mu\_id\_loose} is the loose identification without isolation.}
 \label{tab:muiso}
 \scriptsize
 \resizebox{\textwidth}{!}{\input{appendix_leptons_table_pt_muiso.tex}}
 \end{table}
 \begin{table}[htbp]
 \centering
-\caption{Impact-parameter cut ($|d_{xy}|$, $|d_z|$) on the starting variant, as Table~\ref{tab:muid}.}
+\caption{Impact-parameter cut (\code{+ip}) on four starting variants, as Table~\ref{tab:muid}.}
 \label{tab:muip}
 \scriptsize
 \resizebox{\textwidth}{!}{\input{appendix_leptons_table_pt_muip.tex}}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{PF isolation (relative, cone 0.4, $\Delta\beta$ corrected) below 0.25 (\code{pfIso25}) or 0.15 (\code{pfIso15}) with the impact-parameter cut, with (default) and without (\code{NP}) the partner lepton's neighbourhood, as Table~\ref{tab:muid}.}
+\label{tab:mupart}
+\scriptsize
+\resizebox{\textwidth}{!}{\input{appendix_leptons_table_pt_mupart.tex}}
 \end{table}
 \begin{table}[htbp]
 \centering
@@ -296,106 +306,123 @@ impact-parameter cut; each variant keeps the pair setup fixed (thresholds, windo
 \resizebox{\textwidth}{!}{\input{appendix_leptons_table_pt_elid.tex}}
 \end{table}
 \begin{itemize}
-\item \emph{Muon identification.} In the five bins the efficiency of the pair is 0.985, 0.981, 0.980, 0.976, 0.972 without identification and 0.983, 0.981, 0.982, 0.979, 0.965 for loose, 0.966, 0.967, 0.968, 0.965, 0.945 for medium and
-  0.940, 0.941, 0.937, 0.920, 0.840 for tight; the high-$\pt$ identification is 0.954--0.957 below 400~GeV, 0.950 at 400--600 and 0.899 above 600~GeV, and the tracker high-$\pt$ one 0.955--0.960 and 0.948 above 600~GeV.
-  The identification changes the fake yield of the 0--100~GeV bin by at most 15\% (4912 per fb$^{-1}$ without identification, 4177 for tight); the larger relative reduction is in the bins above 200~GeV (54 to 37, 3.3 to 1.0 and 3.4 to 0.1 for loose), where the yields are small.
-\item \emph{Muon isolation.} The tracker isolation (loose) with the high-$\pt$ identification has efficiency 0.905, 0.902, 0.916 and 0.907 up to 600~GeV and 0.521 in the 600--1000~GeV bin, against 0.899 for the identification alone; the mini-isolation (loose) with the same identification is 0.942, 0.944, 0.947, 0.941 and 0.889.
-  The tight PF isolation with the tight identification is 0.831--0.852 up to 600~GeV and 0.743 above; the loose PF isolation with the medium identification 0.904--0.918 and 0.868. The fake yield of the 0--100~GeV bin is 3122 for the loose tracker isolation, 3585 for the loose mini-isolation, 2686 for the tight PF isolation
-  and 2641 for the tight tracker isolation (4261 without isolation). The cause of the loss of the tracker isolation in the highest bin is not established (the isolation without the partner lepton is stored and not yet used).
-\item \emph{Impact parameter.} The $|d_{xy}|$, $|d_z|$ cut changes neither the efficiency nor the fake yield (Table~\ref{tab:muip}).
-\item \emph{Electron identification.} The efficiencies in the five bins are 0.867--0.902 without identification, 0.795--0.810 (veto), 0.756--0.786 (loose), 0.662--0.727 (medium) and 0.514--0.648 (tight); the fake yield of the 0--100~GeV bin is 4773, 2710, 2439, 2030 and 1538.
-  The no-isolation MVA at working point 80 has 0.597, 0.620, 0.662, 0.672 and 0.661 with 1996 fake pairs, i.e. at the same fake yield as the medium cut-based identification (0.662, 0.684, 0.714, 0.727, 0.711 and 2030) it is less efficient. The isolated MVA (0.583, 0.575, 0.569, 0.501, 0.221) and the stored
-  no-isolation decision (0.585, 0.582, 0.580, 0.516, 0.248) fall above 400~GeV.
+\item \emph{Muon identification.} In the five bins the efficiency of the pair is 0.979, 0.973, 0.971, 0.966, 0.961 without identification and 0.976, 0.973, 0.972, 0.967, 0.953 for loose, 0.960, 0.959, 0.959, 0.954, 0.934 for medium and
+  0.934, 0.934, 0.928, 0.910, 0.830 for tight; the high-$\pt$ identification is 0.948, 0.950, 0.948, 0.939 and 0.888, and the tracker high-$\pt$ one 0.950--0.952 up to 400~GeV and 0.946, 0.937 above.
+  Without identification the fake yield of the 0--100~GeV bin is 3313 per fb$^{-1}$, and any identification reduces it by only 12--16\% (loose 2920, tight 2773, high-$\pt$ 2829); the relative reduction is larger above 200~GeV (36 to 24 for loose at 200--400~GeV, 2.3 to 0.1 at 600--1000~GeV).
+  The reduction is in the pairs with a non-prompt lepton (Figure~\ref{fig:selmu}, bottom); the pairs of two prompt leptons are unchanged by the identification (centre).
+\item \emph{Muon isolation.} The loose PF isolation with the loose identification has efficiency 0.933, 0.915, 0.923, 0.915, 0.882 and 2140 fake pairs in the first bin; the mini-isolation (loose) with the loose identification 0.968, 0.964, 0.965, 0.961, 0.946 and 2490, and with the high-$\pt$ identification 0.941, 0.940, 0.941, 0.933, 0.881 and 2416.
+  The tracker isolation with the high-$\pt$ identification has efficiency 0.90 up to 600~GeV and 0.514 in 600--1000~GeV, with 2108 fake pairs. The tight PF isolation with the tight identification is 0.834, 0.828, 0.848, 0.836, 0.739 (1817 fakes).
+  Against the loose PF isolation the mini-isolation has 3.5--5 points more efficiency for 13--14\% more fakes (0--100 and 100--200~GeV).
+\item \emph{Impact parameter (question: which cuts, and a baseline that does not crater).} The cuts are $|d_{xy}| < 0.2$~cm and $|d_z| < 0.5$~cm on both muons. On the loose identification they cost 0.4 points at low $\ptll$ (0.976 to 0.972) and nothing above 100~GeV, and reduce the fake yield of the 0--100~GeV bin by 0.7\%; with the mini-isolation the same
+  (0.968 to 0.963, 2490 to 2478). On the high-$\pt$ identification the cut changes nothing, because the cuts are part of that identification (efficiency and fake yield are identical to the digit). The earlier column on the high-$\pt$ identification with the tracker isolation was a baseline with a collapsed efficiency above 600~GeV (tracker isolation); the table now uses baselines without it.
+\item \emph{Partner-aware isolation.} Leaving out the PF candidates within $\Delta R < 0.1$ of the other lepton changes the pair efficiency only above 400~GeV: for the loose PF isolation below 0.25 it is 0.914 to 0.915 at 400--600~GeV and 0.881 to 0.897 at 600--1000~GeV; with the 0.15 cut 0.887 to 0.889 and 0.847 to 0.872.
+  The fake yields are unchanged to the digits shown. For the high-$\pt$ identification the gain is 0.888 to 0.889 and 0.821 to 0.837. The partner-aware variant recovers 1.6 of the 7.2 points that the 0.25 PF isolation costs at 600--1000~GeV; it does not make the PF isolation competitive with the mini-isolation (0.946 and 0.881).
+  Below 400~GeV the two PF variants are identical to the digits shown.
+\item \emph{Electron identification.} The efficiencies in the five bins are 0.861, 0.862, 0.878, 0.888, 0.896 without identification, 0.793--0.809 (veto), 0.754--0.785 (loose), 0.661--0.727 (medium) and 0.513--0.648 (tight); the fake yield of the 0--100~GeV bin is 3253, 1863, 1675, 1395 and 1057.
+  The medium identification therefore rejects \emph{more} fake pairs than the loose one (1395 against 1675, and 254 against 296 in 100--200~GeV), at 9 points lower efficiency in 0--100~GeV; the tight one has 1057 with 0.513. The no-isolation MVA at working point 80 has 0.596, 0.618, 0.661, 0.671, 0.659 with 1371 fake pairs, i.e. at the same fake yield as the medium cut-based identification (1395) it is the same efficiency or slightly lower
+  (0.661, 0.683, 0.714, 0.727, 0.711). The isolated MVA (0.583, 0.574, 0.568, 0.502, 0.221) and the stored no-isolation decision (0.585, 0.581, 0.579, 0.516, 0.247) fall above 400~GeV.
+\item \emph{Why the electron pair efficiency does not approach one.} Even without identification the pair efficiency is 0.86--0.90. In 467 generator $Z\to ee$ events of the nominal acceptance in the local MiniAOD test files, a reconstructed electron within $\Delta R < 0.1$ of both generator electrons exists in 93.8\%, the supercluster acceptance (barrel--endcap gap, $|\eta_\mathrm{SC}|$) is passed by 98.6\%
+  and the charge is correct in 98.6\%, 0.90 overall; for muons the same chain gives 0.994. The reconstruction loss of about 6\% (two electrons) is not understood in more detail here (its cause is not studied).
+\item \emph{Why the electron identification is inefficient.} The EGM efficiency of the medium working point on simulated electrons is 0.87--0.90 at 45~GeV (the \code{effMC} entry of the \code{Electron-ID-SF} correction file), and $0.86\times0.88^2\approx0.67$ is the order of the pair efficiency of the medium identification (0.66--0.73); the loss is therefore the expected efficiency of the working point (about 88\% per electron), compounded over two electrons.
 \end{itemize}
 
 \subsubsection{Dilepton selection}
 \label{app:leptons:res:dilepton}
-The variants of the pair itself are the lepton $\pt$ thresholds, the mass window, the pair choice, the charge requirement, a minimum pair $\pt$ and $\Delta R$, and the lepton collection (momentum assignment and corrections of the muons, energy smearing of the electrons). They all start from the
-\code{mu\_highpt\_TkIsoLoose} and \code{el\_id\_tight} selections (Section~\ref{app:leptons:res:single}) and are evaluated against the loose generator acceptance, so that the efficiency includes the acceptance of the thresholds and the window.
+The thresholds follow from the triggers (Section~\ref{app:leptons:res:trigger}), the charge requirement is kept, and the nominal mass window is $\pm20$~GeV around $m_Z$; this section shows the window scan and the pair variants. The dilepton figures use the loose generator acceptance as denominator, so that the efficiency includes the acceptance of the thresholds and the window.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/leptonPair_mu.pdf}
-\caption{Muon pair variants: efficiency against the generator $\ptll$ in the loose acceptance (top) and yield of fake pairs per fb$^{-1}$ in $WW$, $t\bar t$ and $tW$ (bottom). From the left: thresholds, mass window, pair choice, charge requirement, minimum pair $\pt$ and $\Delta R$, and the momentum collection.}
+\caption{Muon mass-window scan ($\pm10$, 15, 20, 25, 30~GeV around $m_Z$) on the two muon candidates: efficiency against the generator $\ptll$ in the loose acceptance (top) and yield of fake pairs per fb$^{-1}$ per bin in $WW$, $t\bar t$ and $tW$ (bottom).}
 \label{fig:pairmu}
 \end{figure}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figures/leptonPair_el.pdf}
-\caption{As Figure~\ref{fig:pairmu} for the electrons.}
+\includegraphics[width=0.6\textwidth]{figures/leptonPair_el.pdf}
+\caption{As Figure~\ref{fig:pairmu} for the electrons (medium identification).}
 \label{fig:pairel}
 \end{figure}
 \begin{table}[htbp]
 \centering
-\caption{Muon (top) and electron (bottom) lepton-$\pt$ thresholds (leading/subleading, GeV): efficiency against the loose acceptance and fake pairs per fb$^{-1}$, in coarse bins of $\ptll$ (GeV).}
-\label{tab:thr}
-\scriptsize
-\resizebox{\textwidth}{!}{\input{appendix_leptons_table_pt_thr_mu.tex}}\\[2mm]
-\resizebox{\textwidth}{!}{\input{appendix_leptons_table_pt_thr_el.tex}}
-\end{table}
-\begin{table}[htbp]
-\centering
-\caption{Mass windows (GeV), as Table~\ref{tab:thr}: muons (top), electrons (bottom).}
+\caption{Mass-window scan (half-width in GeV, \code{winN}), as Table~\ref{tab:muid}: muons (top), electrons (bottom). The leading thresholds are 27~GeV (muons) and 35~GeV (electrons, the production's threshold).}
 \label{tab:win}
 \scriptsize
 \resizebox{\textwidth}{!}{\input{appendix_leptons_table_pt_win_mu.tex}}\\[2mm]
 \resizebox{\textwidth}{!}{\input{appendix_leptons_table_pt_win_el.tex}}
 \end{table}
-\begin{table}[htbp]
-\centering
-\caption{Pair choice (\code{choice\_scalarSum}), no charge requirement (\code{samesign}), minimum pair $\pt$ of 100~GeV and $\Delta R > 0.1$, against the starting variant (first row): muons (top), electrons (bottom).}
-\label{tab:oth}
-\scriptsize
-\resizebox{\textwidth}{!}{\input{appendix_leptons_table_pt_oth_mu.tex}}\\[2mm]
-\resizebox{\textwidth}{!}{\input{appendix_leptons_table_pt_oth_el.tex}}
-\end{table}
 \begin{itemize}
-\item \emph{Thresholds.} Lowering the muon thresholds from 26/15 to 20/10~GeV gains 4.4, 6.4, 4.1 and 2.1 points of efficiency in the first four bins (0.747 to 0.791, 0.723 to 0.787, 0.748 to 0.789, 0.783 to 0.804) at 8.8\% more fake pairs in the 0--100~GeV bin (3122 to 3398); 40/25 loses 25 points below 100~GeV (0.499).
-  For electrons 35/15 to 25/10 gains 6.4, 3.6, 2.3 and 1.2 points (0.351 to 0.415, 0.432 to 0.468, 0.470 to 0.493, 0.518 to 0.530) at 14\% more fake pairs in the 0--100~GeV bin (1538 to 1760). At 600--1000~GeV the muon efficiency is below 0.48 for all thresholds because of the tracker isolation (Section~\ref{app:leptons:res:single}).
-\item \emph{Mass window.} Narrowing the muon window from 61--121 to 81--101~GeV costs 7.6 points in 0--100~GeV (0.747 to 0.671) and reduces the fake yield by a factor 2.9 (3122 to 1068); widening to 50--130 gains 1.7 points at 31\% more fakes, and to 20--1000 gains 2.5 points at 2.3 times the fakes (7110).
-  The electrons lose 2.9 points (0.351 to 0.322) for a factor 2.9 fewer fakes (1538 to 537) with the 81--101 window.
-\item \emph{Pair choice, charge, pair $\pt$ and $\Delta R$.} Choosing the pair with the largest scalar $\pt$ sum or requiring $\Delta R > 0.1$ changes nothing to the digits shown; removing the charge requirement changes the efficiency by at most 0.009 (electrons) and the fake yield of the 0--100~GeV bin by $+1.6\%$ (muons, 3122 to 3172) and $+1.2\%$ (electrons, 1538 to 1557); a minimum pair $\pt$ of 100~GeV removes the 0--100~GeV bin and 4\% of the 100--200~GeV bin (muons, 0.723 to 0.694).
-\item \emph{Muon collection and electron smearing.} The PF, tune-P, hybrid and uncorrected hybrid muon collections have the same efficiency to within 0.001 in all bins, and the raw and smeared electrons to within 0.001.
+\item \emph{Mass window.} For the loose-identification muons the efficiency in 0--100~GeV is 0.712, 0.748, 0.767, 0.779 and 0.789 for half-widths of 10, 15, 20, 25 and 30~GeV, and the fake yield 1249, 1866, 2478, 3077 and 3662 per fb$^{-1}$. Going from $\pm20$ to $\pm10$~GeV loses 5.5 points of efficiency and removes half of the fakes; going from $\pm20$ to $\pm30$ gains 2.2 points for 48\% more fakes.
+  The high-$\pt$ muons behave the same (0.696 to 0.770, fakes 1217 to 3571). The electrons (medium) go from 0.413 (708 fakes) at $\pm10$ to 0.443 (1395) at $\pm20$ and 0.453 (2030) at $\pm30$. The fake yield is roughly proportional to the width of the window, as expected for a non-resonant background, and the efficiency saturates; whether the non-resonant background forces a narrower window can be decided only with the later steps.
+\item \emph{Efficiency dip at 150--200~GeV.} All muon window variants show a dip of 2--4 points of efficiency in the 150--200~GeV bin of Figure~\ref{fig:pairmu}, next to the generator $V\,\pt = 200$~GeV edge between the inclusive sample and the first $\ptll$ slice. Its cause is not investigated.
+\item \emph{Pair choice, charge, pair $\pt$, $\Delta R$.} The variants of the nominal selections (pair choice by scalar sum, no charge requirement, pair $\pt > 100$~GeV, $\Delta R > 0.1$) are in the second production (Section~\ref{app:leptons:res:step2b}). On the first production's earlier baseline (tracker-isolated high-$\pt$ muons, tight electrons, 26/15 and 35/15~GeV) choosing by scalar sum or requiring $\Delta R > 0.1$ changed nothing to three digits, and removing the charge requirement changed the efficiency by at most 0.009 and the fake yield of the 0--100~GeV bin by $+1.6\%$ (muons) and $+1.2\%$ (electrons); the charge requirement is kept.
 \end{itemize}
 
-\subsubsection{Resolutions}
+\subsubsection{Resolutions and dressing}
 \label{app:leptons:res:resolution}
 The resolution of the true pairs (both leptons matched to the generator $Z$ leptons) is the median and the half-width of the central 68\% interval of $(x_\mathrm{reco} - x_\mathrm{gen})/x_\mathrm{gen}$ for the $\pt$ and the mass, and the 68\% quantile of $\Delta R(\mathrm{reco}, \mathrm{gen})$
 (the median and width are not used for the positive $\Delta R$). The $\pt$ and $\Delta R$ resolutions of the single leptons are in bins of the dressed generator lepton $\pt$ (the leptons of the true pairs, not of leptons failing the pair selection);
 those of the dilepton ($\pt$, mass, $\Delta R$ of the direction of the three-momentum, and the difference of the lab-frame opening angle between the two leptons, reco minus generator) are in bins of the dressed generator pair $\pt$. Three generator references are used: the lepton before final-state radiation
 (\emph{hard-process}; taken from the generator record, it is not the LHE lepton), after radiation (\emph{undressed}) and dressed with the photons within $\Delta R < 0.1$. Only the Drell--Yan samples are used (the LHE $V\,\pt$ is not defined for $ZZ$); the Drell--Yan slices
 enter the dilepton bins only above their generator lower edge (200, 400 and 600~GeV), because the hard-process leptons of the events of a slice that fall below the edge after the shower are far from the final state (the hard-process mass width in the 150--200~GeV bin is 0.056 for the slice, 0.020 for the inclusive sample).
-The schemes compared are the muon momentum collections (PF, tune-P, hybrid with the MuonScaRe and Generalised-Endpoint corrections, hybrid without corrections) and the electron energy with and without the EGM smearing.
+The figures are separated into the comparison of the schemes (momentum collections or smearing; against the dressed generator lepton) and of the reference levels (for one scheme), with at most four curves each. The reco leptons of the first production are \emph{not} dressed: the reco four-vector is the bare lepton
+(the dressing study of Section~\ref{app:leptons:res:step2b} adds reco dressing).
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figures/leptonRes_mu_width.pdf}
-\caption{Muon resolutions (width) for the four momentum collections (colours) against the hard-process, undressed and dressed generator leptons (line styles): single-lepton $\pt$ and $\Delta R$ against the lepton $\pt$,
-dilepton $\pt$, mass, direction ($\Delta R$) and opening angle against $\ptll$.}
+\includegraphics[width=\textwidth]{figures/leptonRes_mu_schemes_width.pdf}
+\caption{Muon resolutions (width, 68\% interval) of the momentum collections against the dressed generator leptons: single-lepton $\pt$ and $\Delta R$ against the lepton $\pt$, dilepton $\pt$, mass, direction ($\Delta R$) and opening angle against $\ptll$. \code{mu\_pf} lies under \code{mu\_hybrid\_nocorr} (they are the same quantity, see text).}
 \label{fig:resmuw}
 \end{figure}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.9\textwidth]{figures/leptonRes_mu_median.pdf}
+\includegraphics[width=\textwidth]{figures/leptonRes_mu_levels_width.pdf}
+\caption{Muon resolutions (width) of the corrected hybrid collection against the hard-process, undressed and dressed generator leptons.}
+\label{fig:resmul}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/leptonRes_mu_schemes_median.pdf}
 \caption{Medians of the relative differences of the muon quantities of Figure~\ref{fig:resmuw}.}
 \label{fig:resmum}
 \end{figure}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figures/leptonRes_el_width.pdf}
+\includegraphics[width=0.9\textwidth]{figures/leptonRes_mu_levels_median.pdf}
+\caption{Medians of the muon quantities of Figure~\ref{fig:resmul}.}
+\label{fig:resmuml}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/leptonRes_el_schemes_width.pdf}
 \caption{As Figure~\ref{fig:resmuw} for the electrons, with and without the EGM smearing.}
 \label{fig:resel}
 \end{figure}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.9\textwidth]{figures/leptonRes_el_median.pdf}
+\includegraphics[width=\textwidth]{figures/leptonRes_el_levels_width.pdf}
+\caption{As Figure~\ref{fig:resmul} for the smeared electrons.}
+\label{fig:resell}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/leptonRes_el_schemes_median.pdf}
 \caption{Medians of the electron quantities of Figure~\ref{fig:resel}.}
 \label{fig:resem}
 \end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/leptonRes_el_levels_median.pdf}
+\caption{Medians of the electron quantities of Figure~\ref{fig:resell}.}
+\label{fig:resemm}
+\end{figure}
 \begin{itemize}
-\item \emph{Muon $\pt$.} Against the dressed muon the hybrid collection has widths of 1.4\% (10--20~GeV), 1.6, 1.8 and 2.0\% (50--100~GeV), 2.8\% (100--200), 4.1\% (200--400) and 5.6\% (400--1000~GeV). The PF collection is 2.7\%, 3.6\% and 4.7\% in the last three bins, the tune-P collection equals the hybrid one above 200~GeV
-  and the uncorrected hybrid collection equals the PF one (the hybrid collection uses tune-P above 200~GeV), so the corrected collections are wider at high $\pt$; this is consistent with the corrections adding smearing to the simulation, which was not checked separately. The medians against the dressed muon are within 0.55\% of zero.
+\item \emph{What the muon collections are.} In the MiniAOD of the Summer22EE samples the \code{pat::Muon} momentum is the tune-P momentum (pt, $\eta$ and $\phi$ agree with \code{tunePMuonBestTrack()} to better than $10^{-7}$; 589 muons in the 400--600~GeV file, 99.4\% of the muons above 200~GeV exactly). The PF collection (\code{mu\_pf}) and the uncorrected hybrid collection are therefore the same quantity, their curves coincide (the PF curve is hidden under the uncorrected hybrid one, not missing),
+  and the corrected tune-P collection (\code{mu\_tunep}) differs from it only by the corrections. A separate test of the tune-P direction is moot: the stored direction is already the tune-P one.
+\item \emph{Which collections are corrected.} \code{mu\_hybrid} and \code{mu\_tunep} are corrected (the POG corrections of Section~\ref{app:leptons:pog}); \code{mu\_pf} and \code{mu\_hybrid\_nocorr} are uncorrected. The uncorrected collection has the narrowest width at high $\pt$, because the corrections smear the simulation to the resolution of the data; the curve with the smallest width against the generator is therefore the \emph{uncorrected} one, which is not the collection to use for the analysis (the fully corrected one is).
+  For the electrons the EGM correction applied to simulation is a smearing only (\code{ElectronCorrectionProducer}: the scale correction is data only and not implemented), so the smeared collection is wider than the raw one.
+\item \emph{Muon $\pt$.} Against the dressed muon the corrected hybrid collection has widths of 1.4\% (10--20~GeV), 1.6, 1.8 and 2.0\% (50--100~GeV), 2.8\% (100--200), 4.1\% (200--400) and 5.6\% (400--1000~GeV). The uncorrected (PF) collection is 2.7\%, 3.6\% and 4.7\% in the last three bins; the corrected tune-P collection equals the hybrid one above 200~GeV
+  (the hybrid collection uses tune-P there); that the corrections add smearing is consistent with the above but was not checked separately. The medians against the dressed muon are within 0.55\% of zero.
 \item \emph{Electron $\pt$.} With smearing the widths are 4.4\%, 3.9\%, 3.2\%, 2.4\%, 1.9\%, 1.7\% and 1.6\% (10--20 to 400--1000~GeV); without it they are 4.0\%, 3.6\%, 2.7\%, 1.9\%, 1.1\%, 0.84\% and 0.69\%. The lowest bin (5--10~GeV) is not shown (fewer than 100 entries).
 \item \emph{Lepton direction.} The $\Delta R$ (68\% quantile) of the muons is $4\times10^{-4}$ at 10--20~GeV and $2\times10^{-4}$ above 100~GeV; of the electrons $6.6\times10^{-4}$ at 10--20~GeV and $3.3\times10^{-4}$ at 400--1000~GeV.
-\item \emph{Dilepton $\pt$ and mass.} The muon pair $\pt$ width is 9.8\% in the 0--25~GeV bin, 2.0\% at 75--100~GeV and rises to 5.0\% at 600--1000~GeV (hybrid, against the dressed pair); the mass width is 1.5\% at low $\ptll$ and 3.3\% at 600--1000~GeV; the PF collection is 4.2\% and 2.8\% there.
+\item \emph{Dilepton $\pt$ and mass.} The muon pair $\pt$ width is 9.8\% in the 0--25~GeV bin, 2.0\% at 75--100~GeV and rises to 5.0\% at 600--1000~GeV (hybrid, against the dressed pair); the mass width is 1.5\% at low $\ptll$ and 3.3\% at 600--1000~GeV; the uncorrected collection is 4.2\% and 2.8\% there.
   For the electrons the pair $\pt$ width is 17.7\% (0--25~GeV), 1.9\% at 100--150~GeV and 1.3\% at 600--1000~GeV, and the mass width is 2.4\% falling to 1.3\%; without smearing the widths at 600--1000~GeV are 0.60\% ($\pt$) and 0.74\% (mass).
 \item \emph{Dilepton direction and opening angle.} The $\Delta R$ between the reco and generator pair directions (68\% quantile, muons, hybrid) is 0.155 (0--25~GeV), 0.030 (25--50), 0.0095 (100--150) and 0.0029 (600--1000~GeV); for the electrons 0.20 in the first bin and 0.0013 in the last.
   The opening angle resolution is $2.0$--$2.3\times10^{-4}$~rad for muons (all bins) and $2.5$--$3.6\times10^{-4}$~rad for electrons.
@@ -403,19 +430,26 @@ dilepton $\pt$, mass, direction ($\Delta R$) and opening angle against $\ptll$.}
   The widths are the smallest against the undressed leptons and the largest against the hard-process leptons (muon pair mass at low $\ptll$: 1.3\%, 1.5\% and 1.7\%).
 \end{itemize}
 
+\subsubsection{Second production: per-lepton rates, dressing and the nominal selections}
+\label{app:leptons:res:step2b}
+\emph{Pending}: the second production (tag \code{20261122\_zxcareful-step2b2}, Drell--Yan only) has the per-lepton candidate tables (a row for every reconstructed lepton, with identification, isolation, impact parameter and generator match), the reco dressing schemes
+(none, PF photons within $\Delta R < 0.1$ or $0.3$, POG FSR recovery; thresholds, $\Delta R$, identification and isolation use the bare lepton and the pair four-vector the dressed ones), the electron thresholds 33/15~GeV, and the pair variants around the nominal selections (pair choice, charge, pair $\pt$, $\Delta R$).
+Its results are not yet analysed.
+\label{app:leptons:res:perlepton}
+
 \subsubsection{Proposed final setup}
 \label{app:leptons:res:final}
-The choice is not made. The studies above give the following candidates for the decision (to be taken with the scale factors and the later steps in mind):
+Agreed in the review (not yet fully decided): the trigger sets of Section~\ref{app:leptons:res:trigger}; thresholds 27/15~GeV (muons) and 33/15~GeV (electrons); mass window $\pm20$~GeV around $m_Z$ (narrowed only if the non-resonant background requires it); pair choice closest to $m_Z$; opposite charge; the impact-parameter cut; no $\Delta R$ requirement between the leptons; electrons with the medium identification;
+muons with the fully corrected hybrid collection. For the muon identification the two candidates are shown and the decision is open:
 \begin{itemize}
-\item \emph{Trigger}: the OR of \code{IsoMu24}, \code{Mu50}, \code{CascadeMu100}, \code{HighPtTkMu100} (muons) and of \code{Ele30}, \code{Photon200}, \code{Ele115}, \code{Ele50\_PFJet165}, \code{Ele23\_Ele12}, \code{DoubleEle33} (electrons); the leading-lepton thresholds a few GeV above the lowest trigger threshold.
-\item \emph{Muons}: high-$\pt$ identification with the mini-isolation (efficiency 0.94 up to 600~GeV and 0.89 above, 3585 fake pairs per fb$^{-1}$ in the first bin) or with the tracker isolation (0.91, but 0.52 above 600~GeV, 3122); the mini-isolation has no scale factors in the MUO file.
-\item \emph{Electrons}: the medium cut-based identification (0.66--0.73, 2030 fake pairs per fb$^{-1}$ in the first bin) or the tight one (0.51--0.65, 1538).
-\item \emph{Pair}: the thresholds and the window trade efficiency against fake yield as in Tables~\ref{tab:thr} and~\ref{tab:win}; the pair choice, the muon collection, the impact-parameter cut, the charge requirement and the pair $\Delta R$ have no effect at the precision of the tables.
+\item[A] loose identification + mini-isolation (loose) + the impact-parameter cut: efficiency 0.963, 0.963, 0.965, 0.961 and 0.946 and 2478 fake pairs per fb$^{-1}$ in the first bin;
+\item[B] high-$\pt$ identification + mini-isolation (loose) (the impact-parameter cut is part of the identification): 0.941, 0.940, 0.941, 0.933 and 0.881 and 2416 fake pairs.
 \end{itemize}
+Candidate A is 2--3 points more efficient at 0--600~GeV and 6.5 points above, for 2.6\% more fake pairs in the first bin (the first bin is the one with most fakes). The mini-isolation has no scale factors in the MUO file (Section~\ref{app:leptons:pog}).
 
 \subsubsection{All variants}
 \label{app:leptons:scan}
-For completeness, the efficiency in four samples and the fake yield of all 95 variants, in the loose acceptance of Section~\ref{app:leptons:method} and integrated over $\ptll$.
+For completeness, the efficiency in four samples and the fake yield of all variants of the first production, in the loose acceptance of Section~\ref{app:leptons:method} and integrated over $\ptll$; the baselines are those of the first production (\code{mu\_highpt\_TkIsoLoose} at 26/15~GeV, \code{el\_id\_tight} at 35/15~GeV, window $61.2$--$121.2$~GeV) and are not the nominal selections.
 \begin{table}[htbp]
 \centering
 \caption{All muon variants: efficiency in four samples and the yield of fake pairs per fb$^{-1}$ of $WW$, $t\bar t$ and $tW$. The variant \code{mu\_samesign}
@@ -435,8 +469,10 @@ has no charge requirement. Starting point of each scan: \code{mu\_highpt\_TkIsoL
 \subsection{Open items}
 \label{app:leptons:open}
 \begin{itemize}
-\item The choice of the nominal selection of each flavour for the following steps (Section~\ref{app:leptons:res:final}); the scale-factor impact on the choice and its uncertainties.
-\item The cause of the loss of the muon tracker-isolation efficiency above 600~GeV (study with the stored isolation without the partner) and of the loss of the isolated electron paths above 600~GeV.
+\item The choice of the nominal muon identification between candidates A and B (Section~\ref{app:leptons:res:final}); the scale-factor impact on the choice and its uncertainties (mini-isolation has no scale factors).
+\item The analysis of the second production (per-lepton rates, reco dressing, 33/15~GeV electrons, pair variants); its fake yields exist for Drell--Yan only. The fake yields of the electron selections quoted in this section are at 35/15~GeV (first production) and the 33~GeV fake yield is not measured.
+\item Electron impact-parameter variables are not stored in the first production, so the electron impact-parameter cut is not studied there.
+\item The cause of the loss of the muon tracker-isolation efficiency above 600~GeV (the partner-aware PF isolation recovers 1.6 of 7 points for the PF isolation; the tracker isolation was not rerun), of the loss of the isolated electron paths above 600~GeV, of the 6\% reconstruction loss of electrons, and of the efficiency dip in the 150--200~GeV bin.
 \item The hard-process-level resolution of the Drell--Yan slices below their $\ptll$ edge (Section~\ref{app:leptons:res:resolution}).
 \item Seen in the first analysis pass and not investigated: the low pair efficiency of $WZ\to3\ell\nu$, the lower \code{Ele30} efficiency in the Drell--Yan 200--400~GeV sample than in the signal samples, and a trigger-efficiency bin slightly above 1 in the inclusive Drell--Yan sample.
 \item Correlations of the scale-factor uncertainties; trigger scale factors; the treatment of collimated pairs (isolation and efficiency scale factors); the $ZZ\to4\ell$ exit code 50663 of two failed jobs.
