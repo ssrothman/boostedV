@@ -83,6 +83,11 @@ Same config as step 3 (`ZX_careful_step3.yaml`), new sample list `samples_ZX_car
 ## Production files (written 2026-11-24, not submitted)
 `simulation/configs/ZX_careful_step4.yaml` and `_lowpt.yaml` (inclusive DY, `selection.lheVptMax: 200`) from `make_step4_config.py`; `simulation/production/samples_ZX_careful_step4.yaml` from `make_step4_samples.py`: the 18 samples of the step-2 list (signal, DY inclusive + PTLL bins, ZZ->4l, WZ->3lnu, WW, ttbar, tW, tbarW) with the step-2 job sizes and the inclusive DY limited to 101 jobs (about 10%, as in step 2).
 
+## Analysis code (4.3, written 2026-11-24)
+- `analysis/bkgStudy.py` (I/O; reuses the step-3 jet selection through `jetStudy.py` and `bvana/jetstudy.py`) writes per-event columns of the events with a settled jet (variant `cf4_clean`): weight, channel, pT(ll), m(ll), jet pT/eta/mSD, the stored `dPhi`, `asym`, `alpha`, PuppiMET pT and significance, `isBoson` (signal truth), and 50 extra-lepton counts `nx_pt<thr>_L<level>_ip<0/1>` (pT thresholds 5, 7, 10, 15, 20; levels 0 none, 1-4 loose to tight, muon levels 2-4 with loose PF isolation; IP cut off/on). Scans and figures of merit are made from the columns (4.4).
+- `analysis/bvana/bkgstudy.py`: veto definitions and counting (pair removed by dR < 0.01, as `DileptonSelector`). `tests/test_bkgstudy.py`: 5 tests, 5 of 5 mutants fail.
+- Check on the dev DY PTLL 400-600 file (501 events, 370 selected jets): stored `dPhi`, `asym`, `alpha` of the chosen jet equal an independent loop recomputation (max |diff| 5e-7, 6e-8, 1e-7; this is the first test of the stored `alpha` on a real file), and `nx_pt10_L2_ip0` equals an independent per-event count in all 370. Dev file: `~/nobackup/boostedV/testdata/step4_dev/DY400_step4.root`.
+
 ## Open questions
 1. Inclusive DY at 10% of the files (step-2 choice) or all of it? The LHE Vpt < 200 filter keeps the output small but the CPU cost is for every event.
 2. The offline veto grid (pT thresholds 5/7/10/15/20, muon loose/medium/tight and isolation, electron cutBased veto/loose/medium, dxy/dz).
