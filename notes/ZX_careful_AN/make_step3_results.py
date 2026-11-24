@@ -24,7 +24,7 @@ SAMPLES = [  # (stem, label, tex label, group)
     ('ggZH_Hto2C_Zto2L_powheg', '$ggZH$, $c\\bar c$', '$ggZH$, $H\\to c\\bar c$', 'ggZH'),
     ('ggZH_Hto2Glu_Zto2L_powheg', '$ggZH$, $gg$', '$ggZH$, $H\\to gg$', 'ggZH')]
 GROUPS = {'VV': 'ZZ, WZ', 'ZH': 'ZH', 'ggZH': 'ggZH'}
-COLORS = ['#2a78d6', '#eb6834', '#2a9d62', '#7a4cc2']
+COLORS = ['#2a78d6', '#eb6834', '#2a9d62', '#7a4cc2', '#c2a32a', '#555555', '#d6389a', '#2ab5c2']
 FIELDS = ['D0', 'D1', 'D2', 'S1', 'SB1', 'S2', 'SB2'] + ['cat%d' % k for k in range(1, 8)]
 CATS = ['no jet near $V$', '$V$ not contained', 'fails jet cuts', 'removed by cleaning', 'other jet selected', 'fails b2b/veto/kin.', 'selected (correct)']
 PTBINS = [0, 100, 170, 200, 250, 300, 400, 600, 1000, 1e9]
@@ -154,20 +154,42 @@ def catFigure(binvar, name):
     plt.close(fig)
 
 
-def scanFigure(variants, xs, xlabel, name, nominalX, samples=('ZZto2L2Q_powheg', 'ZH_Hto2B_Zto2L_powheg', 'ggZH_Hto2B_Zto2L_powheg', 'WZto2L2Q_powheg')):
-    fig, axs = plt.subplots(1, 2, figsize=(8, 3.4))
+FIGSAMPLES = ('ZZto2L2Q_powheg', 'WZto2L2Q_powheg', 'ZH_Hto2B_Zto2L_powheg', 'ggZH_Hto2B_Zto2L_powheg')
+BANDS = [(200, 300, (3, 4)), (300, 400, (5,)), (400, 600, (6,)), (600, None, (7, 8))]
+
+
+def variantFigure(variants, name, title=None):
+    """Efficiency (top) and purity (bottom) vs generator boson pT, one column per representative sample, one curve per (variant, label)."""
+    stems = [s for s in FIGSAMPLES if s in R]
     lab = {s[0]: s[1] for s in SAMPLES}
-    for i, stem in enumerate([s for s in samples if s in R]):
-        for ax, fn in zip(axs, (eff, purity)):
-            vals = [fn(stem, 'reco', v) for v in variants]
-            ax.errorbar(xs, [v[0][0] for v in vals], [v[1][0] for v in vals], color=COLORS[i], marker='o', ms=3, lw=1, label=lab[stem])
-    for ax, yl in zip(axs, ('efficiency', 'purity')):
-        style(ax, xlabel, yl)
-        ax.axvline(nominalX, color='#999', lw=0.7, ls=':')
-    axs[0].legend(fontsize=7)
+    fig, axs = plt.subplots(2, len(stems), figsize=(3.6 * len(stems), 5.6), squeeze=False, sharex=True, sharey='row')
+    x, _ = center(PTBINS[2:])
+    for j, stem in enumerate(stems):
+        for i, (v, vlab) in enumerate(variants):
+            for r, fn in enumerate((eff, purity)):
+                val, err = fn(stem, 'reco', v, 'bosonPt')
+                axs[r, j].errorbar(x * (1 + 0.012 * (i - len(variants) / 2)), val[2:], err[2:], color=COLORS[i % len(COLORS)], marker='o', ms=2.5, lw=0.9,
+                                   elinewidth=0.7, label=mt(vlab) if (r, j) == (0, 0) else None)
+        axs[0, j].set_title(lab[stem], fontsize=9)
+        style(axs[0, j], '', 'efficiency' if j == 0 else '')
+        style(axs[1, j], r'generator boson $\pt$ [GeV]', 'purity' if j == 0 else '')
+        axs[0, j].set_xscale('log')
+        axs[1, j].set_xscale('log')
+        axs[1, j].set_xticks([200, 300, 400, 600, 1000])
+        axs[1, j].set_xticklabels(['200', '300', '400', '600', '1000'])
+        axs[1, j].minorticks_off()
+        for r in (0, 1):
+            axs[r, j].set_ylim(0, 1.02)
+    axs[0, 0].legend(fontsize=6, loc='upper left')
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, 'figures', name))
     plt.close(fig)
+
+
+def merged(stem, level, variant, bins=BANDS, binvar='bosonPt'):
+    """Counts [field][band][3] with the generator-pT bins summed into `bins`."""
+    a = get(stem, level, variant, binvar)
+    return np.stack([a[:, list(idx)].sum(axis=1) for _, _, idx in bins], axis=1)
 
 
 def table(rows, header, fname, colfmt, caption=None, label=None):
@@ -183,57 +205,46 @@ def table(rows, header, fname, colfmt, caption=None, label=None):
         f.write('\\bottomrule\n\\end{longtable}\n')
 
 
+def cell(a, p=True):
+    """'eff (purity)' per band from merged counts."""
+    e, ee = ratio(field(a, 'SB1'), field(a, 'D1'))
+    pu, _ = ratio(field(a, 'SB1'), field(a, 'S1'))
+    return [fmt(e[k], d=3) + (' (%s)' % fmt(pu[k], d=2) if p else '') for k in range(a.shape[1])]
+
+
+def bandLabels():
+    return ['%d--%d' % (lo, hi) if hi else '$>%d$' % lo for lo, hi, _ in BANDS]
+
+
 def tables(variants):
     ss = present()
     names = [s[1] for s in ss]
-    # acceptance and nominal summary
     rows = []
     for stem, lab, *_ in ss:
-        a = get(stem, 'reco', 'nominal')
-        D0, D1, D2 = (field(a, t)[0] for t in ('D0', 'D1', 'D2'))
-        r12, e12 = ratio(field(a, 'D1'), field(a, 'D0'))
-        r23, e23 = ratio(field(a, 'D2'), field(a, 'D1'))
-        row = [lab, '%d' % D0[2], fmt(r12[0], e12[0]), fmt(r23[0], e23[0])]
-        for lv in ('reco', 'gen'):
-            e, ee = eff(stem, lv, 'nominal')
-            p, pe = purity(stem, lv, 'nominal')
-            e2, ee2 = eff(stem, lv, 'nominal', tier='D2')
-            row += [fmt(e[0], ee[0]), fmt(p[0], pe[0]), fmt(e2[0], ee2[0])]
-        rows.append(row)
-    table(rows, ['Sample', 'events D0', 'D1/D0', 'D2/D1', 'eff reco', 'purity reco', 'eff D2 reco', 'eff gen', 'purity gen', 'eff D2 gen'],
-          'appendix_jets_table_nominal.tex', 'lrcccccccc')
-    # failure categories
-    rows = []
-    for stem, lab, *_ in ss:
-        a = get(stem, 'reco', 'nominal')
-        row = [lab]
-        for c in range(1, 8):
-            v, e = ratio(field(a, 'cat%d' % c), field(a, 'D1'))
-            row.append(fmt(v[0]))
-        rows.append(row)
-    table(rows, ['Sample'] + ['(%d)' % k for k in range(1, 8)], 'appendix_jets_table_categories.tex', 'l' + 'c' * 7)
-    # cut flow
-    flow = [('cf0_floor', 'AK8 floor, leading jet'), ('cf1_pt', r'$\ptj > 200$'), ('cf2_eta', r'$|\eta| < 2.4$'), ('cf3_id', 'TightLepVeto'),
-            ('cf4_clean', r'cleaning $\Delta R > 0.8$'), ('cf5_dphi', r'$\Delta\phi > 2.0$'), ('cf6_asym', r'$A < 0.3$ (nominal)'),
-            ('cf7_veto', r'extra-jet veto $\alpha = 0$')]
-    excl = [('ex_pt', r'no $\pt$ cut (floor 100)'), ('ex_eta', r'$|\eta| < 2.5$'), ('ex_id', 'no ID'), ('ex_clean', 'no cleaning'),
-            ('ex_dphi', r'no $\Delta\phi$'), ('ex_asym', 'no asymmetry')]
-    for fname, lst, title in (('cutflow_seq', flow, 'sequential'), ('cutflow_excl', excl, 'exclusive')):
+        rows.append([lab] + cell(merged(stem, 'reco', 'nominal')) + cell(merged(stem, 'gen', 'nominal'), False))
+    table(rows, ['Sample'] + ['reco ' + b for b in bandLabels()] + ['gen ' + b for b in bandLabels()], 'appendix_jets_table_nominal.tex', 'l' + 'c' * 8)
+    for what, fname in (('SB1', 'scan_eff'), ('pur', 'scan_pur')):
+        band = [(300, 600, (5, 6))]
         rows = []
-        for v, lab in [('nominal', 'nominal')] * (title == 'exclusive') + lst:
-            rows.append([lab if v != 'nominal' or title == 'exclusive' else lab] +
-                        [fmt(eff(s[0], 'reco', v)[0][0], d=3) + ' (%s)' % fmt(purity(s[0], 'reco', v)[0][0], d=2) for s in ss])
-        table(rows, ['Selection'] + names, 'appendix_jets_table_%s.tex' % fname, 'l' + 'c' * len(ss))
-    # scan of every variant
-    for what, fn, fname in (('efficiency', eff, 'scan_eff'), ('purity', purity, 'scan_pur')):
-        rows = [[tex(v)] + [fmt(*(x[0] for x in fn(s[0], 'reco', v)), d=3) for s in ss] for v in variants]
+        for v in variants:
+            row = [tex(v)]
+            for s in ss:
+                a = merged(s[0], 'reco', v, band)
+                row.append(fmt(ratio(field(a, 'SB1'), field(a, 'D1' if what == 'SB1' else 'S1'))[0][0], d=3))
+            rows.append(row)
         table(rows, ['Variant'] + names, 'appendix_jets_table_%s.tex' % fname, 'l' + 'c' * len(ss),
-              'Reco-level %s (D1) of all variants.' % what, 'tab:jetscan' + fname[5:])
+              ('Reco-level %s for generator boson $300 \\leq \\pt < 600\\GeV$ of all variants.' % ('efficiency' if what == 'SB1' else 'purity')), 'tab:jetscan' + fname[5:])
     rows = []
     for v in variants:
-        rows.append([tex(v)] + [fmt(*(x[0] for x in eff(s[0], 'gen', v)), d=3) if 'gen|%s|all' % v in R[s[0]]['counts'] else '--' for s in ss])
+        if 'gen|%s|all' % v not in R[ss[0][0]]['counts']:
+            continue
+        row = [tex(v)]
+        for s in ss:
+            a = merged(s[0], 'gen', v, [(300, 600, (5, 6))])
+            row.append(fmt(ratio(field(a, 'SB1'), field(a, 'D1'))[0][0], d=3))
+        rows.append(row)
     table(rows, ['Variant'] + names, 'appendix_jets_table_scan_gen.tex', 'l' + 'c' * len(ss),
-          'Efficiency (gen jets, D0) of the variants that apply at gen level.', 'tab:jetscan_gen')
+          'Efficiency (gen jets, generator-accepted events) for generator boson $300 \\leq \\pt < 600\\GeV$ of the variants that apply at gen level.', 'tab:jetscan_gen')
 
 
 # resolution
@@ -305,8 +316,8 @@ def resFigure(groupStems, defs, name, ylabel='relative residual', labels=None, m
         for i, (k, p) in enumerate(curves.items()):
             if len(p) == 0:
                 continue
-            axs[0, j].errorbar(p[:, 0], p[:, 1], p[:, 2], color=COLORS[i % 4], marker='o', ms=3, lw=1, label=(labels or {}).get(k, k))
-            axs[1, j].errorbar(p[:, 0], p[:, 3], p[:, 4], color=COLORS[i % 4], marker='o', ms=3, lw=1)
+            axs[0, j].errorbar(p[:, 0], p[:, 1], p[:, 2], color=COLORS[i % len(COLORS)], marker='o', ms=3, lw=1, label=(labels or {}).get(k, k))
+            axs[1, j].errorbar(p[:, 0], p[:, 3], p[:, 4], color=COLORS[i % len(COLORS)], marker='o', ms=3, lw=1)
         axs[0, j].set_title(title)
         axs[0, j].axhline(0, color='#999', lw=0.7)
         style(axs[0, j], '', 'median ' + ylabel)
@@ -404,18 +415,28 @@ def main():
         for b in ('bosonPt', 'dRqq'):
             catFigure(b, 'jetCat_%s.pdf' % b)
     if do('scan'):
-        scanFigure(['ptMin170', 'ptMin185', 'nominal', 'ptMin250', 'ptMin300', 'ptMin350', 'ptMin400'], [170, 185, 200, 250, 300, 350, 400],
-                   r'$\ptj$ minimum [GeV]', 'jetScan_pt.pdf', 200)
-        scanFigure(['dphi-1', 'nominal', 'dphi2.4', 'dphi2.8', 'dphi3'], [0, 2.0, 2.4, 2.8, 3.0], r'$\Delta\phi$ minimum', 'jetScan_dphi.pdf', 2.0)
-        scanFigure(['asym0.2', 'nominal', 'asym0.5', 'asym0.8', 'asymnone'], [0.2, 0.3, 0.5, 0.8, 1.0], 'asymmetry maximum', 'jetScan_asym.pdf', 0.3)
-        scanFigure(['nominal', 'alpha0', 'alpha0.1', 'alpha0.2', 'alpha0.3', 'alpha0.5'], [-0.05, 0, 0.1, 0.2, 0.3, 0.5], r'extra-jet veto $\alpha$ (first point: off)',
-                   'jetScan_alpha.pdf', -0.05)
+        V = lambda *names: [(n, l) for n, l in names]
+        variantFigure(V(('cf0_floor', 'leading jet'), ('cf1_pt', r'+ $\ptj>200$'), ('cf2_eta', r'+ $|\eta|<2.4$'), ('cf3_id', '+ TightLepVeto'),
+                        ('cf4_clean', r'+ cleaning'), ('cf5_dphi', r'+ $\Delta\phi>2.0$'), ('cf6_asym', '+ asym. $<0.3$ (nominal)'),
+                        ('cf7_veto', r'+ veto $\alpha=0$')), 'jetCutflow_seq.pdf')
+        variantFigure(V(('nominal', 'nominal'), ('ex_pt', r'no $\ptj$ cut'), ('ex_eta', r'$|\eta|<2.5$'), ('ex_id', 'no ID'), ('ex_clean', 'no cleaning'),
+                        ('ex_dphi', r'no $\Delta\phi$'), ('ex_asym', 'no asymmetry')), 'jetCutflow_excl.pdf')
+        variantFigure(V(('ptMin170', '170'), ('ptMin185', '185'), ('nominal', '200 (nominal)'), ('ptMin250', '250'), ('ptMin300', '300'), ('ptMin350', '350'),
+                        ('ptMin400', '400')), 'jetScan_pt.pdf')
+        variantFigure(V(('dphi-1', 'none'), ('nominal', '2.0 (nominal)'), ('dphi2.4', '2.4'), ('dphi2.8', '2.8'), ('dphi3', '3.0')), 'jetScan_dphi.pdf')
+        variantFigure(V(('asym0.2', '0.2'), ('nominal', '0.3 (nominal)'), ('asym0.5', '0.5'), ('asym0.8', '0.8'), ('asymnone', 'none')), 'jetScan_asym.pdf')
+        variantFigure(V(('nominal', 'none (nominal)'), ('alpha0', '0'), ('alpha0.1', '0.1'), ('alpha0.2', '0.2'), ('alpha0.3', '0.3'), ('alpha0.5', '0.5')),
+                      'jetScan_alpha.pdf')
+        variantFigure(V(('nominal', 'none (nominal)'), ('mass_axisSD_30', r'$\pm30$'), ('mass_axisSD_20', r'$\pm20$'), ('mass_axisSD_15', r'$\pm15$'),
+                        ('mass_axisSD_10', r'$\pm10$')), 'jetScan_mass.pdf')
+        variantFigure(V(('nominal', 'none (nominal)'), ('tau21_0.6', r'$\tau_{21}<0.6$'), ('tau21_0.5', '0.5'), ('tau21_0.4', '0.4'), ('tau21_0.3', '0.3'),
+                        ('n2_0.3', r'$N_2<0.3$'), ('n2_0.25', '0.25'), ('n2_0.2', '0.2')), 'jetScan_substructure.pdf')
     if do('tables'):
         tables(variants)
     if do('res'):
         groups = {'$ZZ$, $WZ$': [s[0] for s in present('VV')], '$ZH$': [s[0] for s in present('ZH')], '$ggZH$': [s[0] for s in present('ggZH')]}
         pt = {'jet': rel('ptJet'), 'jet, JEC only': rel('ptJEC'), 'jet, uncorrected': rel('ptRaw'), 'Z(ll)': rel('ptll')}
-        resFigure(groups, pt, 'jetRes_pt.pdf', 'residual $(\\pt^{R} - \\pt^{V})/\\pt^{V}$')
+        resFigure(groups, dict(pt, **{'jet + ISR': rel('ptJetISR')}), 'jetRes_pt.pdf', 'residual $(\\pt^{R} - \\pt^{V})/\\pt^{V}$')
         mass = {'msd': rel('msd', 'genMass'), 'corrected SD': rel('mAxisSD', 'genMass'), 'jet mass': rel('jetMass', 'genMass')}
         resFigure(groups, mass, 'jetRes_mass.pdf', 'mass residual')
         dirs = {a: dirRes(a) for a in ('jet', 'SoftDrop', 'WtaCA', 'recoil')}
@@ -424,7 +445,7 @@ def main():
         resolutionTables(groups, allp, 'appendix_jets_table_res_pt.tex')
         allp_sel = dict(allp, combined=combined(selectedMask))
         resolutionTables(groups, allp_sel, 'appendix_jets_table_res_pt_sel.tex', mask=selectedMask)
-        resFigure(groups, dict(pt, combined=combined(selectedMask)), 'jetRes_pt_sel.pdf', 'residual $(\\pt^{R} - \\pt^{V})/\\pt^{V}$', mask=selectedMask)
+        resFigure(groups, dict(pt, **{'jet + ISR': rel('ptJetISR')}, combined=combined(selectedMask)), 'jetRes_pt_sel.pdf', 'residual $(\\pt^{R} - \\pt^{V})/\\pt^{V}$', mask=selectedMask)
         closureTable(groups)
         resolutionTables(groups, mass, 'appendix_jets_table_res_mass.tex')
         resolutionTables(groups, {a: dirRes(a) for a in ['jet', 'recoil'] + ['SoftDrop', 'SoftDropB1', 'SoftDropZ005', 'Trim', 'WtaCA', 'WtaKT', 'Truth']},

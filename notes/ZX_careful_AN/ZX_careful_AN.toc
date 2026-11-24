@@ -1,0 +1,93 @@
+\contentsline {section}{\numberline {1}Introduction and scope}{4}{section.1}%
+\contentsline {section}{\numberline {2}Software and workflow}{4}{section.2}%
+\contentsline {paragraph}{Resources.}{5}{section*.2}%
+\contentsline {section}{\numberline {3}Samples and normalisation}{5}{section.3}%
+\contentsline {paragraph}{Choice of samples.}{11}{section*.3}%
+\contentsline {paragraph}{Normalisation.}{11}{section*.4}%
+\contentsline {subsection}{\numberline {3.1}Processes of the \texttt {ZX\_careful} study}{11}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}POG recommendations}{12}{subsection.3.2}%
+\contentsline {section}{\numberline {4}Event selection: overview}{12}{section.4}%
+\contentsline {section}{\numberline {5}Reconstruction-level event selection}{13}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Trigger}{13}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Primary vertex}{14}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}MET filters}{14}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Jet veto map}{14}{subsection.5.4}%
+\contentsline {subsection}{\numberline {5.5}Muon momentum assignment and corrections}{15}{subsection.5.5}%
+\contentsline {subsection}{\numberline {5.6}Electrons}{15}{subsection.5.6}%
+\contentsline {subsection}{\numberline {5.7}Missing transverse momentum}{16}{subsection.5.7}%
+\contentsline {subsection}{\numberline {5.8}Lepton objects}{16}{subsection.5.8}%
+\contentsline {subsection}{\numberline {5.9}Dilepton selection}{17}{subsection.5.9}%
+\contentsline {paragraph}{Extra-lepton veto.}{18}{section*.5}%
+\contentsline {section}{\numberline {6}Generator-level event selection}{18}{section.6}%
+\contentsline {section}{\numberline {7}Jets}{18}{section.7}%
+\contentsline {paragraph}{Step-3 configuration.}{19}{section*.6}%
+\contentsline {subsection}{\numberline {7.1}Reconstructed AK8 jets}{19}{subsection.7.1}%
+\contentsline {paragraph}{Stored jet properties.}{20}{section*.7}%
+\contentsline {subsection}{\numberline {7.2}Alternative jet axes}{21}{subsection.7.2}%
+\contentsline {subsection}{\numberline {7.3}Soft-drop subjets and the corrected soft-drop mass}{21}{subsection.7.3}%
+\contentsline {subsection}{\numberline {7.4}Generator-level AK8 jets}{22}{subsection.7.4}%
+\contentsline {subsection}{\numberline {7.5}Lepton--jet overlap}{23}{subsection.7.5}%
+\contentsline {section}{\numberline {8}Event selection: back-to-back jet}{23}{section.8}%
+\contentsline {paragraph}{State after step 3.}{23}{section*.8}%
+\contentsline {section}{\numberline {9}Energy correlators}{24}{section.9}%
+\contentsline {paragraph}{Projected two-point correlator (E2C).}{24}{section*.9}%
+\contentsline {paragraph}{One-point correlator (E1C): strategy.}{24}{section*.10}%
+\contentsline {paragraph}{Frame definitions.}{25}{section*.11}%
+\contentsline {paragraph}{E1C about the alternative axes.}{26}{section*.12}%
+\contentsline {paragraph}{Charge- and energy-weighted correlators (not run).}{26}{section*.13}%
+\contentsline {paragraph}{Output.}{26}{section*.14}%
+\contentsline {section}{\numberline {10}Order of corrections and selections}{26}{section.10}%
+\contentsline {paragraph}{Event-level requirements.}{26}{section*.15}%
+\contentsline {paragraph}{Muons.}{26}{section*.16}%
+\contentsline {paragraph}{Electrons.}{27}{section*.17}%
+\contentsline {paragraph}{Generator-level leptons.}{27}{section*.18}%
+\contentsline {paragraph}{Reconstructed AK8 jets.}{27}{section*.19}%
+\contentsline {paragraph}{Generator-level AK8 jets.}{28}{section*.20}%
+\contentsline {paragraph}{Event filter and analysis.}{28}{section*.21}%
+\contentsline {section}{\numberline {11}Event weights, corrections and stored information}{28}{section.11}%
+\contentsline {section}{\numberline {12}Cutflow}{28}{section.12}%
+\contentsline {section}{\numberline {13}Analysis regions}{28}{section.13}%
+\contentsline {section}{\numberline {14}Validation}{31}{section.14}%
+\contentsline {section}{\numberline {15}Known issues and open items}{33}{section.15}%
+\contentsline {section}{\numberline {A}Dilepton selection study (step 2)}{35}{appendix.A}%
+\contentsline {paragraph}{Status.}{35}{section*.22}%
+\contentsline {subsection}{\numberline {A.1}Method}{36}{subsection.A.1}%
+\contentsline {paragraph}{Generator $Z\to \ell \ell $ and acceptance.}{36}{section*.23}%
+\contentsline {paragraph}{Efficiency, fake rates and resolution.}{36}{section*.24}%
+\contentsline {subsection}{\numberline {A.2}Samples, corrections, scale factors and POG recommendations}{37}{subsection.A.2}%
+\contentsline {subsection}{\numberline {A.3}Triggers}{37}{subsection.A.3}%
+\contentsline {subsection}{\numberline {A.4}Validation of the tools}{39}{subsection.A.4}%
+\contentsline {subsection}{\numberline {A.5}Results}{39}{subsection.A.5}%
+\contentsline {subsubsection}{\numberline {A.5.1}Trigger}{40}{subsubsection.A.5.1}%
+\contentsline {subsubsection}{\numberline {A.5.2}Single-lepton selections}{43}{subsubsection.A.5.2}%
+\contentsline {subsubsection}{\numberline {A.5.3}Dilepton selection}{49}{subsubsection.A.5.3}%
+\contentsline {subsubsection}{\numberline {A.5.4}Resolutions and dressing}{51}{subsubsection.A.5.4}%
+\contentsline {subsubsection}{\numberline {A.5.5}Second production: per-lepton rates, dressing and the nominal selections}{57}{subsubsection.A.5.5}%
+\contentsline {paragraph}{Per-lepton rates.}{58}{section*.25}%
+\contentsline {paragraph}{Reco dressing.}{61}{section*.26}%
+\contentsline {paragraph}{Nominal selections and pair variants.}{64}{section*.27}%
+\contentsline {subsubsection}{\numberline {A.5.6}Final selection}{65}{subsubsection.A.5.6}%
+\contentsline {subsubsection}{\numberline {A.5.7}All variants}{65}{subsubsection.A.5.7}%
+\contentsline {subsection}{\numberline {A.6}Open items}{66}{subsection.A.6}%
+\contentsline {section}{\numberline {B}Hadronic boson jet study (step 3)}{70}{appendix.B}%
+\contentsline {paragraph}{Status.}{70}{section*.28}%
+\contentsline {subsection}{\numberline {B.1}Method}{70}{subsection.B.1}%
+\contentsline {paragraph}{Production.}{70}{section*.29}%
+\contentsline {paragraph}{Weights and errors.}{70}{section*.30}%
+\contentsline {subsection}{\numberline {B.2}Results}{70}{subsection.B.2}%
+\contentsline {subsubsection}{\numberline {B.2.1}Nominal selection}{70}{subsubsection.B.2.1}%
+\contentsline {paragraph}{Definitions.}{70}{section*.31}%
+\contentsline {paragraph}{Turn-on.}{71}{section*.32}%
+\contentsline {paragraph}{Failures.}{71}{section*.33}%
+\contentsline {subsubsection}{\numberline {B.2.2}Cut flow and scans}{73}{subsubsection.B.2.2}%
+\contentsline {paragraph}{Cut flow.}{75}{section*.34}%
+\contentsline {paragraph}{Scans.}{75}{section*.35}%
+\contentsline {paragraph}{Matching.}{78}{section*.36}%
+\contentsline {subsubsection}{\numberline {B.2.3}Resolution}{78}{subsubsection.B.2.3}%
+\contentsline {paragraph}{Definitions.}{78}{section*.37}%
+\contentsline {paragraph}{Boson $p_{\mathrm {T}}$.}{78}{section*.38}%
+\contentsline {paragraph}{Mass.}{81}{section*.39}%
+\contentsline {paragraph}{Direction.}{81}{section*.40}%
+\contentsline {subsection}{\numberline {B.3}Findings}{82}{subsection.B.3}%
+\contentsline {subsection}{\numberline {B.4}Limits}{84}{subsection.B.4}%
+\contentsline {subsection}{\numberline {B.5}All variants}{84}{subsection.B.5}%
