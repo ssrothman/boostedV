@@ -350,6 +350,7 @@ selection:
           dPhiMin: 2.8
           asymmetryMax: 0.3
           extraJetAlphaMax: -1.0
+          storeVariables: true
       Zee:
         type: dilepton
         triggers:
@@ -374,6 +375,7 @@ selection:
           dPhiMin: 2.8
           asymmetryMax: 0.3
           extraJetAlphaMax: -1.0
+          storeVariables: true
     electronCorrections:
       correctionFile: /cvmfs/cms-griddata.cern.ch/cat/metadata/EGM/Run3-22EFGSep23-Summer22EE-NanoAODv12/latest/electronSS_EtDependent.json.gz
       ptMin: 10.0
@@ -427,6 +429,7 @@ selection:
           dPhiMin: 2.8
           asymmetryMax: 0.3
           extraJetAlphaMax: -1.0
+          storeVariables: true
       Zee:
         type: dilepton
         objects: genTightElectrons
@@ -443,6 +446,7 @@ selection:
           dPhiMin: 2.8
           asymmetryMax: 0.3
           extraJetAlphaMax: -1.0
+          storeVariables: true
 jets:
   cleaning:
     channels:

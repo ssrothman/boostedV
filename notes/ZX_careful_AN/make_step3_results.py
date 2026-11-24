@@ -101,7 +101,7 @@ def present(group=None):
     return [s for s in SAMPLES if s[0] in R and (group is None or s[3] == group)]
 
 
-def effFigure(binvar, name, level='reco'):
+def effFigure(binvar, name, variant='nominal'):
     """Efficiency and purity of the nominal selection vs `binvar`, one panel row per sample group; reco (solid) and gen (dashed)."""
     gs = [g for g in GROUPS if present(g)]
     fig, axs = plt.subplots(2, len(gs), figsize=(4.3 * len(gs), 6.4), squeeze=False, sharex=True)
@@ -110,7 +110,7 @@ def effFigure(binvar, name, level='reco'):
         for i, (stem, lab, *_rest) in enumerate(present(g)):
             for lv, ls in (('reco', '-'), ('gen', '--')):
                 for r, fn in enumerate((eff, purity)):
-                    v, e = fn(stem, lv, 'nominal', binvar)
+                    v, e = fn(stem, lv, variant, binvar)
                     axs[r, j].errorbar(x, v, e, xerr=None, color=COLORS[i], ls=ls, marker='o' if lv == 'reco' else 's', ms=3, lw=1,
                                        label=lab if lv == 'reco' else None)
         axs[0, j].set_title(GROUPS[g])
@@ -121,7 +121,7 @@ def effFigure(binvar, name, level='reco'):
             axs[r, j].set_ylim(0, 1)
             if binvar in ('bosonPt', 'ptll'):
                 axs[r, j].set_xscale('symlog', linthresh=100) if False else None
-    fig.suptitle('solid: reco jets, dashed: gen jets (nominal selection)', fontsize=9)
+    fig.suptitle('solid: reco jets, dashed: gen jets (%s selection)' % ('nominal' if variant == 'nominal' else 'settled'), fontsize=9)
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, 'figures', name))
     plt.close(fig)
@@ -165,10 +165,10 @@ def variantFigure(variants, name, title=None):
     fig, axs = plt.subplots(2, len(stems), figsize=(3.6 * len(stems), 5.6), squeeze=False, sharex=True, sharey='row')
     x, _ = center(PTBINS[2:])
     for j, stem in enumerate(stems):
-        for i, (v, vlab) in enumerate(variants):
+        for i, (v, vlab, *dash) in enumerate(variants):
             for r, fn in enumerate((eff, purity)):
                 val, err = fn(stem, 'reco', v, 'bosonPt')
-                axs[r, j].errorbar(x * (1 + 0.012 * (i - len(variants) / 2)), val[2:], err[2:], color=COLORS[i % len(COLORS)], marker='o', ms=2.5, lw=0.9,
+                axs[r, j].errorbar(x * (1 + 0.012 * (i - len(variants) / 2)), val[2:], err[2:], color=COLORS[i % len(COLORS)], marker='o', ms=2.5, lw=0.9, ls='--' if dash else '-',
                                    elinewidth=0.7, label=mt(vlab) if (r, j) == (0, 0) else None)
         axs[0, j].set_title(lab[stem], fontsize=9)
         style(axs[0, j], '', 'efficiency' if j == 0 else '')
@@ -214,6 +214,13 @@ def cell(a, p=True):
 
 def bandLabels():
     return ['%d--%d' % (lo, hi) if hi else '$>%d$' % lo for lo, hi, _ in BANDS]
+
+
+def settledTable(variant='cf4_clean'):
+    rows = []
+    for stem, lab, *_ in present():
+        rows.append([lab] + cell(merged(stem, 'reco', variant)) + cell(merged(stem, 'gen', variant), False))
+    table(rows, ['Sample'] + ['reco ' + b for b in bandLabels()] + ['gen ' + b for b in bandLabels()], 'appendix_jets_table_settled_eff.tex', 'l' + 'c' * 8)
 
 
 def tables(variants):
@@ -414,6 +421,11 @@ def main():
     if do('cat'):
         for b in ('bosonPt', 'dRqq'):
             catFigure(b, 'jetCat_%s.pdf' % b)
+    if do('settled'):
+        effFigure('bosonPt', 'jetEffSettled_bosonPt.pdf', 'cf4_clean')
+        variantFigure([('cf0_floor', 'leading jet'), ('cf1_pt', r'+ $\ptj>200$'), ('cf2_eta', r'+ $|\eta|<2.4$'), ('cf3_id', '+ TightLepVeto'),
+                       ('cf4_clean', '+ cleaning (settled)'), ('cf5_dphi', r'+ $\Delta\phi>2.0$ (not applied)', 1),
+                       ('cf6_asym', '+ asym. $<0.3$ (not applied)', 1), ('cf7_veto', r'+ veto $\alpha=0$ (not applied)', 1)], 'jetCutflowSettled.pdf')
     if do('scan'):
         V = lambda *names: [(n, l) for n, l in names]
         variantFigure(V(('cf0_floor', 'leading jet'), ('cf1_pt', r'+ $\ptj>200$'), ('cf2_eta', r'+ $|\eta|<2.4$'), ('cf3_id', '+ TightLepVeto'),
@@ -433,6 +445,7 @@ def main():
                         ('n2_0.3', r'$N_2<0.3$'), ('n2_0.25', '0.25'), ('n2_0.2', '0.2')), 'jetScan_substructure.pdf')
     if do('tables'):
         tables(variants)
+        settledTable()
     if do('res'):
         groups = {'$ZZ$, $WZ$': [s[0] for s in present('VV')], '$ZH$': [s[0] for s in present('ZH')], '$ggZH$': [s[0] for s in present('ggZH')]}
         pt = {'jet': rel('ptJet'), 'jet, JEC only': rel('ptJEC'), 'jet, uncorrected': rel('ptRaw'), 'Z(ll)': rel('ptll')}

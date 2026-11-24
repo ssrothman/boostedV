@@ -91,3 +91,4 @@
 \contentsline {subsection}{\numberline {B.3}Findings}{82}{subsection.B.3}%
 \contentsline {subsection}{\numberline {B.4}Limits}{84}{subsection.B.4}%
 \contentsline {subsection}{\numberline {B.5}All variants}{84}{subsection.B.5}%
+\contentsline {subsection}{\numberline {B.6}Settled jet selection}{91}{subsection.B.6}%

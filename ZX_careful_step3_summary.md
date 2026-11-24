@@ -16,3 +16,9 @@ Date 2026-11-23. Production `20261123_zxcareful-step3` (8 signal samples; 3 samp
 3. Cause of the high-pT b2b losses (ZZ, WZ, ggZH) and of the WZ cleaning loss: isolate with per-cut counts before step 4 or leave.
 4. Not done from the plan: mass of the constituent sum (constituents not stored), PUPPI vs MiniAOD-floor comparison, ISR as a pT correction (only the widths of the jet + ISR estimator are given).
 5. Whether to resubmit the 4 missing jobs (WZ 1, ggZH bb 2, ZH gg 1) under a new tag.
+
+## Decisions (2026-11-24)
+1. Settled selection: leading TightLepVeto AK8 jet, pT > 200, |eta| < 2.4, cleaning 0.8; no dphi, asymmetry or extra-jet cut. Their values are stored per jet (`dPhi<ch>`, `asym<ch>`, `alpha<ch>`; `storeVariables` in the channel `backToBack` config, step-3 config regenerated); test them for background rejection in step 4.
+2. No mass or substructure cuts for now.
+3. Baselines: fully corrected soft-drop mass and axis; fully corrected jet pT.
+4. The new columns exist only in a new production (not resubmitted); checked locally on 300 DY events against an independent recomputation (dPhi, asym).

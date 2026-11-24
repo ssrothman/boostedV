@@ -6,7 +6,7 @@ Changes with respect to step 1:
             medium electrons with |dxy| < 0.2, |dz| < 0.5 (smeared), POG FSR dressing, 27/33 and 15 GeV, mZ +- 20 GeV, the
             trigger ORs of the table; pT(ll) >= 150 GeV; extra-lepton veto off
   jets      no recoil axis (offline: phi of the Z + pi, eta of the jet); reco AK8 from 100 GeV and gen AK8 from 120 GeV, |eta| < 2.5, no identification and no constituent requirement (the
-            selections are scanned offline); back-to-back and extra-jet veto disabled; no EEC observables
+            selections are scanned offline); back-to-back and extra-jet veto disabled, their variables (dPhi, asym, alpha per channel) stored for every jet; no EEC observables
   output    AK4 jets with the JER of the extra-jet veto, gen AK4 jets, the generator hadronic boson; no GenPart
 """
 import argparse
@@ -45,7 +45,7 @@ reco['objects']['looseElectrons']['cut'] = (
     "pt > 15 && %s && electronID('cutBasedElectronID-RunIIIWinter22-V1-medium') > 0.5 && abs(dB('PV2D')) < 0.2 && "
     "abs(dB('PVDZ')) < 0.5" % EL_ACCEPT)
 gen = cfg['selection']['gen']
-b2bOff = {'enabled': False, 'dPhiMin': 2.8, 'asymmetryMax': 0.3, 'extraJetAlphaMax': -1.0}
+b2bOff = {'enabled': False, 'dPhiMin': 2.8, 'asymmetryMax': 0.3, 'extraJetAlphaMax': -1.0, 'storeVariables': True}
 for level, lead in ((reco, {'Zmumu': 27.0, 'Zee': 33.0}), (gen, {'Zmumu': 27.0, 'Zee': 33.0})):
     for ch, spec in level['channels'].items():
         spec.update(leadPtMin=lead[ch], subleadPtMin=15.0, massMin=MZ - WINDOW, massMax=MZ + WINDOW, pairPtMin=PAIR_PT_MIN,

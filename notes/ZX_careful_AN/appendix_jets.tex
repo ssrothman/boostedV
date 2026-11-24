@@ -279,3 +279,53 @@ $\tau$ leptons. The mass of the sum of the constituents, the \code{PUPPI} versus
 \input{appendix_jets_table_scan_pur.tex}
 \input{appendix_jets_table_scan_gen.tex}
 \end{landscape}
+
+\subsection{Settled jet selection}
+\label{app:jets:settled}
+The conclusions of the step-3 study fix the selection of the boson jet used in the following steps; it is the ``cleaning'' stage of the cut flow (Figure~\ref{fig:jetcutflow}), i.e.\ the nominal selection of Section~\ref{app:jets:nominal} without the $\Delta\phi$, asymmetry and extra-jet requirements.
+These three quantities, which are the dominant cost of the nominal selection at high $\pt$ (Section~\ref{app:jets:cutflow}), are not cut on but stored for every jet in the \code{RecoJet} and \code{GenJet} tables as \code{dPhi<ch>}, \code{asym<ch>} and \code{alpha<ch>} ($\mathrm{ch}$ = \code{Zmumu}, \code{Zee}), so that they can be applied or varied later; their effect on the background rejection is to be tested in step~4. Mass, substructure and the other observables of the scans are not cut on either, and can be explored later.
+The columns are the $|\Delta\phi|$ between the jet and the $Z$ of the channel, $|\ptj - \ptll|/(\ptj + \ptll)$, and $\alpha$, the $\pt$ of the leading extra AK4 jet divided by $\ptll$ (extra jet: $\pt > 20\GeV$, $|\eta| < 2.4$, TightLepVeto, $\Delta R > 1.2$ from the jet and $> 0.4$ from the selected leptons; $\alpha = 0$ if there is none); they are NaN in the events that do not pass the channel. The extra-jet veto at $\alpha_\mathrm{max}$ is then $\alpha > 0$ and $\alpha \geq \alpha_\mathrm{max}$, which is the in-job definition (checked in the unit tests of the producer).
+The boson $\pt$ is estimated with the fully corrected jet $\pt$ (Section~\ref{app:jets:res}; the corrections are the JEC and JER of the table), and the boson mass and direction with the fully corrected soft-drop mass and the soft-drop axis, which are the baselines of the following steps.
+\begin{table}[htbp]
+\centering
+\small
+\caption{The settled selection of the boson jet. ``Stored'' means a column of the jet table, with no requirement.}
+\label{tab:jetsettled}
+\begin{tabular}{ll}
+\toprule
+Item & Settled choice \\
+\midrule
+Jet selector & highest-$\pt$ AK8 PUPPI jet that passes the requirements below \\
+$\pt$ (JEC and JER) & $> 200\GeV$ \\
+$|\eta|$ & $< 2.4$ \\
+Identification & TightLepVeto \\
+Lepton cleaning & no selected lepton within $\Delta R < 0.8$ \\
+$\Delta\phi(\text{jet}, Z)$, asymmetry, $\alpha$ & no requirement; stored \\
+Mass, $\tau_{21}$, $N_2$, $\ptj/\ptll$, recoil angle, $H_T$ & no requirement \\
+Boson $\pt$ estimator & fully corrected jet $\pt$ \\
+Boson mass and direction estimators & fully corrected soft-drop mass and soft-drop axis \\
+Boson-jet matching (for efficiencies) & $\Delta R(\text{jet}, V) < 0.8$ and both quarks within 0.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{As Table~\ref{tab:jetnominal}, for the settled selection.}
+\label{tab:jetsettledeff}
+\input{appendix_jets_table_settled_eff.tex}
+\end{table}
+The efficiency of the settled selection (Table~\ref{tab:jetsettledeff}, Figure~\ref{fig:jeteffsettled}) is 0.29, 0.63, 0.76 and 0.88 for $ZZ$, 0.39, 0.58, 0.65 and 0.65 for $WZ$, 0.04, 0.50, 0.76 and 0.89 for $ZH$, $H\to b\bar b$ and 0.04, 0.46, 0.69 and 0.80 for $ggZH$, $H\to b\bar b$ in the four generator-$\pt$ bins, against 0.28, 0.58, 0.66 and 0.70, 0.37, 0.51, 0.50 and 0.43, 0.04, 0.49, 0.72 and 0.85, and 0.04, 0.40, 0.48 and 0.38 for the nominal selection. Above $300\GeV$ the purity is within 0.03 of the efficiency, so nearly all the selected jets are boson jets and the remaining loss is the kinematic loss of Figure~\ref{fig:jetcat}; it is lower than that of the nominal selection by at most 0.04 for $ZZ$, $ZH$ and $ggZH$ (0.66, 0.77 and 0.88 against 0.67, 0.79 and 0.91 for $ZZ$) and by 0.09--0.22 for $WZ$ (0.61, 0.65 and 0.65 against 0.70, 0.81 and 0.87).
+The gen-level efficiency agrees with the reco one within 0.04, except 0.10 for $ggZH\to gg$ above $600\GeV$, where the statistical error is 0.09--0.11.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/jetEffSettled_bosonPt.pdf}
+\caption{As Figure~\ref{fig:jeteffpt}, for the settled selection.}
+\label{fig:jeteffsettled}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/jetCutflowSettled.pdf}
+\caption{As Figure~\ref{fig:jetcutflow}. The settled selection is the fifth curve; the dashed curves show the requirements that are no longer applied.}
+\label{fig:jetcutflowsettled}
+\end{figure}

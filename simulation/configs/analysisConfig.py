@@ -137,7 +137,7 @@ def crossCheck(cfg):
     for level in ('reco', 'gen'):
         jetColls = {n: c for n, c in cfg['jets']['collections'].items() if c['level'] == level and c['mode'] != 'event'}
         for name, ch in sel[level]['channels'].items():
-            if not ch['backToBack']['enabled']:
+            if not (ch['backToBack']['enabled'] or ch['backToBack'].get('storeVariables', False)):
                 continue
             where = 'selection/%s/channels/%s/backToBack' % (level, name)
             if ch['type'] == 'leptonMET':

@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.10)  24 NOV 2026 09:57
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.10)  24 NOV 2026 10:47
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1052,10 +1052,6 @@ File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <9> on input line 278.
 
-
-Package longtable Warning: Column widths have changed
-(longtable)                in table 3 on input line 300.
-
 [12{/uscms_data/d3/srothman/texlive-install/texmf-dist/fonts/enc/dvips/lm/lm-ts
 1.enc}]
 Underfull \hbox (badness 8151) in paragraph at lines 304--304
@@ -1532,13 +1528,13 @@ m/n/10.95 HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL \T1/lmr/m/n/10.95 (iso-lated)
  []
 
 [37] [38] [39]
-<figures/leptonTriggerPaths_mu.pdf, id=802, 462.52798pt x 303.534pt>
+<figures/leptonTriggerPaths_mu.pdf, id=807, 462.52798pt x 303.534pt>
 File: figures/leptonTriggerPaths_mu.pdf Graphic file (type pdf)
 <use figures/leptonTriggerPaths_mu.pdf>
 Package pdftex.def Info: figures/leptonTriggerPaths_mu.pdf  used on input line 
 192.
 (pdftex.def)             Requested size: 339.72592pt x 222.95354pt.
-<figures/leptonTriggerPaths_el.pdf, id=803, 462.52798pt x 303.534pt>
+<figures/leptonTriggerPaths_el.pdf, id=808, 462.52798pt x 303.534pt>
 File: figures/leptonTriggerPaths_el.pdf Graphic file (type pdf)
 <use figures/leptonTriggerPaths_el.pdf>
 Package pdftex.def Info: figures/leptonTriggerPaths_el.pdf  used on input line 
@@ -1546,12 +1542,12 @@ Package pdftex.def Info: figures/leptonTriggerPaths_el.pdf  used on input line
 (pdftex.def)             Requested size: 339.72592pt x 222.95354pt.
  (./appendix_leptons_table_trig_mu.tex)
 (./appendix_leptons_table_trig_el.tex)
-<figures/leptonTriggerOR.pdf, id=808, 621.52202pt x 260.17201pt>
+<figures/leptonTriggerOR.pdf, id=813, 621.52202pt x 260.17201pt>
 File: figures/leptonTriggerOR.pdf Graphic file (type pdf)
 <use figures/leptonTriggerOR.pdf>
 Package pdftex.def Info: figures/leptonTriggerOR.pdf  used on input line 218.
 (pdftex.def)             Requested size: 385.02547pt x 161.17793pt.
-<figures/leptonTriggerOverlap.pdf, id=809, 794.97pt x 375.804pt>
+<figures/leptonTriggerOverlap.pdf, id=814, 794.97pt x 375.804pt>
 File: figures/leptonTriggerOverlap.pdf Graphic file (type pdf)
 <use figures/leptonTriggerOverlap.pdf>
 Package pdftex.def Info: figures/leptonTriggerOverlap.pdf  used on input line 2
@@ -1560,23 +1556,23 @@ Package pdftex.def Info: figures/leptonTriggerOverlap.pdf  used on input line 2
  [40] [41 <./figures/leptonTriggerPaths_mu.pdf> <./figures/leptonTriggerPaths_e
 l.pdf>] [42 <./figures/leptonTriggerOR.pdf> <./figures/leptonTriggerOverlap.pdf
 >]
-<figures/leptonTriggerFine.pdf, id=1157, 679.33798pt x 281.85298pt>
+<figures/leptonTriggerFine.pdf, id=1162, 679.33798pt x 281.85298pt>
 File: figures/leptonTriggerFine.pdf Graphic file (type pdf)
 <use figures/leptonTriggerFine.pdf>
 Package pdftex.def Info: figures/leptonTriggerFine.pdf  used on input line 246.
 
 (pdftex.def)             Requested size: 452.9679pt x 187.93736pt.
-<figures/leptonSel_mu.pdf, id=1159, 534.79799pt x 607.068pt>
+<figures/leptonSel_mu.pdf, id=1164, 534.79799pt x 607.068pt>
 File: figures/leptonSel_mu.pdf Graphic file (type pdf)
 <use figures/leptonSel_mu.pdf>
 Package pdftex.def Info: figures/leptonSel_mu.pdf  used on input line 258.
 (pdftex.def)             Requested size: 452.9679pt x 514.18541pt.
-<figures/leptonSelIP_mu.pdf, id=1160, 802.197pt x 607.068pt>
+<figures/leptonSelIP_mu.pdf, id=1165, 802.197pt x 607.068pt>
 File: figures/leptonSelIP_mu.pdf Graphic file (type pdf)
 <use figures/leptonSelIP_mu.pdf>
 Package pdftex.def Info: figures/leptonSelIP_mu.pdf  used on input line 264.
 (pdftex.def)             Requested size: 452.9679pt x 342.781pt.
-<figures/leptonSel_el.pdf, id=1163, 267.39899pt x 794.97pt>
+<figures/leptonSel_el.pdf, id=1168, 267.39899pt x 794.97pt>
 File: figures/leptonSel_el.pdf Graphic file (type pdf)
 <use figures/leptonSel_el.pdf>
 Package pdftex.def Info: figures/leptonSel_el.pdf  used on input line 270.
@@ -1590,12 +1586,12 @@ LaTeX Warning: Float too large for page by 144.76187pt on input line 273.
 (./appendix_leptons_table_pt_elid.tex) [43 <./figures/leptonTriggerFine.pdf>]
 [44] [45 <./figures/leptonSel_mu.pdf>] [46 <./figures/leptonSelIP_mu.pdf>]
 [47 <./figures/leptonSel_el.pdf>] [48]
-<figures/leptonPair_mu.pdf, id=1923, 534.79799pt x 419.166pt>
+<figures/leptonPair_mu.pdf, id=1928, 534.79799pt x 419.166pt>
 File: figures/leptonPair_mu.pdf Graphic file (type pdf)
 <use figures/leptonPair_mu.pdf>
 Package pdftex.def Info: figures/leptonPair_mu.pdf  used on input line 335.
 (pdftex.def)             Requested size: 452.9679pt x 355.03278pt.
-<figures/leptonPair_el.pdf, id=1924, 267.39899pt x 419.166pt>
+<figures/leptonPair_el.pdf, id=1929, 267.39899pt x 419.166pt>
 File: figures/leptonPair_el.pdf Graphic file (type pdf)
 <use figures/leptonPair_el.pdf>
 Package pdftex.def Info: figures/leptonPair_el.pdf  used on input line 341.
@@ -1603,49 +1599,49 @@ Package pdftex.def Info: figures/leptonPair_el.pdf  used on input line 341.
  (./appendix_leptons_table_pt_win_mu.tex) (./appendix_leptons_table_pt_win_el.t
 ex) [49 <./figures/leptonPair_mu.pdf>]
 [50 <./figures/leptonPair_el.pdf>]
-<figures/leptonRes_mu_schemes_width.pdf, id=2180, 780.51598pt x 433.62pt>
+<figures/leptonRes_mu_schemes_width.pdf, id=2185, 780.51598pt x 433.62pt>
 File: figures/leptonRes_mu_schemes_width.pdf Graphic file (type pdf)
 <use figures/leptonRes_mu_schemes_width.pdf>
 Package pdftex.def Info: figures/leptonRes_mu_schemes_width.pdf  used on input 
 line 371.
 (pdftex.def)             Requested size: 452.9679pt x 251.65195pt.
-<figures/leptonRes_mu_levels_width.pdf, id=2181, 780.51598pt x 433.62pt>
+<figures/leptonRes_mu_levels_width.pdf, id=2186, 780.51598pt x 433.62pt>
 File: figures/leptonRes_mu_levels_width.pdf Graphic file (type pdf)
 <use figures/leptonRes_mu_levels_width.pdf>
 Package pdftex.def Info: figures/leptonRes_mu_levels_width.pdf  used on input l
 ine 377.
 (pdftex.def)             Requested size: 452.9679pt x 251.65195pt.
-<figures/leptonRes_mu_schemes_median.pdf, id=2182, 520.34402pt x 433.62pt>
+<figures/leptonRes_mu_schemes_median.pdf, id=2187, 520.34402pt x 433.62pt>
 File: figures/leptonRes_mu_schemes_median.pdf Graphic file (type pdf)
 <use figures/leptonRes_mu_schemes_median.pdf>
 Package pdftex.def Info: figures/leptonRes_mu_schemes_median.pdf  used on input
  line 383.
 (pdftex.def)             Requested size: 407.66833pt x 339.73741pt.
-<figures/leptonRes_mu_levels_median.pdf, id=2184, 520.34402pt x 433.62pt>
+<figures/leptonRes_mu_levels_median.pdf, id=2189, 520.34402pt x 433.62pt>
 File: figures/leptonRes_mu_levels_median.pdf Graphic file (type pdf)
 <use figures/leptonRes_mu_levels_median.pdf>
 Package pdftex.def Info: figures/leptonRes_mu_levels_median.pdf  used on input 
 line 389.
 (pdftex.def)             Requested size: 407.66833pt x 339.73741pt.
-<figures/leptonRes_el_schemes_width.pdf, id=2186, 780.51598pt x 433.62pt>
+<figures/leptonRes_el_schemes_width.pdf, id=2191, 780.51598pt x 433.62pt>
 File: figures/leptonRes_el_schemes_width.pdf Graphic file (type pdf)
 <use figures/leptonRes_el_schemes_width.pdf>
 Package pdftex.def Info: figures/leptonRes_el_schemes_width.pdf  used on input 
 line 395.
 (pdftex.def)             Requested size: 452.9679pt x 251.65195pt.
-<figures/leptonRes_el_levels_width.pdf, id=2188, 780.51598pt x 433.62pt>
+<figures/leptonRes_el_levels_width.pdf, id=2193, 780.51598pt x 433.62pt>
 File: figures/leptonRes_el_levels_width.pdf Graphic file (type pdf)
 <use figures/leptonRes_el_levels_width.pdf>
 Package pdftex.def Info: figures/leptonRes_el_levels_width.pdf  used on input l
 ine 401.
 (pdftex.def)             Requested size: 452.9679pt x 251.65195pt.
-<figures/leptonRes_el_schemes_median.pdf, id=2190, 520.34402pt x 433.62pt>
+<figures/leptonRes_el_schemes_median.pdf, id=2195, 520.34402pt x 433.62pt>
 File: figures/leptonRes_el_schemes_median.pdf Graphic file (type pdf)
 <use figures/leptonRes_el_schemes_median.pdf>
 Package pdftex.def Info: figures/leptonRes_el_schemes_median.pdf  used on input
  line 407.
 (pdftex.def)             Requested size: 407.66833pt x 339.73741pt.
-<figures/leptonRes_el_levels_median.pdf, id=2192, 520.34402pt x 433.62pt>
+<figures/leptonRes_el_levels_median.pdf, id=2197, 520.34402pt x 433.62pt>
 File: figures/leptonRes_el_levels_median.pdf Graphic file (type pdf)
 <use figures/leptonRes_el_levels_median.pdf>
 Package pdftex.def Info: figures/leptonRes_el_levels_median.pdf  used on input 
@@ -1670,13 +1666,13 @@ els_width.pdf>] [53 <./figures/leptonRes_mu_schemes_median.pdf>] [54 <./figures
 [55 <./figures/leptonRes_el_levels_width.pdf> <./figures/leptonRes_el_schemes_m
 edian.pdf>] [56 <./figures/leptonRes_el_levels_median.pdf>]
 (./appendix_leptons_table_b_inventory.tex) [57]
-<figures/leptonPerLepton_mu.pdf, id=3074, 534.79799pt x 578.16pt>
+<figures/leptonPerLepton_mu.pdf, id=3079, 534.79799pt x 578.16pt>
 File: figures/leptonPerLepton_mu.pdf Graphic file (type pdf)
 <use figures/leptonPerLepton_mu.pdf>
 Package pdftex.def Info: figures/leptonPerLepton_mu.pdf  used on input line 454
 .
 (pdftex.def)             Requested size: 385.02547pt x 416.24841pt.
-<figures/leptonPerLepton_el.pdf, id=3075, 534.79799pt x 578.16pt>
+<figures/leptonPerLepton_el.pdf, id=3080, 534.79799pt x 578.16pt>
 File: figures/leptonPerLepton_el.pdf Graphic file (type pdf)
 <use figures/leptonPerLepton_el.pdf>
 Package pdftex.def Info: figures/leptonPerLepton_el.pdf  used on input line 460
@@ -1686,13 +1682,13 @@ Package pdftex.def Info: figures/leptonPerLepton_el.pdf  used on input line 460
 (./appendix_leptons_table_b_perlepton_mu.tex)
 (./appendix_leptons_table_b_perlepton_el.tex) [58] [59 <./figures/leptonPerLept
 on_mu.pdf>] [60 <./figures/leptonPerLepton_el.pdf>]
-<figures/leptonRes_mu_dressing.pdf, id=3423, 758.835pt x 780.51598pt>
+<figures/leptonRes_mu_dressing.pdf, id=3428, 758.835pt x 780.51598pt>
 File: figures/leptonRes_mu_dressing.pdf Graphic file (type pdf)
 <use figures/leptonRes_mu_dressing.pdf>
 Package pdftex.def Info: figures/leptonRes_mu_dressing.pdf  used on input line 
 492.
 (pdftex.def)             Requested size: 452.9679pt x 465.91934pt.
-<figures/leptonRes_el_dressing.pdf, id=3424, 758.835pt x 780.51598pt>
+<figures/leptonRes_el_dressing.pdf, id=3429, 758.835pt x 780.51598pt>
 File: figures/leptonRes_el_dressing.pdf Graphic file (type pdf)
 <use figures/leptonRes_el_dressing.pdf>
 Package pdftex.def Info: figures/leptonRes_el_dressing.pdf  used on input line 
@@ -1744,17 +1740,17 @@ Overfull \hbox (51.80838pt too wide) in alignment at lines 5--15
  []
 
 )
-<figures/jetEff_bosonPt.pdf, id=3904, 932.28299pt x 462.52798pt>
+<figures/jetEff_bosonPt.pdf, id=3909, 932.28299pt x 462.52798pt>
 File: figures/jetEff_bosonPt.pdf Graphic file (type pdf)
 <use figures/jetEff_bosonPt.pdf>
 Package pdftex.def Info: figures/jetEff_bosonPt.pdf  used on input line 64.
 (pdftex.def)             Requested size: 452.9679pt x 224.73514pt.
-<figures/jetEff_dRqq.pdf, id=3905, 932.28299pt x 462.52798pt>
+<figures/jetEff_dRqq.pdf, id=3910, 932.28299pt x 462.52798pt>
 File: figures/jetEff_dRqq.pdf Graphic file (type pdf)
 <use figures/jetEff_dRqq.pdf>
 Package pdftex.def Info: figures/jetEff_dRqq.pdf  used on input line 70.
 (pdftex.def)             Requested size: 452.9679pt x 224.73514pt.
-<figures/jetCat_bosonPt.pdf, id=3910, 1040.68805pt x 476.98201pt>
+<figures/jetCat_bosonPt.pdf, id=3915, 1040.68805pt x 476.98201pt>
 File: figures/jetCat_bosonPt.pdf Graphic file (type pdf)
 <use figures/jetCat_bosonPt.pdf>
 Package pdftex.def Info: figures/jetCat_bosonPt.pdf  used on input line 87.
@@ -1764,12 +1760,12 @@ Package pdftex.def Info: figures/jetCat_bosonPt.pdf  used on input line 87.
 pdfTeX warning: pdflatex (file ./figures/jetEff_dRqq.pdf): PDF inclusion: multi
 ple pdfs with page group included in a single page
 >]
-<figures/jetCutflow_seq.pdf, id=4105, 1040.68805pt x 404.712pt>
+<figures/jetCutflow_seq.pdf, id=4110, 1040.68805pt x 404.712pt>
 File: figures/jetCutflow_seq.pdf Graphic file (type pdf)
 <use figures/jetCutflow_seq.pdf>
 Package pdftex.def Info: figures/jetCutflow_seq.pdf  used on input line 101.
 (pdftex.def)             Requested size: 452.9679pt x 176.15327pt.
-<figures/jetCutflow_excl.pdf, id=4106, 1040.68805pt x 404.712pt>
+<figures/jetCutflow_excl.pdf, id=4111, 1040.68805pt x 404.712pt>
 File: figures/jetCutflow_excl.pdf Graphic file (type pdf)
 <use figures/jetCutflow_excl.pdf>
 Package pdftex.def Info: figures/jetCutflow_excl.pdf  used on input line 107.
@@ -1780,32 +1776,32 @@ res/jetCutflow_excl.pdf
 pdfTeX warning: pdflatex (file ./figures/jetCutflow_excl.pdf): PDF inclusion: m
 ultiple pdfs with page group included in a single page
 >]
-<figures/jetScan_pt.pdf, id=4434, 1040.68805pt x 404.712pt>
+<figures/jetScan_pt.pdf, id=4439, 1040.68805pt x 404.712pt>
 File: figures/jetScan_pt.pdf Graphic file (type pdf)
 <use figures/jetScan_pt.pdf>
 Package pdftex.def Info: figures/jetScan_pt.pdf  used on input line 120.
 (pdftex.def)             Requested size: 452.9679pt x 176.15327pt.
-<figures/jetScan_dphi.pdf, id=4436, 1040.68805pt x 404.712pt>
+<figures/jetScan_dphi.pdf, id=4441, 1040.68805pt x 404.712pt>
 File: figures/jetScan_dphi.pdf Graphic file (type pdf)
 <use figures/jetScan_dphi.pdf>
 Package pdftex.def Info: figures/jetScan_dphi.pdf  used on input line 128.
 (pdftex.def)             Requested size: 452.9679pt x 176.15327pt.
-<figures/jetScan_asym.pdf, id=4438, 1040.68805pt x 404.712pt>
+<figures/jetScan_asym.pdf, id=4443, 1040.68805pt x 404.712pt>
 File: figures/jetScan_asym.pdf Graphic file (type pdf)
 <use figures/jetScan_asym.pdf>
 Package pdftex.def Info: figures/jetScan_asym.pdf  used on input line 135.
 (pdftex.def)             Requested size: 452.9679pt x 176.15327pt.
-<figures/jetScan_alpha.pdf, id=4440, 1040.68805pt x 404.712pt>
+<figures/jetScan_alpha.pdf, id=4445, 1040.68805pt x 404.712pt>
 File: figures/jetScan_alpha.pdf Graphic file (type pdf)
 <use figures/jetScan_alpha.pdf>
 Package pdftex.def Info: figures/jetScan_alpha.pdf  used on input line 142.
 (pdftex.def)             Requested size: 452.9679pt x 176.15327pt.
-<figures/jetScan_mass.pdf, id=4442, 1040.68805pt x 404.712pt>
+<figures/jetScan_mass.pdf, id=4447, 1040.68805pt x 404.712pt>
 File: figures/jetScan_mass.pdf Graphic file (type pdf)
 <use figures/jetScan_mass.pdf>
 Package pdftex.def Info: figures/jetScan_mass.pdf  used on input line 152.
 (pdftex.def)             Requested size: 452.9679pt x 176.15327pt.
-<figures/jetScan_substructure.pdf, id=4443, 1040.68805pt x 404.712pt>
+<figures/jetScan_substructure.pdf, id=4448, 1040.68805pt x 404.712pt>
 File: figures/jetScan_substructure.pdf Graphic file (type pdf)
 <use figures/jetScan_substructure.pdf>
 Package pdftex.def Info: figures/jetScan_substructure.pdf  used on input line 1
@@ -1825,12 +1821,12 @@ tiple pdfs with page group included in a single page
 pdfTeX warning: pdflatex (file ./figures/jetScan_substructure.pdf): PDF inclusi
 on: multiple pdfs with page group included in a single page
 >]
-<figures/jetRes_pt.pdf, id=5067, 932.28299pt x 433.62pt>
+<figures/jetRes_pt.pdf, id=5072, 932.28299pt x 433.62pt>
 File: figures/jetRes_pt.pdf Graphic file (type pdf)
 <use figures/jetRes_pt.pdf>
 Package pdftex.def Info: figures/jetRes_pt.pdf  used on input line 181.
 (pdftex.def)             Requested size: 452.9679pt x 210.6892pt.
-<figures/jetRes_pt_sel.pdf, id=5068, 932.28299pt x 433.62pt>
+<figures/jetRes_pt_sel.pdf, id=5073, 932.28299pt x 433.62pt>
 File: figures/jetRes_pt_sel.pdf Graphic file (type pdf)
 <use figures/jetRes_pt_sel.pdf>
 Package pdftex.def Info: figures/jetRes_pt_sel.pdf  used on input line 188.
@@ -1842,12 +1838,12 @@ es/jetRes_pt_sel.pdf
 pdfTeX warning: pdflatex (file ./figures/jetRes_pt_sel.pdf): PDF inclusion: mul
 tiple pdfs with page group included in a single page
 >] [80] (./appendix_jets_table_res_mass.tex)
-<figures/jetRes_mass.pdf, id=5312, 932.28299pt x 433.62pt>
+<figures/jetRes_mass.pdf, id=5317, 932.28299pt x 433.62pt>
 File: figures/jetRes_mass.pdf Graphic file (type pdf)
 <use figures/jetRes_mass.pdf>
 Package pdftex.def Info: figures/jetRes_mass.pdf  used on input line 234.
 (pdftex.def)             Requested size: 452.9679pt x 210.6892pt.
-<figures/jetRes_dir.pdf, id=5318, 932.28299pt x 433.62pt>
+<figures/jetRes_dir.pdf, id=5323, 932.28299pt x 433.62pt>
 File: figures/jetRes_dir.pdf Graphic file (type pdf)
 <use figures/jetRes_dir.pdf>
 Package pdftex.def Info: figures/jetRes_dir.pdf  used on input line 244.
@@ -1858,12 +1854,43 @@ gures/jetRes_dir.pdf>] [83]
 
 ])
 (./appendix_jets_table_scan_pur.tex [86] [87])
-(./appendix_jets_table_scan_gen.tex [88] [89]) [90])
+(./appendix_jets_table_scan_gen.tex [88] [89]) [90]
+Overfull \hbox (20.88777pt too wide) in paragraph at lines 294--310
+ [][] 
+ []
+
+(./appendix_jets_table_settled_eff.tex
+Overfull \hbox (51.80838pt too wide) in alignment at lines 1--5
+ [] [] [] [] [] [] [] [] [] 
+ []
+
+
+Overfull \hbox (51.80838pt too wide) in alignment at lines 5--15
+ [] [] [] [] [] [] [] [] [] 
+ []
+
+)
+<figures/jetEffSettled_bosonPt.pdf, id=5549, 932.28299pt x 462.52798pt>
+File: figures/jetEffSettled_bosonPt.pdf Graphic file (type pdf)
+<use figures/jetEffSettled_bosonPt.pdf>
+Package pdftex.def Info: figures/jetEffSettled_bosonPt.pdf  used on input line 
+322.
+(pdftex.def)             Requested size: 452.9679pt x 224.73514pt.
+<figures/jetCutflowSettled.pdf, id=5551, 1040.68805pt x 404.712pt>
+File: figures/jetCutflowSettled.pdf Graphic file (type pdf)
+<use figures/jetCutflowSettled.pdf>
+Package pdftex.def Info: figures/jetCutflowSettled.pdf  used on input line 328.
+
+(pdftex.def)             Requested size: 452.9679pt x 176.15327pt.
+) [91
+
+] [92 <./figures/jetEffSettled_bosonPt.pdf> <./figures/jetCutflowSettled.pdf
+
+pdfTeX warning: pdflatex (file ./figures/jetCutflowSettled.pdf): PDF inclusion:
+ multiple pdfs with page group included in a single page
+>]
 
 LaTeX Warning: Empty bibliography on input line 1389.
-
-
-Package longtable Warning: Table widths have changed. Rerun LaTeX.
 
 (./ZX_careful_AN.aux)
  ***********
@@ -1874,11 +1901,8 @@ L3 programming layer <2026-09-09>
 
 LaTeX Warning: There were undefined references.
 
-
-LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
-
 Package rerunfilecheck Info: File `ZX_careful_AN.out' has not changed.
-(rerunfilecheck)             Checksum: 9154EF97ED7B15FC153EAF6A246F597B;8976.
+(rerunfilecheck)             Checksum: A6CED036A5A01E9D89CFAB579B79A024;9146.
 
 Package biblatex Warning: Please (re)run Biber on the file:
 (biblatex)                ZX_careful_AN
@@ -1889,11 +1913,11 @@ Package logreq Info: Writing requests to 'ZX_careful_AN.run.xml'.
 
  ) 
 Here is how much of TeX's memory you used:
- 20541 strings out of 468449
- 363952 string characters out of 5436976
- 1278800 words of memory out of 5000000
- 49096 multiletter control sequences out of 15000+600000
- 719403 words of font info for 114 fonts, out of 8000000 for 9000
+ 20578 strings out of 468449
+ 364969 string characters out of 5436976
+ 1279445 words of memory out of 5000000
+ 49121 multiletter control sequences out of 15000+600000
+ 722395 words of font info for 115 fonts, out of 8000000 for 9000
  319 hyphenation exceptions out of 8191
  74i,13n,79p,1206b,1474s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </uscms_data/d3/srothman/texlive-install/texmf-dist/fonts/type1/public/lm/lmb
@@ -1929,10 +1953,10 @@ d3/srothman/texlive-install/texmf-dist/fonts/type1/public/lm/lmtt9.pfb></uscms_
 data/d3/srothman/texlive-install/texmf-dist/fonts/type1/public/lm/lmtti10.pfb><
 /uscms_data/d3/srothman/texlive-install/texmf-dist/fonts/type1/public/amsfonts/
 symbols/msam10.pfb>
-Output written on ZX_careful_AN.pdf (90 pages, 2423136 bytes).
+Output written on ZX_careful_AN.pdf (92 pages, 2522107 bytes).
 PDF statistics:
- 5752 PDF objects out of 6186 (max. 8388607)
- 1629 compressed objects within 17 object streams
- 332 named destinations out of 1000 (max. 500000)
- 618 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 6006 PDF objects out of 6186 (max. 8388607)
+ 1676 compressed objects within 17 object streams
+ 340 named destinations out of 1000 (max. 500000)
+ 636 words of extra memory for PDF output out of 10000 (max. 10000000)
 

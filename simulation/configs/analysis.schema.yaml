@@ -36,6 +36,7 @@ definitions:
       enabled: {type: boolean}
       dPhiMin: {type: number, minimum: 0, maximum: 3.141592653589793}
       asymmetryMax: {type: number, exclusiveMinimum: 0, maximum: 1}
+      storeVariables: {type: boolean}   # optional (false): write dPhi/asym/alpha columns for every jet, whether or not enabled
       extraJetAlphaMax: {type: number}   # fail if an extraJets jet has pt >= this * pt_V (0: any); negative: disabled
 
   objectVariable:            # one column from a PAT string expression on a matched lepton or photon
