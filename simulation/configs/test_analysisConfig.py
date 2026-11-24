@@ -232,6 +232,19 @@ class LoaderRejects(unittest.TestCase):
         self.assertRejected(lambda c: c['selection']['gen']['particleLevel'].pop('lepConeSize'),
                             'selection/gen/particleLevel', 'lepConeSize')
 
+    def test_stored_objects(self):
+        def store(c, names):
+            c['selection']['reco']['storedObjects'] = names
+        analysisConfig.load(writeTmp(self._stored(['tightMuons'])))
+        self.assertRejected(lambda c: store(c, ['noSuchObject']), 'storedObjects: noSuchObject is not a reco object')
+        self.assertRejected(lambda c: store(c, ['tightMuons', 'tightMuons']), 'selection/reco/storedObjects')
+
+    @staticmethod
+    def _stored(names):
+        cfg = loadDefault()
+        cfg['selection']['reco']['storedObjects'] = names
+        return cfg
+
     def test_dressing_config(self):
         self.assertRejected(lambda c: c['selection']['reco']['objects']['tightMuons'].update(dressedCut='pt > 15'),
                             'dressedCut applies only to dressed leptons (dressing mode none')

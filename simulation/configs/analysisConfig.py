@@ -126,6 +126,9 @@ def crossCheck(cfg):
         if o['dressedCut'] and (dressing == 'none' or o['source'] == 'photons'):
             p.append('selection/reco/objects/%s: dressedCut applies only to dressed leptons (dressing mode %s, source %s)'
                      % (name, dressing, o['source']))
+    for name in sel['reco'].get('storedObjects', []):
+        if name not in sel['reco']['objects']:
+            p.append('selection/reco/storedObjects: %s is not a reco object' % name)
     if set(sel['reco']['objects']) & set(sel['gen']['objects']):
         p.append('selection: object labels used at both levels: %s'
                  % sorted(set(sel['reco']['objects']) & set(sel['gen']['objects'])))

@@ -617,6 +617,10 @@ properties:
               correctionFile: {$ref: '#/definitions/str'}
               ptMin: {$ref: '#/definitions/num'}
               variation: {enum: [nominal, smearUp, smearDown, scaleUp, scaleDown]}
+          storedObjects:           # optional: names of `objects` written as NANO tables (candidate kinematics + the `objectTables` columns), all passing candidates of the event
+            type: array
+            uniqueItems: true
+            items: {$ref: '#/definitions/str'}
           objectTables:
             type: object
             additionalProperties: false
