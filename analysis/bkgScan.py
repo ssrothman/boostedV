@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """ZX_careful step 4 requirement scans and figures of merit from the columns of bkgStudy.py (ZX_careful_step4_plan.md).
 
-    python3 bkgScan.py --results work/step4_results --out work/step4_results/summary.json [--lumi 1000] [--channel both|Zmumu|Zee]
+    python3 bkgScan.py --results work/step4_results --out work/step4_results/summary.json [--lumi 300000] [--channel both|Zmumu|Zee]
 
-Weights: w x xsec x lumi / genEventSumw per sample (<sample>_sample.json, xsec.yaml); --lumi in pb^-1 (default 1000: yields per fb^-1,
-S/sqrt(B) scales with sqrt(lumi)). Signal = the selected jet is the generator-boson jet (isBoson) of the signal samples; background = every
+Weights: w x xsec x lumi / genEventSumw per sample (<sample>_sample.json, xsec.yaml); --lumi in pb^-1 (default 300000: estimates are quoted at
+300 fb^-1, a projection; S/sqrt(B) scales with sqrt(lumi), the MC statistical errors do not). Signal = the selected jet is the generator-boson jet (isBoson) of the signal samples; background = every
 selected event of the background samples (selected events of signal samples without the boson jet are in neither). Samples not found in the
 results directory are skipped and listed. Per requirement scan point: efficiency of every group relative to the selected-jet baseline, total
 signal and background efficiency, S/sqrt(B) per pT(ll) band; per family the background efficiency at signal efficiencies 0.5/0.7/0.9; and a
@@ -106,7 +106,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--results', required=True)
     ap.add_argument('--out', required=True)
-    ap.add_argument('--lumi', type=float, default=1000.0)
+    ap.add_argument('--lumi', type=float, default=300000.0)
     ap.add_argument('--channel', choices=sorted(CHANNELS), default='both')
     a = ap.parse_args()
     cols, missing = loadAll(a.results, a.lumi)

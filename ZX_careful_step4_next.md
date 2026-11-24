@@ -48,7 +48,7 @@ Needs a valid grid proxy (`voms-proxy-init -voms cms -valid 192:00`). Per-file c
 
 ## Step D: scans, figures, tables
 ```
-python3 bkgScan.py --results work/step4_results --out work/step4_results/summary_both.json [--channel Zmumu|Zee] [--lumi 1000]
+python3 bkgScan.py --results work/step4_results --out work/step4_results/summary_both.json [--channel Zmumu|Zee] [--lumi 300000]
 ```
 Output: `baseline` yields per group and band, `scans` (every requirement point, efficiencies per group, S over sqrt B), `rejection` (background efficiency at signal efficiency 0.5/0.7/0.9 per family), `greedy` (best sequence). Run for `both`, `Zmumu`, `Zee`.
 Then write `notes/ZX_careful_AN/make_step4_results.py` in the style of `make_step3_results.py` / `make_step2_results.py`: figures with at most 4 curves (background rejection vs signal efficiency per family; efficiency vs threshold for signal and the main backgrounds; S over sqrt B vs threshold per pT(ll) band; extra-lepton veto grid as pT-threshold x ID-level heat map of background efficiency at fixed signal efficiency), tables (per-process cut flow, family scan, greedy sequence). Use the `dataviz` skill for any figure code.
@@ -68,7 +68,7 @@ Then write `notes/ZX_careful_AN/make_step4_results.py` in the style of `make_ste
 - The pytest output carries `DartMeasurement` noise; the summary line is the last `N passed/failed`.
 
 ## Open points
-1. Luminosity: no value is fixed in the repo; `bkgScan.py --lumi` defaults to 1 fb^-1. Ask the user which number to quote (Summer22EE: 2022 F+G golden JSON; confirm with the Luminosity POG value before stating it).
+1. Luminosity (user, 2026-11-24): estimates are quoted at 300 fb^-1 (`bkgScan.py --lumi` default 300000 pb^-1). State in the AN that this is a projection, not the Summer22EE luminosity, and that S/sqrt(B) scales with sqrt(lumi) while the MC statistical errors do not.
 2. The extension columns of `VetoMuons`/`VetoElectrons` (IDs, isolation, IP) come from the nearest same-charge bare object within the dressing radius, as for `<ch>Leptons`; a near-collinear same-charge pair could swap. Count such events in the validation (Step C) if the stored IDs look odd.
 3. Electron veto levels are cut-based veto/loose/medium/tight (includes isolation); no MVA IDs or photon-conversion veto are scanned. MiniAOD `miniIsoId` is stored for muons but not in the grid (levels use PF isolation); add if the veto scan shows muon isolation matters.
 4. Not studied here: b-tag veto, pT(jet)/pT(ll), dR(jet, recoil) (user chose the other requirements); the MET used is `PuppiMET` as stored (Type-1 per the config), not re-derived.
