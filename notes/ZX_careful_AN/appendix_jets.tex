@@ -1,0 +1,268 @@
+%=======================================================================================================================
+\section{Hadronic boson jet study (step 3)}
+\label{app:jets}
+
+\paragraph{Status.} This appendix describes the \code{ZX\_careful} study of the selection and reconstruction of the hadronically decaying boson
+(step~3; design in \code{ZX\_careful\_step3\_plan.md} and \code{ZX\_careful\_step3d\_plan.md}). On signal simulation only, it measures
+(i) the efficiency to select the AK8 jet that corresponds to the generator boson ($Z$, $W$ or $H\to b\bar b$, $c\bar c$, $gg$) as a function of the jet
+selection, (ii) the composition of the events in which that jet is not selected, and (iii) the resolution of the boson $\pt$, mass and direction for the jet and
+for the recoiling $Z\to\ell\ell$. The results are preliminary: the figures and tables are produced by \code{analysis/jetStudy.py} and
+\code{make\_step3\_results.py}, and the choices of the nominal point are placeholders until step~5.
+
+\subsection{Method}
+\label{app:jets:method}
+
+\paragraph{Production.} CRAB tag \code{20261123\_zxcareful-step3}, configuration \code{ZX\_careful\_step3.yaml}, on the eight signal samples
+of Table~\ref{tab:jetnominal} (Summer22EE; $ZZ\to2\ell2q$ and $WZ\to2\ell2q$ inclusive; $ZH$ with $H\to b\bar b$, $c\bar c$, $gg$ and the corresponding $ggZH$). The job
+applies the settled lepton selection of step~2 (Table~\ref{tab:finalsel}) with $\ptll \geq 150\GeV$ at reco or gen level, and no extra-lepton veto. The
+back-to-back requirement and the extra-jet veto are disabled in the job, so that the offline study sees every jet. All AK8 jets above the MiniAOD
+threshold are stored: reco jets with $\pt \geq 100\GeV$ and $|\eta| < 2.5$ without identification or constituent requirement (the \code{jetId} bits and
+\code{nConstituents} are stored), gen jets with $\pt \geq 120\GeV$, so that the reco turn-on is not cut by the gen floor. The AK4 PUPPI jets
+(V4 JEC and nominal JER, $\pt > 20\GeV$, $|\eta| < 4.7$) and the AK4 gen jets are stored for the veto, and a table with the last-copy generator boson
+(\code{GenHadV}: $Z$, $W$ or $H$ with at least two quark or gluon daughters, with the two highest-$\pt$ daughters and $\Delta R(qq)$; checked against the truth of
+\code{GenPart} on 267 of 267 dev events, same boson and same multiplicity, $\pt$ within the 8-bit precision of the packed gen particles). The offline
+back-to-back selection reproduces the in-job one bit for bit on dev runs (0 disagreeing events in all channels and levels with the in-job $\alpha_\mathrm{max}$ of 0.1 and off;
+the wrong value of $\alpha_\mathrm{max}$ makes the same check find 128 and 156 differences). The merged outputs lose 1 of 56 jobs of $WZ$, 2 of 8 of $ggZH\to b\bar b$ and
+1 of 15 of $ZH\to gg$ (killed or failed jobs), which only reduces the statistics: the normalisation uses the sums of the jobs used. The 179 + 55 + 8 + 11 + 14 + 6 + 11 + 12 jobs
+wrote 1.94 million events, all of which were read by the study.
+
+\paragraph{Denominators and weights.} The events are in three nested tiers, per lepton channel: D0, a generator $Z\to\ell\ell$ in the nominal lepton acceptance with $\ptll \geq 150\GeV$ (the
+production floor) and a generator hadronic boson; D1, D0 and the reco dilepton selection (trigger, vertex, MET filters, jet veto map and dilepton selection of step~2), which is the
+denominator of the efficiencies; D2, D1 and reco $\ptll \geq 200\GeV$. At gen level the jet efficiencies refer to D0. The weights are the generator weight times the pileup weight (reco) and the generator weight (gen); all quantities
+reported are ratios within a sample, so the cross sections enter only when samples are pooled (Section~\ref{app:jets:res}, weights scaled by $\sigma/\sum w$). Errors are weighted binomial for
+efficiencies and bootstrap for the resolution; the about 2\% of events with negative weights in the $ZH$ samples are used as such in the efficiencies and with $|w|$ in the quantiles.
+
+\paragraph{Boson jet.} The boson jet is the stored jet closest to the generator boson with $\Delta R(\text{jet}, V) < 0.8$ and both generator daughters within $\Delta R < 0.8$ of the jet axis, at reco and gen
+level (selected among all stored jets, whatever their selection). The matching variants of the study are $\Delta R(\text{jet}, V) < 0.4$ alone, and the daughters within 0.6 and 1.0.
+The \emph{efficiency} is the probability that the selected jet is the boson jet, over D1; the \emph{purity} the probability that the selected jet is the boson jet if a jet is selected.
+
+\paragraph{Selection variants.} The nominal selection is: the highest-$\pt$ jet among those with $\pt > 200\GeV$ (JEC and JER), $|\eta| < 2.4$, TightLepVeto and no overlap with a selected lepton within
+$\Delta R < 0.8$; it must satisfy $\Delta\phi(\text{jet}, Z) > 2.0$ and $|\ptj - \ptll|/(\ptj + \ptll) < 0.3$; there is no extra-jet veto; a failing leading jet is not replaced by the next one. For the leading-$\pt$ selector,
+a jet without constituents that passes the $\pt$, $|\eta|$ and identification requirements, is farther than $\Delta R = 0.8$ from the leptons and has a higher $\pt$ than the selected jet rejects the event, as in the job; it can only occur in the variants without identification.
+The variants are evaluated for the same stored jets, one change at a time: the $\ptj$ threshold (170 to 400), $|\eta|$ (1.5, 2.0, 2.5), the jet selector (largest $|\Delta\phi|$ to the $Z$, $\pt$ closest to $\ptll$, corrected soft-drop mass closest to the nominal mass of the
+boson of the sample, for which the truth is used), the identification (none, Tight, none but excluding the jets without PF information) and the minimum number of constituents, the cleaning radius (0, 0.4, 1.0), $\Delta\phi$ (none, 2.4, 2.8, 3.0), the asymmetry (0.2, 0.5, 0.8,
+none), the extra-jet veto $\alpha_\mathrm{max}$ (0, 0.1, 0.2, 0.3, 0.5), a soft-drop mass window around the boson mass ($\pm 10, 15, 20, 30\GeV$; for the MiniAOD \code{msoftdrop} and the corrected \code{axisSoftDropMass}), $\tau_{21} < 0.3$--$0.6$,
+$N_2^{\beta=1} < 0.2$--$0.3$, the angle to the recoil direction, the ratio $\ptj/\ptll$ and the scalar sum of the $\pt$ of the extra AK4 jets, and the jet corrections (JEC only, no corrections). The extra AK4 jets of the veto
+have $\pt > 20\GeV$, $|\eta| < 2.4$, TightLepVeto, $\Delta R > 1.2$ from the AK8 jet and $> 0.4$ from the leptons. The cut flow is the sequence of these requirements, and the exclusive flow
+the nominal selection with one requirement removed. At gen level the variants that need reco-only columns (identification, corrections, \code{msoftdrop}, $\tau_{21}$, $N_2$) are not evaluated, and the gen jets have no identification. All 77 variants
+are in the all-variant tables at the end of this appendix.
+The GloParT and ParticleNet scores are stored but not used.
+
+\paragraph{Failure categories.} Every D1 event is put in the first matching category: (1) no jet near the boson ($\Delta R < 0.8$ of any stored jet), (2) a jet is near but none contains both daughters, (3) the boson jet fails the jet requirements
+($\pt$, $|\eta|$, identification), (4) it is removed by the lepton cleaning, (5) another jet is selected, (6) the boson jet is selected but the event fails the back-to-back angle, the asymmetry, the veto or the kinematic requirements, (7) selected. The
+categories add up to D1 exactly (checked in every sample and variant).
+
+\paragraph{Resolution.} For the matched boson jets of the D1 events, the residual $(x_R - x_V)/x_V$ of the jet $\pt$ (corrected, JEC only, raw), of the mass (\code{msoftdrop}, corrected soft-drop mass, jet mass), and the $\Delta R$ to the
+generator boson of the direction of the jet, of seven alternative axes and of the recoil direction ($\phi_Z + \pi$ with the $\eta$ of the jet), are summarised by the weighted median, the half-width of the central 68\% and the fraction beyond 0.3, in bins of the generator boson $\pt$, with bootstrap errors (60 resamples). The
+estimators of the $\pt$ are the jet, $\ptll$ of the reco dressed pair, the jet plus the vector sum of the extra AK4 jets (``jet + ISR''), and the inverse-variance mean of the jet and $\ptll$ with the
+half-widths measured in the same bin of generator $\pt$ (``combined''; it needs the generator information, so it shows the attainable resolution and not a measurement). The mass of the constituent four-vector sum is not available
+(the constituents are not stored); the jet mass is that of the corrected jet.
+
+\subsection{Results}
+\label{app:jets:results}
+
+\begin{landscape}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Nominal selection: the events in D0, the acceptance D1/D0 and D2/D1 (reco), and the efficiency, purity and the efficiency in D2 at reco and gen level. The errors are statistical.}
+\label{tab:jetnominal}
+\input{appendix_jets_table_nominal.tex}
+\end{table}
+\end{landscape}
+
+Table~\ref{tab:jetnominal} gives the nominal numbers. About three quarters of the D0 events pass the reco dilepton selection, and about half of those have $\ptll \geq 200\GeV$. The nominal efficiency over D1 is 0.125 ($ZZ$), 0.107 ($WZ$), 0.094
+($ZH$, $b\bar b$ and $c\bar c$), 0.123 ($ZH$, $gg$) and 0.037--0.053 for $ggZH$; it is small because D1 includes all bosons with $\ptll \geq 150\GeV$, most of which are below the pT at which a boson fits into an AK8 jet (below).
+The gen-level efficiency is equal to the reco one within 0.005 in every sample (for example 0.124 and 0.125 for $ZZ$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/jetEff_bosonPt.pdf}
+\caption{Efficiency and purity of the nominal selection against the generator boson $\pt$ (reco: solid, gen: dashed). The first two bins ($< 170\GeV$) contain the events below the MiniAOD AK8 threshold.}
+\label{fig:jeteffpt}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/jetEff_dRqq.pdf}
+\caption{As Figure~\ref{fig:jeteffpt} against the generator $\Delta R(q\bar q)$ of the boson decay.}
+\label{fig:jeteffdr}
+\end{figure}
+
+\paragraph{Turn-on.} Figure~\ref{fig:jeteffpt}: the efficiency is zero below the MiniAOD threshold of about $170\GeV$, 0.02 ($ZZ$) and 0.06 ($WZ$) in the 170--200\GeV bin, and then rises over 200--400\GeV:
+for $ZZ$ it is 0.20, 0.46, 0.58, 0.66 and 0.70 in the bins 200--250, 250--300, 300--400, 400--600 and 600--1000\GeV; for $ZH$, $H\to b\bar b$ it is 0.01, 0.11, 0.49, 0.72, 0.85 and 0.97 (the last bin has few events), for
+$ggZH\to b\bar b$ 0.01, 0.10, 0.40, 0.48, 0.37 and 0.50. The turn-on is that of the angular size of the decay: the efficiency against $\Delta R(q\bar q)$ (Figure~\ref{fig:jeteffdr}) is
+0.38--0.79 for $ZZ$ in the bins below 0.8 (0.9--1.0 for $ZH$, $b\bar b$), 0.18 (0.25) in 0.8--1.0 and zero above, consistent with the containment of both quarks in an AK8 jet
+being the limit, with $\Delta R(q\bar q) \approx 2m/\pt$ giving $\pt \gtrsim 230$ and $310\GeV$ for $m = m_Z$ and $m_H$. The $WZ$ efficiency falls above $400\GeV$ (to 0.43 and 0.37) and the $ggZH$ one stays at 0.4--0.5, while the
+$ZH$ one continues to rise and the $ZZ$ one is flat at 0.67--0.70; the failure categories show where the events go. The purity rises from 0.03 ($ZH$, $ggZH$) to 0.48 ($WZ$) in the 200--250\GeV bin to 0.84--0.93 above $600\GeV$ in all samples.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/jetCat_bosonPt.pdf}
+\caption{Fraction of the D1 events in each failure category (nominal selection) in bins of the generator boson $\pt$ (lower bin edge in GeV).}
+\label{fig:jetcat}
+\end{figure}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Fraction of the D1 events in each failure category (nominal selection, all $\pt$): (1) no jet near the boson, (2) boson not contained in a jet, (3) boson jet fails the jet requirements, (4) removed by the cleaning, (5) another jet selected, (6) fails the back-to-back, veto or kinematic requirements, (7) selected (the efficiency). The statistical errors are $\leq 0.002$, except 0.005 for $ZH\to gg$ and 0.004 for $ggZH\to gg$.}
+\label{tab:jetcat}
+\input{appendix_jets_table_categories.tex}
+\end{table}
+
+\paragraph{Failures.} Table~\ref{tab:jetcat} and Figure~\ref{fig:jetcat}. Most of D1 (0.83 for $ZZ$, 0.82 for $WZ$, 0.89 for $ZH$ and 0.94 for $ggZH$, $b\bar b$) has no boson jet at all (categories 1 and 2): either no AK8 jet near the boson (0.29, 0.39, 0.19 and 0.26) or one that
+does not contain both quarks (0.54, 0.43, 0.71 and 0.69); these are the kinematic losses. The categories that a selection can recover are small when integrated over $\pt$: the boson jet is lost by the jet requirements (0.03 for $ZZ$ and $WZ$, $\leq 0.014$ for the others), by the cleaning (0.015 for $WZ$, $\leq 0.002$ for the others),
+or a different jet is selected (0.018 for $WZ$, $\leq 0.007$ for the others) or the b2b requirement or the kinematics remove the event (0.003--0.011). Above $400\GeV$ the picture changes (Figure~\ref{fig:jetcat}): in the three bins 400--600, 600--1000 and $>$ 1000\GeV
+the b2b category (6) contains 0.10, 0.17 and 0.27 of the $ZZ$ events, 0.15, 0.23 and 0.19 of $WZ$, 0.21, 0.43 and 0.37 of $ggZH\to b\bar b$ (0.22, 0.41, 0.48 for $c\bar c$); for $WZ$ the cleaning removes the boson jet in 0.09, 0.15 and 0.15 and another jet is selected in 0.12, 0.12 and 0.22.
+The cut responsible inside category 6 and the origin of the $WZ$ cleaning loss were not isolated in this study.
+
+\begin{landscape}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Cut flow: efficiency and, in brackets, purity after each step added to the previous ones (reco, D1); the statistical errors on the efficiencies are $\leq 0.004$. The steps are the variants \code{cf0\_floor} to \code{cf7\_veto} of the all-variant tables.}
+\label{tab:jetcutflow}
+\input{appendix_jets_table_cutflow_seq.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Exclusive cut flow: the nominal selection, and the nominal selection with one requirement removed (efficiency and, in brackets, purity).}
+\label{tab:jetexcl}
+\input{appendix_jets_table_cutflow_excl.tex}
+\end{table}
+\end{landscape}
+
+\paragraph{Cut flow.} Tables~\ref{tab:jetcutflow} and~\ref{tab:jetexcl}. With the leading jet above $200\GeV$ and nothing else the efficiency of $ZZ$ is 0.063 and the purity 0.11; adding the TightLepVeto identification raises the
+efficiency to 0.129 (0.31), and the nominal selection without the identification (``no ID'' row of Table~\ref{tab:jetexcl}) gives 0.125, the same as with it. The reason is that the leading jet is often a jet next to a lepton: in the first NANO file of $ZZ$ (877 D1 events with an AK8 jet above $200\GeV$,
+\code{leadingJetDiag.py}) the leading jet is within $\Delta R < 0.8$ of a selected lepton in 566 events and fails the TightLepVeto in 525, of which 523 are within 0.8 of a lepton; either the identification or the cleaning removes it, and the two are not additive (0.125 for both).
+The back-to-back angle at 2.0 and the asymmetry at 0.3 cost 1\% and 5\% of the efficiency of $ZZ$ (0.132 after the cleaning, 0.131 after the angle, 0.125 after the asymmetry). The strict extra-jet veto ($\alpha_\mathrm{max} = 0$, the setting of the \code{ZX\_test} configuration) reduces the efficiency of $ZZ$ and $WZ$ to 47\% and 42\% of the nominal one (0.059 and 0.045) and
+that of $ggZH\to b\bar b$ by a factor 3.4 (0.011), while it raises the purity (0.44 and 0.48 for $ZZ$ and $WZ$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/jetScan_pt.pdf}
+\includegraphics[width=0.49\textwidth]{figures/jetScan_dphi.pdf}
+\includegraphics[width=0.49\textwidth]{figures/jetScan_asym.pdf}
+\includegraphics[width=0.49\textwidth]{figures/jetScan_alpha.pdf}
+\caption{Efficiency (left panels) and purity (right panels) of the nominal selection as a function of the minimum $\ptj$, the minimum $\Delta\phi$, the maximum asymmetry and the extra-jet veto $\alpha_\mathrm{max}$ (the first point of the last
+plot is no veto); the nominal value is dotted.}
+\label{fig:jetscan}
+\end{figure}
+
+\paragraph{Scans.} The all-variant tables give the numbers; Figure~\ref{fig:jetscan} the main scans. The $\ptj$ threshold at 170, 250, 300 and 400\GeV changes the efficiency of $ZZ$ by $+8\%$, $-23\%$, $-50\%$ and $-80\%$ (for $ZH\to b\bar b$ by $+3\%$, $-10\%$, $-26\%$ and $-67\%$): the threshold is set by the MiniAOD floor
+and by the signal, not by the identification. $|\eta| < 1.5$ costs 21\% ($ZZ$), and 2.4 and 2.5 are equal within 1\%. A tighter $\Delta\phi$ costs 13\% (2.8) and 33\% (3.0) for $ZZ$, and 24\% (2.8) and 50\% (3.0) for $ggZH\to b\bar b$; the
+asymmetry at 0.2 costs 8\%. The extra-jet veto at $\alpha_\mathrm{max} = 0.3$ and 0.5 keeps 81\% and 90\% of the $ZZ$ efficiency. The choice of the jet among the candidates (largest $|\Delta\phi|$, closest soft-drop mass) is
+equivalent to the leading $\pt$ (the same within 0.001), and the closest $\pt$ to $\ptll$ is 2\% lower. The soft-drop mass window around the boson mass keeps 85\%, 75\%, 66\% and 50\% of the $ZZ$ efficiency for $\pm 30$, 20, 15 and $10\GeV$ (for $ZH\to b\bar b$ 80\%, 66\%, 56\% and 43\%
+of the nominal; the corrected soft-drop mass is the same within 3\% relative), $\tau_{21} < 0.6$, 0.5, 0.4 and 0.3 keeps 92\%, 83\%, 68\% and 44\% of $ZZ$ ($ZH\to gg$: 89\%, 71\%, 41\%, 16\%), and
+$N_2 < 0.3$, 0.25 and 0.2 keeps 68\%, 40\% and 15\%. The jet corrections matter little for the efficiency: the uncorrected $\pt$ lowers it by 6\% for $ZZ$ ($\ptj$ threshold) and JEC only is the same as JEC + JER (0.125). The identification variants
+(none, Tight, none excluding no-PF jets) and the minimum number of constituents (1, 2) do not change the nominal efficiency (the cleaning has already removed the jets next to the leptons; the efficiency of the
+variant with TightLepVeto and no cleaning is 0.129, Table~\ref{tab:jetcutflow}).
+
+\paragraph{Matching.} The boson-jet definition is the largest of the choices: with $\Delta R(\text{jet}, V) < 0.4$ alone the efficiency is 0.247 ($ZZ$), 0.167 ($WZ$), 0.27--0.32 ($ZH$) and 0.16--0.19 ($ggZH$), a factor 1.6 ($WZ$) to 4.7 ($ggZH$) above the nominal one, since it no longer requires the containment of the quarks; with the
+daughters within 0.6 it is 0.100 ($ZZ$) and with 1.0 it is 0.151. The numbers of this appendix refer to the nominal one, and any use of the efficiency has to quote the matching.
+
+\subsubsection{Resolution}
+\label{app:jets:res}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/jetRes_pt.pdf}
+\caption{Median (top) and half-width of the central 68\% (bottom) of the residual $(\pt^R - \pt^V)/\pt^V$ of the boson $\pt$ for the matched boson jets with the corrections applied, with JEC only, uncorrected, and for $\ptll$ of the dressed pair, in bins of the generator
+boson $\pt$, for the D1 events (no back-to-back selection). Samples pooled with the weights $\sigma/\sum w$.}
+\label{fig:jetrespt}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/jetRes_pt_sel.pdf}
+\caption{As Figure~\ref{fig:jetrespt}, for the events in which the nominal selection selects the boson jet, and with the combined estimator.}
+\label{fig:jetrespt-sel}
+\end{figure}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Median / half-width of the central 68\% of the $\pt$ residual for the events in which the nominal selection selects the boson jet, in bins of the generator boson $\pt$ (GeV).}
+\label{tab:jetrespt}
+\input{appendix_jets_table_res_pt_sel.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{As Table~\ref{tab:jetrespt}, for all the matched boson jets of D1.}
+\label{tab:jetresptall}
+\input{appendix_jets_table_res_pt.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Closure with the baseline of the sensitivity studies (\code{ptResolution\_20261119c}): the same selection (boson jet selected, $\Delta\phi > 2.8$, $|\eta| < 2$, $\ptll \geq 200\GeV$). The baseline residual $r = (\pt^V - \pt^R)/\pt^V$ is shown with the opposite sign, to
+compare with the residual $(\pt^R - \pt^V)/\pt^V$ here. The $ZH$ baseline sample mixes more Higgs decay modes and is not a like-for-like comparison.}
+\label{tab:jetclosure}
+\input{appendix_jets_table_closure.tex}
+\end{table}
+
+\paragraph{Boson $\pt$.} Tables~\ref{tab:jetrespt}--\ref{tab:jetclosure}, Figures~\ref{fig:jetrespt} and~\ref{fig:jetrespt-sel}. For the selected boson jets, the half-width of the jet $\pt$ residual is 0.097, 0.091 and 0.078 for $ZZ$ and $WZ$ (200--300, 300--400, 400--600\GeV),
+0.101, 0.104 and 0.095 for $ZH$, 0.107, 0.101 and 0.096 for $ggZH$; the median of the corrected jet is $+2$ to $+5\%$ for $ZZ$ and $WZ$ and $-3$ to $-5\%$ for the Higgs samples. The estimator $\ptll$ has half-widths 0.159, 0.167 and 0.163 ($ZZ$, $WZ$), 0.114, 0.097 and 0.091 ($ZH$) and 0.184, 0.195, 0.194 ($ggZH$): the jet is the better estimator for the diboson and the $ggZH$ samples, in which the recoil
+against the boson includes hard radiation, and the two are of the same size for $ZH$ with the quark-initiated production. The inverse-variance combination improves both: 0.089, 0.085 and 0.076 ($ZZ$, $WZ$), 0.080, 0.079 and 0.076 ($ZH$) and 0.098, 0.094 and 0.089 ($ggZH$). Adding the vector sum of the extra AK4 jets
+to the jet widens the residual instead (0.151--0.162 for $ZZ$ and $WZ$, 0.123--0.136 for $ZH$), and is not used further. The JEC raises the median
+(the uncorrected jet is 5.5--6.2\% low for $ZZ$ and $WZ$ and 8.4--14\% for $ZH$, Table~\ref{tab:jetresptall}) without a visible change of the width. For all matched boson jets of D1, with no back-to-back selection, the half-width of the $\ptll$ estimator is larger (0.177, 0.220 and 0.270 for $ZZ$ and $WZ$).
+The closure with the baseline of the sensitivity studies (Table~\ref{tab:jetclosure}) reproduces the half-widths of $ZZ$ and $WZ$ within 0.001--0.011 (jet 0.102, 0.092, 0.079 against 0.105, 0.093, 0.081; $\ptll$ 0.115, 0.131, 0.130 against 0.119, 0.134, 0.141); the medians agree within 0.013.
+
+\paragraph{Mass.} The half-width of the mass residual of the corrected soft-drop mass is 0.19, 0.17 and 0.22 for $ZZ$ and $WZ$ (200--300, 300--400, 400--600\GeV; median $+4\%$ to $+6\%$), and 0.28, 0.16 and 0.15 for $ZH$ (median $-19\%$, $-0.6\%$, $+0.6\%$). The MiniAOD \code{msoftdrop} has
+the same medians and wider tails at low $\pt$ for $ZH$ (half-width 0.40 against 0.28 in 200--300\GeV), the jet mass has a larger median at high $\pt$ ($+11\%$ for $ZZ$ and $WZ$ in 400--600\GeV, against $+4\%$). The
+median of $-19\%$ for the Higgs samples below $300\GeV$ is in the region where the efficiency of Figure~\ref{fig:jeteffpt} is 0.01--0.11, so the matched jets are a small and selected part of the events.
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Median / half-width of the central 68\% of the mass residual $(m_R - m_V)/m_V$ for all matched boson jets of D1 (GeV bins of the generator boson $\pt$).}
+\label{tab:jetresmass}
+\input{appendix_jets_table_res_mass.tex}
+\end{table}
+
+\paragraph{Direction.} Table~\ref{tab:jetresdir} and Figure~\ref{fig:jetresdir}. The jet axis and the soft-drop, trimmed and soft-drop-$\beta{=}1$ axes point to the boson within $\Delta R = 0.030$ (median, $ZZ$ and $WZ$ at 200--300\GeV) and 0.013 at 400--600\GeV, with a half-width of the same size (0.035 and 0.012 for the jet),
+and they are equivalent within 0.002 above $300\GeV$. The winner-take-all axes are displaced by construction (median $\Delta R$ 0.24, 0.16 and 0.11 in the three bins, 0.33--0.16 for $ZH$) and have a narrow distribution (half-width 0.087, 0.063, 0.049). The recoil direction ($\phi_Z + \pi$, $\eta$ of the jet) is far worse: median $\Delta R$ 0.13 and half-width 0.29--0.40 for
+$ZZ$ and $WZ$, 0.11 and 0.15 for $ZH$, and 0.23--0.30 (half-width 0.37--0.59) for $ggZH$; the radiation recoiling against the boson is the likely cause, which was not tested. The truth axis is the generator boson itself, with median and width 0.000 (closure). Figure~\ref{fig:jetresdir} shows the dependence on $\pt$.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/jetRes_dir.pdf}
+\caption{Median (top) and half-width of the central 68\% (bottom) of $\Delta R$ between the axis and the generator boson, for the jet axis, the soft-drop axis, the winner-take-all (C/A) axis and the recoil direction of the $Z$, in bins of the generator boson $\pt$.}
+\label{fig:jetresdir}
+\end{figure}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Median / half-width of the central 68\% of $\Delta R$ between each axis and the generator boson for all matched boson jets of D1 (GeV bins of the generator boson $\pt$).}
+\label{tab:jetresdir}
+\input{appendix_jets_table_res_dir.tex}
+\end{table}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/jetRes_mass.pdf}
+\caption{As Figure~\ref{fig:jetrespt} for the mass residual: \code{msoftdrop}, corrected soft-drop mass and jet mass.}
+\label{fig:jetresmass}
+\end{figure}
+
+\subsection{Findings}
+\label{app:jets:findings}
+\begin{enumerate}
+\item The boson jet exists only above $\pt \approx 2m/0.8$: below $200\GeV$ there is no usable AK8 efficiency, it reaches half of its plateau at 250--300\GeV ($ZZ$, $WZ$) and 300--400\GeV ($ZH$), and the plateau (0.7 for $ZZ$, 0.85--0.97 for $ZH$ above $600\GeV$) is reached above $400$--$600\GeV$.
+Most of the loss over D1 is kinematic and cannot be recovered by a jet selection (categories 1 and 2: 82--94\% of D1).
+\item Integrated over $\pt$, the nominal selection loses little (categories 3 to 6 are $\leq 0.08$ of D1 in all samples), but above $400\GeV$ the back-to-back category (6) holds 0.10--0.48 of the events of $ZZ$, $WZ$ and $ggZH$, and the cleaning 0.09--0.15 of $WZ$. The $\ptj$ threshold and the extra-jet
+veto are the requirements with a large cost; $\Delta\phi$ above 2.4 and the tight mass and substructure windows follow.
+\item The leading-$\pt$ jet is as good a selector as the alternatives tried; the leading jet is next to a lepton in 65\% of the $ZZ$ events with an AK8 jet above $200\GeV$ (one file), and either the TightLepVeto or the cleaning removes it.
+\item The jet is a better estimator of the boson $\pt$ than $\ptll$ for $ZZ$, $WZ$ and $ggZH$ (half-width about 0.1 against 0.16--0.19), comparable for $ZH$; the combination reaches 0.076--0.098.
+\item The definition of the boson jet (containment of both quarks) is the largest choice of the efficiency, a factor 1.6--4.7 between the loosest and the nominal definition.
+\end{enumerate}
+
+\subsection{Limits}
+\label{app:jets:limits}
+This study uses one era (Summer22EE), simulation only and signal only; the background rejection of these selections is the subject of step~4. The AK8 jets exist only above the MiniAOD threshold (about $170\GeV$; the study stores them from 100\GeV), so the low-$\pt$ boson is out of reach with AK8 jets
+by construction. The generator boson is the last copy of the boson, and the efficiency to find a jet for it depends on the matching (above). Statistical errors only are given. Three samples have missing jobs (1 of 56, 2 of 8 and 1 of 15). The $WZ$ sample includes the leptonic $Z$ decays with
+$\tau$ leptons. The mass of the sum of the constituents, the \code{PUPPI} versus MiniAOD floor comparison and the ISR correction as a correction of $\pt$ (rather than the widths of the estimator) of the step-3 plan are not part of the results. The combined estimator uses the generator $\pt$ for the weights.
+
+\subsection{All variants}
+\label{app:jets:scan}
+\begin{landscape}
+\scriptsize
+\input{appendix_jets_table_scan_eff.tex}
+\input{appendix_jets_table_scan_pur.tex}
+\input{appendix_jets_table_scan_gen.tex}
+\end{landscape}

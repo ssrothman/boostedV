@@ -172,6 +172,19 @@ class Binned(unittest.TestCase):
         self.assertEqual(ls.recoAcceptance(genz, 11).tolist(), [False, False, False, False, False, True, False])
         self.assertEqual(ls.recoAcceptance(genz, 13, leadMin=10).tolist(), [True, False, True, True, False, False, False])
 
+    def test_electron_lead_option(self):
+        genz = ak.Array([fullGenZ((34, 0.8, 0), (34, -0.8, np.pi), flavour=11)])   # mass 91 GeV, lead 34
+        old = (dict(ls.NOMINAL[11]), ls.RECO_ACCEPT[11])
+        try:
+            self.assertEqual(ls.recoAcceptance(genz, 11).tolist(), [False])
+            ls.setElectronLead(33)
+            self.assertEqual(ls.recoAcceptance(genz, 11).tolist(), [True])
+            self.assertEqual(ls.NOMINAL[11]['lead'], 33)
+            self.assertEqual(ls.RECO_ACCEPT[11][0], (33, 15))
+        finally:
+            ls.NOMINAL[11].update(old[0])
+            ls.RECO_ACCEPT[11] = old[1]
+
     def test_summary_bins_denominator_by_gen_and_fakes_by_reco(self):
         # event 0: Z (gen pair pt 10, bin 0): true pair, reco pair pt 60 is irrelevant; event 1: no Z, wrong pair of reco pt 60 (bin 2)
         ev = ak.Array([
@@ -325,6 +338,9 @@ class Offline(unittest.TestCase):
         self.assertIn('mu_id_loose+ip+pfIso25NP', names)
         self.assertEqual(flav[names.index('mu_id_loose+ip')], 0)
         self.assertEqual(sorted(i for i, _, _ in d), list(range(3, len(names))))
+        names, flav, d = ls.expandDerived(['el_id33_medium'], [1])
+        self.assertEqual((names, flav), (['el_id33_medium', 'el_id33_medium+ip'], [1, 1]))
+        self.assertEqual(sorted(i for i, _, _ in d), [1])
 
     def test_window_scan_selections(self):
         nom = ls.NOMINAL[13]

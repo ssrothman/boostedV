@@ -28,6 +28,7 @@ cd .../simulation/production
 ./status.py --tag 20261112_dyMLM [--resubmit]
 ./merge.py --tag 20261112_dyMLM NAME ... [--stage] [--allow-missing]
 ```
+`status.py` (CRAB) needs `cmsenv` and then `crab-setup.sh` in the same shell. Without `cmsenv` the system `/usr/bin/python3` is used and CRABAPI fails with `ModuleNotFoundError: No module named 'past'`; a bare `crab status` fails with `CMSSW is missing. You must do cmsenv first`. Non-interactive: `cd /uscms_data/d3/srothman/eecdev/CMSSW_15_0_22/src && eval $(scramv1 runtime -sh) && source /cvmfs/cms.cern.ch/common/crab-setup.sh`.
 - **Tag** is `YYYYMMDD_<desc>`. Outputs go to `<outputBase>/<tag>/<sample>/` on EOS (CRAB adds `<primary dataset>/<tag>/<timestamp>/0000/`), and local bookkeeping to `work/<tag>/` (git-ignored). A sample is submitted at most once per tag. A failed submission's directory is moved to `<sample>.failed<k>`.
 - **Provenance** (`work/<tag>/provenance/`): the git hashes of boostedV and its submodules, the manifest, and each sample's analysis YAML. `submit.py` refuses a dirty tree unless `--allow-dirty`, in which case the diff is recorded.
 - **Dry runs** go to `work/dryrun/<tag>/` and never block the real submission. condor: builds the tarball and the job list without uploading or submitting. CRAB: `crab submit --dryrun`.

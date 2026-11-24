@@ -58,3 +58,6 @@ opposite charge, no deltaR requirement, impact-parameter cut. Parent plans: `ZX_
 
 Status 2026-11-22 (evening): item 1 done (54 condor part jobs merged, sumw checked; figures/tables/AN A.5.1-A.5.5 text and review replies written; commit 316a175 + AN text commit).
 Open: CRAB DY tasks (3 inclusive jobs resubmitted after xrootd 8028), then merge, `leptonStudy.py --variants ZX_careful_step2b.yaml` on the four DY samples into `notes/ZX_careful_AN/step2b_results/`, `make_step2b.py` (untested), AN section `app:leptons:res:step2b`.
+
+Status 2026-11-23: second production stopped (162 of 169 jobs merged), `leptonStudy.py --electron-lead 33` on the four DY samples (`condor_step2b/`, local), `make_step2b.py` run, AN A.5.5 (`app:leptons:res:step2b`), final setup and open items written; review-2 replies updated.
+Open for the user: muon candidate A vs B; reco dressing scheme; the |dz| loss of low-pT leptons (primary-vertex hypothesis untested). The CRAB kill of the last 7 jobs was still queued on two tasks when merged.

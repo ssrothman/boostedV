@@ -43,7 +43,8 @@ systematic optimisation of the event selection (\code{ZX\_careful})}
 \emph{Status: draft in progress. Step~1 of the \code{ZX\_careful} plan (\code{ZX\_careful.md}) is a first draft that reproduces the
 \code{ZX\_test} setup, which is the baseline (\code{simulation/configs/ZX\_careful\_step1.yaml}); Section~\ref{sec:samples:careful} and
 Appendix~\ref{app:leptons} describe step~2, the study of the dilepton selection, whose production on the full samples is done and whose results
-are in the appendix; the nominal lepton selection is not yet chosen. The results, tables and appendices of the \code{ZX\_test} note were removed and are replaced by
+are in the appendix, and the lepton selection is settled (Table~\ref{tab:finalsel}); Appendix~\ref{app:jets} describes step~3, the study of the selection and the reconstruction of the hadronic boson jet, whose production is done and whose
+results are preliminary. The results, tables and appendices of the \code{ZX\_test} note were removed and are replaced by
 \code{ZX\_careful} results as the studies of the plan are done, each updating the main body and adding an appendix. Numbers of the main body that
 describe checks of the \code{ZX\_test} code (Section~\ref{sec:validation}) are inherited from that note. Where the note says \code{ZX\_test}, it means the baseline. The MUO and
 EGM recommendations are followed as in the POG wikis wherever possible, and each deviation is stated with its reason.}
@@ -55,8 +56,8 @@ recoiling jet), the muon momentum assignment and corrections, the AK8 jet proces
 from the raw momentum, jet energy resolution smearing, PUPPI-weighted constituents, jet identification, alternative jet
 axes and the corrected soft-drop mass, lepton--jet overlap flags), the energy correlator observables and their output
 format, the order in which corrections and selections are applied, the event weights
-stored, and the regions of the columnar analysis. The appendix documents the study of the dilepton selection (step~2): its method,
-tools, POG recommendations, validation and the production results. Each correction and identification is related to the
+stored, and the regions of the columnar analysis. The appendices document the study of the dilepton selection (step~2): its method,
+tools, POG recommendations, validation and the production results, and the study of the hadronic boson jet (step~3). Each correction and identification is related to the
 corresponding CMS physics object group (POG) recommendation, and deviations from it are stated. The note
 describes the simulation code of EventSelection \code{2375c38}, JetSetup \code{b61501b}, EECs \code{cf3ca86} and
 DataFormats \code{d1bc8e3}, the configuration and columnar analysis of boostedV \code{main} as of 20 November 2026, and
@@ -268,32 +269,35 @@ that events migrating across the selection between the levels are retained. The 
 selections act on each object is summarised in Section~\ref{sec:order}. Table~\ref{tab:selsummary} summarises the full
 selection; the details are given in Sections~\ref{sec:reco}--\ref{sec:b2b}.
 
-\begin{table}[htbp]
-\centering
-\caption{Summary of the \code{ZX\_test} selection per channel (\code{Zmumu} / \code{Zee}). Values marked $^*$ are
-placeholders. Reco leptons: muons after the momentum corrections, electrons with the MiniAOD momentum; gen leptons:
-Rivet prompt leptons dressed within $\Delta R < 0.1$.}
-\label{tab:selsummary}
-\small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}l}
+{\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{6.0cm}>{\raggedright\arraybackslash}p{3.6cm}l}
+\caption{Summary of the \code{ZX\_careful} selection after step~3 per channel (\code{Zmumu} / \code{Zee}). The lepton
+rows are the settled selection of step~2 (Table~\ref{tab:finalsel}); the jet rows give the nominal point of the offline
+study of the boson jet (Appendix~\ref{app:jets}), whose production stores the jets with the relaxed requirements in the
+last column. Values marked $^*$ are placeholders until step~5. Reco leptons: muons with the corrected hybrid momentum,
+electrons smeared, both with the POG FSR recovery; gen leptons: Rivet prompt leptons dressed within $\Delta R < 0.1$.}\label{tab:selsummary}\\
 \toprule
 Step & Reco & Gen & Section \\
 \midrule
+\endfirsthead
+\toprule
+Step & Reco & Gen & Section \\
+\midrule
+\endhead
 Trigger & any channel path (\code{IsoMu24}, \code{Mu50}, \dots{} / \code{Ele32\_WPTight}, \dots) & --- & \ref{sec:trigger} \\
 Primary vertex & first vertex: not fake, ndof $> 4$, $|z| \leq 24$\,cm, $\rho \leq 2$\,cm & --- & \ref{sec:vertex} \\
 MET filters & 8 JetMET Run~3 flags and the ECAL bad-calibration rerun & --- & \ref{sec:metfilters} \\
 Jet veto map & no AK4 PUPPI jet ($\pt > 15\GeV$, TightLepVeto, EM fraction $< 0.9$) in a vetoed region & --- & \ref{sec:vetomap} \\
-Lepton objects & $\pt > 15\GeV$; $\mu$: $|\eta| < 2.4$; $e$: $|\eta_\mathrm{SC}| < 2.5$ outside 1.4442--1.566; no ID or isolation & same, on gen $\eta$ & \ref{sec:objects}, \ref{sec:gen} \\
-Dilepton pair & leading $\pt \geq 26$ / $35\GeV$, subleading $\geq 15\GeV$; opposite charge; $61.19 \leq m_{\ell\ell} \leq 121.19\GeV$; pair closest to $m_Z$ & same & \ref{sec:dilepton} \\
-$Z$ candidate $\pt$ & $\ptll \geq 200\GeV^*$ (chosen pair) & same & \ref{sec:dilepton} \\
-Extra-lepton veto & no other $\mu$ (loose ID, loose PF iso.) or $e$ (veto ID) with $\pt > 10\GeV$ & no other gen lepton with $\pt > 10\GeV$ & \ref{sec:dilepton} \\
-Jets & AK8 PUPPI, V4 JEC + JER, $\pt \geq 200\GeV$, $|\eta| \leq 2.4$, Tight + TightLepVeto ID, $\geq 2$ charged constituents & AK8 gen jets, $\pt \geq 150\GeV^*$, $|\eta| \leq 2.4$, $\geq 2$ charged constituents & \ref{sec:recojets}, \ref{sec:genjets} \\
-Lepton--jet overlap & jets within $\Delta R < 0.8$ of a selected lepton ignored & same & \ref{sec:veto} \\
-Back-to-back & leading jet: $\Delta\phi(\text{jet}, Z) > 2.8^*$, $|\ptj - \ptll|/(\ptj + \ptll) < 0.3^*$ & same & \ref{sec:b2b} \\
-Extra-jet veto & optional: no AK4 PUPPI jet (V4 JEC + JER, TightLepVeto, $\pt > 20\GeV$, $|\eta| < 2.4$, $\Delta R > 1.2$ from the AK8 jet, $> 0.4$ from the leptons) with $\pt \geq \alpha_\mathrm{max}\,\ptll$; disabled ($\alpha_\mathrm{max} = -1$) & same with AK4 gen jets, no ID & \ref{sec:b2b} \\
+Lepton objects & $\mu$: $\pt > 15\GeV$, $|\eta| < 2.4$, high-$\pt$ ID, loose mini-isolation, $|d_{xy}| < 0.2$, $|d_z| < 0.5$\,cm; $e$: $\pt > 15\GeV$, $|\eta_\mathrm{SC}| < 2.5$ outside 1.4442--1.566, medium ID, $|d_{xy}| < 0.2$, $|d_z| < 0.5$\,cm & same, on gen $\eta$, no ID & \ref{sec:objects}, \ref{sec:gen}, Tab.~\ref{tab:finalsel} \\
+Dilepton pair & leading $\pt \geq 27$ / $33\GeV$, subleading $\geq 15\GeV$; opposite charge; $|m_{\ell\ell} - m_Z| \leq 20\GeV$; pair closest to $m_Z$; FSR-recovered & same, dressed leptons & \ref{sec:dilepton} \\
+$Z$ candidate $\pt$ & $\ptll \geq 150\GeV$ in the job (production floor); $\geq 200\GeV^*$ in the analysis & same & \ref{sec:dilepton} \\
+Extra-lepton veto & not applied in step~3 (relaxed; to be settled in step~5) & not applied & \ref{sec:dilepton} \\
+Jets & AK8 PUPPI, V4 JEC + JER, nominal $\ptj \geq 200\GeV^*$, $|\eta| \leq 2.4$, TightLepVeto ID; stored from $100\GeV$, $|\eta| \leq 2.5$, no ID, no constituent requirement & AK8 gen jets, nominal $\pt \geq 200\GeV^*$, $|\eta| \leq 2.4$; stored from $120\GeV$ & \ref{sec:recojets}, \ref{sec:genjets} \\
+Lepton--jet overlap & jets within $\Delta R < 0.8$ of a selected lepton ignored (scan: 0.4, 1.0, none) & same & \ref{sec:veto} \\
+Back-to-back & leading jet: $\Delta\phi(\text{jet}, Z) > 2.0^*$, $|\ptj - \ptll|/(\ptj + \ptll) < 0.3^*$; evaluated offline, not in the job & same & \ref{sec:b2b} \\
+Extra-jet veto & offline scan of $\alpha_\mathrm{max}$ ($-1$ nominal: off; 0 is the strict form of the \code{ZX\_test} configuration): no AK4 PUPPI jet (V4 JEC + JER, TightLepVeto, $\pt > 20\GeV$, $|\eta| < 2.4$, $\Delta R > 1.2$ from the AK8 jet, $> 0.4$ from the leptons) with $\pt \geq \alpha_\mathrm{max}\,\ptll$; disabled in the job & same with AK4 gen jets, no ID & \ref{sec:b2b} \\
 \bottomrule
-\end{tabularx}
-\end{table}
+\end{longtable}}
 
 \begin{table}[htbp]
 \centering
@@ -309,7 +313,7 @@ Flag & Levels & Definition \\
 \code{ecalBadCalib} & reco & rerun ECAL bad-calibration filter passes (Section~\ref{sec:metfilters}) \\
 \code{jetVetoMap} & reco & no selected AK4 jet in a vetoed region (Section~\ref{sec:vetomap}) \\
 \code{<c>Trigger} & reco & any of the channel's HLT paths fired (Section~\ref{sec:trigger}) \\
-\code{<c>Sel} & both & dilepton selection, including $\ptll \geq 200\GeV$ and the extra-lepton veto (Section~\ref{sec:dilepton}) \\
+\code{<c>Sel} & both & dilepton selection, including the $\ptll$ requirement and, if configured, the extra-lepton veto (Section~\ref{sec:dilepton}) \\
 \code{<c>B2B} & both & \code{<c>Sel} AND a back-to-back jet at the same level (Section~\ref{sec:b2b}) \\
 \code{<c>} & both & reco: \code{<c>Sel} AND \code{<c>B2B} AND \code{<c>Trigger} AND \code{goodVertex} AND
   \code{metFilters} AND \code{ecalBadCalib} AND \code{jetVetoMap}; gen: \code{<c>Sel} AND \code{<c>B2B} \\
@@ -538,20 +542,22 @@ Reco electrons & \code{dxy}, \code{dz}; \code{scEta}; \code{cutBased} (RunIIIWin
 \label{sec:dilepton}
 All pairs of selected leptons of the channel's collection are considered. A pair is accepted if
 \begin{itemize}
-\item the leading lepton has $\pt \geq 26\GeV$ (\code{Zmumu}) or $\pt \geq 35\GeV$ (\code{Zee}), and the subleading
-  lepton $\pt \geq 15\GeV$;
+\item the leading lepton has $\pt \geq 27\GeV$ (\code{Zmumu}) or $\pt \geq 33\GeV$ (\code{Zee}), and the subleading
+  lepton $\pt \geq 15\GeV$ (step-2 values, Table~\ref{tab:finalsel}; applied to the dressed leptons in the job channel);
 \item the leptons have opposite charges;
-\item the invariant mass satisfies $61.19 \leq m_{\ell\ell} \leq 121.19\GeV$, i.e.\ $m_Z \pm 30\GeV$ with
+\item the invariant mass of the FSR-recovered pair satisfies $71.19 \leq m_{\ell\ell} \leq 111.19\GeV$, i.e.\ $m_Z \pm 20\GeV$ with
   $m_Z = 91.1876\GeV$.
 \end{itemize}
 Among the accepted pairs, the one with mass closest to $m_Z$ is chosen. The channel then requires this pair to have
-$\ptll \geq 200\GeV$ (\code{pairPtMin}, placeholder, equal to the jet $\pt$ threshold of Section~\ref{sec:recojets}); if it does not, the channel fails, even if another accepted pair
+$\ptll \geq 150\GeV$ (\code{pairPtMin}; the floor of the step-3 production, so that the turn-on of the AK8 jets above the MiniAOD threshold
+of Section~\ref{sec:recojets} is visible; the analysis requirement $\ptll \geq 200\GeV$ is a placeholder until step~5); if it does not, the channel fails, even if another accepted pair
 has a larger $\pt$. The $Z$ candidate (table \code{<c>Boson}) is the sum of the two lepton four-momenta, and the two
 leptons (table \code{<c>Leptons}) are stored with the leading one first. The thresholds, the mass window, the pair choice
-and the identification and isolation of the leptons are the subject of the \code{ZX\_careful} lepton study
-(Appendix~\ref{app:leptons}); the values above are the \code{ZX\_test} baseline.
+and the identification and isolation of the leptons are the result of the \code{ZX\_careful} lepton study
+(Appendix~\ref{app:leptons}, Table~\ref{tab:finalsel}).
 
-\paragraph{Extra-lepton veto.} Finally, the event fails the channel if any lepton of \code{vetoMuons} or
+\paragraph{Extra-lepton veto.} In the \code{ZX\_test} configuration (and not in the step-3 production, where the veto is off and its
+choice is deferred to step~5) the event fails the channel if any lepton of \code{vetoMuons} or
 \code{vetoElectrons} (key \code{vetoes}) lies farther than $\Delta R = 0.01$ from both selected leptons. Both channels
 veto both flavours, so the two channels cannot both pass, and no identified and isolated lepton besides the pair is
 allowed (further leptons failing the veto identification or isolation are not vetoed). The selected pair itself,
@@ -601,6 +607,11 @@ keep the order of the MiniAOD collection, and the index in that collection is st
 jets are stored in the \code{EECJet} format (four-momentum, raw $\pt$, \code{srcIdx}, jet identification bits, JER
 factor, constituents and, for the nominal jets, the alternative axes).
 
+\paragraph{Step-3 configuration.} The step-3 production (\code{ZX\_careful\_step3.yaml}) stores the jets with relaxed requirements, so that the selection of the boson jet can be scanned offline (Appendix~\ref{app:jets}): reco AK8 jets
+from $\pt = 100\GeV$ (below the MiniAOD threshold of about $170\GeV$ they have no constituents and carry the identification bit 2), $|\eta| \leq 2.5$, no identification and no constituent requirement (the \code{jetId} bits, \code{nConstituents} and the
+overlap flags \code{veto<c>} are stored); gen AK8 jets from $120\GeV$; the reconstruction below is unchanged. The numbers quoted below for the jet requirements ($\pt \geq 200\GeV$, $|\eta| \leq 2.4$, identification, $\geq 2$ constituents) are those of the \code{ZX\_test}
+configuration; the nominal values of the offline study are $\ptj > 200\GeV$, $|\eta| < 2.4$ and TightLepVeto (Table~\ref{tab:selsummary}).
+
 \subsection{Reconstructed AK8 jets}
 \label{sec:recojets}
 The PUPPI AK8 jets \code{slimmedJetsAK8} are processed in the following order, with the corrections recommended by
@@ -636,7 +647,7 @@ the JetMET POG for Summer22EE~\cite{JMEjerc}; the methods are described in Ref.~
   tag (which carries the older \code{Summer22EE\_*\_offline\_v1} AK8PFPuppi values) or from the JME text
   files~\cite{JMEjrdb}, not from the JSON file, and seeds its random numbers per event and jet order. The two
   producers agree (Section~\ref{sec:validation}).
-\item \textbf{Translation} (\code{PATJetToEECJetProducer}). Jets with smeared $\pt < 200\GeV$ are discarded. Each
+\item \textbf{Translation} (\code{PATJetToEECJetProducer}). Jets with smeared $\pt < 200\GeV$ ($100\GeV$ in the step-3 production) are discarded. Each
   daughter (a \code{packedPFCandidates} entry) becomes a constituent whose four-momentum is scaled by its PUPPI weight
   (\code{pat::PackedCandidate::puppiWeight()}); constituents with vanishing scaled three-momentum are skipped. MiniAOD
   keeps the daughters of \code{slimmedJetsAK8} only for jets above $170\GeV$ with the MiniAOD correction, but after
@@ -779,7 +790,7 @@ The systematic variations of the soft-drop mass (subjet JES and JER, JMS and JMR
 
 \subsection{Generator-level AK8 jets}
 \label{sec:genjets}
-\code{slimmedGenJetsAK8} jets, with the gen-jet daughters as constituents, are required to have $\pt \geq 150\GeV$;
+\code{slimmedGenJetsAK8} jets, with the gen-jet daughters as constituents, are required to have $\pt \geq 150\GeV$ ($120\GeV$ in the step-3 production, without constituent or $|\eta|$ requirement beyond $|\eta| \leq 2.5$);
 then only charged constituents are kept, and the jets must have $|\eta| \leq 2.4$ and at least two charged
 constituents. No identification, energy correction or smearing is applied. The gen threshold (a placeholder) is
 deliberately below the reco threshold of $200\GeV$, so that the NANO keeps the gen jets needed to study migrations
@@ -836,7 +847,11 @@ levels, with the jets of that level. For each channel:
   \end{itemize}
 \end{enumerate}
 If the leading jet fails these requirements, the next jet is not considered, and \code{<c>B2B} is false. The cut values
-are placeholders. The flag \code{<c>B2B} is evaluated whenever \code{<c>Sel} passes, and the channel flag \code{<c>}
+are placeholders.
+
+\paragraph{State after step 3.} The step-3 production does not apply the requirement or the extra-jet veto in the job (\code{enabled: false}, $\alpha_\mathrm{max} = -1$); both are evaluated offline from the stored jets with the semantics above
+(\code{analysis/bvana/b2bselect.py}, validated against the in-job selection on dev data), so that the requirements can be scanned. The nominal values of the offline study are $\Delta\phi > 2.0$ and $A < 0.3$, with no extra-jet veto. The
+overview table of Section~\ref{sec:overview} lists the strict veto ($\alpha_\mathrm{max} = 0$), the setting chosen for \code{ZX\_test}, as one of the points of the $\alpha_\mathrm{max}$ scan: it reduces the efficiency to select the boson jet to 40--50\% of the nominal one for $ZZ$ and $WZ$ and to 30\% for $ggZH\to b\bar b$ (Appendix~\ref{app:jets}). The flag \code{<c>B2B} is evaluated whenever \code{<c>Sel} passes, and the channel flag \code{<c>}
 includes it (Table~\ref{tab:flags}).
 
 The definition follows established CMS $Z$+jet selections, which also impose the back-to-back requirement on the
@@ -1367,6 +1382,9 @@ this draft, and details are recorded in \code{simulation/JOURNAL.md}. The checks
 \appendix
 % New study appendices are added here.
 \input{appendix_leptons.tex}
+\clearpage
+\input{appendix_jets.tex}
+\clearpage
 
 \printbibliography[heading=bibintoc]
 

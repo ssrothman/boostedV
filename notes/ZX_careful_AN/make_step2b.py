@@ -134,10 +134,10 @@ def pairTable(res, xs, rows, fname):
         f.write('& \\multicolumn{%d}{c}{efficiency} & \\multicolumn{%d}{c}{DY pairs without a true $Z$, per fb$^{-1}$} \\\\\n' % (len(mb.COARSE), len(mb.COARSE)))
         f.write('Variant & ' + ' & '.join(c[2] for c in mb.COARSE) + ' & ' + ' & '.join(c[2] for c in mb.COARSE) + ' \\\\\n\\midrule\n')
         for v in rows:
-            den = mb.combined(res, xs, DY, lambda d: d['binned']['summary'][v]['den'])
-            true = mb.combined(res, xs, DY, lambda d: d['binned']['summary'][v]['true'])
-            fake = mb.fakeCurve(res, xs, DY, v)[0]
-            eff = ['%.3f' % (true[a:b].sum() / den[a:b].sum()) for a, b, _ in mb.COARSE]
+            den = mb.combined(res, xs, DY, lambda d: d['binned']['summary'][v]['denReco'])
+            true = mb.combined(res, xs, DY, lambda d: d['binned']['summary'][v]['trueReco'])
+            fake = mb.fakeCurve(res, xs, DY, v, reco=True)[0]
+            eff = [('%.3f' % (true[a:b].sum() / den[a:b].sum())) if true[a:b].sum() > 5e-4 * den[a:b].sum() else '--' for a, b, _ in mb.COARSE]
             fk = [('%.0f' % fake[a:b].sum()) if fake[a:b].sum() >= 10 else '%.1f' % fake[a:b].sum() for a, b, _ in mb.COARSE]
             f.write('%s & %s & %s \\\\\n' % (mb.tex(v), ' & '.join(eff), ' & '.join(fk)))
         f.write('\\bottomrule\n\\end{tabular}\n')
@@ -191,10 +191,27 @@ def dressingTable(res, xs, flav, fname):
             cells = ['%.3f' % e(0, 4), '%.3f' % e(6, 8)]
             for q in ('pairMass', 'pairPt'):
                 for what in ('median', 'width'):
-                    # all pT(ll) bins together: the 100--200 GeV bin
+                    # the 100--150 GeV bin of pT(ll)
                     y, _ = mb.resolutionCurve(res, xs, samples, scheme, 'dress', q, what, nBoot=1)
                     cells.append('%.2f' % (100 * y[4]))
             f.write('%s & %s \\\\\n' % (label, ' & '.join(cells)))
+        f.write('\\bottomrule\n\\end{tabular}\n')
+
+
+def inventory(workDir, fname):
+    """Jobs merged and missing and events processed per sample, from the merge.py sample.json of a production; no table if the work directory is absent."""
+    rows = []
+    for sample in DY:
+        path = os.path.join(workDir, sample, 'merged', 'sample.json')
+        if os.path.exists(path):
+            d = json.load(open(path))
+            rows.append((sample, len(d['jobs']), len(d['jobs']) + len(d['missing']), d['genEventCount'], d['eventsWritten']))
+    if not rows:
+        return
+    with open(os.path.join(HERE, fname), 'w') as f:
+        f.write('\\begin{tabular}{lrrrr}\n\\toprule\nSample & jobs merged & jobs submitted & events processed [$10^6$] & events written [$10^6$] \\\\\n\\midrule\n')
+        for r in rows:
+            f.write('\\code{%s} & %d & %d & %.1f & %.1f \\\\\n' % (r[0].replace('_', '\\_'), r[1], r[2], r[3] / 1e6, r[4] / 1e6))
         f.write('\\bottomrule\n\\end{tabular}\n')
 
 
@@ -210,7 +227,10 @@ if __name__ == '__main__':
     for flav in ('mu', 'el'):
         dressingFigure(res, xs, notes, flav)
         dressingTable(res, xs, flav, 'appendix_leptons_table_b_dressing_%s.tex' % flav)
-    pairTable(res, xs, ['mu_source_A_hybrid', 'mu_pair_scalarSum', 'mu_pair_samesign', 'mu_pair_pairPt100', 'mu_pair_dR0p1'], 'appendix_leptons_table_b_pair_mu.tex')
-    pairTable(res, xs, ['el_source_M_smeared', 'el_pair_scalarSum', 'el_pair_samesign', 'el_pair_pairPt100', 'el_pair_dR0p1'], 'appendix_leptons_table_b_pair_el.tex')
+    pairTable(res, xs, ['mu_source_A_hybrid', 'mu_source_A_tunep', 'mu_source_A_hybrid_nocorr', 'mu_source_B_hybrid', 'mu_pair_scalarSum', 'mu_pair_samesign', 'mu_pair_pairPt100', 'mu_pair_dR0p1'], 'appendix_leptons_table_b_pair_mu.tex')
+    pairTable(res, xs, ['el_source_M_smeared', 'el_source_M_raw', 'el_pair_scalarSum', 'el_pair_samesign', 'el_pair_pairPt100', 'el_pair_dR0p1'], 'appendix_leptons_table_b_pair_el.tex')
+    pairTable(res, xs, ['el_id33_none', 'el_id33_veto', 'el_id33_loose', 'el_id33_medium', 'el_id33_tight', 'el_id33_mvaIsoWP80', 'el_id33_mvaIsoWP90',
+                        'el_id33_mvaNoIsoWP80', 'el_id33_mvaNoIsoWP90', 'el_id33_mvaNoIsoWP80Stored', 'el_id33_mvaNoIsoWP90Stored'], 'appendix_leptons_table_b_elid33.tex')
+    inventory(os.path.join(HERE, '..', '..', 'simulation', 'production', 'work', '20261122_zxcareful-step2b2'), 'appendix_leptons_table_b_inventory.tex')
     os.makedirs(os.path.join(HERE, 'step2b_results'), exist_ok=True)
     json.dump(notes, open(os.path.join(HERE, 'step2b_results', 'numbers.json'), 'w'), default=lambda x: x.tolist() if hasattr(x, 'tolist') else float(x))

@@ -141,3 +141,13 @@ ZX_test AN, Appendix B.
 ```
 python3 -m unittest discover -s tests            # ANALYSIS_TEST_NANO=<ZX_test NANO> adds the real-file comparison
 ```
+
+## Jet study (ZX_careful step 3)
+```
+python3 jetStudy.py --sample NAME --out PREFIX NANO.root [...]        # counts, per-event columns, variants (docstring)
+python3 jetStudyCondor.py submit -n NAME --tag 20261123_zxcareful-step3 [--files-per-job 10]
+python3 jetStudyCondor.py status work/NAME | resubmit work/NAME | collect work/NAME [--allow-missing]   # -> work/step3_results/
+python3 leadingJetDiag.py NANO.root                                    # leading jet next to a lepton (cut-flow evidence)
+cd ../notes/ZX_careful_AN && python3 make_step3_results.py              # figures/jet*.pdf, appendix_jets_table_*.tex
+```
+Selection variants, truth matching and failure categories: `bvana/jetstudy.py` (tests: `tests/test_jetstudy.py`). Design: `../ZX_careful_step3d_plan.md`.

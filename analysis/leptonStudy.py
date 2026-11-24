@@ -94,6 +94,7 @@ def derivedSpecs():
     """(name, base variant, predicate) of the selections evaluated offline on the stored pairs of a variant: the impact-parameter cut
     on other baselines, and the PF-isolation cut with and without the partner lepton in the cone."""
     specs = [(base + '+ip', base, ipPass) for base in ('mu_id_loose', 'mu_id_medium', 'mu_loose_MiniIsoLoose', 'mu_highpt_MiniIsoLoose')]
+    specs += [(base + '+ip', base, ipPass) for base in ('el_id33_medium', 'el_source_M_smeared_dressFsr')]
     for base in ('mu_id_loose', 'mu_id_highpt'):
         for cut in (0.25, 0.15):
             for partner in (False, True):
@@ -348,6 +349,12 @@ REL_EDGES, DR_EDGES, ANGLE_EDGES = np.linspace(-0.4, 0.4, 401), np.linspace(0, 0
 LEVELS = ('hard', 'post', 'dress')   # generator lepton levels: pre-radiation, post-radiation (undressed), dressed
 QUANTITY_EDGES = {'lepPt': REL_EDGES, 'lepDR': DR_EDGES, 'pairPt': REL_EDGES, 'pairMass': REL_EDGES, 'pairDR': DR_EDGES,
                   'pairAngle': ANGLE_EDGES}
+
+
+def setElectronLead(lead):
+    """Set the leading electron threshold of the nominal pair and of the reco-level acceptance."""
+    NOMINAL[11]['lead'] = lead
+    RECO_ACCEPT[11] = ((lead, RECO_ACCEPT[11][0][1]), *RECO_ACCEPT[11][1:])
 
 
 def recoAcceptance(genz, flavour, leadMin=None):
@@ -701,7 +708,10 @@ def main():
     ap.add_argument('--merge-json', nargs='+', metavar='JSON', help='OUT.json.gz PART.json.gz ...: add up the jsons of --part runs and stop')
     ap.add_argument('--trigger', action='store_true', help='print the trigger-set efficiencies and stop')
     ap.add_argument('--json', help='one pass over the sample that writes the summary sums, trigger counts and resolution histograms')
+    ap.add_argument('--electron-lead', type=float, help='leading electron threshold [GeV] of the nominal pair and the reco-level acceptance (default 35, the first production)')
     args = ap.parse_args()
+    if args.electron_lead is not None:
+        setElectronLead(args.electron_lead)
     if args.merge_json:
         load = lambda f: json.load(gzip.open(f, 'rt'))
         out = mergeJsons([load(f) for f in args.merge_json[1:]])

@@ -36,7 +36,7 @@ A.5.3
  - Can we remake Fig 8 with a baseline selection that doesn't crater at high pT? 
 > **Reply:** Done (loose+MiniIso+dxy/dz and high-pT+MiniIso muons, medium electrons; thresholds dropped from the study). Note: all muon window variants show a 2-4 point efficiency dip in the 150-200 GeV bin; not investigated (coincides with the inclusive/PTLL slice hand-over).
  - Seems clear we should keep the charge requirement
-> **Reply:** Kept. Removing it gained at most 0.009 efficiency for +1.6% (mu) / +1.2% (e) fakes on the old baseline; the new-baseline check is in the second production (pending).
+> **Reply:** Kept. Removing it gained at most 0.009 efficiency for +1.6% (mu) / +1.2% (e) fakes on the old baseline; second production (DY pairs without a true Z, candidate A muons, medium electrons): removing it leaves the muon efficiency unchanged and adds 6% fakes in the first pTll bin (29% in the second); for electrons +0.7 to +1.4 points of efficiency for +26% fakes (first bin). Kept (Table pairb).
  - 
 
 A.5.4
@@ -54,7 +54,7 @@ A.5.4
  - Does the EGM setup also apply a correction or is it only a smearing? 
 > **Reply:** Smearing only in MC (the scale correction is data only and is not implemented in ElectronCorrectionProducer).
  - Are we dressing the reco leptons? If so with which scheme? This is something that clearly needs to be studied and is a gap in the current study. 
-> **Reply:** No: the first production's reco leptons are bare. Gap closed in the design: the second production (CRAB tag 20261122_zxcareful-step2b2, DY only) stores none / PF-photon cone 0.1 and 0.3 / POG FSR recovery, with the pair four-vector from the dressed leptons and thresholds/ID/iso on the bare ones. Not yet analysed (CRAB jobs still running).
+> **Reply:** No: the first production's reco leptons are bare. Gap closed in the design: the second production (CRAB tag 20261122_zxcareful-step2b2, DY only) stores none / PF-photon cone 0.1 and 0.3 / POG FSR recovery, with the pair four-vector from the dressed leptons and thresholds/ID/iso on the bare ones. Analysed (162 of 169 jobs merged): against the dressed generator pair, cone 0.1 and FSR recovery move the muon pair-mass median from -0.19% to -0.08% / -0.11% (100-150 GeV) and reduce the 600-1000 GeV widths by ~5%; cone 0.3 over-corrects (+0.56%, width 2.08% vs 1.65%); electrons change <0.07 points. No effect on efficiency (<= 0.003). Which scheme to use is not decided (AN A.5.5).
 
 
 A.5.5
@@ -68,7 +68,7 @@ A.5.5
      - Window +-20 GeV
      - Pair choice: closest to the Z mass
      - muon collection: whatever fully-corrected best collection is from A.5.4 once the gaps in that study have been closed
-> **Reply:** Corrected hybrid for now; the dressing comparison is pending the second production.
+> **Reply:** Corrected hybrid; the second production shows the uncorrected and corrected tune-P collections give the same pair efficiency within 0.001. Dressing comparison: see A.5.4 reply above.
      - impact parameter cut: yes
      - Charge requirement: yes
      - Delta-R requirement: no 
@@ -78,5 +78,6 @@ Main open items:
  - We should do a small study of the partner-aware isolation
 > **Reply:** Done (A.5.2, Table mupart).
  - We need to investigate dressing and different dressing schemes
-> **Reply:** Production submitted; analysis pending (the DY jobs are ~85-95% finished; 3 inclusive jobs failed with an xrootd error and were resubmitted).
+> **Reply:** Done (AN A.5.5, per-lepton rates and dressing). The production was stopped with 7 of 169 jobs missing. Electron thresholds are now 33/15 GeV in the reco-level acceptance of the second production (`leptonStudy.py --electron-lead 33`); medium efficiency unchanged, DY fakes +6% in the first bin vs 35 GeV.
  -
+New finding (second production): the |dxy|<0.2, |dz|<0.5 cm cut removes 21% (muons, loose ID) and 28% (electrons, loose ID) of the prompt candidates at 5-20 GeV, almost all by |dz| (inclusive DY; both leptons of an event fail together in 96% of the cases). A wrongly chosen primary vertex would do this; not tested. At pair level it costs 0.4 points.
