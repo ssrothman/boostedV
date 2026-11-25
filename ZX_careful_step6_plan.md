@@ -23,3 +23,9 @@ Same 18 samples as step 4 (inclusive DY 50% (510 of 1019 jobs) through the LHE V
 1. Samples (user, 2026-11-24): all 18, the inclusive DY at 50%.
 2. Memory: the step-4 ttbar jobs exceeded 2.5 GB in 4 of 278 jobs; resubmit with `crab resubmit --maxmemory 5000` as before.
 3. Submitted 2026-11-24 as tag `20261124_zxcareful-step6`; commands as in step 4 (`submit.py --only` per sample because CRAB caches one config per process, the inclusive DY at `_lowpt`).
+
+## Log 2026-11-25
+- Memory failures: TTto2L2Nu (75 jobs) and ZZto4L (18) hit exit 50660; resubmitted with `crab resubmit --maxmemory 5000`.
+- 16 CRAB jobs (DY PTLL 200-400: 4, 400-600: 5, 600: 3; ggZH bb: 2, cc: 2) failed with exit 8001 "excluded daughter ... has no unique match": two packed photons within the match tolerance. Fixed in JetSetup `79e982c` (`matchPacked` takes the nearest, the first of identical entries, each pool entry once); the 14 failing events that were rerun locally pass (the 2 ggZH cc jobs were not).
+- Recovery: the 16 jobs' 81 input files rerun on condor, tag `20261125_zxcareful-step6-recover`, manifest `samples_ZX_careful_step6_recover.yaml` (file lists in `recover_step6/`, 1 file per job). Same sample names as the CRAB tag; the final merge must combine the CRAB jobs of `20261124_zxcareful-step6` with these (merge.py takes one tag: not yet solved).
+- Inclusive DY: 6 jobs failed with exit 8028 (file open), not yet resubmitted.
