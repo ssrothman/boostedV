@@ -1,0 +1,119 @@
+%=======================================================================================================================
+\section{Background rejection by simple requirements (step 4)}
+\label{app:bkg}
+
+\paragraph{Status.} This appendix describes the \code{ZX\_careful} study of simple kinematic requirements for rejecting background (step~4; design in
+\code{ZX\_careful\_step4\_plan.md}). On top of the settled lepton selection (Table~\ref{tab:finalsel}) and the settled jet selection (Table~\ref{tab:jetsettled}), it measures for every signal and
+background process the efficiency of requirements on $\ptll$, the dilepton mass window, the extra-lepton veto, the extra-jet variable $\alpha$, $\Delta\phi(\text{jet}, Z)$, the $\pt$ asymmetry, MET and MET
+significance, and the resulting signal-to-background figures of merit. The results are preliminary, MC only, and carry only the statistical uncertainty of the simulation.
+
+\subsection{Method}
+\label{app:bkg:method}
+
+\paragraph{Samples and production.} CRAB tag \code{20261124\_zxcareful-step4}, configuration \code{ZX\_careful\_step4.yaml} (the step-3 configuration with the veto-lepton tables below), Summer22EE simulation. The signal
+samples are those of step~3 ($ZZ$, $WZ\to2\ell2q$; $ZH$ and $ggZH$ with $H\to b\bar b$, $c\bar c$, $gg$). The backgrounds are DY (the inclusive sample with LHE $V$ $\pt < 200\GeV$, of which the first 10\% of the jobs were produced as in step~2, and the
+three $\ptll$-binned samples), $ZZ\to4\ell$, $WZ\to3\ell\nu$, $WW\to2\ell2\nu$, $t\bar t\to2\ell2\nu$ and $tW$, $\bar tW$. The lepton selection is the settled one of step~2 for all samples, with $\ptll \geq 150\GeV$ and no
+extra-lepton veto in the job; the trigger and pileup weights are those of step~3. Of the 1\,145 jobs, 36 were killed or failed and are not used
+(Table~\ref{tab:bkglost}); the weights use the sums of the jobs used, so the normalisation is unaffected, but the statistics of the DY $\ptll$ bins are reduced (only 13 of 28 jobs of the $200$--$400\GeV$ bin).
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Samples with lost jobs (killed at the end of the production or failed after retries); all others were used completely. The failed jobs of the inclusive DY sample exited with code 8028 (file open error).}
+\label{tab:bkglost}
+\input{appendix_bkg_table_lost.tex}
+\end{table}
+
+\paragraph{Selected jet and signal definition.} Per event the leading TightLepVeto AK8 jet with $\ptj > 200\GeV$, $|\eta| < 2.4$ and cleaning $\Delta R > 0.8$ from the leptons is chosen (the settled selection of step~3); the event is kept if
+it exists. The \emph{signal} is the signal-sample events in which this jet is the generator boson jet (both quarks within $\Delta R < 0.8$, as in step~3); the signal-sample events with another selected jet are in neither $S$ nor $B$, and $B$ is made of the events of the background samples only. The fraction of selected events in which the jet is the boson jet reproduces the step-3 purity of the settled selection
+(0.327, 0.226, 0.277, 0.322, 0.137 and 0.181 unweighted for $ZZ$, $WZ$, $ZH\to b\bar b$, $ZH\to gg$, $ggZH\to b\bar b$ and $ggZH\to gg$, against 0.327, 0.226, 0.276, 0.321, 0.137 and 0.184 weighted in step~3), and the weighted number of selected events agrees with the step-3
+count to the extent that the step-3 count requires a generator boson (for $ZZ$ $8.76\times10^5$ against $8.61\times10^5$ weighted events; the number of events is 128\,983 against 126\,866).
+
+\paragraph{Requirements.} The stored per-jet values of $\Delta\phi(\text{jet}, Z)$, the $\pt$ asymmetry and $\alpha$ (the highest $\pt$ of an AK4 jet outside the jet and lepton cones divided by $\ptll$; $\alpha = 0$ means no extra jet) are the ones
+of the back-to-back selection (Section~\ref{sec:b2b}); a requirement is $\alpha < \alpha_\mathrm{max}$ and so on. The MET is the stored Type-1 PUPPI MET with its significance. The $\ptll$ and the mass window ($|m_{\ell\ell}-m_Z|$ from 20, the
+settled value, down to $5\GeV$) are applied on the stored dilepton. The extra-lepton veto counts muons and electrons that are not the selected pair in the tables \code{VetoMuons} and \code{VetoElectrons}, written by the production for all
+leptons with $\pt > 5\GeV$ in the acceptance (muon $|\eta| < 2.4$; electron supercluster $|\eta| < 2.5$ outside the ECAL gap) and no identification, with the identification, isolation and impact-parameter variables and the dressed kinematics; the veto is thereby evaluated
+offline for any definition without feeding the in-job veto. As in \code{DileptonSelector}, a veto lepton is the selected one if it is within $\Delta R < 0.01$ of it, compared in the same dressing. A grid of 50 definitions is scanned: a $\pt$ threshold
+(5, 7, 10, 15, 20~GeV), an identification level (none; loose; loose with loose PF isolation; medium; tight for muons, cut-based veto, loose, medium, tight for electrons, which include isolation) and an impact-parameter requirement ($|d_{xy}| < 0.2$, $|d_z| < 0.5\mathrm{\,cm}$) off or on.
+No POG recommendation for an analysis extra-lepton veto exists (the MUO and EGM recommendations define the identifications and working points); the grid is built from them.
+
+\paragraph{Figures of merit and normalisation.} The \emph{efficiency} of a requirement is the weighted fraction of the baseline (signal or background of the band) that passes it, with a weighted binomial error. The \emph{rejection} is
+the background efficiency at a given signal efficiency, from the lowest background efficiency among the scan points of a family at least as signal-efficient, interpolated linearly towards the origin
+(a point is used only if the target is not below the tightest scanned point). The $S/\sqrt{B}$ uses the signal as defined above and the summed weights of all background processes passing the requirements,
+$B$ being the sum over the six background groups (DY, $ZZ\to4\ell$, $WZ\to3\ell\nu$, $WW$, $t\bar t$, $tW$), with the weights $w \cdot \sigma L/\sum w_\mathrm{gen}$; the luminosity is $L = 300\mathrm{\,fb^{-1}}$, a projection and not the Summer22EE luminosity.
+$S/\sqrt{B}$ scales with $\sqrt{L}$, while the statistical errors of the simulation do not; the effective number of background events stays above $1.5\times10^4$ for every point of Table~\ref{tab:bkgscan}.
+
+\subsection{Results}
+\label{app:bkg:results}
+
+\paragraph{Baseline.} Table~\ref{tab:bkgyield} gives the yields of the baseline (the settled selection with $\ptll \geq 150\GeV$) in the three bands of $\ptll$ used for the comparison. At $300\mathrm{\,fb^{-1}}$ the signal is
+4.7k events (61\% $WZ$, 37\% $ZZ$, 2\% $ZH$ and 0.5\% $ggZH$), the background 935k events, of which DY is 98\% in every band, and $S/\sqrt{B}$ is 4.87 for the two channels together (3.71 for $Z\to\mu\mu$, 3.16 for $Z\to ee$). It falls with $\ptll$
+from 3.23 in the $200$--$300\GeV$ band to 2.67 above $400\GeV$ while $S/B$ rises from 0.5\% to 1.1\%. The mass window and the other requirements are tested on a background that is DY with a hadronic jet, so what is left is a measurement of how
+the DY $+$ jet topology differs from the signal.
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Weighted yields at $300\mathrm{\,fb^{-1}}$ of the baseline in bands of $\ptll$ (GeV), signal as defined in the text (boson jet selected) and all backgrounds, and $S/\sqrt{B}$.}
+\label{tab:bkgyield}
+\input{appendix_bkg_table_yield.tex}
+\end{table}
+
+\paragraph{No requirement improves $S/\sqrt{B}$.} Table~\ref{tab:bkgscan} and Figure~\ref{fig:bkgroc} show the efficiency of every requirement of every family. For all of them except $\ptll$ the signal and
+background efficiencies are equal within a few percent, so that the points lie on the diagonal of Figure~\ref{fig:bkgroc} and $S/\sqrt{B}$ falls with the tightness of the requirement (Figure~\ref{fig:bkgsob}). The best single point of each band is the baseline within 0.3\% (in the band above $400\GeV$, asymmetry $< 0.3$ and
+in the other bands a high-quality extra-lepton veto, both with a gain of 0.3\% or less); no greedy sequence of requirements reaches an increase of 1\% over the baseline. The requirements
+affect the processes differently in size but not in the sign of the effect on the signal: for example the extra-jet requirement $\alpha < 0.3$ keeps 0.77 ($ZZ$), 0.69 ($WZ$), 0.86 ($ZH$) and 0.58 ($ggZH$) of the signal and 0.73 of the DY, but
+0.29 of the $t\bar t$ and 0.44 of the $tW$, which are 1\% of the background; the strict form $\alpha = 0$ keeps 0.39--0.51 of the $ZZ$, $WZ$ and $ZH$ signal, 0.27 of $ggZH$ and 0.42 of the DY.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/bkg_roc.pdf}
+\caption{Background efficiency against signal efficiency of every scan point of the families (markers; the line is the lowest background efficiency reached at a given signal efficiency), baseline selection, both channels. The dashed line is a requirement without discrimination. The $\ptll$ scan (4 threshold values 175--400~GeV) is the only one clearly below it.}
+\label{fig:bkgroc}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/bkg_sob.pdf}
+\caption{$S/\sqrt{B}$ relative to the baseline of the same $\ptll$ band against signal efficiency for the $\Delta\phi$, $\alpha$, MET and MET-significance scans.}
+\label{fig:bkgsob}
+\end{figure}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\input{appendix_bkg_table_scan.tex}
+\end{table}
+
+\paragraph{Rejection at fixed signal efficiency.} Table~\ref{tab:bkgrej} gives the background efficiency at 50, 70 and 90\% signal efficiency for each family and band (a dash: the target lies outside the scanned range). Only the $\ptll$ threshold rejects more background than signal
+(0.33, 0.55 and 0.83 at 50, 70 and 90\% in the whole sample), but at the cost of $S/\sqrt{B}$ (for $\ptll \geq 250\GeV$: signal efficiency 0.56, background 0.38, $S/\sqrt{B}$ 4.44 against 4.87), since the signal loses efficiency almost as fast as the background.
+The other families are within 0.03 of the diagonal everywhere; the extra-lepton veto is above it (background efficiency 0.60 at 50\% signal efficiency) because its loosest definitions (no identification) reject more signal than background.
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Background efficiency at signal efficiency 0.5 / 0.7 / 0.9 per family and $\ptll$ band (GeV), both channels. For $\ptll$ in the bands the threshold family has no discrimination below the band edge (the values are the interpolation to the origin).}
+\label{tab:bkgrej}
+\input{appendix_bkg_table_rej.tex}
+\end{table}
+
+\paragraph{Extra-lepton veto.} Figure~\ref{fig:bkgveto} shows the signal and background efficiency of the grid. A veto on muons or electrons with $\pt > 5$--$20\GeV$ and no identification keeps only 0.37--0.66 of the signal and 0.46--0.74 of the
+background: the two samples lose leptons that are not prompt, among them leptons inside the boosted jet (heavy-flavour decays), so the veto without identification is a veto of the signal jets. With the loose identification the efficiencies are 0.87--0.96 (signal) and 0.91--0.98
+(background); with the loose PF isolation or medium identification 0.97--1.00 and 0.96--0.99; the impact-parameter requirement raises both efficiencies by up to 0.1 without identification and by at most 0.02 otherwise. At $\pt > 10\GeV$ and loose identification the veto
+keeps 0.91 ($ZZ$), 0.94 ($WZ$), 0.78 ($ZH$ and $ggZH$) of the signal and 0.96 of the DY but only 0.36 of the $ZZ\to4\ell$ and 0.38 of the $WZ\to3\ell\nu$, and removes the $t\bar t$ by 24\%. These processes are 0.6\% of the background in total, so the veto does not
+change $S/\sqrt{B}$ (4.79--4.87 for every definition from loose isolation on) and is only worth its signal cost, 1--2\% for the loose isolated definition, if the diboson backgrounds matter after the jet-mass requirement of step~5; it does not matter for DY.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/bkg_veto.pdf}
+\caption{Signal (top) and background (bottom) efficiency of the extra-lepton veto for the grid of $\pt$ thresholds and identification levels, without (left) and with (right) the impact-parameter requirement; baseline selection, both channels.}
+\label{fig:bkgveto}
+\end{figure}
+
+\paragraph{Channels.} The two lepton channels give the same pattern: the baseline $S/\sqrt{B}$ is 3.71 and 3.16, and no requirement point improves it by more than 0.6\% in either channel. The signal and background efficiencies of a point differ between the channels by at most 0.07 (the narrowest mass window, $|m_{\ell\ell}-m_Z| < 5\GeV$, keeps 0.77 and 0.84 of the background above $400\GeV$ for muons and electrons), by less than 0.02 for 90\% of the points, and by 0.001 at the median; the tables are quoted for the merged sample (the three summaries are in \code{analysis/work/step4\_results}).
+
+\subsection{Findings and limits}
+\label{app:bkg:findings}
+\begin{enumerate}
+\item With the settled selection, DY $+$ jets is 98\% of the background in every $\ptll$ band and has the same $\ptll$, $\Delta\phi$, asymmetry, $\alpha$ and MET distributions as the signal within the precision of the scans. No requirement of the families improves $S/\sqrt{B}$ by more than 0.3\% (0.6\% in a single channel).
+Rejecting DY requires a variable that is sensitive to the jet itself, as the jet mass or a tagger (step~5).
+\item The extra-lepton veto is not useful against DY; its identification levels without isolation are harmful to the signal.
+\item The $\ptll$ threshold gives the largest background rejection at fixed signal efficiency but no $S/\sqrt{B}$ gain; the mass window narrower than the settled $20\GeV$ costs signal in proportion.
+\item The $t\bar t$ and $tW$ are removed by $\alpha$ and the extra-lepton veto at the 70--90\% level but are 1\% of the background.
+\end{enumerate}
+Limits: simulation only, one era, no systematic uncertainties; the luminosity is a projection; 10\% of the inclusive DY sample and 13 of the 28 jobs of the DY $200$--$400\GeV$ bin, so that the DY tail statistics are low (the lowest
+background effective number of events in a scan point is $1.5\times10^4$); the signal counts only events with a matched boson jet; the requirement list is not exhaustive (the b-tag veto, $\ptj/\ptll$ and $\Delta R(\text{jet}, \text{recoil})$ were not studied); the MET
+is the stored PUPPI MET, not re-derived; the electron veto levels are the cut-based IDs, without MVA identification or conversion veto; single requirements and a greedy sequence were tested, not a multivariate combination.

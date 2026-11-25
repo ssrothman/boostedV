@@ -93,10 +93,17 @@ def sOverSqrtB(s, b):
 
 
 def rejectionAt(points, targets=(0.5, 0.7, 0.9)):
-    """Background efficiency at the given signal efficiencies from scan points [(sigEff, bkgEff)] of one family, by linear interpolation
-    through (0, 0) and the loosest point (1, 1) of the unrestricted selection. Targets outside the scanned range give nan."""
-    pts = sorted(set(points) | {(0.0, 0.0), (1.0, 1.0)})
-    xs, ys = np.array([p[0] for p in pts]), np.array([p[1] for p in pts])
+    """Lowest background efficiency reachable at the given signal efficiencies from scan points [(sigEff, bkgEff)] (any number of
+    definitions: dominated points are dropped), linearly interpolated through (0, 0) and the unrestricted (1, 1). Targets below the
+    loosest-to-tightest scanned range give nan."""
+    pts = sorted(set(points) | {(0.0, 0.0), (1.0, 1.0)}, reverse=True)
+    best, front = float('inf'), []
+    for s, b in pts:
+        if b < best:
+            front.append((s, b))
+            best = b
+    front.sort()
+    xs, ys = np.array([p[0] for p in front]), np.array([p[1] for p in front])
     lo = min(p[0] for p in points)
     return {t: (float(np.interp(t, xs, ys)) if t >= lo else float('nan')) for t in targets}
 

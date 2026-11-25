@@ -44,7 +44,7 @@ systematic optimisation of the event selection (\code{ZX\_careful})}
 \code{ZX\_test} setup, which is the baseline (\code{simulation/configs/ZX\_careful\_step1.yaml}); Section~\ref{sec:samples:careful} and
 Appendix~\ref{app:leptons} describe step~2, the study of the dilepton selection, whose production on the full samples is done and whose results
 are in the appendix, and the lepton selection is settled (Table~\ref{tab:finalsel}); Appendix~\ref{app:jets} describes step~3, the study of the selection and the reconstruction of the hadronic boson jet, whose production is done and whose
-results are preliminary. The results, tables and appendices of the \code{ZX\_test} note were removed and are replaced by
+results are preliminary; Appendix~\ref{app:bkg} describes step~4, the test of simple requirements for rejecting background, on the production of all signal and background samples. The results, tables and appendices of the \code{ZX\_test} note were removed and are replaced by
 \code{ZX\_careful} results as the studies of the plan are done, each updating the main body and adding an appendix. Numbers of the main body that
 describe checks of the \code{ZX\_test} code (Section~\ref{sec:validation}) are inherited from that note. Where the note says \code{ZX\_test}, it means the baseline. The MUO and
 EGM recommendations are followed as in the POG wikis wherever possible, and each deviation is stated with its reason.}
@@ -291,11 +291,11 @@ Jet veto map & no AK4 PUPPI jet ($\pt > 15\GeV$, TightLepVeto, EM fraction $< 0.
 Lepton objects & $\mu$: $\pt > 15\GeV$, $|\eta| < 2.4$, high-$\pt$ ID, loose mini-isolation, $|d_{xy}| < 0.2$, $|d_z| < 0.5$\,cm; $e$: $\pt > 15\GeV$, $|\eta_\mathrm{SC}| < 2.5$ outside 1.4442--1.566, medium ID, $|d_{xy}| < 0.2$, $|d_z| < 0.5$\,cm & same, on gen $\eta$, no ID & \ref{sec:objects}, \ref{sec:gen}, Tab.~\ref{tab:finalsel} \\
 Dilepton pair & leading $\pt \geq 27$ / $33\GeV$, subleading $\geq 15\GeV$; opposite charge; $|m_{\ell\ell} - m_Z| \leq 20\GeV$; pair closest to $m_Z$; FSR-recovered & same, dressed leptons & \ref{sec:dilepton} \\
 $Z$ candidate $\pt$ & $\ptll \geq 150\GeV$ in the job (production floor); $\geq 200\GeV^*$ in the analysis & same & \ref{sec:dilepton} \\
-Extra-lepton veto & not applied in step~3 (relaxed; to be settled in step~5) & not applied & \ref{sec:dilepton} \\
+Extra-lepton veto & not applied in steps~3 and 4 (stored for offline scans; no definition improves $S/\sqrt{B}$, Appendix~\ref{app:bkg}; to be settled in step~5) & not applied & \ref{sec:dilepton} \\
 Jets & AK8 PUPPI, V4 JEC + JER, nominal $\ptj \geq 200\GeV^*$, $|\eta| \leq 2.4$, TightLepVeto ID; stored from $100\GeV$, $|\eta| \leq 2.5$, no ID, no constituent requirement & AK8 gen jets, nominal $\pt \geq 200\GeV^*$, $|\eta| \leq 2.4$; stored from $120\GeV$ & \ref{sec:recojets}, \ref{sec:genjets} \\
 Lepton--jet overlap & jets within $\Delta R < 0.8$ of a selected lepton ignored (scan: 0.4, 1.0, none) & same & \ref{sec:veto} \\
 Back-to-back & leading jet: $\Delta\phi(\text{jet}, Z) > 2.0^*$, $|\ptj - \ptll|/(\ptj + \ptll) < 0.3^*$; evaluated offline, not in the job & same & \ref{sec:b2b} \\
-Extra-jet veto & offline scan of $\alpha_\mathrm{max}$ ($-1$ nominal: off; 0 is the strict form of the \code{ZX\_test} configuration): no AK4 PUPPI jet (V4 JEC + JER, TightLepVeto, $\pt > 20\GeV$, $|\eta| < 2.4$, $\Delta R > 1.2$ from the AK8 jet, $> 0.4$ from the leptons) with $\pt \geq \alpha_\mathrm{max}\,\ptll$; disabled in the job & same with AK4 gen jets, no ID & \ref{sec:b2b} \\
+Extra-jet veto & offline scan of $\alpha_\mathrm{max}$ ($-1$ nominal: off; 0 is the strict form of the \code{ZX\_test} configuration): no AK4 PUPPI jet (V4 JEC + JER, TightLepVeto, $\pt > 20\GeV$, $|\eta| < 2.4$, $\Delta R > 1.2$ from the AK8 jet, $> 0.4$ from the leptons) with $\pt \geq \alpha_\mathrm{max}\,\ptll$; disabled in the job (step~4: no $\alpha$ requirement improves $S/\sqrt{B}$, Appendix~\ref{app:bkg}) & same with AK4 gen jets, no ID & \ref{sec:b2b} \\
 \bottomrule
 \end{longtable}}
 
@@ -1384,6 +1384,8 @@ this draft, and details are recorded in \code{simulation/JOURNAL.md}. The checks
 \input{appendix_leptons.tex}
 \clearpage
 \input{appendix_jets.tex}
+\clearpage
+\input{appendix_bkg.tex}
 \clearpage
 
 \printbibliography[heading=bibintoc]

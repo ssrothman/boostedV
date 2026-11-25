@@ -1,5 +1,7 @@
 # ZX_careful step 4: next steps after the production (handoff, 2026-11-24)
 
+**Update 2026-11-24 (later): Steps A-E are done** (merge, condor, validation, scans, AN Appendix C, `ZX_careful_step4_summary.md`). Nothing further for step 4; step 5 awaits the decisions in the summary. The text below is the original handoff.
+
 Read this first, then `ZX_careful_step4_plan.md` (design and decisions; sections "4.0 audit", "Extra-lepton storage", "Analysis code"). Step-3 results and the settled selection: `ZX_careful_step3_summary.md`, AN Appendix B (`notes/ZX_careful_AN/appendix_jets.tex`). CLAUDE.md rules apply (plan first for large tasks, tests with mutations, conventional commits with `Assisted-by`).
 
 ## Contents
@@ -29,6 +31,7 @@ python3 merge.py --tag 20261124_zxcareful-step4 NAME ... [--allow-missing]    # 
 ```
 - Check quota; resubmit failures; accept jobs that keep failing with `--allow-missing` (weights use the sums of the jobs used, so normalisation stays right) and list the missing jobs in the AN, as step 3 did (`ZX_careful_step3d_plan.md`, input-state table).
 - Open one merged NANO per sample and check the tables (`VetoMuons_*`, `VetoElectrons_*`, `RecoJet_dPhiZmumu` ...), `eventsWritten` and the sums against `sample.json` (plan 3d.0 style gate). Report anything unexpected before building on it.
+- Accepted losses (user, 2026-11-24): inclusive DY `LHEVpt0to200` jobs 37 and 99 failed permanently (exit 8028, file open error, T1_US_FNAL, 2 retries each); merge with `--allow-missing` and list them in the AN. ttbar: 4 jobs hit exit 50660 and were resubmitted with `--maxmemory 5000`, all finished.
 - Memory trap seen earlier: estimated 1.7 GB per CRAB job against a 2.5 GB slot; resubmit with more memory if jobs die.
 
 ## Step B: run bkgStudy on condor

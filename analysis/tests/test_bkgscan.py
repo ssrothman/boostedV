@@ -30,6 +30,11 @@ class Metrics(unittest.TestCase):
         self.assertTrue(np.isnan(r[0.5]))           # below the tightest scanned point
         self.assertAlmostEqual(r[0.9], 0.7)         # between (0.8, 0.4) and the unrestricted (1, 1)
 
+    def test_rejection_ignores_dominated_points(self):
+        # (0.8, 0.9) is worse than (0.85, 0.2) at any signal efficiency <= 0.85
+        r = bk.rejectionAt([(0.85, 0.2), (0.8, 0.9)], targets=(0.8,))
+        self.assertAlmostEqual(r[0.8], 0.2 * 0.8 / 0.85, places=6)
+
     def test_alpha_requirement(self):
         c = dict(alpha=np.array([0.0, 0.05, 0.2, 0.5]))
         f = dict((l, fn) for l, fn in bk.requirements()['alpha'])
