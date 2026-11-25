@@ -23,5 +23,5 @@ MC only, one era, no systematics, signal counts only matched boson-jet events, r
 
 ## Decisions (2026-11-24, user)
 1. No jet-mass or substructure requirement to reject DY; not before the impact on the EECs is observed.
-2. Extra-lepton veto: loose isolated, with the impact-parameter cut. Grid point for step 5: pT > 10 GeV, level 2 (muon loose ID + loose PF isolation; electron cut-based loose), |dxy| < 0.2 and |dz| < 0.5 (`nx_pt10_L2_ip1`: signal efficiency 0.994, background 0.993, S/sqrt(B) 4.86). The electron cut-based `veto` working point is assumed to behave like `loose` (user, 2026-11-24); not measured (the stored counts add muons and electrons, so it would need a rerun with per-flavour counts).
+2. Extra-lepton veto: loose isolated, with the impact-parameter cut. Grid point for step 5: pT > 10 GeV, level 2 (muon loose ID + loose PF isolation; electron cut-based loose in the scan; the selection uses the cut-based veto WP), |dxy| < 0.2 and |dz| < 0.5 (`nx_pt10_L2_ip1`: signal efficiency 0.994, background 0.993, S/sqrt(B) 4.86). Decision (user, 2026-11-24): the selection uses the electron cut-based `veto` working point, assumed to behave like `loose`; not measured (the stored counts add muons and electrons, so it would need a rerun with per-flavour counts).
 3. DY tail statistics: no resubmission.
