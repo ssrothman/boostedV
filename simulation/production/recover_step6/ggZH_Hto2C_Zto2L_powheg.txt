@@ -1,0 +1,8 @@
+/store/mc/Run3Summer22EEMiniAODv4/ggZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/MINIAODSIM/130X_mcRun3_2022_realistic_postEE_v6-v2/30000/94a70c3f-29e0-40b4-bf3a-0323484c1c39.root
+/store/mc/Run3Summer22EEMiniAODv4/ggZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/MINIAODSIM/130X_mcRun3_2022_realistic_postEE_v6-v2/30000/9dfa67bd-7256-4033-bc2f-bae83604fab8.root
+/store/mc/Run3Summer22EEMiniAODv4/ggZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/MINIAODSIM/130X_mcRun3_2022_realistic_postEE_v6-v2/30000/a61b09ed-739e-47c4-9d9f-066ab7278848.root
+/store/mc/Run3Summer22EEMiniAODv4/ggZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/MINIAODSIM/130X_mcRun3_2022_realistic_postEE_v6-v2/30000/ac6a5bce-756d-4533-a397-5936aec347a4.root
+/store/mc/Run3Summer22EEMiniAODv4/ggZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/MINIAODSIM/130X_mcRun3_2022_realistic_postEE_v6-v2/2530000/43dc70d0-c08b-49e7-9324-eea7373b52d4.root
+/store/mc/Run3Summer22EEMiniAODv4/ggZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/MINIAODSIM/130X_mcRun3_2022_realistic_postEE_v6-v2/2530000/44436c02-1bd2-43c5-951c-5099c6cee948.root
+/store/mc/Run3Summer22EEMiniAODv4/ggZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/MINIAODSIM/130X_mcRun3_2022_realistic_postEE_v6-v2/2530000/49ce0f97-9840-4ec3-9e8c-8f8c0f9221c1.root
+/store/mc/Run3Summer22EEMiniAODv4/ggZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/MINIAODSIM/130X_mcRun3_2022_realistic_postEE_v6-v2/2530000/7421dcf4-7c5b-4679-8b26-2ad624a6382a.root
