@@ -17,9 +17,9 @@ Everything of step 4 (floors unchanged: pT(ll) >= 150 GeV at reco or gen, relaxe
 - Peak memory 1.8 GB (1000 events, the same as step 4; the 2.5 GB CRAB slot holds, but the step-4 ttbar jobs reached 4.7 GB in 4 of 278 jobs). Startup 155 s; then 0.056 s per input event against 0.034 s for the step-4 config (1.65 times the CPU), i.e. about 4.7 h for the 300k-event jobs of step 4.
 
 ## Size and jobs (`make_step6_samples.py` -> `samples_ZX_careful_step6.yaml`)
-Same 18 samples as step 4 (inclusive DY 10% through the LHE Vpt < 200 filter). Files per job as in step 4, reduced where a job would write more than 0.9 GB (DY PTLL bins, ggZH bb/cc). Expected output of the full samples: 247 GB (DY PTLL bins 154 GB, signals 66 GB, other backgrounds 26 GB). Free EOS quota after deleting `20261119_jetfreefull` and `analysis_tables` (user, 2026-11-24): 2.00 TB - 1.57 TB = 430 GB.
+Same 18 samples as step 4 (inclusive DY 50% (510 of 1019 jobs) through the LHE Vpt < 200 filter). Files per job as in step 4, reduced where a job would write more than 0.9 GB (DY PTLL bins, ggZH bb/cc). Expected output of the full samples: 247 GB (DY PTLL bins 154 GB, signals 66 GB, other backgrounds 26 GB, inclusive DY 4 GB at 50%). Free EOS quota after deleting `20261119_jetfreefull` and `analysis_tables` (user, 2026-11-24): 2.00 TB - 1.57 TB = 430 GB.
 
 ## Open
-1. Samples: all 18 (as above) or signal plus DY only; the space is no longer a constraint (247 GB of 430 GB free).
+1. Samples (user, 2026-11-24): all 18, the inclusive DY at 50%.
 2. Memory: the step-4 ttbar jobs exceeded 2.5 GB in 4 of 278 jobs; resubmit with `crab resubmit --maxmemory 5000` as before.
-3. Submission is waiting for the go-ahead; commands as in step 4 (`submit.py --only` per sample because CRAB caches one config per process, the inclusive DY at `_lowpt`).
+3. Submitted 2026-11-24 as tag `20261124_zxcareful-step6`; commands as in step 4 (`submit.py --only` per sample because CRAB caches one config per process, the inclusive DY at `_lowpt`).

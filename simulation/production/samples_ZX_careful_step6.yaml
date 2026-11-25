@@ -226,7 +226,7 @@ samples:
     splitting:
       mode: files
       unitsPerJob: 6
-    maxJobs: 101
+    maxJobs: 510
     cmsswConfig: eecNano_cfg.py
     writeConstituents: true
   ZZto4L_powheg:
