@@ -20,3 +20,8 @@ Date 2026-11-24. Production `20261124_zxcareful-step4` (18 samples; 36 of 1145 j
 
 ## Limits
 MC only, one era, no systematics, signal counts only matched boson-jet events, requirement list not exhaustive (no b-tag veto, pT(jet)/pT(ll), dR(jet, recoil)), MET not re-derived, electron veto uses cut-based IDs only.
+
+## Decisions (2026-11-24, user)
+1. No jet-mass or substructure requirement to reject DY; not before the impact on the EECs is observed.
+2. Extra-lepton veto: loose isolated. Grid point used for step 5: pT > 10 GeV, level 2 (muon loose ID + loose PF isolation; electron cut-based loose), no impact-parameter cut (`nx_pt10_L2_ip0`: signal efficiency 0.990, background 0.988, S/sqrt(B) 4.85). The IP requirement (`ip1`: 0.994 / 0.993) is open.
+3. DY tail statistics: no resubmission.
