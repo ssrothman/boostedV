@@ -61,6 +61,16 @@ class Manifest(unittest.TestCase):
         self.assertRejected(lambda m: m['samples'][MC].update(maxJobs=0), 'maxJobs')
         self.assertRejected(lambda m: m['samples'].update({'bad/name': m['samples'][MC]}), 'bad/name')
         self.assertRejected(lambda m: m.update(outputBase='/eos/uscms/store/user/x'), 'outputBase')
+        self.assertRejected(lambda m: m.update(outputBase='/store/group/lpcpfnano/'), 'outputBase')
+
+    def test_group_output_base(self):
+        man = loadRaw()
+        man['outputBase'] = '/store/group/lpcpfnano/srothman/boostedV'
+        path = writeManifest(man)
+        try:
+            self.assertEqual(manifest.load(path)['outputBase'], '/store/group/lpcpfnano/srothman/boostedV')
+        finally:
+            os.unlink(path)
         self.assertRejected(lambda m: m['samples'][MC].update(cmsswConfig='other_cfg.py'), 'cmsswConfig')
         self.assertRejected(lambda m: m['samples'][MC].update(writeConstituents=1), 'writeConstituents')
 

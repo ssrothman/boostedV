@@ -1,0 +1,259 @@
+# ZX_careful step 6 reprocessing (step 7, ZX_careful_step7_plan.md part B): samples_ZX_careful_step6.yaml unchanged except the output base,
+# rerun for the Z-lepton exclusion fix of the all-particle tables (DressedLeptonProducer CompositePtrCandidate, EventEECJetProducer).
+outputBase: /store/group/lpcpfnano/srothman/boostedV
+storageSite: T3_US_FNALLPC
+eosRedirector: root://cmseos.fnal.gov
+inputRedirector: root://cmsxrootd.fnal.gov
+samples:
+  ZZto2L2Q_powheg:
+    input:
+      dataset: /ZZto2L2Q_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 5
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  WZto2L2Q_powheg:
+    input:
+      dataset: /WZto2L2Q_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 5
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  DYto2L-4Jets_MLL-50_PTLL-200to400_MLM:
+    input:
+      dataset: /DYto2L-4Jets_MLL-50_PTLL-200to400_TuneCP5_13p6TeV_madgraphMLM-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v3/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 4
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  DYto2L-4Jets_MLL-50_PTLL-400to600_MLM:
+    input:
+      dataset: /DYto2L-4Jets_MLL-50_PTLL-400to600_TuneCP5_13p6TeV_madgraphMLM-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v3/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 5
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  DYto2L-4Jets_MLL-50_PTLL-600_MLM:
+    input:
+      dataset: /DYto2L-4Jets_MLL-50_PTLL-600_TuneCP5_13p6TeV_madgraphMLM-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v3/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 8
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  TTto2L2Nu_powheg:
+    input:
+      dataset: /TTto2L2Nu_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 5
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  WWto2L2Nu_powheg:
+    input:
+      dataset: /WWto2L2Nu_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 5
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  TWminusto2L2Nu_powheg:
+    input:
+      dataset: /TWminusto2L2Nu_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 6
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  TbarWplusto2L2Nu_powheg:
+    input:
+      dataset: /TbarWplusto2L2Nu_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 6
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  ZH_Hto2B_Zto2L_powheg:
+    input:
+      dataset: /ZH_Hto2B_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 8
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  ZH_Hto2C_Zto2L_powheg:
+    input:
+      dataset: /ZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 7
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  ZH_Hto2Glu_Zto2L_minlo:
+    input:
+      dataset: /ZH_Hto2Glu_Zto2L_M-125_TuneCP5_13p6TeV_powheg-minlo-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 34
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  ggZH_Hto2B_Zto2L_powheg:
+    input:
+      dataset: /ggZH_Hto2B_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 4
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  ggZH_Hto2C_Zto2L_powheg:
+    input:
+      dataset: /ggZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 4
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  ggZH_Hto2Glu_Zto2L_powheg:
+    input:
+      dataset: /ggZH_Hto2Glu_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 48
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  DYto2L-4Jets_MLL-50_LHEVpt0to200_MLM:
+    input:
+      dataset: /DYto2L-4Jets_MLL-50_TuneCP5_13p6TeV_madgraphMLM-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v3/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6_lowpt.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 6
+    maxJobs: 510
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  ZZto4L_powheg:
+    input:
+      dataset: /ZZto4L_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 5
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  WZto3LNu_powheg:
+    input:
+      dataset: /WZto3LNu_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM
+    isMC: true
+    globalTag: 130X_mcRun3_2022_realistic_postEE_v6
+    config: ../configs/ZX_careful_step6.yaml
+    lumiMask: ''
+    backend: crab
+    splitting:
+      mode: files
+      unitsPerJob: 5
+    maxJobs: -1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true

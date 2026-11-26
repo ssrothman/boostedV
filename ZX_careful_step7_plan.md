@@ -36,6 +36,10 @@ Validation: on 8 files of each of 4 samples (DY 400-600, ZH bb, TT, WZ 2l2q) the
 4. Reprocess the 18 samples with the step-6 config, new tag (e.g. `20261127_zxcareful-step6b`), output base `/store/group/lpcpfnano/srothman/boostedV` (check `crab checkwrite` first; ~250 GB, the group quota has room), `--maxmemory 5000` for ttbar from the start, recovery of failures as in step 6. The current step-6 outputs stay until the new ones are validated (deletion only on your say-so).
 5. Then part A's histograms rerun on the new tag with `removeZLeptons` off.
 
+## Log
+- 2026-11-26 B1-B3 done (EECDataFormats `be40f1c`, EventSelection `e29629f`, JetSetup `f4bbc25`). Validation on the 1000 dev DY PTLL 400-600 events (`JetSetup/test/validation/checkLeptonExclusion.py`, MiniAOD truth): 810 leptons, all their PF candidates excluded, each of the 37 dressed leptons loses exactly its FSR photon, 29 electron CTF-track candidates, nothing else; mutations (no recursion = the old behaviour, 259 kept; no photon match, 11 failures) are caught. Old vs new on 300 events: 1203 branches identical, only the `RecoEvtAllJet<ch>` tables change (new subset of old, 2.1 / 2.4 candidates removed per event).
+- B4: manifest `samples_ZX_careful_step6b.yaml` (step-6 manifest, output base `/store/group/lpcpfnano/srothman/boostedV`; schema now allows group areas; `crab checkwrite` OK).
+
 ## Order
 A1-A5 with tests, validation against e2cStudy on the step-6 files, full condor run (plots in jet pT bins); in parallel B1-B3, then B4 after your approval of the tested fix; A on the new tag last.
 

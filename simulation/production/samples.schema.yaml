@@ -42,7 +42,7 @@ definitions:
       maxJobs: {type: integer, minimum: -1, not: {const: 0}}   # -1: all; otherwise a test run of the first N jobs
 
 properties:
-  outputBase: {type: string, pattern: '^/store/user/[^/]+/'}   # LFN; outputs go to <outputBase>/<tag>/<sample>/
+  outputBase: {type: string, pattern: '^/store/(user/[^/]+|group/[^/]+/[^/]+)/'}   # LFN (user or group area); outputs go to <outputBase>/<tag>/<sample>/
   storageSite: {$ref: '#/definitions/str'}                      # CRAB stage-out site
   eosRedirector: {type: string, pattern: '^root://'}            # for condor stage-out and output listing
   inputRedirector: {type: string, pattern: '^root://'}          # condor input reads (AAA)
