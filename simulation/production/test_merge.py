@@ -138,6 +138,23 @@ class Merge(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'not submitted: \\[2\\]'):
             self.merged('mc', expected=[1])
 
+    def test_recovery_replaces_missing_jobs(self):
+        """Job 2 of the primary is missing; a rerun (job 0) of its input replaces it."""
+        p, r = tempfile.mkdtemp(), tempfile.mkdtemp()
+        for kind, i, d, j in (('nano', 1, p, 1), ('hists', 1, p, 1), ('nano', 2, r, 0), ('hists', 2, r, 0)):
+            shutil.copy(os.path.join(self.work, 'mc', 'jobs', '0000', '%s_%d.root' % (kind, i)),
+                        os.path.join(d, '%s_%d.root' % (kind, j)))
+        out = tempfile.mkdtemp()
+        info = merge.merge(p, out, True, expected=[1, 2], recover=(r, [0]))
+        self.assertEqual((info['missing'], info['replacedJobs'], info['jobs']), ([], [2], [1, merge.RECOVER_OFFSET]))
+        self.assertEqual(compareOutputs.compareHists(self.single('mc', 'hists.root'),
+                                                     os.path.join(out, 'hists.root'), rtol=1e-12), [])
+        self.assertEqual(info['genEventCount'], 1000)
+        with self.assertRaisesRegex(RuntimeError, 'recovery jobs incomplete'):
+            merge.merge(p, out, True, expected=[1, 2], recover=(r, [0, 5]))
+        with self.assertRaisesRegex(RuntimeError, 'no job of'):
+            merge.merge(p, out, True, expected=[1], recover=(r, [0]))
+
 
 if __name__ == '__main__':
     unittest.main()

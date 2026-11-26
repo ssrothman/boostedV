@@ -26,7 +26,7 @@ crab createmyproxy --days 30                          # CRAB only; asks for the 
 cd .../simulation/production
 ./submit.py samples.yaml --tag 20261112_dyMLM [--only NAME ...] [--dryrun]
 ./status.py --tag 20261112_dyMLM [--resubmit]
-./merge.py --tag 20261112_dyMLM NAME ... [--stage] [--allow-missing]
+./merge.py --tag 20261112_dyMLM NAME ... [--stage] [--allow-missing] [--recover-tag R]
 ```
 `status.py` (CRAB) needs `cmsenv` and then `crab-setup.sh` in the same shell. Without `cmsenv` the system `/usr/bin/python3` is used and CRABAPI fails with `ModuleNotFoundError: No module named 'past'`; a bare `crab status` fails with `CMSSW is missing. You must do cmsenv first`. Non-interactive: `cd /uscms_data/d3/srothman/eecdev/CMSSW_15_0_22/src && eval $(scramv1 runtime -sh) && source /cvmfs/cms.cern.ch/common/crab-setup.sh`.
 - **Tag** is `YYYYMMDD_<desc>`. Outputs go to `<outputBase>/<tag>/<sample>/` on EOS (CRAB adds `<primary dataset>/<tag>/<timestamp>/0000/`), and local bookkeeping to `work/<tag>/` (git-ignored). A sample is submitted at most once per tag. A failed submission's directory is moved to `<sample>.failed<k>`.
@@ -47,6 +47,7 @@ cd .../simulation/production
 
 ## Merging
 `merge.py` uses exactly the complete jobs. It refuses if any expected job is missing (condor: `jobs.txt`; CRAB: the job list saved by the last `status.py`), unless `--allow-missing` is given. With `--tag`, it also refuses if there is no job list at all, which for CRAB means `status.py` has not been run yet.
+`--recover-tag R` replaces the missing jobs of `--tag` by the jobs of tag R for the samples that exist there (a rerun of those jobs' inputs, e.g. CRAB failures redone on condor); it refuses if R has an incomplete job or the sample has no missing job. R's jobs appear in `sample.json` as 100000 + index, the replaced ones as `replacedJobs`.
 - **`merged/hists.root`**: `hadd` of the histogram files.
   - Values and covariance (sums of w·h and w²·hhᵀ), `sumW`, `sumW2` and `nEvents` add.
   - The axis histograms and `axisTypes` are identical in every job and survive unchanged.
