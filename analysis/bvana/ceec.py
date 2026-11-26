@@ -16,7 +16,10 @@ Spec {name: {source, N, n, bins, norm, select, eventTable, shape}}:
               charged (true: charge != 0), ptMin, lostTracks (false: packed PF candidates only, `source == 0`),
               minFromPV, maxAbsDz, maxAbsDxy, minAbsDxy (charged particles only; neutral ones pass),
               minPuppi (puppiWeightRaw >= value), puppiWeighted (scale pt and E by puppiWeightRaw; event source),
-              dRJet (particles within this Delta R of the kept jet), hemisphere (|dphi| to the boson > pi/2)
+              dRJet (particles within this Delta R of the kept jet), hemisphere (|dphi| to the boson > pi/2),
+              removeZLeptons (event source: drops the nearest same-flavour candidate within LEP_MATCH_DR of each of
+              the channel's leptons and the photons the production FSR dressing would attach; for NANO whose event
+              tables still hold the Z leptons, ZX_careful_step7_plan.md; on a fixed NANO it would drop real particles)
 Jet-source particles get fromPV, dz, dxy, puppiWeightRaw from the event collection by srcIdx; a particle missing
 there (|eta| > the collection's cut) fails every filter on those fields.
 """
@@ -27,7 +30,7 @@ from . import eecext
 
 SPEC_KEYS = {'source', 'N', 'n', 'bins', 'norm', 'select', 'eventTable', 'shape', 'shapeBins'}
 SELECT_KEYS = {'charged', 'ptMin', 'lostTracks', 'minFromPV', 'maxAbsDz', 'maxAbsDxy', 'minAbsDxy', 'minPuppi',
-               'puppiWeighted', 'dRJet', 'hemisphere'}
+               'puppiWeighted', 'dRJet', 'hemisphere', 'removeZLeptons'}
 DETAILS = ('fromPV', 'dz', 'dxy', 'puppiWeightRaw')
 SHAPE_EDGES = {'xi': np.linspace(0.0, 1.0, 6), 'phi': np.linspace(0.0, np.pi / 2, 6)}
 
@@ -48,8 +51,8 @@ def check(name, spec):
     sel = spec.get('select') or {}
     if set(sel) - SELECT_KEYS:
         raise CeecError('ceec %s: unknown select keys %s' % (name, sorted(set(sel) - SELECT_KEYS)))
-    if spec['source'] == 'jet' and set(sel) & {'puppiWeighted', 'dRJet', 'lostTracks'}:
-        raise CeecError('ceec %s: puppiWeighted, dRJet and lostTracks are for the event source' % name)
+    if spec['source'] == 'jet' and set(sel) & {'puppiWeighted', 'dRJet', 'lostTracks', 'removeZLeptons'}:
+        raise CeecError('ceec %s: puppiWeighted, dRJet, lostTracks and removeZLeptons are for the event source' % name)
     if 'shape' in spec and (spec['shape'] not in SHAPE_EDGES or spec['N'] != 3):
         raise CeecError('ceec %s: shape (xi or phi) needs N = 3' % name)
 
@@ -113,6 +116,32 @@ def select(p, sel, jets=None, boson=None):
     return ak.fill_none(keep, False)
 
 
+LEP_PDG = {'Zmumu': 13, 'Zee': 11}
+LEP_MATCH_DR = 0.02
+FSR_DR, FSR_DR_OVER_PT2, FSR_PT_MIN = 0.4, 0.05, 2.0   # the production's FSR dressing (ZX_careful_step6.yaml, mode fsr)
+
+
+def _dR(p, eta, phi):
+    dphi = (p.phi - phi + np.pi) % (2 * np.pi) - np.pi
+    return np.sqrt((p.eta - eta) ** 2 + dphi ** 2)
+
+
+def removeZLeptons(evp, leptons, channel):
+    """evp [event][particle] (pdgId, pt, eta, phi) without the nearest same-flavour candidate within LEP_MATCH_DR of each
+    of the first two leptons [event][lepton] and without the photons with pt > FSR_PT_MIN within FSR_DR and dR/pt^2 <
+    FSR_DR_OVER_PT2 of one of them."""
+    idx = ak.local_index(evp.pt, axis=1)
+    drop = ak.zeros_like(evp.pt, dtype=bool)
+    for i in range(2):
+        lep = ak.firsts(leptons[:, i:i + 1])
+        dR = ak.fill_none(_dR(evp, lep.eta, lep.phi), np.inf)
+        cand = (abs(evp.pdgId) == LEP_PDG[channel]) & (dR < LEP_MATCH_DR)
+        best = ak.argmin(ak.where(cand, dR, np.inf), axis=1, keepdims=True)
+        drop = drop | ((idx == ak.fill_none(ak.firsts(best), -1)) & ak.any(cand, axis=1))
+        drop = drop | ((evp.pdgId == 22) & (evp.pt > FSR_PT_MIN) & (dR < FSR_DR) & (dR < FSR_DR_OVER_PT2 * evp.pt ** 2))
+    return evp[~drop]
+
+
 def eventCollection(events, table, channel):
     for name in (table + channel + 'Constituents', table + 'Constituents'):
         if name in events.fields:
@@ -135,6 +164,8 @@ def particlesPerJet(view, spec):
         p = byJet[select(byJet, sel, jets, boson)]
     else:
         evp = eventCollection(view.events, spec['eventTable'], view.region.channel)
+        if sel.get('removeZLeptons'):
+            evp = removeZLeptons(evp, ns['leptons'], view.region.channel)
         perJet = evp[:, None][ak.zeros_like(jets.pt, dtype=np.int64)]       # the event's particles for each jet
         p = perJet[select(perJet, sel, jets, boson)]
         if sel.get('puppiWeighted'):

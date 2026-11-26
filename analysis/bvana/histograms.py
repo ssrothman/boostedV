@@ -2,12 +2,14 @@
 
 Binning spec (named under `binning:` or inline): {regular: [n, lo, hi]}, {log: [n, lo, hi]} (log-spaced edges),
 {edges: [e0, e1, ...]} or {integer: [lo, hi]}; optional `label`.
-Histogram spec: granularity event | jet | lepton | eec:<observable>; axes [{var: <expr>, bins: <name or spec>,
+Histogram spec: granularity event | jet | lepton | eec:<observable> | ceec:<name>; axes [{var: <expr>, bins: <name or spec>,
 name: <axis name>}]; optional cuts (at the histogram's granularity or coarser, e.g. `eec.dR > 0`), `weight`
 (an extra factor, any compatible level) and, for EEC histograms, `renormalise: <jet-level expr>` (weights times
 (E_jet/E')^(nN)) and `restFrame: {axis: jet | <axis name>, mass: axis | <GeV>}` (an E1C with weight Pt, n = 1, frame
 jetAxis about that axis: adds eec.thetaRest, phiRest, cosThetaRest, ERest from bvana/frames.py).
-Fill weight: event weight, times weight x symfactor for EEC entries.
+Fill weight: event weight, times weight x symfactor for EEC entries. A ceec:<name> histogram (top-level `ceec:`) sees one
+entry per jet and correlator bin, without the flow bins (the underflow holds the self-pairs): eec.dR is the bin centre (geometric
+for positive edges) and eec.weight the jet's correlator value in that bin, which is the fill weight factor.
 """
 import re
 
@@ -52,16 +54,21 @@ def axisName(var):
 
 
 class HistDef:
-    def __init__(self, name, spec, binnings, variables):
+    def __init__(self, name, spec, binnings, variables, ceec=None):
         self.name = name
         unknown = set(spec) - {'granularity', 'axes', 'cuts', 'weight', 'renormalise', 'regions', 'restFrame'}
         if unknown:
             raise HistError('histogram %s: unknown keys %s' % (name, sorted(unknown)))
         g = spec.get('granularity', 'event')
         self.observable = g.split(':', 1)[1] if g.startswith('eec:') else None
-        self.level = 'eec' if self.observable else GRANULARITY_LEVEL.get(g)
+        self.ceec = None
+        if g.startswith('ceec:'):
+            if g[5:] not in (ceec or {}):
+                raise HistError('histogram %s: unknown ceec %r' % (name, g[5:]))
+            self.ceec = (g[5:],) + tuple(ceec[g[5:]])
+        self.level = 'eec' if (self.observable or self.ceec) else GRANULARITY_LEVEL.get(g)
         if self.level is None:
-            raise HistError('histogram %s: granularity must be event, jet, lepton or eec:<observable>' % name)
+            raise HistError('histogram %s: granularity must be event, jet, lepton, eec:<observable> or ceec:<name>' % name)
         self.axes, self.vars = [], []
         for a in spec['axes']:
             e = Expr(a['var'], variables)
@@ -82,12 +89,12 @@ class HistDef:
         if self.weight is not None:
             self._compatible(self.weight, 'weight')
         self.renorm = Expr(spec['renormalise'], variables) if 'renormalise' in spec else None
-        if self.renorm is not None and (self.level != 'eec' or self.renorm.level != 'jet'):
+        if self.renorm is not None and (self.observable is None or self.renorm.level != 'jet'):
             raise HistError('histogram %s: renormalise needs an eec histogram and a jet-level expression' % name)
         rf = spec.get('restFrame')
         self.restFrame = None
         if rf is not None:
-            if self.level != 'eec' or set(rf) != {'axis', 'mass'} or not (rf['mass'] == 'axis' or
+            if self.observable is None or set(rf) != {'axis', 'mass'} or not (rf['mass'] == 'axis' or
                                                                             isinstance(rf['mass'], (int, float))):
                 raise HistError('histogram %s: restFrame needs an eec histogram and {axis, mass: axis | <GeV>}' % name)
             self.restFrame = (rf['axis'], rf['mass'])
@@ -101,7 +108,7 @@ class HistDef:
         return hist.Hist(*self.axes, storage='weight')
 
     def fill(self, view):
-        ns = view.namespace(self.observable, self.restFrame)
+        ns = view.ceecNamespace(*self.ceec) if self.ceec else view.namespace(self.observable, self.restFrame)
         if self.level == 'event':
             template = view.weight
         elif self.level == 'jet':
@@ -111,11 +118,16 @@ class HistDef:
         else:
             template = ns['eec'].weight
         # Intermediates shared by histograms of the same level and observable (and cuts) are cached on the view.
-        cache, level = view.cache, (self.level, self.observable, self.restFrame)
+        cache = view.cache
+        level = (self.level, 'ceec:' + self.ceec[0] if self.ceec else self.observable, self.restFrame)
         if ('wEvent',) + level not in cache:
             cache[('wEvent',) + level] = ak.broadcast_arrays(view.weight, template)[0]
         w = cache[('wEvent',) + level]
-        if self.level == 'eec':
+        if self.ceec:
+            if ('w',) + level not in cache:
+                cache[('w',) + level] = w * ns['eec'].weight
+            w = cache[('w',) + level]
+        elif self.level == 'eec':
             if ('w',) + level not in cache:
                 cache[('tuple',) + level] = eecTools.tupleWeight(view.entries(self.observable)[0])
                 cache[('w',) + level] = w * cache[('tuple',) + level]

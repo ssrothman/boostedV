@@ -5,18 +5,20 @@ Top-level keys:
   variables   {name: expression}  derived quantities, usable in later variables, cuts and axes
   binning     {name: binning spec}
   regions     {name: {level, channel, cuts: [...], weights: [...]}}
+  ceec        {name: spec}  correlators from stored constituents (bvana/ceec.py), for `ceec:<name>` histograms
   histograms  {name: {granularity, axes, cuts, weight, renormalise, regions: [names] (default: all)}}
   tables      {name: {regions, columns, eec, ak4}}  per-jet tables (bvana/tables.py)
   anchors     ignored; a place for YAML anchors
 """
 import yaml
 
+from . import ceec as ceecTools
 from .expr import ExprError, compileVariables
-from .histograms import HistDef, HistError
+from .histograms import HistDef, HistError, makeAxis
 from .region import Region, RegionError
 from .tables import TableDef, TableError
 
-KEYS = {'jetTables', 'variables', 'binning', 'regions', 'histograms', 'tables', 'anchors'}
+KEYS = {'jetTables', 'variables', 'binning', 'regions', 'ceec', 'histograms', 'tables', 'anchors'}
 
 
 class ConfigError(ValueError):
@@ -33,7 +35,14 @@ class Config:
             self.variables = compileVariables(spec.get('variables'))
             self.binning = spec.get('binning') or {}
             self.regions = {n: Region(n, r, self.variables, self.jetTables) for n, r in (spec.get('regions') or {}).items()}
-            self.histograms = {n: HistDef(n, h, self.binning, self.variables)
+            self.ceec = {}
+            for n, c in (spec.get('ceec') or {}).items():
+                ceecTools.check(n, c)
+                if 'shape' in c:
+                    raise ConfigError('ceec %s: shape rows are for tables only' % n)
+                b = self.binning[c['bins']] if isinstance(c['bins'], str) else c['bins']
+                self.ceec[n] = (c, makeAxis(b, n, 'ceec').edges)
+            self.histograms = {n: HistDef(n, h, self.binning, self.variables, self.ceec)
                                for n, h in (spec.get('histograms') or {}).items()}
             self.histRegions = {}
             for n, h in (spec.get('histograms') or {}).items():
@@ -50,7 +59,7 @@ class Config:
                 if bad:
                     raise ConfigError('table %s: unknown regions %s' % (n, sorted(bad)))
                 self.tableRegions[n] = regs
-        except (ExprError, HistError, RegionError, TableError, KeyError) as e:
+        except (ExprError, HistError, RegionError, TableError, ceecTools.CeecError, KeyError) as e:
             raise ConfigError(str(e)) from None
         if not self.regions:
             raise ConfigError('no regions')

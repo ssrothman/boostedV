@@ -68,6 +68,14 @@ Each expression has a level, which decides what a cut does:
   `weight: eec.ERest / eec.weight`. See `bvana/frames.py`; the closure against the C++ `E1CHelicity` is in
   `tests/test_frames.py`.
 
+- Region keys `jetChoice: <variant>` and `extraLeptonVeto: {ptMin, muonLevel, electronLevel, ip}` (reco only, applied after the
+  channel flag, each a cutflow step): `jetChoice` keeps only the jet a `bvana/jetstudy.py` variant chooses (`cf4_clean` is the
+  settled jet of ZX_careful, `bvana/settledjet.py`) and adds `jets.isBoson`; the veto drops events with a `VetoMuons`/`VetoElectrons`
+  object passing the `bvana/bkgstudy.py` definition that is not a channel lepton.
+- `ceec:` {name: spec} (spec as in `bvana/ceec.py`, no `shape`) and histograms with `granularity: ceec:<name>`: one entry per kept jet
+  and correlator bin (flow bins left out), `eec.dR` the bin centre (geometric), weight = event weight x the jet's correlator value,
+  e.g. axis `eec.dR * jets.pt`. Example: `configs/ZX_careful_step7.yaml` (plots: `e2cPlots.py`). The select key `removeZLeptons`
+  removes the Z leptons from step-6 event tables, which still hold them (ZX_careful_step7_plan.md).
 - `tables:` {name: {regions, columns, eec, ak4, truth, ceec}}: per-jet tables, one row per kept jet (`bvana/tables.py`). `columns`
   are event- or jet-level expressions; `eec` gives each jet's EEC histogram as one row (flow bins included, weight ×
   symfactor, no event weight); `ak4` adds `ak4N`, `ak4HT`, `ak4MaxBtag` (AK4 jets away from the jet and the leptons);

@@ -10,13 +10,23 @@ Objects seen by expressions (table names: simulation/NANO.md):
   eec      entries of one EEC observable, [event][jet][entry]      eec level (histograms only)
 A cut's level decides what it removes: event cuts drop events, jet cuts drop jets (and their EEC entries), lepton
 cuts drop events in which any selected lepton fails.
+Optional reco-level steps, applied after the channel flag and before the cuts:
+  jetChoice        a bvana/jetstudy.py variant name (e.g. cf4_clean, the settled jet): keeps only the jet it chooses and
+                   the events with one; adds the jet field isBoson (the jet is the generator-boson jet, GenHadV match)
+  extraLeptonVeto  {ptMin, muonLevel, electronLevel, ip}: drops events with a VetoMuons/VetoElectrons object passing
+                   the definition (bvana/bkgstudy.py levels and IP cuts) that is not one of the channel's leptons
 Events must pass <flags>_<ch>, which includes the back-to-back requirement <ch>B2B when the configuration enables it;
 such a NANO holds only back-to-back jets, so another channel's or level's event has none for ch.
 """
 import awkward as ak
+import numpy as np
 
+from . import bkgstudy
+from . import ceec as ceecTools
 from . import eec as eecTools
 from . import frames
+from . import jetstudy
+from . import settledjet
 from .expr import MEMO, Expr, asBool
 
 LEVELS = {'reco': dict(flags='Selection', prefix='', collection='Reco', met='PuppiMET'),
@@ -30,7 +40,7 @@ class RegionError(ValueError):
 class Region:
     def __init__(self, name, spec, variables, jetTables):
         self.name = name
-        unknown = set(spec) - {'level', 'channel', 'cuts', 'weights'}
+        unknown = set(spec) - {'level', 'channel', 'cuts', 'weights', 'jetChoice', 'extraLeptonVeto'}
         if unknown:
             raise RegionError('region %s: unknown keys %s' % (name, sorted(unknown)))
         self.level = spec['level']
@@ -38,6 +48,17 @@ class Region:
             raise RegionError('region %s: level must be reco or gen' % name)
         self.channel = spec['channel']
         self.jetTable = jetTables[self.level]
+        self.jetChoice = spec.get('jetChoice')
+        if self.jetChoice is not None:
+            variants = jetstudy.buildVariants()
+            if self.jetChoice not in variants:
+                raise RegionError('region %s: unknown jetChoice variant %r' % (name, self.jetChoice))
+            self.variant = variants[self.jetChoice]
+        self.veto = spec.get('extraLeptonVeto')
+        if self.veto is not None and set(self.veto) != {'ptMin', 'muonLevel', 'electronLevel', 'ip'}:
+            raise RegionError('region %s: extraLeptonVeto needs ptMin, muonLevel, electronLevel, ip' % name)
+        if (self.jetChoice or self.veto) and self.level != 'reco':
+            raise RegionError('region %s: jetChoice and extraLeptonVeto are reco-level' % name)
         self.cuts = [Expr(c, variables) for c in spec.get('cuts', [])]
         for c in self.cuts:
             if c.level == 'eec':
@@ -56,6 +77,15 @@ class Region:
         for w in self.weights:
             view.weight = view.weight * w(view.namespace())
         flow = {'channel': view.count()}
+        if self.jetChoice is not None:
+            ok, chosen, isBoson = settledjet.choose(FlatEvents(view.events), self.channel, self.variant)
+            # var-length [event][1]: a regular index array would select events, not jets
+            one = lambda x: ak.from_regular(ak.Array(x[ok][:, None]), axis=1)
+            view = View(self, view.events[ok], view.weight[ok], one(chosen), {'isBoson': one(isBoson)})
+            flow['jetChoice'] = view.count()
+        if self.veto is not None:
+            view = view.keepEvents(extraLeptons(view.events, self.channel, self.veto) == 0)
+            flow['extraLeptonVeto'] = view.count()
         for c in self.cuts:
             m = asBool(c(view.namespace()))
             if c.level == 'event':
@@ -68,11 +98,45 @@ class Region:
         return view, flow
 
 
-class View:
-    """Events of a region and the indices of their kept jets in the full jet table."""
+class FlatEvents:
+    """Flat branch names (RecoJet_pt, GenHadV_q1_pt) on NanoEvents, for bvana/settledjet.py."""
 
-    def __init__(self, region, events, weight, jetIdx=None):
+    def __init__(self, events):
+        self.events = events
+
+    def __getitem__(self, name):
+        table, field = name.split('_', 1)
+        return self.events[table][field]
+
+
+VETO_COLUMNS = {'mu': ('VetoMuons', ['pt', 'eta', 'phi', 'looseId', 'mediumId', 'tightId', 'pfIsoId', 'dxy', 'dz']),
+                'el': ('VetoElectrons', ['pt', 'eta', 'phi', 'cutBased', 'dxy', 'dz'])}
+VETO_PAD = 20
+
+
+def extraLeptons(events, channel, spec):
+    """Number per event of veto objects passing spec that are not the channel's leptons (bvana/bkgstudy.countExtra)."""
+    L = events[channel + 'Leptons']
+    eta, phi = settledjet.pad(L.eta, 2), settledjet.pad(L.phi, 2)
+    n = 0
+    for flavour, (table, cols) in VETO_COLUMNS.items():
+        t = events[table]
+        c = {k: settledjet.pad(t[k], VETO_PAD) for k in cols}
+        num = ak.to_numpy(ak.num(t.pt))
+        if (num > VETO_PAD).any():
+            raise ValueError('more than %d %s in an event' % (VETO_PAD, table))
+        c['valid'] = np.arange(VETO_PAD)[None, :] < num[:, None]
+        level = spec['muonLevel'] if flavour == 'mu' else spec['electronLevel']
+        n = n + bkgstudy.countExtra(c, flavour, eta, phi, spec['ptMin'], level, spec['ip'])
+    return n
+
+
+class View:
+    """Events of a region, the indices of their kept jets in the full jet table and extra jet fields aligned with them."""
+
+    def __init__(self, region, events, weight, jetIdx=None, jetFields=None):
         self.region, self.events, self.weight = region, events, weight
+        self.jetFields = jetFields or {}
         self._L = LEVELS[region.level]
         if jetIdx is None:
             jets = events[region.jetTable]
@@ -88,14 +152,15 @@ class View:
         self.cache = {}   # per-histogram-fill intermediates shared across histograms (bvana/histograms.py)
 
     def keepEvents(self, mask):
-        return View(self.region, self.events[mask], self.weight[mask], self.jetIdx[mask])
+        return View(self.region, self.events[mask], self.weight[mask], self.jetIdx[mask],
+                    {k: v[mask] for k, v in self.jetFields.items()})
 
     def keepJets(self, mask):
         """mask is aligned with the currently kept jets."""
         # awkward accepts a shorter jagged mask silently, so alignment is checked explicitly.
         if not ak.all(ak.num(mask) == ak.num(self.jetIdx)):
             raise ValueError('jet mask not aligned with the kept jets')
-        return View(self.region, self.events, self.weight, self.jetIdx[mask])
+        return View(self.region, self.events, self.weight, self.jetIdx[mask], {k: v[mask] for k, v in self.jetFields.items()})
 
     def count(self):
         return {'n': int(len(self.weight)), 'sumw': float(ak.sum(self.weight)), 'jets': int(ak.sum(ak.num(self.jetIdx)))}
@@ -121,9 +186,26 @@ class View:
             self._ns[key] = ns
         return self._ns[key]
 
+    def ceecNamespace(self, name, spec, edges):
+        """The namespace with eec = the correlator rows of ceec `name` as entries [event][jet][bin] (dR: bin centre,
+        weight: value), the flow bins left out."""
+        key = ('ceec', name)
+        if key not in self._ns:
+            ns = dict(self._namespace(None))
+            ns[MEMO] = {}
+            rows = ceecTools.rows(self, spec, edges)[:, 1:-1].astype(np.float64)
+            centre = np.sqrt(edges[1:] * edges[:-1]) if edges[0] > 0 else 0.5 * (edges[1:] + edges[:-1])
+            perJet = ak.zip({'dR': ak.from_regular(np.broadcast_to(centre, rows.shape)), 'weight': ak.from_regular(rows)})
+            ns['eec'] = ak.unflatten(perJet, ak.to_numpy(ak.num(ns['jets'].pt)))
+            self._ns[key] = ns
+        return self._ns[key]
+
     def _namespace(self, observable):
         ev, ch, p = self.events, self.region.channel, self._L['prefix']
-        ns = {MEMO: {}, 'event': ev, 'jets': ev[self.region.jetTable][self.jetIdx], 'met': ev[self._L['met']]}
+        jets = ev[self.region.jetTable][self.jetIdx]
+        for k, v in self.jetFields.items():
+            jets = ak.with_field(jets, v, k)
+        ns = {MEMO: {}, 'event': ev, 'jets': jets, 'met': ev[self._L['met']]}
         if p + ch + 'Boson' in ev.fields:
             ns['boson'] = ak.firsts(ev[p + ch + 'Boson'])
         if p + ch + 'Leptons' in ev.fields:

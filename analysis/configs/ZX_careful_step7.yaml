@@ -1,0 +1,64 @@
+# ZX_careful step 7 (ZX_careful_step7_plan.md): E2C of six particle sets on the step-6 NANO with the settled step-5 selection
+# (notes/ZX_careful_AN/appendix_selection.tex). Weights: genWeight (x xsec x lumi / genEventSumw with --lumi) x pileup weight.
+# Events passing both channels count in Zmumu only. removeZLeptons is for the step-6 tag only (its event tables keep the Z
+# leptons); remove it for 20261126_zxcareful-step6b and later.
+
+binning:
+  dRFine: {log: [150, 0.001, 6.0], label: '$\Delta R$'}
+  xptdR: {log: [60, 1.0, 1000.0], label: '$p_T^{jet}\,\Delta R$ [GeV]'}
+  xptdRLin: {regular: [90, 50.0, 500.0], label: '$p_T^{jet}\,\Delta R$ [GeV]'}
+  jetPt: {edges: [200, 300, 400, 600, 100000], label: '$p_T^{jet}$ [GeV]'}
+  isBoson: {integer: [0, 2], label: 'boson jet'}
+
+anchors:
+  settled: &settled
+    level: reco
+    jetChoice: cf4_clean
+    extraLeptonVeto: {ptMin: 10.0, muonLevel: 2, electronLevel: 1, ip: 1}
+    weights: [event.Pileup.weight]
+  event: &event {source: event, eventTable: RecoEvtAllJet, N: 2, n: 1.0, bins: dRFine, norm: jetPt}
+
+regions:
+  ZmumuReco:
+    <<: *settled
+    channel: Zmumu
+    cuts: [boson.pt >= 150]
+  ZeeReco:
+    <<: *settled
+    channel: Zee
+    cuts: [not event.Selection.Zmumu, boson.pt >= 150]
+
+ceec:
+  jet_ch: {source: jet, N: 2, n: 1.0, bins: dRFine, norm: jetPt, select: {charged: true}}
+  jet_all: {source: jet, N: 2, n: 1.0, bins: dRFine, norm: jetPt}
+  hemi_ch: {<<: *event, select: {charged: true, hemisphere: true, puppiWeighted: true, removeZLeptons: true}}
+  hemi_all: {<<: *event, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true}}
+  evt_ch: {<<: *event, select: {charged: true, puppiWeighted: true, removeZLeptons: true}}
+  evt_all: {<<: *event, select: {puppiWeighted: true, removeZLeptons: true}}
+
+histograms:
+  jets:
+    granularity: jet
+    axes: [{var: jets.pt, bins: jetPt, name: jetPt}, {var: jets.isBoson, bins: isBoson, name: isBoson}]
+  E2C_jet_ch: &e2c
+    granularity: ceec:jet_ch
+    axes:
+      - {var: eec.dR * jets.pt, bins: xptdR, name: x}
+      - {var: jets.pt, bins: jetPt, name: jetPt}
+      - {var: jets.isBoson, bins: isBoson, name: isBoson}
+  E2C_jet_all: {<<: *e2c, granularity: 'ceec:jet_all'}
+  E2C_hemi_ch: {<<: *e2c, granularity: 'ceec:hemi_ch'}
+  E2C_hemi_all: {<<: *e2c, granularity: 'ceec:hemi_all'}
+  E2C_evt_ch: {<<: *e2c, granularity: 'ceec:evt_ch'}
+  E2C_evt_all: {<<: *e2c, granularity: 'ceec:evt_all'}
+  E2Clin_jet_ch: &e2clin
+    granularity: ceec:jet_ch
+    axes:
+      - {var: eec.dR * jets.pt, bins: xptdRLin, name: x}
+      - {var: jets.pt, bins: jetPt, name: jetPt}
+      - {var: jets.isBoson, bins: isBoson, name: isBoson}
+  E2Clin_jet_all: {<<: *e2clin, granularity: 'ceec:jet_all'}
+  E2Clin_hemi_ch: {<<: *e2clin, granularity: 'ceec:hemi_ch'}
+  E2Clin_hemi_all: {<<: *e2clin, granularity: 'ceec:hemi_all'}
+  E2Clin_evt_ch: {<<: *e2clin, granularity: 'ceec:evt_ch'}
+  E2Clin_evt_all: {<<: *e2clin, granularity: 'ceec:evt_all'}
