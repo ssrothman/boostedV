@@ -43,11 +43,11 @@ def load(d, lumi):
         isSig = name.startswith(SIGNAL)
         jets = z['jets'][..., 0].sum(axis=0)                 # (class, pT bin)
         for cls in (0, 1):
-            grp = ('signal' if cls == 1 else ('DY' if name.startswith('DYto2L') else 'other')) if (isSig or cls == 0) else None
-            if grp is None:
-                continue
-            if cls == 1 and not isSig:
-                grp = 'other'
+            # isBoson (class 1) defines the signal only in the signal samples; background samples count every jet
+            if isSig:
+                grp = 'signal' if cls == 1 else 'other'
+            else:
+                grp = 'DY' if name.startswith('DYto2L') else 'other'
             for v in e2c.SETS:
                 g[grp][v][0] += scale * z['x_' + v][:, cls, :, 1:-1].sum(axis=0)
                 g[grp][v][1] += scale ** 2 * z['x2_' + v][:, cls, :, 1:-1].sum(axis=0)
