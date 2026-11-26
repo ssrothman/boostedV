@@ -121,11 +121,10 @@ def extraLeptons(events, channel, spec):
     n = 0
     for flavour, (table, cols) in VETO_COLUMNS.items():
         t = events[table]
-        c = {k: settledjet.pad(t[k], VETO_PAD) for k in cols}
         num = ak.to_numpy(ak.num(t.pt))
-        if (num > VETO_PAD).any():
-            raise ValueError('more than %d %s in an event' % (VETO_PAD, table))
-        c['valid'] = np.arange(VETO_PAD)[None, :] < num[:, None]
+        width = max(VETO_PAD, int(num.max()) if len(num) else 0)   # every object counts: no truncation
+        c = {k: settledjet.pad(t[k], width) for k in cols}
+        c['valid'] = np.arange(width)[None, :] < num[:, None]
         level = spec['muonLevel'] if flavour == 'mu' else spec['electronLevel']
         n = n + bkgstudy.countExtra(c, flavour, eta, phi, spec['ptMin'], level, spec['ip'])
     return n

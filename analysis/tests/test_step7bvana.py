@@ -45,6 +45,21 @@ class RemoveZLeptons(unittest.TestCase):
         self.assertEqual(kept, [13, 11])   # the second electron is 0.03 away: no candidate, nothing removed
 
 
+class ExtraLeptons(unittest.TestCase):
+    def test_no_truncation(self):
+        """25 veto muons, only the 23rd passes (pt 15, loose, pfIsoId 2, IP); the pair is elsewhere."""
+        from bvana.region import extraLeptons
+        mu = [{'pt': 6.0, 'eta': 0.1 * k, 'phi': 1.0, 'looseId': True, 'mediumId': False, 'tightId': False, 'pfIsoId': 2,
+               'dxy': 0.0, 'dz': 0.0} for k in range(25)]
+        mu[22]['pt'] = 15.0
+        ev = ak.zip({'ZmumuLeptons': ak.Array([[{'eta': -2.0, 'phi': 0.0}, {'eta': 2.0, 'phi': 3.0}]]),
+                     'VetoMuons': ak.Array([mu]),
+                     'VetoElectrons': ak.Array([[{'pt': 50.0, 'eta': 0.0, 'phi': 0.0, 'cutBased': 0, 'dxy': 0.0, 'dz': 0.0}]])},
+                    depth_limit=1)
+        spec = {'ptMin': 10.0, 'muonLevel': 2, 'electronLevel': 1, 'ip': 1}
+        self.assertEqual(list(extraLeptons(ev, 'Zmumu', spec)), [1])
+
+
 def config(select=None, source='jet'):
     spec = {'source': source, 'N': 2, 'n': 1.0, 'bins': {'edges': EDGES.tolist()}, 'norm': 'jetPt'}
     if source == 'event':
