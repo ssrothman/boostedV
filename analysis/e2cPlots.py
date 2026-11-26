@@ -24,6 +24,7 @@ COL = {'signal': '#0072B2', 'DY': '#D55E00', 'other': '#6b6b6b'}
 LAB = {'signal': 'signal (boson jet)', 'DY': 'DY', 'other': 'other'}
 SETNAME = {'jet': 'AK8 jet constituents', 'hemi': 'hemisphere opposite the Z', 'evt': 'whole event'}
 KIND = {'ch': 'charged', 'all': 'charged + neutral'}
+TAG, SUFFIX = '', ''
 X = e2c.X_EDGES
 XC = np.sqrt(X[1:] * X[:-1])
 DLN = np.log(X[1:] / X[:-1])
@@ -31,7 +32,7 @@ DLN = np.log(X[1:] / X[:-1])
 
 def load(d, lumi):
     xs = yaml.safe_load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'xsec.yaml')))
-    g = {k: {s: [np.zeros(e2c.NX) for _ in range(2)] + [0.0] for s in e2c.SETS} for k in COL}
+    g = {k: {s: [np.zeros((e2c.NP, e2c.NX)), np.zeros((e2c.NP, e2c.NX)), np.zeros(e2c.NP)] for s in e2c.SETS} for k in COL}
     for f in sorted(os.listdir(d)):
         if not f.endswith('.npz'):
             continue
@@ -40,7 +41,7 @@ def load(d, lumi):
         scale = xs[name]['xsec'] * lumi / meta['genEventSumw']
         z = np.load(os.path.join(d, f))
         isSig = name.startswith(SIGNAL)
-        jets = z['jets'][..., 0].sum(axis=(0, 2))            # per class
+        jets = z['jets'][..., 0].sum(axis=0)                 # (class, pT bin)
         for cls in (0, 1):
             grp = ('signal' if cls == 1 else ('DY' if name.startswith('DYto2L') else 'other')) if (isSig or cls == 0) else None
             if grp is None:
@@ -48,10 +49,16 @@ def load(d, lumi):
             if cls == 1 and not isSig:
                 grp = 'other'
             for v in e2c.SETS:
-                g[grp][v][0] += scale * z['x_' + v][:, cls, 1:-1].sum(axis=0)
-                g[grp][v][1] += scale ** 2 * z['x2_' + v][:, cls, 1:-1].sum(axis=0)
+                g[grp][v][0] += scale * z['x_' + v][:, cls, :, 1:-1].sum(axis=0)
+                g[grp][v][1] += scale ** 2 * z['x2_' + v][:, cls, :, 1:-1].sum(axis=0)
                 g[grp][v][2] += scale * jets[cls]
     return g
+
+
+def select(g, pb):
+    """g restricted to pT(jet) bin pb (None: all bins summed)."""
+    sl = slice(None) if pb is None else slice(pb, pb + 1)
+    return {k: {v: [x[sl].sum(axis=0) for x in val] for v, val in d.items()} for k, d in g.items()}
 
 
 def curve(g, grp, v):
@@ -87,8 +94,9 @@ def shapes(g, out):
             ax.set_title('%s, %s' % (SETNAME[s], KIND[kind]), fontsize=10)
             ax.set_yscale('log')
     axs[0, 0].legend(frameon=False, fontsize=9)
+    fig.suptitle(TAG, fontsize=11)
     fig.tight_layout()
-    fig.savefig(out + '/e2c_by_group.png', dpi=140)
+    fig.savefig(out + '/e2c_by_group' + SUFFIX + '.png', dpi=140)
     plt.close(fig)
 
 
@@ -104,8 +112,9 @@ def chargedVsAll(g, out):
             ax.set_yscale('log')
             ax.set_title('%s: %s' % (LAB[grp], SETNAME[s]), fontsize=10)
     axs[0, 0].legend(frameon=False, fontsize=9)
+    fig.suptitle(TAG, fontsize=11)
     fig.tight_layout()
-    fig.savefig(out + '/e2c_charged_vs_all.png', dpi=140)
+    fig.savefig(out + '/e2c_charged_vs_all' + SUFFIX + '.png', dpi=140)
     plt.close(fig)
 
 
@@ -126,8 +135,9 @@ def sOverB(g, out):
         ax.set_yscale('log')
         ax.set_title(KIND[kind], fontsize=10)
     axs[0].legend(frameon=False, fontsize=9)
+    fig.suptitle(TAG, fontsize=11)
     fig.tight_layout()
-    fig.savefig(out + '/e2c_signal_over_background.png', dpi=140)
+    fig.savefig(out + '/e2c_signal_over_background' + SUFFIX + '.png', dpi=140)
     plt.close(fig)
 
 
@@ -138,12 +148,21 @@ def main():
     ap.add_argument('--lumi', type=float, default=300000.0)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    g = load(args.dir, args.lumi)
-    for grp in COL:
-        print(grp, 'jets (weighted, per lumi)', g[grp]['jet_all'][2])
-    shapes(g, args.out)
-    chargedVsAll(g, args.out)
-    sOverB(g, args.out)
+    gAll = load(args.dir, args.lumi)
+    global TAG, SUFFIX
+    edges = e2c.PT_EDGES
+    for pb in [None] + list(range(e2c.NP)):
+        g = select(gAll, pb)
+        if pb is None:
+            TAG, SUFFIX = r'$p_T^{jet} > 200$ GeV', ''
+        elif pb == e2c.NP - 1:
+            TAG, SUFFIX = r'$p_T^{jet} > %g$ GeV' % edges[pb], '_pt%g' % edges[pb]
+        else:
+            TAG, SUFFIX = r'$%g < p_T^{jet} < %g$ GeV' % (edges[pb], edges[pb + 1]), '_pt%gto%g' % (edges[pb], edges[pb + 1])
+        print(TAG, {grp: round(g[grp]['jet_all'][2], 1) for grp in COL})
+        shapes(g, args.out)
+        chargedVsAll(g, args.out)
+        sOverB(g, args.out)
 
 
 if __name__ == '__main__':

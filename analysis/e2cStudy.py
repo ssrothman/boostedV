@@ -4,7 +4,8 @@
 
     python3 e2cStudy.py --sample NAME --out PREFIX FILE [FILE ...] [--step 5000] [--max-events N]
 
-Events and jet as in bkgStudy.py plus pT(ll) >= 150 and the extra-lepton veto nx_pt10_L2_ip1 = 0. Per selected jet and set the E2C row
+Events: the settled step-5 selection (notes/ZX_careful_AN/appendix_selection.tex): Selection_<ch> (Zmumu first), the settled jet (cf4_clean),
+pT(ll) >= 150 and the extra-lepton veto VETO. Per selected jet and set the E2C row
 sum_ij pT_i pT_j delta(dR - dR_ij) / pT(jet)^2 is accumulated, weighted by Generator_weight x Pileup_weight, in fine dR bins per pT(jet) bin
 and, with x = pT(jet) dR, in x bins. Writes PREFIX.npz (axes: channel, class (1 = boson jet), ...; *2 are the sums of squared jet contributions) and
 PREFIX_meta.json (genEventSumw of the files read, valid without --max-events). Event particles: the Z leptons (nearest same-flavour candidate within 0.02) and their FSR photons are removed (the step-6 table still contains them),
@@ -22,7 +23,9 @@ from bvana import bkgstudy as bk
 from bvana import eecext
 from bvana import jetstudy as js
 
-VETO = 'nx_pt10_L2_ip1'
+# Settled extra-lepton veto (AN appendix D): pT > 10, |dxy| < 0.2, |dz| < 0.5; muon loose ID + loose PF isolation (level 2),
+# electron cut-based veto ID (level 1).
+VETO = dict(pt=10.0, ip=1, muLevel=2, elLevel=1)
 PTLL_MIN = 150.0
 DR_EDGES = np.geomspace(1e-3, 6.0, 151)
 X_EDGES = np.geomspace(1.0, 1000.0, 61)
@@ -92,8 +95,8 @@ def newAcc():
     for v in SETS:
         acc['dR_' + v] = np.zeros((2, 2, NP, ND + 2))
         acc['dR2_' + v] = np.zeros((2, 2, NP, ND + 2))
-        acc['x_' + v] = np.zeros((2, 2, NX + 2))
-        acc['x2_' + v] = np.zeros((2, 2, NX + 2))
+        acc['x_' + v] = np.zeros((2, 2, NP, NX + 2))
+        acc['x2_' + v] = np.zeros((2, 2, NP, NX + 2))
         acc['mult_' + v] = np.zeros((2, 2))
     return acc
 
@@ -113,9 +116,10 @@ def fill(acc, ic, cls, pt, w, sets, ev, lep):
             np.add.at(acc['dR_' + v], (ic, c, pb[m]), wr[m])
             np.add.at(acc['dR2_' + v], (ic, c, pb[m]), wr[m] ** 2)
             acc['mult_' + v][ic, c] += (w[m] * ak.to_numpy(ak.num(p, axis=1))[m]).sum()
-            x = np.searchsorted(X_EDGES, DR_CENTRE[None, :] * pt[m][:, None])
+            # flat index pT bin x (NX + 2) + x bin
+            x = np.searchsorted(X_EDGES, DR_CENTRE[None, :] * pt[m][:, None]) + (NX + 2) * pb[m][:, None]
             for acc_name, val in (('x_', wr[m][:, 1:-1]), ('x2_', wr[m][:, 1:-1] ** 2)):
-                acc[acc_name + v][ic, c] += np.bincount(x.ravel(), val.ravel(), minlength=NX + 2)
+                acc[acc_name + v][ic, c] += np.bincount(x.ravel(), val.ravel(), minlength=NP * (NX + 2)).reshape(NP, NX + 2)
     acc['lepDR'] += np.bincount(np.searchsorted(LEP_EDGES, lep.ravel()), minlength=len(LEP_EDGES) + 1)
 
 
@@ -152,9 +156,9 @@ def process(a, variant, acc, meta):
             continue
         M, _ = bs.collection(s, 'VetoMuons', bs.MU, k)
         El, _ = bs.collection(s, 'VetoElectrons', bs.EL, k)
-        name, pt, lv, ip = [d for d in bk.vetoDefinitions() if d[0] == VETO][0]
         Lk = dict(eta=L['eta'][k], phi=L['phi'][k])
-        nx = bk.countExtra(M, 'mu', Lk['eta'], Lk['phi'], pt, lv, ip) + bk.countExtra(El, 'el', Lk['eta'], Lk['phi'], pt, lv, ip)
+        nx = (bk.countExtra(M, 'mu', Lk['eta'], Lk['phi'], VETO['pt'], VETO['muLevel'], VETO['ip'])
+              + bk.countExtra(El, 'el', Lk['eta'], Lk['phi'], VETO['pt'], VETO['elLevel'], VETO['ip']))
         k = k[nx == 0]
         if len(k) == 0:
             continue

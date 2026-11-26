@@ -1,14 +1,44 @@
 # ZX_careful step 7: E2C of jet constituents, opposite hemisphere and whole event
 
-Status: DRAFT 2026-11-26; first stage (histograms + demo plots, user: "first just build the histograms and make some demo plots"). Inputs: step-6 merged NANO (`ZX_careful_step6_plan.md`), selection `ZX_careful_step4_summary.md`.
+Status: DRAFT 2026-11-26, parts A and B await approval. Inputs: step-6 merged NANO (`ZX_careful_step6_plan.md`), settled selection AN appendix D (`notes/ZX_careful_AN/appendix_selection.tex`).
 
-## Variants (6)
-Particle sets: AK8 jet constituents (`RecoJetConstituents`, PUPPI weight applied), opposite hemisphere (`RecoEvtAllJet<ch>Constituents` with |dphi(particle, Z)| > pi/2), whole event (same table, no hemisphere cut). Each with charged only (`charge != 0`) and charged + neutral. The event tables already exclude the channel's selected leptons (check: min dR of the particles to the Z leptons).
-Decisions (user, 2026-11-26): x = pT(jet) dR; E2C weights pT_i pT_j / pT(jet)^2 for all variants; hemisphere = dphi(particle, Z) > pi/2; reco, all 18 samples; first look = plots only.
-Mine (to confirm): event-table particles are PUPPI-weighted (`puppiWeightRaw`, pT and E scaled, weight 0 dropped) like the jet constituents; without it the pileup would dominate the whole-event E2C.
+## Contents
+- [Variants and decisions](#variants-and-decisions)
+- [State](#state)
+- [A. Histograms in bvana](#a-histograms-in-bvana)
+- [B. Z-lepton exclusion fix and reprocessing](#b-z-lepton-exclusion-fix-and-reprocessing)
+- [Order](#order)
+- [Questions](#questions)
 
-## Selection
-Step-4 settled: channel selection (Zmumu first), settled jet (`cf4_clean`, pT > 200, |eta| < 2.4), pT(ll) >= 150, extra-lepton veto `nx_pt10_L2_ip1` = 0. Signal = selected jet is the boson jet (`isBoson`); weight Generator_weight x Pileup_weight, normalised offline with sum w, xsec, lumi.
+## Variants and decisions
+Six particle sets: AK8 jet constituents (`RecoJetConstituents`, PUPPI-weighted in production), opposite hemisphere (`RecoEvtAllJet<ch>Constituents`, |dphi(particle, Z)| > pi/2) and whole event (same table), each charged only and charged + neutral. E2C weight pT_i pT_j / pT(jet)^2, x = pT(jet) dR, inclusive and in pT(jet) bins 200-300-400-600-inf.
+Decisions (user, 2026-11-26): reco, all 18 samples; event particles PUPPI-weighted (`puppiWeightRaw`); selection exactly the settled step-5 selection (appendix D: `Selection_<ch>`, Zmumu first, settled jet `cf4_clean`, pT(ll) >= 150, extra-lepton veto pT > 10 with IP cuts, muon loose ID + loose PF isolation, electron cut-based veto ID); histogramming in bvana (part A); Z leptons: fix the production and reprocess to `/store/group/lpcpfnano/srothman/`, meanwhile the offline removal (part B).
 
-## Code
-`analysis/e2cStudy.py` (per sample, fine-dR histograms and x = pT dR histograms per variant, per pT(jet) bin, signal/other class; condor-able like bkgStudy), `analysis/e2cPlots.py` (demo plots). Output of a local demo on a few files per sample first.
+## State
+- `analysis/e2cStudy.py` (+ `e2cPlots.py`, `jetStudyCondor.py --study e2c`): the six sets with the settled selection, offline Z-lepton removal; condor closes on a local run to 4e-15. Full step-6 run submitted 2026-11-26 (`analysis/work/step7_e2c`, 351 jobs). Kept until part A reproduces it, then removed.
+- Z leptons are in the step-6 event tables. Cause: with reco dressing (since step 2b) the selected leptons are `DressedLeptonProducer` outputs, `reco::LeafCandidate` copies without `sourceCandidatePtrs`; `EventEECJetProducer` (`excludeBy sourceCandidates`) then excludes nothing, silently. The FSR photon (`LeptonFSRProducer`, a `pat::GenericParticle` copy of the packed candidate) is never excluded either. Gen side (`excludeBy daughters`) is correct.
+- Offline removal (nearest same-flavour candidate within dR 0.02 of each lepton, plus photons with pT > 2, dR < 0.4, dR/pT^2 < 0.05): 98.3% of leptons matched on 8 files per sample. Unmatched: muons whose dressed direction is shifted by a hard FSR photon (candidate at dR 0.02-0.1), and electrons that are not PF electrons (PF footprint is a charged hadron or photon, sometimes in lostTracks, or nothing nearby). The photon cut is an approximation of the production's FSR choice (at most one photon per lepton, lowest dR/ET^2, isolation). Not exact by construction; the stored tables lack the information.
+
+## A. Histograms in bvana
+bvana (run.py, regions, YAML histograms, condor) has the E2C machinery (`ceec`: jet/event sources, `charged`, `puppiWeighted`, `hemisphere`) but only as per-jet table rows. Missing pieces, each a small module change with unit tests (mutation-checked):
+1. **Correlator histograms**: top-level `ceec: {name: spec}` and histogram granularity `ceec:<name>`, filling each fine dR bin of a jet's row at its bin centre (`ceec.dR`, combinable with jet/event expressions such as `ceec.dR * jets.pt`), weight = event weight x row value. Same Sum w^2 as e2cStudy.
+2. **Settled jet choice**: region key `jetChoice: <jetstudy variant>` (e.g. `cf4_clean`): keeps only the jet chosen by `bvana/jetstudy.selectVariant` (the step-3/4 code, including the leading-empty-jet rule) and drops events without one; adds the jet fields `isBoson` (selected jet is the generator-boson jet, `GenHadV` match of the variant) for signal truth.
+3. **Extra-lepton veto**: region key `extraLeptonVeto: {ptMin, muonLevel, electronLevel, ip}` using `bvana/bkgstudy.countExtra` on `VetoMuons`/`VetoElectrons`.
+4. **Z-lepton removal** (until part B): ceec select key `removeZLeptons: true` (the offline rule above), event source only; must be off on reprocessed NANO (it would remove a real particle).
+5. Channel priority needs no code: the Zee region gets the cut `not event.Selection.Zmumu` (to verify that the expression language reaches it).
+6. Config `analysis/configs/ZX_careful_step7.yaml` (regions ZmumuReco/ZeeReco, the six ceec specs, histograms: x = pT dR log 60 bins 1-1000 and dR fine, axes jet pT bins and `isBoson`); plots: `e2cPlots.py` rewritten to read the coffea output (or `plot.py` where it suffices).
+Validation: on 8 files of each of 4 samples (DY 400-600, ZH bb, TT, WZ 2l2q) the bvana histograms equal e2cStudy's to 1e-6 relative; the selected-jet counts equal step 4's baseline counting (same code path). Then full run on condor, `e2cStudy.py` removed.
+
+## B. Z-lepton exclusion fix and reprocessing
+1. `DressedLeptonProducer`: output keeps the link to the undressed lepton, e.g. `reco::CompositePtrCandidate` with the dressed p4 and daughters [undressed lepton, FSR photon if any] (or `edm::Ptr` side products); consumers read `View<reco::Candidate>` and keep working (to check: `CandPtrSelector`, `DileptonSelector`, the lepton and veto tables, jet cleaning).
+2. `EventEECJetProducer` (`excludeBy sourceCandidates`): follow daughters and `sourceCandidatePtrs` recursively until they point into the inputs (muon: its packed PF candidate; electron: its PF footprint plus the closest CTF track, as now); the FSR photon (a copy of a packed candidate, no pointer) matched bit-exactly by pt/eta/phi in `packedPFCandidates`. An excluded lepton with no excluded candidate is an error in the job log and a counter column (`nExcluded` per channel, per lepton) in the event table, not an exception (non-PF muons exist).
+3. Tests: C++ unit tests of the recursion and the photon match; cmsRun on the dev MiniAOD: no candidate of the table within dR 1e-3 of a selected muon, the FSR photon absent, the excluded counts as expected; the step-6 vs new event tables differ only by the excluded candidates.
+4. Reprocess the 18 samples with the step-6 config, new tag (e.g. `20261127_zxcareful-step6b`), output base `/store/group/lpcpfnano/srothman/boostedV` (check `crab checkwrite` first; ~250 GB, the group quota has room), `--maxmemory 5000` for ttbar from the start, recovery of failures as in step 6. The current step-6 outputs stay until the new ones are validated (deletion only on your say-so).
+5. Then part A's histograms rerun on the new tag with `removeZLeptons` off.
+
+## Order
+A1-A5 with tests, validation against e2cStudy on the step-6 files, full condor run (plots in jet pT bins); in parallel B1-B3, then B4 after your approval of the tested fix; A on the new tag last.
+
+## Questions
+1. B1: is changing the dressed-lepton type (`CompositePtrCandidate`) acceptable, or should the dressed leptons stay `LeafCandidate` with the pointers in a side product?
+2. B4: anything else to change in the reprocessing (it reruns everything), or the step-6 config as is?

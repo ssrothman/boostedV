@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""jetStudy.py (default) or bkgStudy.py (--study bkg) on LPC HTCondor: one job per K NANO files of a merged production sample, run in the cvmfs coffea container, then a local
+"""jetStudy.py (default), bkgStudy.py (--study bkg) or e2cStudy.py (--study e2c) on LPC HTCondor: one job per K NANO files of a merged production sample, run in the cvmfs coffea container, then a local
 collect step that sums the counts and concatenates the resolution columns per sample.
 
-  python3 jetStudyCondor.py submit -n NAME --tag TAG [--study jet|bkg] [--samples S ...] [--files-per-job 10] [--memory 3000] [--dryrun]
+  python3 jetStudyCondor.py submit -n NAME --tag TAG [--study jet|bkg|e2c] [--samples S ...] [--files-per-job 10] [--memory 3000] [--dryrun]
   python3 jetStudyCondor.py status work/NAME
   python3 jetStudyCondor.py resubmit work/NAME [--memory MB]
   python3 jetStudyCondor.py collect work/NAME [--allow-missing] [--out DIR]
 
 Input: simulation/production/work/<TAG>/<sample>/merged/sample.json (the NANO file list and the Runs-tree sums). Output per sample in
 DIR (default work/step3_results; work/step4_results for bkg): jet: <sample>_counts.npz (sums), <sample>_cols.npz (columns), <sample>_variants.json; bkg: <sample>_cols.npz,
-<sample>_meta.json (counts summed); both: <sample>_sample.json.
+<sample>_meta.json (counts summed); both: <sample>_sample.json. e2c (e2cStudy.py, default DIR work/step7_results): <sample>.npz (histograms summed),
+<sample>_meta.json.
 """
 import argparse
 import json
@@ -26,7 +27,9 @@ from condor import IMAGE, WORK, codeState, condorCommand, jobStates, load, parse
 
 # study -> (script, files it needs besides bvana, output stems of the job)
 STUDIES = {'jet': ('jetStudy.py', ('jetStudy.py',), ('counts.npz', 'cols.npz', 'variants.json')),
-           'bkg': ('bkgStudy.py', ('bkgStudy.py', 'jetStudy.py'), ('cols.npz', 'meta.json'))}
+           'bkg': ('bkgStudy.py', ('bkgStudy.py', 'jetStudy.py'), ('cols.npz', 'meta.json')),
+           'e2c': ('e2cStudy.py', ('e2cStudy.py', 'bkgStudy.py', 'jetStudy.py'), ('.npz', '_meta.json'))}
+NEEDS_EXT = {'e2c'}   # studies that call the compiled EEC module bvana/_ext (built for the container by build_eecs_py.sh)
 
 
 def mergeMeta(a, b):
@@ -78,7 +81,7 @@ def runJob(jobFile, outTgz):
     subprocess.run([sys.executable, script, '--sample', job['sample'], '--out', 'res'] + local, check=True)
     with tarfile.open(outTgz, 'w:gz') as tar:
         for s in outs:
-            tar.add('res_' + s, arcname=s)
+            tar.add('res' + (s if s.startswith(('.', '_')) else '_' + s), arcname=s.lstrip('_.') if s.startswith(('.', '_')) else s)
 
 
 def queue(workDir, state, jobs, dryrun):
@@ -110,7 +113,8 @@ def submit(args):
             jobs.append({'sample': s, 'files': files[i:i + args.files_per_job], 'study': args.study})
     for k, j in enumerate(jobs):
         json.dump(j, open(os.path.join(workDir, 'inputs', 'job_%d.json' % k), 'w'))
-    skip = lambda info: None if '__pycache__' in info.name or '/_ext' in info.name else info
+    keepExt = args.study in NEEDS_EXT
+    skip = lambda info: None if '__pycache__' in info.name or ('/_ext' in info.name and not keepExt) else info
     with tarfile.open(os.path.join(workDir, 'inputs', 'analysis.tgz'), 'w:gz') as tar:
         for p in ('bvana', 'jetStudyCondor.py', 'condor.py') + STUDIES[args.study][1]:
             tar.add(os.path.join(ANALYSIS, p), arcname=p, filter=skip)
@@ -127,7 +131,7 @@ def submit(args):
 def collect(workDir, allowMissing, outDir):
     state = load(workDir)
     study = state.get('study', 'jet')
-    outDir = outDir or os.path.join(WORK, 'step3_results' if study == 'jet' else 'step4_results')
+    outDir = outDir or os.path.join(WORK, {'jet': 'step3_results', 'bkg': 'step4_results', 'e2c': 'step7_results'}[study])
     st = jobStates(workDir, state, 'out_%d.tgz')
     missing = [j for j, s in st.items() if s != 'complete']
     if missing and not allowMissing:
@@ -141,6 +145,14 @@ def collect(workDir, allowMissing, outDir):
         with tarfile.open(os.path.join(workDir, 'parts', 'out_%d.tgz' % j)) as tar:
             tar.extractall(os.path.join(workDir, 'tmp'), filter='data')
         d = os.path.join(workDir, 'tmp')
+        if study == 'e2c':
+            z = np.load(os.path.join(d, 'npz'))
+            a = acc.setdefault(s, {})
+            for k in z.files:
+                a[k] = z[k] if k not in a else (a[k] if k.endswith('Edges') else a[k] + z[k])
+            m = json.load(open(os.path.join(d, 'meta.json')))
+            meta[s] = mergeMeta(meta[s], m) if s in meta else m
+            continue
         z = np.load(os.path.join(d, 'cols.npz'))
         for k in z.files:
             cols.setdefault(s, {}).setdefault(k, []).append(z[k])
@@ -154,6 +166,11 @@ def collect(workDir, allowMissing, outDir):
             m = json.load(open(os.path.join(d, 'meta.json')))
             meta[s] = mergeMeta(meta[s], m) if s in meta else m
     for s in meta:
+        if study == 'e2c':
+            np.savez_compressed(os.path.join(outDir, s + '.npz'), **acc[s])
+            json.dump(meta[s], open(os.path.join(outDir, s + '_meta.json'), 'w'))
+            print('%s: %d events read' % (s, meta[s]['nread']))
+            continue
         cs = cols.get(s, {})
         np.savez_compressed(os.path.join(outDir, s + '_cols.npz'), **{k: np.concatenate(v) for k, v in cs.items()})
         if study == 'jet':
