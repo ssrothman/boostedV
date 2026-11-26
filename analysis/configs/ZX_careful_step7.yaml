@@ -4,7 +4,7 @@
 # leptons); remove it for 20261126_zxcareful-step6b and later.
 
 binning:
-  dRFine: {log: [150, 0.001, 6.0], label: '$\Delta R$'}
+  dRFine: {log: [1200, 0.001, 6.0], label: '$\Delta R$'}   # fine enough that a bin spans < 5 GeV of pT dR up to 500 GeV (the linear x bins)
   xptdR: {log: [60, 1.0, 1000.0], label: '$p_T^{jet}\,\Delta R$ [GeV]'}
   xptdRLin: {regular: [90, 50.0, 500.0], label: '$p_T^{jet}\,\Delta R$ [GeV]'}
   jetPt: {edges: [200, 300, 400, 600, 100000], label: '$p_T^{jet}$ [GeV]'}
