@@ -36,9 +36,12 @@ class Select(unittest.TestCase):
 
     def test_displaced_and_lost_tracks(self):
         ps = [p(dxy=0.01), p(dxy=-0.2), p(dxy=0.2, source=1), p(charge=0, dxy=np.nan)]
-        self.assertEqual(self.mask(ps, {'minAbsDxy': 0.05}), [False, True, True, True])
+        self.assertEqual(self.mask(ps, {'minAbsDxy': 0.05}), [False, True, False, True])
+        self.assertEqual(self.mask(ps, {'minAbsDxy': 0.05, 'lostTracks': True}), [False, True, True, True])
         self.assertEqual(self.mask(ps, {'minAbsDxy': 0.05, 'lostTracks': False, 'charged': True}),
                          [False, True, False, False])
+        noSource = [{k: v for k, v in q.items() if k != 'source'} for q in ps]
+        self.assertEqual(self.mask(noSource, {'minAbsDxy': 0.05}), [False, True, True, True])
 
     def test_dRJet_across_phi_wrap_and_hemisphere(self):
         ps = [p(phi=3.1), p(phi=-3.1), p(phi=2.0), p(eta=0.7, phi=3.0)]

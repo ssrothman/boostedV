@@ -227,7 +227,7 @@ class OnFile(unittest.TestCase):
     def test_classes_reco(self):
         for classes in (['J'], ['O'], ['U'], ['O', 'U']):
             with self.subTest(classes=classes):
-                self.check({'classes': classes}, 'event', lambda v, ns: self.classParts(v, ns, classes, False))
+                self.check({'classes': classes, 'lostTracks': True}, 'event', lambda v, ns: self.classParts(v, ns, classes, False))
 
     def test_classes_gen(self):
         for classes in (['J'], ['O']):

@@ -13,7 +13,8 @@ Spec {name: {source, N, n, bins, norm, select, eventTable, shape}}:
               bins), R_L fastest, without flow bins (unlike the 1D rows) except the first shape column, which holds
               the triples with R_S = 0 (eec::triangleShape puts them below every shape bin)
   select      particle filters, all optional:
-              charged (true: charge != 0), ptMin, lostTracks (false: packed PF candidates only, `source == 0`),
+              charged (true: charge != 0), ptMin, lostTracks (default false: packed PF candidates only, `source == 0`; true
+              adds lostTracks, whose puppiWeightRaw is 0, so puppiWeighted drops them),
               minFromPV, maxAbsDz, maxAbsDxy, minAbsDxy (charged particles only; neutral ones pass),
               minPuppi (puppiWeightRaw >= value), puppiWeighted (scale pt and E by puppiWeightRaw; event source),
               dRJet (particles within this Delta R of the kept jet), hemisphere (|dphi| to the boson > pi/2),
@@ -101,7 +102,8 @@ def select(p, sel, jets=None, boson=None):
         keep = keep & charged
     if 'ptMin' in sel:
         keep = keep & (p.pt > sel['ptMin'])
-    if sel.get('lostTracks') is False:
+    # Only the reco event tables carry source; jet constituents and gen particles are never lostTracks.
+    if 'source' in ak.fields(p) and not sel.get('lostTracks'):
         keep = keep & (p.source == 0)
     if 'minFromPV' in sel:
         keep = keep & (~charged | (p.fromPV >= sel['minFromPV']))

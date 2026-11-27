@@ -77,7 +77,8 @@ Each expression has a level, which decides what a cut does:
   e.g. axis `eec.dR * jets.pt`. Example: `configs/ZX_careful_step7.yaml` (plots: `e2cPlots.py`). The select key `removeZLeptons`
   removes the Z leptons from step-6 event tables, which still hold them (ZX_careful_step7_plan.md). The select key `classes`
   keeps event particles of the classes J (in the kept jet), O (in other AK4 jets), U (the rest); E2C cross terms between
-  classes follow from E(A+B) - E(A) - E(B) (`configs/ZX_careful_step7_hump.yaml`).
+  classes follow from E(A+B) - E(A) - E(B) (`configs/ZX_careful_step7_hump.yaml`). Reco event sets exclude lostTracks
+  unless `lostTracks: true`; their MiniAOD PUPPI weight is always 0 (PATLostTracks never sets it).
 - `tables:` {name: {regions, columns, eec, ak4, truth, ceec}}: per-jet tables, one row per kept jet (`bvana/tables.py`). `columns`
   are event- or jet-level expressions; `eec` gives each jet's EEC histogram as one row (flow bins included, weight ×
   symfactor, no event weight); `ak4` adds `ak4N`, `ak4HT`, `ak4MaxBtag` (AK4 jets away from the jet and the leptons);
