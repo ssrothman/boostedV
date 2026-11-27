@@ -45,6 +45,14 @@ class RemoveZLeptons(unittest.TestCase):
         self.assertEqual(kept, [13, 11])   # the second electron is 0.03 away: no candidate, nothing removed
 
 
+class GenMatch(unittest.TestCase):
+    def test_nearest_within_cut(self):
+        jets = ak.Array([[{'eta': 0.0, 'phi': 0.0}, {'eta': 1.0, 'phi': 1.0}], [{'eta': 0.0, 'phi': 3.1}]])
+        gen = ak.Array([[{'eta': 0.5, 'phi': 0.0}, {'eta': 0.1, 'phi': 0.1}, {'eta': 1.0, 'phi': 1.45}],   # 1.45: dR 0.45 > 0.4
+                        [{'eta': 0.0, 'phi': -3.1}]])                                                   # across pi: dR 0.083
+        self.assertEqual(ak.to_list(ceec.genMatch(jets, gen)), [[1, -1], [0]])
+
+
 class ExtraLeptons(unittest.TestCase):
     def test_no_truncation(self):
         """25 veto muons, only the 23rd passes (pt 15, loose, pfIsoId 2, IP); the pair is elsewhere."""
@@ -60,10 +68,10 @@ class ExtraLeptons(unittest.TestCase):
         self.assertEqual(list(extraLeptons(ev, 'Zmumu', spec)), [1])
 
 
-def config(select=None, source='jet'):
+def config(select=None, source='jet', eventTable='RecoEvtAllJet'):
     spec = {'source': source, 'N': 2, 'n': 1.0, 'bins': {'edges': EDGES.tolist()}, 'norm': 'jetPt'}
     if source == 'event':
-        spec['eventTable'] = 'RecoEvtAllJet'
+        spec['eventTable'] = eventTable
     if select:
         spec['select'] = select
     return Config({
@@ -85,6 +93,8 @@ class ConfigChecks(unittest.TestCase):
                     'histograms': {'h': {'granularity': 'ceec:x', 'axes': [{'var': 'eec.dR', 'bins': {'regular': [2, 0, 1]}}]}}})
         with self.assertRaisesRegex(ConfigError, 'removeZLeptons'):
             config({'removeZLeptons': True})
+        with self.assertRaisesRegex(ConfigError, 'classes must be'):
+            config({'classes': ['J', 'X']}, 'event')
 
 
 @unittest.skipUnless(os.path.exists(NANO), 'no step-6 dev NANO %s' % NANO)
@@ -150,8 +160,8 @@ class OnFile(unittest.TestCase):
         self.assertEqual(flow['extraLeptonVeto']['n'], sum(1 for n in nExtra if n == 0))
         self.assertLess(flow['extraLeptonVeto']['n'], before)   # the veto acts on this file
 
-    def check(self, select, source, particles):
-        cfg = config(select, source)
+    def check(self, select, source, particles, eventTable='RecoEvtAllJet'):
+        cfg = config(select, source, eventTable)
         view, _ = self.select(cfg)
         h = cfg.histograms['h'].fill(view)
         ns = view.namespace()
@@ -182,6 +192,47 @@ class OnFile(unittest.TestCase):
             c = c[(c.puppiWeightRaw > 0) & (dphi > np.pi / 2)]
             return ak.zip({'pt': c.pt * c.puppiWeightRaw, 'eta': c.eta, 'phi': c.phi, 'E': c.E * c.puppiWeightRaw})
         self.check({'hemisphere': True, 'puppiWeighted': True}, 'event', parts)
+
+    def classParts(self, view, ns, classes, gen):
+        """Per-event loop: J = srcIdx in the kept jet (gen: the nearest GenJet within 0.4 of it), O = not J and within 0.4 of
+        an AK4 jet with pt > 30 (reco: jetId bit 2) at least 0.4 from both leptons, U = the rest."""
+        pre = 'Gen' if gen else 'Reco'
+        cols = ['%sEvtAllJetZmumuConstituents' % pre, '%sJetConstituents' % pre, 'GenJet', 'GenAK4Jet' if gen else 'AK4Jet', 'ZmumuLeptons']
+        evs = ak.to_list(view.events[cols])
+        kept = ak.to_list(ak.flatten(view.jetIdx))
+        jets = ak.to_list(ak.flatten(ns['jets'][['eta', 'phi']]))
+        dr = lambda a, b: np.hypot(a['eta'] - b['eta'], (a['phi'] - b['phi'] + np.pi) % (2 * np.pi) - np.pi)
+        out, counts = [], dict(J=0, O=0, U=0)
+        for e, k, j in zip(evs, kept, jets):
+            if gen:
+                d = [dr(j, g) for g in e['GenJet']]
+                k = int(np.argmin(d)) if d and min(d) < 0.4 else -1
+            members = {c['srcIdx'] for c in e[cols[1]] if c['iJet'] == k}
+            ak4 = [a for a in e[cols[3]] if a['pt'] > 30 and (gen or a['jetId'] & 2) and all(dr(a, l) >= 0.4 for l in e['ZmumuLeptons'][:2])]
+            sel = []
+            for p in e[cols[0]]:
+                if p['srcIdx'] in members and (gen or p['source'] == 0):
+                    c = 'J'
+                elif any(dr(p, a) < 0.4 for a in ak4):
+                    c = 'O'
+                else:
+                    c = 'U'
+                counts[c] += 1
+                if c in classes:
+                    sel.append({f: p[f] for f in ('pt', 'eta', 'phi', 'E')})
+            out.append(sel)
+        self.assertTrue(all(counts.values()), counts)
+        return ak.Array(out)
+
+    def test_classes_reco(self):
+        for classes in (['J'], ['O'], ['U'], ['O', 'U']):
+            with self.subTest(classes=classes):
+                self.check({'classes': classes}, 'event', lambda v, ns: self.classParts(v, ns, classes, False))
+
+    def test_classes_gen(self):
+        for classes in (['J'], ['O']):
+            with self.subTest(classes=classes):
+                self.check({'classes': classes}, 'event', lambda v, ns: self.classParts(v, ns, classes, True), 'GenEvtAllJet')
 
 
 if __name__ == '__main__':

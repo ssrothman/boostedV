@@ -45,6 +45,17 @@ Validation: on 8 files of each of 4 samples (DY 400-600, ZH bb, TT, WZ 2l2q) the
 
 - 2026-11-26 bvana full step-6 run (`analysis/work/step7_bvana`, `step7/step6_bvana.coffea`, plots `step7/plots_bvana_step6`) equals e2cStudy per sample (jets and all six E2C totals) to < 2e-5 (genWeight compression); e2cStudy.py and `jetStudyCondor.py --study e2c` removed. Veto objects: bkgStudy.py (step 4) and e2cStudy pad at 20 silently; bvana counts all (fix 686c398); step 4 had 17 such events of 4.08M. Plots: stacked processes with S/B pad added (`e2c_stack*`). Linear-x comb (fine dR bins wider than the 5 GeV x bins) removed with 1200 fine dR bins (config). DY large-angle hump: Zmumu = Zee to 1-2% (not leptons); whole-event part peaks at dR ~ pi in every pT bin (jet vs the hadronic activity on the Z side), hemisphere at dR 2.0-2.7; jets / UE / pileup split not done (asked the user).
 
+## C. DY large-angle hump: jets / UE / pileup (DRAFT, awaits approval)
+E2C is bilinear, so with the event particles split into disjoint classes the E2C is the sum of class-pair terms: E(A+B) = E(A) + E(B) + 2 X(A,B), where X is the cross term. Every term comes from `projectedENC` on subsets. Classes:
+- **J:** in the selected AK8 jet (`srcIdx` match to `RecoJetConstituents`, exact).
+- **O:** in another jet. The AK4 jets carry no constituent links, so membership is geometric (dR < 0.4 to an `AK4Jet` axis with pT > 30, not overlapping J).
+- **U:** the rest (UE plus residual pileup).
+
+Pileup cannot be tagged per particle at reco level: charged non-PV candidates already have PUPPI weight about 0, and neutrals have no vertex. It is measured statistically instead:
+- in bins of `PV_npvsGood`;
+- from the generator event tables (`GenEvtAllJet<ch>Constituents`, no pileup) with the same J/O/U split (gen AK8 / `GenAK4Jet`), reco minus gen giving pileup plus detector effects.
+- Implementation: a standalone DY-only script on step-6b (or step 6 with the offline removal), not bvana, unless the split becomes part of the analysis.
+
 ## Order
 A1-A5 with tests, validation against e2cStudy on the step-6 files, full condor run (plots in jet pT bins); in parallel B1-B3, then B4 after your approval of the tested fix; A on the new tag last.
 

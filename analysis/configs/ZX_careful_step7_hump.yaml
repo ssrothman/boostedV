@@ -1,0 +1,90 @@
+# ZX_careful step 7 part C (ZX_careful_step7_plan.md): the DY large-angle E2C split into particle classes J (selected AK8 jet),
+# O (other AK4 jets), U (rest), at reco and gen, whole event and opposite hemisphere, charged + neutral. Selection as
+# ZX_careful_step7.yaml. Cross terms: 2 X(A,B) = E(A+B) - E(A) - E(B). removeZLeptons: step-6 tag only (as there).
+
+binning:
+  dRFine: {log: [1200, 0.001, 6.0], label: '$\Delta R$'}
+  dRPlot: {log: [60, 0.001, 6.0], label: '$\Delta R$'}
+  jetPt: {edges: [200, 300, 400, 600, 100000], label: '$p_T^{jet}$ [GeV]'}
+  nPV: {edges: [0, 20, 25, 30, 35, 45, 1000], label: '$N_{PV}^{good}$'}
+
+anchors:
+  settled: &settled
+    level: reco
+    jetChoice: cf4_clean
+    extraLeptonVeto: {ptMin: 10.0, muonLevel: 2, electronLevel: 1, ip: 1}
+    weights: [event.Pileup.weight]
+  reco: &reco {source: event, eventTable: RecoEvtAllJet, N: 2, n: 1.0, bins: dRFine, norm: jetPt}
+  gen: &gen {source: event, eventTable: GenEvtAllJet, N: 2, n: 1.0, bins: dRFine, norm: jetPt}
+
+regions:
+  ZmumuReco:
+    <<: *settled
+    channel: Zmumu
+    cuts: [boson.pt >= 150]
+  ZeeReco:
+    <<: *settled
+    channel: Zee
+    cuts: [not event.Selection.Zmumu, boson.pt >= 150]
+
+ceec:
+  evt_JOU: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true}}
+  evt_J: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true, classes: [J]}}
+  evt_O: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true, classes: [O]}}
+  evt_U: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true, classes: [U]}}
+  evt_JO: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true, classes: [J, O]}}
+  evt_JU: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true, classes: [J, U]}}
+  evt_OU: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true, classes: [O, U]}}
+  hemi_J: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true, classes: [J]}}
+  hemi_O: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true, classes: [O]}}
+  hemi_U: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true, classes: [U]}}
+  hemi_JO: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true, classes: [J, O]}}
+  hemi_JU: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true, classes: [J, U]}}
+  hemi_OU: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true, classes: [O, U]}}
+  genEvt_J: {<<: *gen, select: {classes: [J]}}
+  genEvt_O: {<<: *gen, select: {classes: [O]}}
+  genEvt_U: {<<: *gen, select: {classes: [U]}}
+  genEvt_JO: {<<: *gen, select: {classes: [J, O]}}
+  genEvt_JU: {<<: *gen, select: {classes: [J, U]}}
+  genEvt_OU: {<<: *gen, select: {classes: [O, U]}}
+  genHemi_J: {<<: *gen, select: {hemisphere: true, classes: [J]}}
+  genHemi_O: {<<: *gen, select: {hemisphere: true, classes: [O]}}
+  genHemi_U: {<<: *gen, select: {hemisphere: true, classes: [U]}}
+  genHemi_JO: {<<: *gen, select: {hemisphere: true, classes: [J, O]}}
+  genHemi_JU: {<<: *gen, select: {hemisphere: true, classes: [J, U]}}
+  genHemi_OU: {<<: *gen, select: {hemisphere: true, classes: [O, U]}}
+
+histograms:
+  jets:
+    granularity: jet
+    axes: [{var: jets.pt, bins: jetPt, name: jetPt}, {var: event.PV.npvsGood, bins: nPV, name: nPV}]
+  H_evt_JOU: &h
+    granularity: ceec:evt_JOU
+    axes:
+      - {var: eec.dR, bins: dRPlot, name: dR}
+      - {var: jets.pt, bins: jetPt, name: jetPt}
+      - {var: event.PV.npvsGood, bins: nPV, name: nPV}
+  H_evt_J: {<<: *h, granularity: 'ceec:evt_J'}
+  H_evt_O: {<<: *h, granularity: 'ceec:evt_O'}
+  H_evt_U: {<<: *h, granularity: 'ceec:evt_U'}
+  H_evt_JO: {<<: *h, granularity: 'ceec:evt_JO'}
+  H_evt_JU: {<<: *h, granularity: 'ceec:evt_JU'}
+  H_evt_OU: {<<: *h, granularity: 'ceec:evt_OU'}
+  H_hemi_J: {<<: *h, granularity: 'ceec:hemi_J'}
+  H_hemi_O: {<<: *h, granularity: 'ceec:hemi_O'}
+  H_hemi_U: {<<: *h, granularity: 'ceec:hemi_U'}
+  H_hemi_JO: {<<: *h, granularity: 'ceec:hemi_JO'}
+  H_hemi_JU: {<<: *h, granularity: 'ceec:hemi_JU'}
+  H_hemi_OU: {<<: *h, granularity: 'ceec:hemi_OU'}
+  H_genEvt_J: {<<: *h, granularity: 'ceec:genEvt_J'}
+  H_genEvt_O: {<<: *h, granularity: 'ceec:genEvt_O'}
+  H_genEvt_U: {<<: *h, granularity: 'ceec:genEvt_U'}
+  H_genEvt_JO: {<<: *h, granularity: 'ceec:genEvt_JO'}
+  H_genEvt_JU: {<<: *h, granularity: 'ceec:genEvt_JU'}
+  H_genEvt_OU: {<<: *h, granularity: 'ceec:genEvt_OU'}
+  H_genHemi_J: {<<: *h, granularity: 'ceec:genHemi_J'}
+  H_genHemi_O: {<<: *h, granularity: 'ceec:genHemi_O'}
+  H_genHemi_U: {<<: *h, granularity: 'ceec:genHemi_U'}
+  H_genHemi_JO: {<<: *h, granularity: 'ceec:genHemi_JO'}
+  H_genHemi_JU: {<<: *h, granularity: 'ceec:genHemi_JU'}
+  H_genHemi_OU: {<<: *h, granularity: 'ceec:genHemi_OU'}

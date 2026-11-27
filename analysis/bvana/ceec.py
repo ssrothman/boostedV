@@ -19,7 +19,11 @@ Spec {name: {source, N, n, bins, norm, select, eventTable, shape}}:
               dRJet (particles within this Delta R of the kept jet), hemisphere (|dphi| to the boson > pi/2),
               removeZLeptons (event source: drops the nearest same-flavour candidate within LEP_MATCH_DR of each of
               the channel's leptons and the photons the production FSR dressing would attach; for NANO whose event
-              tables still hold the Z leptons, ZX_careful_step7_plan.md; on a fixed NANO it would drop real particles)
+              tables still hold the Z leptons, ZX_careful_step7_plan.md; on a fixed NANO it would drop real particles),
+              classes (event source: a list of J, O, U; J = constituent of the kept jet, by srcIdx; for a Gen*
+              eventTable the kept jet's gen jet, the nearest GenJet within GEN_MATCH_DR, none if there is none;
+              O = not J and within AK4_DR of an AK4 jet (AK4Jet with jetId bit 2, or GenAK4Jet) with pt > AK4_PT_MIN
+              that is AK4_DR or more from both channel leptons; U = the rest)
 Jet-source particles get fromPV, dz, dxy, puppiWeightRaw from the event collection by srcIdx; a particle missing
 there (|eta| > the collection's cut) fails every filter on those fields.
 """
@@ -30,7 +34,9 @@ from . import eecext
 
 SPEC_KEYS = {'source', 'N', 'n', 'bins', 'norm', 'select', 'eventTable', 'shape', 'shapeBins'}
 SELECT_KEYS = {'charged', 'ptMin', 'lostTracks', 'minFromPV', 'maxAbsDz', 'maxAbsDxy', 'minAbsDxy', 'minPuppi',
-               'puppiWeighted', 'dRJet', 'hemisphere', 'removeZLeptons'}
+               'puppiWeighted', 'dRJet', 'hemisphere', 'removeZLeptons', 'classes'}
+CLASSES = ('J', 'O', 'U')
+AK4_PT_MIN, AK4_DR, GEN_MATCH_DR = 30.0, 0.4, 0.4
 DETAILS = ('fromPV', 'dz', 'dxy', 'puppiWeightRaw')
 SHAPE_EDGES = {'xi': np.linspace(0.0, 1.0, 6), 'phi': np.linspace(0.0, np.pi / 2, 6)}
 
@@ -51,8 +57,10 @@ def check(name, spec):
     sel = spec.get('select') or {}
     if set(sel) - SELECT_KEYS:
         raise CeecError('ceec %s: unknown select keys %s' % (name, sorted(set(sel) - SELECT_KEYS)))
-    if spec['source'] == 'jet' and set(sel) & {'puppiWeighted', 'dRJet', 'lostTracks', 'removeZLeptons'}:
-        raise CeecError('ceec %s: puppiWeighted, dRJet, lostTracks and removeZLeptons are for the event source' % name)
+    if spec['source'] == 'jet' and set(sel) & {'puppiWeighted', 'dRJet', 'lostTracks', 'removeZLeptons', 'classes'}:
+        raise CeecError('ceec %s: puppiWeighted, dRJet, lostTracks, removeZLeptons and classes are for the event source' % name)
+    if 'classes' in sel and (not sel['classes'] or set(sel['classes']) - set(CLASSES)):
+        raise CeecError('ceec %s: classes must be a non-empty list of %s' % (name, ', '.join(CLASSES)))
     if 'shape' in spec and (spec['shape'] not in SHAPE_EDGES or spec['N'] != 3):
         raise CeecError('ceec %s: shape (xi or phi) needs N = 3' % name)
 
@@ -142,6 +150,65 @@ def removeZLeptons(evp, leptons, channel):
     return evp[~drop]
 
 
+def ak4Jets(events, gen, leptons):
+    """[event][jet] AK4 jets defining class O: pt > AK4_PT_MIN (reco: jetId bit 2), AK4_DR or more from the first two leptons."""
+    t = events['GenAK4Jet' if gen else 'AK4Jet']
+    ok = t.pt > AK4_PT_MIN
+    if not gen:
+        ok = ok & ((t.jetId & 2) == 2)
+    for i in range(2):
+        lep = ak.firsts(leptons[:, i:i + 1])
+        ok = ok & ak.fill_none(_dR(t, lep.eta, lep.phi) >= AK4_DR, True)
+    return t[ok]
+
+
+def nearJets(evp, jets4):
+    """[event][particle]: within AK4_DR of one of jets4 [event][jet]."""
+    a, b = ak.unzip(ak.cartesian([evp[['eta', 'phi']], jets4[['eta', 'phi']]], nested=True))
+    return ak.fill_none(ak.any(_dR(a, b.eta, b.phi) < AK4_DR, axis=2), False)
+
+
+def genMatch(jets, genJets):
+    """[event][kept jet] index of the nearest GenJet within GEN_MATCH_DR, -1 if none."""
+    a, b = ak.unzip(ak.cartesian([jets[['eta', 'phi']], genJets[['eta', 'phi']]], nested=True))
+    dR = _dR(a, b.eta, b.phi)
+    best = ak.argmin(dR, axis=2, keepdims=True)
+    ok = ak.fill_none(ak.firsts(dR[best], axis=2) < GEN_MATCH_DR, False)
+    return ak.where(ok, ak.fill_none(ak.firsts(best, axis=2), -1), -1)
+
+
+def inJet(perJet, target, constituents, packedOnly):
+    """[event][jet][particle]: the particle's srcIdx is one of the constituents (iJet, srcIdx) [event][constituent] of jet
+    target [event][jet] of its event (none for target -1); packedOnly: only particles with source 0 can match."""
+    cc = constituents[:, None][ak.zeros_like(target, dtype=np.int64)]       # the event's constituents for each kept jet
+    members = cc.srcIdx[cc.iJet == target]                                     # [event][jet][member]
+    row = lambda x: np.repeat(np.arange(ak.sum(ak.num(target))), ak.to_numpy(ak.flatten(ak.num(x, axis=2))))
+    mKey = _flatKeys(row(members), ak.to_numpy(ak.flatten(members, axis=None)))
+    pSrc = ak.to_numpy(ak.flatten(perJet.srcIdx, axis=None))
+    found = np.isin(_flatKeys(row(perJet.srcIdx), pSrc), mKey)
+    if packedOnly:
+        found = found & (ak.to_numpy(ak.flatten(perJet.source, axis=None)) == 0)
+    return ak.unflatten(ak.unflatten(found, ak.flatten(ak.num(perJet.srcIdx, axis=2))), ak.num(target))
+
+
+def classMask(view, spec, evp, perJet):
+    """[event][jet][particle]: the particle's class (J, O, U) is in spec select.classes."""
+    ns = view.namespace()
+    gen = spec['eventTable'].startswith('Gen')
+    if gen:
+        target = genMatch(ns['jets'], view.events['GenJet'])
+        J = inJet(perJet, target, view.events['GenJetConstituents'], False)
+    else:
+        J = inJet(perJet, view.jetIdx, view.events[view.region.jetTable + 'Constituents'], True)
+    near = nearJets(evp, ak4Jets(view.events, gen, ns['leptons']))
+    O = near[:, None][ak.zeros_like(ns['jets'].pt, dtype=np.int64)] & ~J
+    cls = {'J': J, 'O': O, 'U': ~J & ~O}
+    m = ak.zeros_like(J)
+    for c in spec['select']['classes']:
+        m = m | cls[c]
+    return m
+
+
 def eventCollection(events, table, channel):
     for name in (table + channel + 'Constituents', table + 'Constituents'):
         if name in events.fields:
@@ -167,7 +234,10 @@ def particlesPerJet(view, spec):
         if sel.get('removeZLeptons'):
             evp = removeZLeptons(evp, ns['leptons'], view.region.channel)
         perJet = evp[:, None][ak.zeros_like(jets.pt, dtype=np.int64)]       # the event's particles for each jet
-        p = perJet[select(perJet, sel, jets, boson)]
+        keep = select(perJet, sel, jets, boson)
+        if 'classes' in sel:
+            keep = keep & classMask(view, spec, evp, perJet)
+        p = perJet[keep]
         if sel.get('puppiWeighted'):
             p = ak.with_field(p, p.pt * p.puppiWeightRaw, 'pt')
             p = ak.with_field(p, p.E * p.puppiWeightRaw, 'E')
