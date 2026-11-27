@@ -56,6 +56,9 @@ Pileup cannot be tagged per particle at reco level: charged non-PV candidates al
 - from the generator event tables (`GenEvtAllJet<ch>Constituents`, no pileup) with the same J/O/U split (gen AK8 / `GenAK4Jet`), reco minus gen giving pileup plus detector effects.
 - Implementation: a standalone DY-only script on step-6b (or step 6 with the offline removal), not bvana, unless the split becomes part of the analysis.
 
+## Log C
+- 2026-11-27 C done on step 6 (offline Z-lepton removal), all 4 DY samples, 300/fb (`step7/step6_hump.coffea`, plots `step7/plots_hump_step6`, `analysis/humpPlots.py`; bvana `classes` 713dada, tests mutation-checked, closure of the six terms to the full E2C 5e-11). Choices (user): O by dR < 0.4 to AK4 axes; pileup from gen vs reco and nPV. Whole event, dR > 0.8, per jet: total 1.25; jet-rest 46%, jet-other jets 31%, other jets-rest 10%, rest-rest 9%, other jets-other jets 4%, jet-jet 1%; peak at dR 3.12 in every pT bin. Hemisphere: total 0.49, jet-rest 48%, jet-other jets 38%, peak dR ~1.5-2.2. nPV: every term flat within ~3% from 0-20 to 45+ (pileup after PUPPI negligible). Gen (no pileup) has the same composition and 1.26x the reco total (reco/gen ~0.7-0.85 at large dR for every term, including rest-rest).
+
 ## Order
 A1-A5 with tests, validation against e2cStudy on the step-6 files, full condor run (plots in jet pT bins); in parallel B1-B3, then B4 after your approval of the tested fix; A on the new tag last.
 
