@@ -1,6 +1,6 @@
 # ZX_careful step 7 part C (ZX_careful_step7_plan.md): the DY large-angle E2C split into particle classes J (selected AK8 jet),
 # O (other AK4 jets), U (rest), at reco and gen, whole event and opposite hemisphere, charged + neutral. Selection as
-# ZX_careful_step7.yaml. Cross terms: 2 X(A,B) = E(A+B) - E(A) - E(B). removeZLeptons: step-6 tag only (as there).
+# ZX_careful_step7.yaml. Cross terms: 2 X(A,B) = E(A+B) - E(A) - E(B). For tag 20261126_zxcareful-step6b and later (as there).
 
 binning:
   dRFine: {log: [1200, 0.001, 6.0], label: '$\Delta R$'}
@@ -28,19 +28,19 @@ regions:
     cuts: [not event.Selection.Zmumu, boson.pt >= 150]
 
 ceec:
-  evt_JOU: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true}}
-  evt_J: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true, classes: [J]}}
-  evt_O: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true, classes: [O]}}
-  evt_U: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true, classes: [U]}}
-  evt_JO: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true, classes: [J, O]}}
-  evt_JU: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true, classes: [J, U]}}
-  evt_OU: {<<: *reco, select: {puppiWeighted: true, removeZLeptons: true, classes: [O, U]}}
-  hemi_J: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true, classes: [J]}}
-  hemi_O: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true, classes: [O]}}
-  hemi_U: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true, classes: [U]}}
-  hemi_JO: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true, classes: [J, O]}}
-  hemi_JU: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true, classes: [J, U]}}
-  hemi_OU: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, removeZLeptons: true, classes: [O, U]}}
+  evt_JOU: {<<: *reco, select: {puppiWeighted: true}}
+  evt_J: {<<: *reco, select: {puppiWeighted: true, classes: [J]}}
+  evt_O: {<<: *reco, select: {puppiWeighted: true, classes: [O]}}
+  evt_U: {<<: *reco, select: {puppiWeighted: true, classes: [U]}}
+  evt_JO: {<<: *reco, select: {puppiWeighted: true, classes: [J, O]}}
+  evt_JU: {<<: *reco, select: {puppiWeighted: true, classes: [J, U]}}
+  evt_OU: {<<: *reco, select: {puppiWeighted: true, classes: [O, U]}}
+  hemi_J: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, classes: [J]}}
+  hemi_O: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, classes: [O]}}
+  hemi_U: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, classes: [U]}}
+  hemi_JO: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, classes: [J, O]}}
+  hemi_JU: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, classes: [J, U]}}
+  hemi_OU: {<<: *reco, select: {hemisphere: true, puppiWeighted: true, classes: [O, U]}}
   genEvt_J: {<<: *gen, select: {classes: [J]}}
   genEvt_O: {<<: *gen, select: {classes: [O]}}
   genEvt_U: {<<: *gen, select: {classes: [U]}}
