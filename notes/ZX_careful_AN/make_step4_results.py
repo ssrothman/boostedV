@@ -95,7 +95,7 @@ def vetoFigure(ch='both', name='bkg_veto.pdf'):
         for ip in (0, 1):
             m = np.array([[pts['nx_pt%d_L%d_ip%d==0' % (t, l, ip)][key] for t in thr] for l in lv])
             ax = axs[r, ip]
-            im = ax.imshow(m, origin='lower', cmap='Blues', vmin=0.3, vmax=1.0, aspect='auto')
+            ax.imshow(m, origin='lower', cmap='Blues', vmin=0.3, vmax=1.0, aspect='auto')
             for i in range(m.shape[0]):
                 for j in range(m.shape[1]):
                     ax.text(j, i, '%.3f' % m[i, j], ha='center', va='center', fontsize=7, color='white' if m[i, j] > 0.75 else 'black')

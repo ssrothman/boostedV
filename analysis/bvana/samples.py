@@ -39,10 +39,16 @@ class Sample:
         return {'files': {f: 'Events' for f in self.files}, 'metadata': {'sample': self.name, 'isMC': self.isMC}}
 
 
+def xsecs(path=XSEC):
+    """{sample: cross section in pb} for the samples of xsec.yaml that have one."""
+    with open(path) as f:
+        xs = yaml.safe_load(f) or {}
+    return {k: v['xsec'] for k, v in xs.items() if v and v.get('xsec')}
+
+
 def load(tag, names=None, work=WORK, xsecFile=XSEC, required=True):
     """Samples of a production tag that have been merged; names restricts the list (all must exist if required)."""
-    with open(xsecFile) as f:
-        xs = yaml.safe_load(f) or {}
+    xs = xsecs(xsecFile)
     base = os.path.join(work, tag)
     out = {}
     for name in sorted(os.listdir(base)):
@@ -51,7 +57,7 @@ def load(tag, names=None, work=WORK, xsecFile=XSEC, required=True):
             continue
         with open(path) as f:
             info = json.load(f)
-        out[name] = Sample(name, info, (xs.get(name) or {}).get('xsec'))
+        out[name] = Sample(name, info, xs.get(name))
     missing = set(names or ()) - set(out)
     if missing and required:
         raise ValueError('not merged under %s: %s' % (tag, sorted(missing)))

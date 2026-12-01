@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ZX_careful step 4 requirement scans and figures of merit from the columns of bkgStudy.py (AN Appendix C).
+"""ZX_careful step 4 requirement scans and figures of merit from the columns of bkgRejectionStudy.py (AN Appendix C).
 
     python3 studies/bkgScan.py --results work/step4_results --out work/step4_results/summary.json [--lumi 300000] [--channel both|Zmumu|Zee]
 
@@ -16,17 +16,17 @@ import os
 import sys
 
 import numpy as np
-import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
 from bvana import bkgstudy as bk  # noqa: E402
+from bvana.samples import xsecs  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHANNELS = {'both': (0, 1), 'Zmumu': (0,), 'Zee': (1,)}
 
 
 def loadAll(results, lumi):
-    xs = {k: (v or {}).get('xsec') for k, v in yaml.safe_load(open(os.path.join(os.path.dirname(HERE), 'xsec.yaml'))).items()}
+    xs = xsecs()
     cols, missing = {}, []
     for group in (bk.SIGNAL, bk.BACKGROUND):
         for samples in group.values():
@@ -68,7 +68,6 @@ def summarize(cols, channel, bands=bk.BANDS):
     bkg, bn = stack(cols, bk.BACKGROUND, False)
     if sig is None or bkg is None:
         raise SystemExit('need at least one signal and one background sample')
-    n = len(sig['w']) + len(bkg['w'])
     c = {k: np.concatenate([sig[k], bkg[k]]) for k in sig if k in bkg and k not in ('group',)}
     isSig = np.concatenate([np.ones(len(sig['w']), bool), np.zeros(len(bkg['w']), bool)])
     group = np.concatenate([sig['group'], bkg['group']])

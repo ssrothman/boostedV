@@ -12,9 +12,10 @@ import awkward as ak
 import numpy as np
 import uproot
 
-import jetStudy as S
+import jetSelectionStudy as S
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
 from bvana import jetstudy as js  # noqa: E402
+from bvana.kinematics import deltaR  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument('file')
@@ -28,7 +29,7 @@ for ch in S.CHANNELS:
     asub = a[sub]
     J, _ = S.jetsOf(asub, False)
     L = dict(eta=S.pad(asub['%sLeptons_eta' % ch], 2), phi=S.pad(asub['%sLeptons_phi' % ch], 2))
-    dRl = np.minimum(js.deltaR(J['eta'], J['phi'], L['eta'][:, 0:1], L['phi'][:, 0:1]), js.deltaR(J['eta'], J['phi'], L['eta'][:, 1:2], L['phi'][:, 1:2]))
+    dRl = np.minimum(deltaR(J['eta'], J['phi'], L['eta'][:, 0:1], L['phi'][:, 0:1]), deltaR(J['eta'], J['phi'], L['eta'][:, 1:2], L['phi'][:, 1:2]))
     base = J['valid'] & (J['pt'] >= 200) & (abs(J['eta']) <= 2.4)
     i = np.argmax(np.where(base, J['pt'], -1), axis=1)
     has = base.any(axis=1)

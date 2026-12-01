@@ -169,7 +169,7 @@ class Couplings(unittest.TestCase):
 class HelicityAngles(unittest.TestCase):
     def test_hand_computed_frame(self):
         # V along +x at eta 0: z = +x_lab, x = +z_lab (beam on the V side, sign +), y = z cross x = -y_lab.
-        m, pt, gamma = 91.19, 300.0, None
+        m, pt = 91.19, 300.0
         V = tuple(np.array([v]) for v in (pt, 0.0, 0.0, m))
         E = np.sqrt(pt * pt + m * m)
         b, g = pt / E, E / m
@@ -177,7 +177,7 @@ class HelicityAngles(unittest.TestCase):
                                    ((1, 0, 0), 0.0, None), ((-1 / np.sqrt(2), 0, 1 / np.sqrt(2)), 3 * np.pi / 4, 0.0)):
             p = 10.0
             px, py, pz = (p * c for c in rest)
-            Elab, pxlab = g * (p + b * px), g * (px + b * p)   # massless fermion boosted along +x
+            pxlab = g * (px + b * p)   # massless fermion boosted along +x
             ptl = np.hypot(pxlab, py)
             f = (np.array([ptl]), np.array([np.arcsinh(pz / ptl)]), np.array([np.arctan2(py, pxlab)]), np.array([0.0]))
             th, ph = spin.helicityAngles(V, f)

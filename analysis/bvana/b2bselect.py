@@ -9,13 +9,7 @@ cleaning radius of a selected lepton (the stored `veto<channel>` column).
 import awkward as ak
 import numpy as np
 
-
-def deltaPhi(a, b):
-    return (a - b + np.pi) % (2 * np.pi) - np.pi
-
-
-def deltaR(eta1, phi1, eta2, phi2):
-    return np.hypot(eta1 - eta2, deltaPhi(phi1, phi2))
+from .kinematics import deltaPhi, deltaR
 
 
 def passesJetCuts(jets, ptMin, absEtaMax, idMask, minConstituents):

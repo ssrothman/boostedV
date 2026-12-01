@@ -2,7 +2,7 @@
 """AK8-jet E2C vs jet pT x Delta R: stacked processes with a (DY + X) / DY ratio pad, for jets with pT > 600 GeV,
 without a tagger cut and with a cut on the GloParT Xqq or Xbb score that keeps FRACTION of the DY jets.
 
-  python3 run.py configs/jetfree_ptdR_plots.yaml --tag ... --lumi 326030 -o out.coffea
+  python3 run.py ../archive/analysis/configs/jetfree_ptdR_plots.yaml --tag ... --lumi 326030 -o out.coffea
   python3 plotting/ptdRPlots.py out.coffea -o outdir [--fraction 0.01]
 
 Both channels are summed. Groups by sample-name prefix (GROUPS); the plots with the 'ZH two-prong' group are written

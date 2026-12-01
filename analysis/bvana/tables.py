@@ -1,4 +1,4 @@
-"""Per-jet tables: one row per kept jet of a region, for offline scans (e.g. sensitivity.py).
+"""Per-jet tables: one row per kept jet of a region, for offline scans (e.g. sensitivityScan.py).
 
 Spec (configuration key `tables:`, {name: spec}):
   regions   region names (default: all)

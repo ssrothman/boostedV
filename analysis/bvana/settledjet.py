@@ -1,11 +1,12 @@
 """The settled boson-jet choice of ZX_careful steps 3-5 (bvana/jetstudy.py variants) on flat NANO columns: padded jet, AK4-jet and
 generator-boson arrays, and `choose`, which runs one variant per event. Inputs `a` map flat branch names (e.g. RecoJet_pt) to
-awkward arrays (an uproot chunk, or bvana.region.FlatEvents for NanoEvents). Used by jetStudy.py, bkgStudy.py and bvana regions.
+awkward arrays (an uproot chunk, or bvana.region.FlatEvents for NanoEvents). Used by jetSelectionStudy.py, bkgRejectionStudy.py and bvana regions.
 """
 import awkward as ak
 import numpy as np
 
 from . import jetstudy as js
+from .kinematics import deltaR
 
 CHANNELS = ['Zmumu', 'Zee']
 N8, N4 = 12, 24
@@ -51,7 +52,7 @@ def ak4Of(a, gen, L):
     n = ak.to_numpy(ak.num(sel('pt')))
     A = dict(pt=pad(sel('pt'), N4), eta=pad(sel('eta'), N4), phi=pad(sel('phi'), N4))
     valid = np.arange(N4)[None, :] < n[:, None]
-    far = (js.deltaR(A['eta'], A['phi'], L['eta'][:, 0:1], L['phi'][:, 0:1]) >= 0.4) & (js.deltaR(A['eta'], A['phi'], L['eta'][:, 1:2], L['phi'][:, 1:2]) >= 0.4)
+    far = (deltaR(A['eta'], A['phi'], L['eta'][:, 0:1], L['phi'][:, 0:1]) >= 0.4) & (deltaR(A['eta'], A['phi'], L['eta'][:, 1:2], L['phi'][:, 1:2]) >= 0.4)
     A['ok'] = valid & far
     return A, int((n > N4).sum())
 

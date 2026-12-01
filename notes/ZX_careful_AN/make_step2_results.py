@@ -3,18 +3,14 @@ in step2_results/). Writes appendix_leptons_table_{inventory,scan_*}.tex; the bi
 
     source mambaforge dev; python3 make_step2_results.py
 """
-import glob
 import gzip
 import json
 import os
-
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import yaml  # noqa: E402
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'analysis'))
+from bvana.samples import xsecs  # noqa: E402
 SAMPLES = [  # (file stem, label, group)
     ('DYto2L-4Jets_MLL-50_LHEVpt0to200_MLM', 'DY, LHE $V\\,\\pt < 200$', 'DY'),
     ('DYto2L-4Jets_MLL-50_PTLL-200to400_MLM', 'DY, $\\ptll$ 200--400', 'DY'),
@@ -66,8 +62,7 @@ SCAN_BKG = ['WWto2L2Nu_powheg', 'TTto2L2Nu_powheg', 'TWminusto2L2Nu_powheg', 'Tb
 def scanTables(res):
     """One longtable per flavour for every variant: efficiency in four samples, and the yield per fb^-1 of selected fake pairs of the
     processes without a Z (sum of sigma x wrong / notLepton rate over WW, ttbar, tW)."""
-    xs = {k: v['xsec'] for k, v in yaml.safe_load(open(os.path.join(HERE, '..', '..', 'analysis', 'xsec.yaml'))).items()
-          if v and v.get('xsec')}
+    xs = xsecs()
     names = [r['variant'] for r in res[SCAN_COLS[0][0]]['rows'] if '+' not in r['variant']]   # the 95 production variants, not the derived selections
     rows = []
     for n in names:

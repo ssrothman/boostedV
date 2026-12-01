@@ -123,7 +123,6 @@ def main():
                       np.angle(np.exp(1j * ak.to_numpy(ak.flatten(phi - jets.axisTruthPhi)))))
         e = rf.ERest
         flatE = lambda x: ak.to_numpy(ak.flatten(x, axis=None)).astype(float)
-        jetW = lambda w: flatE(ak.broadcast_arrays(ak.unflatten(w, ak.num(jets.pt)), e)[0])
         f_, ee = moments(flatE(rf.thetaRest), flatE(rf.phiRest)), flatE(e)
         # Per-jet sums N_j = sum e f, D_j = sum e; ratio-of-sums R = sum w N / sum w D with delta-method errors (jets
         # independent; entries of one jet are correlated, which the per-jet sums keep).

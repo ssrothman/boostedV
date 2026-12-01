@@ -1,8 +1,10 @@
 """Selection variants, truth matching, failure categories and per-event resolution columns of the ZX_careful step-3 jet study
 (AN Appendix B). All functions work on padded numpy arrays [event][object]; `valid` marks
-the real objects. Driver: analysis/studies/jetStudy.py.
+the real objects. Driver: analysis/studies/jetSelectionStudy.py.
 """
 import numpy as np
+
+from .kinematics import deltaPhi, deltaR
 
 MZ, MW, MH = 91.1876, 80.377, 125.25
 MASS_OF = {23: MZ, 24: MW, 25: MH}
@@ -25,14 +27,6 @@ DIST_VARS = {
     'alpha': [0, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 1e9], 'selMsd': [0, 20, 40, 60, 80, 100, 120, 150, 200, 1e9],
     'selNDau': [0, 1, 2, 3], 'ptRatio': [0, 0.5, 0.8, 0.9, 1.1, 1.2, 1.5, 2.0, 1e9],
 }
-
-
-def deltaPhi(a, b):
-    return (a - b + np.pi) % (2 * np.pi) - np.pi
-
-
-def deltaR(e1, p1, e2, p2):
-    return np.hypot(e1 - e2, deltaPhi(p1, p2))
 
 
 def take(x, idx):

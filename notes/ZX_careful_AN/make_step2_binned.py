@@ -13,11 +13,12 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
-import yaml  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'analysis', 'studies'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'analysis'))
 import leptonStudy as ls  # noqa: E402
+from bvana.samples import xsecs  # noqa: E402
 
 DY = ['DYto2L-4Jets_MLL-50_LHEVpt0to200_MLM', 'DYto2L-4Jets_MLL-50_PTLL-200to400_MLM', 'DYto2L-4Jets_MLL-50_PTLL-400to600_MLM',
       'DYto2L-4Jets_MLL-50_PTLL-600_MLM']
@@ -39,11 +40,6 @@ def load():
             continue
         out[d['sample']] = d
     return out
-
-
-def xsecs():
-    return {k: v['xsec'] for k, v in yaml.safe_load(open(os.path.join(HERE, '..', '..', 'analysis', 'xsec.yaml'))).items()
-            if v and v.get('xsec')}
 
 
 def scale(res, xs, sample):
@@ -240,7 +236,6 @@ def tables(res, xs, notes):
                                  ('win_mu', WIN['mu_A'] + WIN['mu_B'], False), ('win_el', WIN['el'], False),
                                  ('src_mu', SRC['mu'], False), ('src_el', SRC['el'], False)):
         selectionTable(res, xs, variants, 'appendix_leptons_table_pt_%s.tex' % name, reco, notes)
-    P = lambda *n: n
     triggerTable(res, xs, '13', [('\\code{IsoMu24}', 'HLT_IsoMu24'), ('\\code{Mu50}', 'HLT_Mu50'), ('\\code{CascadeMu100}', 'HLT_CascadeMu100'),
                                  ('\\code{HighPtTkMu100}', 'HLT_HighPtTkMu100'), ('OR of the four', 'IsoMu24|Mu50|Cascade100|TkMu100')],
                  'appendix_leptons_table_trig_mu.tex')

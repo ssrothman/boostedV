@@ -2,13 +2,13 @@
 """ZX_careful step 3 jet study: efficiency, purity, failure categories and resolution columns of the hadronic-boson jet selection
 variants (AN Appendix B) on the NANO of simulation/configs/ZX_careful_step3.yaml.
 
-    python3 studies/jetStudy.py --sample NAME --out PREFIX FILE [FILE ...] [--step 20000] [--max-events N]
-    python3 studies/jetStudy.py --list-variants
+    python3 studies/jetSelectionStudy.py --sample NAME --out PREFIX FILE [FILE ...] [--step 20000] [--max-events N]
+    python3 studies/jetSelectionStudy.py --list-variants
 
 Writes PREFIX_counts.npz (weighted sums, see bvana/jetstudy.py: key `<level>|<variant>|<binvar>` -> [channel][field][bin][sumw, sumw2, n];
 `dist|<var>` -> [channel][category][bin][sumw, sumw2]; `meta|nread`, `meta|overflow`), PREFIX_cols.npz (per-event columns of the matched
 boson jets for the resolution study) and PREFIX_variants.json. Channels are 0 Zmumu, 1 Zee. Reco-level weights are
-Generator_weight x Pileup_weight; gen-level weights Generator_weight. Condor driver: jetStudyCondor.py.
+Generator_weight x Pileup_weight; gen-level weights Generator_weight. Condor: `condor.py study`.
 """
 import argparse
 import json
@@ -20,6 +20,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
 from bvana import jetstudy as js  # noqa: E402
+from bvana.kinematics import deltaR  # noqa: E402
 from bvana.settledjet import (CHANNELS, GENV, JET_COLS_GEN, JET_COLS_RECO, N4, N8, ak4Of, bosonOf, first,  # noqa: F401
                               jetsOf, pad)
 
@@ -108,7 +109,7 @@ def _nominalOutputs(nom, sub, E, w, nPV, D1, dists, cols, ic, asub, ch):
     r, bj, bf, J, A4, L, Z, V, s, sb, c = nom
     ws = w[sub]
     jeta, jphi = js.take(J['eta'], r['chosen']), js.take(J['phi'], r['chosen'])
-    dau = sum((js.deltaR(jeta, jphi, V[q + 'eta'], V[q + 'phi']) < 0.8).astype(int) for q in ('q1', 'q2'))
+    dau = sum((deltaR(jeta, jphi, V[q + 'eta'], V[q + 'phi']) < 0.8).astype(int) for q in ('q1', 'q2'))
     exPt = np.max(np.where(r['extra'], A4['pt'], 0.0), axis=1)
     ptll = np.where(Z['pt'] > 0, Z['pt'], 1.0)
     vals = dict(bosonPt=V['pt'], bosonAbsEta=np.abs(V['eta']), dRqq=V['dRqq'], ptll=Z['pt'], nPV=nPV[sub], nExtra=r['nExtra'],

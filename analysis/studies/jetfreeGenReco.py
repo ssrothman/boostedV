@@ -3,9 +3,9 @@
 
   python3 studies/jetfreeGenReco.py RECO.coffea GEN.coffea -o outdir
 
-RECO.coffea, GEN.coffea: run.py outputs of configs/jetfree_evt.yaml and configs/jetfree_gen.yaml. Jets at the
+RECO.coffea, GEN.coffea: run.py outputs of ../archive/analysis/configs/jetfree_evt.yaml and ../archive/analysis/configs/jetfree_gen.yaml. Jets at the
 baseline of their level (jet pT > 200, |eta| < 2.0, Z pT > 200; reco also medium muon ID), both channels, in Z-pT
-slices (bvana/sensitivity.py PT_SLICES). Per reco/gen pair (PAIRS): the DY shape difference (chi2/ndf of the
+slices (bvana/sensitivityScan.py PT_SLICES). Per reco/gen pair (PAIRS): the DY shape difference (chi2/ndf of the
 unit-normalised shapes with the MC statistics of both, as if independent, and the largest |reco/gen - 1| over bins
 with MC relative error < 5% in both), and the stat-only Z_shape with the MC term of VV (boson jets) and ZH against all other jets at each level.
 """
@@ -15,7 +15,7 @@ import sys
 
 import numpy as np
 
-import sensitivity
+import sensitivityScan
 import vvTruthSplit
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
 from bvana import sensitivity as sv  # noqa: E402
@@ -26,7 +26,7 @@ SIGNALS = {'VV': ('WZ', 'ZZ'), 'ZH': ('ZH',)}
 
 
 def level(path, reco):
-    t = sensitivity.loadTables(path)
+    t = sensitivityScan.loadTables(path)
     base = (t['zPt'] > 200) & (t['pt'] > 200) & (np.abs(t['eta']) < 2.0)
     if reco:
         base &= t['allMediumId'] > 0
@@ -34,7 +34,7 @@ def level(path, reco):
 
 
 def zShape(t, base, col, names):
-    V = sensitivity.vectors(t, col)
+    V = sensitivityScan.vectors(t, col)
     w = t['weight']
     isS = np.isin(t['group'], names)
     sig = sv.Stats(V[base & isS], w[base & isS], t['zPt'][base & isS])
@@ -58,7 +58,7 @@ def main():
         S = {}
         for key, t, b, c in (('reco', tr, br, rc), ('gen', tg, bg, gc)):
             m = b & (t['group'] == 'DY')
-            S[key] = sv.Stats(sensitivity.vectors(t, c)[m], t['weight'][m], t['zPt'][m])
+            S[key] = sv.Stats(sensitivityScan.vectors(t, c)[m], t['weight'][m], t['zPt'][m])
         k = len(S['reco'].H) // (len(sv.PT_SLICES) - 1)
         for i in range(len(sv.PT_SLICES) - 1):
             b = slice(i * k, (i + 1) * k)

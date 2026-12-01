@@ -3,7 +3,7 @@
 
   python3 studies/vvTruthSplit.py TABLES.coffea -o outdir
 
-TABLES.coffea: run.py output of configs/sensitivity.yaml with the `truth` columns. Jets at the sensitivity baseline,
+TABLES.coffea: run.py output of ../archive/analysis/configs/sensitivityScan.yaml with the `truth` columns. Jets at the sensitivity baseline,
 both channels, in the jet-pT slices of bvana/sensitivity.py. Groups: VV-boson (WZ + ZZ, truthStatus 0), VV-other (WZ +
 ZZ, any other status), DY. Writes outdir/vvTruthSplit.md with
   - composition: truth status and parton type (gluon, light quark, b) of VV-other and DY;
@@ -20,7 +20,7 @@ import sys
 
 import numpy as np
 
-import sensitivity
+import sensitivityScan
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
 from bvana import sensitivity as sv  # noqa: E402
 
@@ -75,8 +75,8 @@ def main():
     os.makedirs(a.outdir, exist_ok=True)
     edges = np.geomspace(1e-3, 1.6, 41)
     centers = np.sqrt(edges[:-1] * edges[1:])
-    t = sensitivity.loadTables(a.tables, split=False)
-    sensitivity.derive(t, centers)
+    t = sensitivityScan.loadTables(a.tables, split=False)
+    sensitivityScan.derive(t, centers)
     base = (t['zPt'] > 200) & (t['pt'] > 200) & (t['absEta'] < 2.0) & (t['allMediumId'] > 0)
     w = t['weight']
     isVV = np.isin(t['group'], ('WZ', 'ZZ'))
@@ -112,7 +112,7 @@ def main():
               'VV-other / DY jets (unweighted), VV-other n_eff |',
               '|---|---|---|---|---|---|---|---|']
     light, glu = np.isin(ptype, ('q',)), ptype == 'g'
-    obsRows = {'E2C n=1': sensitivity.vectors(t, 'e2cn1'), 'm_SD': sensitivity.msdRows(t['msd']),
+    obsRows = {'E2C n=1': sensitivityScan.vectors(t, 'e2cn1'), 'm_SD': sensitivityScan.msdRows(t['msd']),
                'gpV': histRows(np.nan_to_num(t['gpV']), GPV_EDGES)}
     for oname, V in obsRows.items():
         S = {k: stats(V, w, t['pt'], base & m) for k, m in
@@ -133,17 +133,17 @@ def main():
 
     lines += ['## Boson fraction of VV at the gpV working points', '', '| cut | VV weight | boson fraction |',
               '|---|---|---|']
-    cuts = sensitivity.taggerScans(t, base, w, 'gpV')
+    cuts = sensitivityScan.taggerScans(t, base, w, 'gpV')
     for label, m in cuts:
         W = w[m & isVV].sum()
         lines.append('| %s | %.1f | %.3f |' % (label, W, w[m & boson].sum() / W))
     lines.append('')
 
-    lines += ['## Boson fraction of VV and DY efficiency for the cuts of the scans (sensitivity.scans)', '',
+    lines += ['## Boson fraction of VV and DY efficiency for the cuts of the scans (sensitivityScan.scans)', '',
               '| cut | DY eff | VV eff | VV boson fraction |', '|---|---|---|---|']
-    t['lrVV'] = sensitivity.lrScore(t, base, isVV, centers)
+    t['lrVV'] = sensitivityScan.lrScore(t, base, isVV, centers)
     W0, D0 = w[base & isVV].sum(), w[base & isDY].sum()
-    for label, m in sensitivity.scans(t, base, w, 'VV'):
+    for label, m in sensitivityScan.scans(t, base, w, 'VV'):
         W = w[m & isVV].sum()
         lines.append('| %s | %.3f | %.3f | %.3f |' % (label, w[m & isDY].sum() / D0, W / W0, w[m & boson].sum() / W))
     lines.append('')
@@ -157,8 +157,8 @@ def main():
         tv = dict(t)
         if vname != 'all':
             tv['group'] = np.where(other, 'VVother' if vname == 'other-as-bkg' else 'dropped', t['group'])
-        # 'dropped' is in no sensitivity.GROUPS entry, so the Evaluator ignores it.
-        variants[vname] = sensitivity.Evaluator(tv, base, 'e2cn1', centers, 1.0)
+        # 'dropped' is in no sensitivityScan.GROUPS entry, so the Evaluator ignores it.
+        variants[vname] = sensitivityScan.Evaluator(tv, base, 'e2cn1', centers, 1.0)
     for label, m in cuts:
         cells = []
         for vname, ev in variants.items():

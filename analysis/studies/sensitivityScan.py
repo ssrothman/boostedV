@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Cut scans for the signal sensitivity of the jet E2C (SENSITIVITY_JOURNAL.md).
 
-  python3 studies/sensitivity.py TABLES.coffea -o outdir [--obs e2cn1 e2cn2 both] [--lumi-pb 326030 --table-lumi-pb 326030]
+  python3 studies/sensitivityScan.py TABLES.coffea -o outdir [--obs e2cn1 e2cn2 both] [--lumi-pb 326030 --table-lumi-pb 326030]
 
-TABLES.coffea: run.py output of configs/sensitivity.yaml with --lumi (the weights are expected yields). Both channels
+TABLES.coffea: run.py output of ../archive/analysis/configs/sensitivityScan.yaml with --lumi (the weights are expected yields). Both channels
 are combined. For each signal definition (VV = the WZ + ZZ jets matched to the boson, truthStatus 0; ZH = the ZH jets
 matched to the boson; everything else, including the other signal jets (groups VVother, ZHother), is background) and each cut,
 relative to the baseline (Z pT > 200, jet pT > 200, |eta| < 2.0, medium muon ID), it writes to outdir/scan.md and
@@ -324,7 +324,7 @@ def main():
                     help='tagger mode: the pT of the --nslices slices (jet or Z); tagger thresholds stay per jet pT')
     a = ap.parse_args()
     os.makedirs(a.outdir, exist_ok=True)
-    edges = np.geomspace(1e-3, 1.6, 41)   # configs/sensitivity.yaml dRTable
+    edges = np.geomspace(1e-3, 1.6, 41)   # ../archive/analysis/configs/sensitivityScan.yaml dRTable
     centers = np.sqrt(edges[:-1] * edges[1:])
     t = loadTables(a.tables)
     if t['e2cn1'].shape[1] != len(edges) + 1:

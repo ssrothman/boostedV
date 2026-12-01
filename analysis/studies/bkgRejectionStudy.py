@@ -2,9 +2,9 @@
 """ZX_careful step 4 background study: per-event columns of the events with a selected jet, for the scans of the extra-lepton veto, extra-jet alpha,
 dphi, asymmetry, pT(ll), mass window and MET requirements (AN Appendix C) on the NANO of simulation/configs/ZX_careful_step4.yaml.
 
-    python3 studies/bkgStudy.py --sample NAME --out PREFIX FILE [FILE ...] [--step 20000] [--max-events N]
+    python3 studies/bkgRejectionStudy.py --sample NAME --out PREFIX FILE [FILE ...] [--step 20000] [--max-events N]
 
-Selected = reco channel passes (Selection_<ch>, as jetStudy.py: Zmumu first, an event is counted once) and the settled jet of step 3 (variant
+Selected = reco channel passes (Selection_<ch>, as jetSelectionStudy.py: Zmumu first, an event is counted once) and the settled jet of step 3 (variant
 cf4_clean of bvana/jetstudy.py: leading TightLepVeto jet, pT > 200, |eta| < 2.4, cleaning 0.8) exists. Writes PREFIX_cols.npz (per-event float32
 columns, weight w = Generator_weight x Pileup_weight, ch 0 Zmumu / 1 Zee, isBoson: the jet is the generator-boson jet, signal only) and
 PREFIX_meta.json (events read, the veto definitions, per-channel counts and weight sums of the events passing the channel selection).
@@ -18,7 +18,7 @@ import sys
 import awkward as ak
 import numpy as np
 
-import jetStudy as st
+import jetSelectionStudy as st
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
 from bvana import bkgstudy as bk  # noqa: E402
 from bvana import jetstudy as js  # noqa: E402

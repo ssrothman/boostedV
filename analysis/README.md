@@ -29,12 +29,14 @@ python3 plot.py out.coffea --hist E1CHelicity --region ZmumuReco --samples TT -o
 ## LPC HTCondor (`condor.py`)
 ```
 python3 run.py CONFIG --tag TAG --lumi PB -o out.coffea --backend condor [--files-per-job 20] [--cpus 1] [--memory 2500] [--condor-name NAME] [--dryrun]
+python3 condor.py study -n NAME --tag TAG [--study jet|bkg] [--files-per-job 10]   # studies/jetSelectionStudy.py or bkgRejectionStudy.py
+python3 condor.py scan SCANS.yaml -n NAME   # studies/sensitivityScan.py scans
 python3 condor.py status work/NAME          # complete / running / idle / failed / unsubmitted per job
-python3 condor.py resubmit work/NAME        # failed or unsubmitted jobs
-python3 condor.py collect work/NAME [--allow-missing]   # accumulates the parts into the -o path
+python3 condor.py resubmit work/NAME [--memory MB] [--chunksize N]   # failed or unsubmitted jobs
+python3 condor.py collect work/NAME [--allow-missing]   # run: the -o path; study: work/step3_results (jet) or step4_results (bkg); scan: <outBase>/<scan>/
 ```
-Jobs run in the cvmfs coffea container on a snapshot of `bvana/`, `run.py` and the config taken at submission, and need
-a grid proxy. `--backend local` (default) runs on this machine. `work/` is git-ignored.
+One work directory per submission, of any of the three kinds; jobs run in the cvmfs coffea container on a snapshot of
+the code (and the config) taken at submission, and need a grid proxy. `--backend local` (default) runs on this machine. `work/` is git-ignored.
 
 ## Configuration (`configs/zxtest.yaml`)
 - `variables`: named expressions, e.g. `tau21: jets.tau2 / jets.tau1`.
@@ -89,11 +91,11 @@ Each expression has a level, which decides what a cut does:
   E3C projections; spec in `bvana/ceec.py`). Each
   table has the event weight `weight`. Output `tables[table][region][sample][column]` (column accumulators).
 
-## Sensitivity scans (`sensitivity.py`, results: `SENSITIVITY_JOURNAL.md`)
+## Sensitivity scans (`sensitivityScan.py`, results: `SENSITIVITY_JOURNAL.md`)
 ```
-python3 run.py configs/sensitivity.yaml --tag 20261116_zxb2b 20261117_zxb2bbkg 20261117_zh --lumi 326030 -o tables.coffea --backend condor
-python3 studies/sensitivity.py tables.coffea -o outdir [--obs e2cn1 e2cn2 both] [--signals VV ZH]
-python3 studies/sensitivity.py tables.coffea -o outdir --scan tagger [--taggers VV:gpV ...] [--obs ...] [--rebin 1 2 4]
+python3 run.py ../archive/analysis/configs/sensitivityScan.yaml --tag 20261116_zxb2b 20261117_zxb2bbkg 20261117_zh --lumi 326030 -o tables.coffea --backend condor
+python3 studies/sensitivityScan.py tables.coffea -o outdir [--obs e2cn1 e2cn2 both] [--signals VV ZH]
+python3 studies/sensitivityScan.py tables.coffea -o outdir --scan tagger [--taggers VV:gpV ...] [--obs ...] [--rebin 1 2 4]
     [--nslices 1 5 10] [--eta-slices 0 1 2] [--slice-var pt|zPt]
 ```
 Signal VV (WZ + ZZ) or ZH, the rest background. For each cut and E2C binning: efficiencies, peak-window S/B, the
@@ -106,7 +108,7 @@ jet). The tagger mode scans the signal tagger's working points with the half-sam
 factor, pT slicing (jet pT, or Z pT with `--slice-var zPt`; the per-slice tagger thresholds stay in jet pT) and `|eta|`
 slicing (the pT and `|eta|` slices are crossed into independent blocks).
 
-Condor: `python3 studies/scanCondor.py submit configs/scans_20261119.yaml -n NAME`, then `status`, `resubmit`, `collect work/NAME`
+Condor: `python3 condor.py scan ../archive/analysis/configs/scans_20261119.yaml -n NAME`, then `status`, `resubmit`, `collect work/NAME`
 (one job per tagger pair or signal and observable, tables read from EOS by xrootd; collect writes each scan's
 `scan.md`, `scan.json`, `run.log` under the scan file's `outBase`, in local-run section order).
 
@@ -155,9 +157,9 @@ python3 -m unittest discover -s tests            # ANALYSIS_TEST_NANO=<ZX_test N
 
 ## Jet study (ZX_careful step 3)
 ```
-python3 studies/jetStudy.py --sample NAME --out PREFIX NANO.root [...]        # counts, per-event columns, variants (docstring)
-python3 studies/jetStudyCondor.py submit -n NAME --tag 20261123_zxcareful-step3 [--files-per-job 10]
-python3 studies/jetStudyCondor.py status work/NAME | resubmit work/NAME | collect work/NAME [--allow-missing]   # -> work/step3_results/
+python3 studies/jetSelectionStudy.py --sample NAME --out PREFIX NANO.root [...]        # counts, per-event columns, variants (docstring)
+python3 condor.py study -n NAME --tag 20261123_zxcareful-step3 [--files-per-job 10]
+python3 condor.py status work/NAME | resubmit work/NAME | collect work/NAME [--allow-missing]   # -> work/step3_results/
 python3 studies/leadingJetDiag.py NANO.root                                    # leading jet next to a lepton (cut-flow evidence)
 cd ../notes/ZX_careful_AN && python3 make_step3_results.py              # figures/jet*.pdf, appendix_jets_table_*.tex
 ```

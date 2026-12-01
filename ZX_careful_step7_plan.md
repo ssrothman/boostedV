@@ -1,20 +1,20 @@
 # ZX_careful step 7: E2C of jet constituents, opposite hemisphere and whole event
 
-Status: DRAFT 2026-11-26, parts A and B await approval. Inputs: step-6b merged NANO (tag `20261126_zxcareful-step6b`), settled selection AN appendix D (`notes/ZX_careful_AN/appendix_selection.tex`).
+Status: parts A, B and C done (2026-11-27; see the logs); the reference is step 6b, plots in `plots/step7_step6b/` (`analysis/plotting/e2cPlots.py`, `humpPlots.py`). Renamed since: `jetStudy.py` is `analysis/studies/jetSelectionStudy.py`, `jetStudyCondor.py` is `analysis/condor.py study`. Inputs: step-6b merged NANO (tag `20261126_zxcareful-step6b`), settled selection AN appendix D (`notes/ZX_careful_AN/appendix_selection.tex`).
 
 ## Contents
 - [Variants and decisions](#variants-and-decisions)
-- [State](#state)
+- [State (2026-11-26, before part A)](#state-2026-11-26-before-part-a)
 - [A. Histograms in bvana](#a-histograms-in-bvana)
 - [B. Z-lepton exclusion fix and reprocessing](#b-z-lepton-exclusion-fix-and-reprocessing)
 - [Order](#order)
-- [Questions](#questions)
+- [Questions (answered)](#questions-answered-b1-b4-done-as-above)
 
 ## Variants and decisions
 Six particle sets: AK8 jet constituents (`RecoJetConstituents`, PUPPI-weighted in production), opposite hemisphere (`RecoEvtAllJet<ch>Constituents`, |dphi(particle, Z)| > pi/2) and whole event (same table), each charged only and charged + neutral. E2C weight pT_i pT_j / pT(jet)^2, x = pT(jet) dR, inclusive and in pT(jet) bins 200-300-400-600-inf.
 Decisions (user, 2026-11-26): reco, all 18 samples; event particles PUPPI-weighted (`puppiWeightRaw`); selection exactly the settled step-5 selection (appendix D: `Selection_<ch>`, Zmumu first, settled jet `cf4_clean`, pT(ll) >= 150, extra-lepton veto pT > 10 with IP cuts, muon loose ID + loose PF isolation, electron cut-based veto ID); histogramming in bvana (part A); Z leptons: fix the production and reprocess to `/store/group/lpcpfnano/srothman/`, meanwhile the offline removal (part B).
 
-## State
+## State (2026-11-26, before part A)
 - `analysis/e2cStudy.py` (+ `e2cPlots.py`, `jetStudyCondor.py --study e2c`): the six sets with the settled selection, offline Z-lepton removal; condor closes on a local run to 4e-15. Full step-6 run submitted 2026-11-26 (`analysis/work/step7_e2c`, 351 jobs). Kept until part A reproduces it, then removed.
 - Z leptons are in the step-6 event tables. Cause: with reco dressing (since step 2b) the selected leptons are `DressedLeptonProducer` outputs, `reco::LeafCandidate` copies without `sourceCandidatePtrs`; `EventEECJetProducer` (`excludeBy sourceCandidates`) then excludes nothing, silently. The FSR photon (`LeptonFSRProducer`, a `pat::GenericParticle` copy of the packed candidate) is never excluded either. Gen side (`excludeBy daughters`) is correct.
 - Offline removal (nearest same-flavour candidate within dR 0.02 of each lepton, plus photons with pT > 2, dR < 0.4, dR/pT^2 < 0.05): 98.3% of leptons matched on 8 files per sample. Unmatched: muons whose dressed direction is shifted by a hard FSR photon (candidate at dR 0.02-0.1), and electrons that are not PF electrons (PF footprint is a charged hadron or photon, sometimes in lostTracks, or nothing nearby). The photon cut is an approximation of the production's FSR choice (at most one photon per lepton, lowest dR/ET^2, isolation). Not exact by construction; the stored tables lack the information.
@@ -64,6 +64,6 @@ Pileup cannot be tagged per particle at reco level: charged non-PV candidates al
 ## Order
 A1-A5 with tests, validation against e2cStudy on the step-6 files, full condor run (plots in jet pT bins); in parallel B1-B3, then B4 after your approval of the tested fix; A on the new tag last.
 
-## Questions
+## Questions (answered: B1-B4 done as above)
 1. B1: is changing the dressed-lepton type (`CompositePtrCandidate`) acceptable, or should the dressed leptons stay `LeafCandidate` with the pointers in a side product?
 2. B4: anything else to change in the reprocessing (it reruns everything), or the step-6 config as is?

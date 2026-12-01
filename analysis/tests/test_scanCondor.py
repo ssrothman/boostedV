@@ -1,8 +1,11 @@
-"""Tests of scanCondor.py: job splitting and the merge back into one scan."""
+"""Tests of the scan kind of condor.py: job splitting and the merge back into one scan."""
 import unittest
 
-import scriptpaths  # noqa: F401
-import scanCondor as sc
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import condor as sc  # noqa: E402
 
 
 class Split(unittest.TestCase):

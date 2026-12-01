@@ -1,5 +1,4 @@
 """Tests of the YAML configuration (run inside cmsenv): python3 -m unittest -v test_analysisConfig"""
-import copy
 import importlib
 import os
 import sys

@@ -1,4 +1,4 @@
-"""Figures and tables of the jet appendix (appendix_jets.tex) from the `analysis/studies/jetStudyCondor.py collect` output.
+"""Figures and tables of the jet appendix (appendix_jets.tex) from the `analysis/condor.py collect` (study kind) output.
 
     source mambaforge dev; python3 make_step3_results.py [--results ../../analysis/work/step3_results]
 
@@ -8,6 +8,7 @@ reco dilepton selection and a generator boson); purity = SB1/S1; weighted binomi
 import argparse
 import json
 import os
+import sys
 
 import matplotlib
 matplotlib.use('Agg')
@@ -15,6 +16,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'analysis'))
+from bvana.samples import xsecs  # noqa: E402
 SAMPLES = [  # (stem, label, tex label, group)
     ('ZZto2L2Q_powheg', '$ZZ$', '$ZZ\\to2\\ell2q$', 'VV'), ('WZto2L2Q_powheg', '$WZ$', '$WZ\\to2\\ell2q$', 'VV'),
     ('ZH_Hto2B_Zto2L_powheg', '$ZH$, $b\\bar b$', '$ZH$, $H\\to b\\bar b$', 'ZH'),
@@ -277,11 +280,6 @@ def resolution(x, w, nBoot=60, seed=1):
     s = np.array(stats(np.arange(len(x))))
     boots = np.array([stats(rng.integers(0, len(x), len(x))) for _ in range(nBoot)])
     return s, boots.std(axis=0)
-
-
-def xsecs():
-    import yaml
-    return {k: v['xsec'] for k, v in yaml.safe_load(open(os.path.join(HERE, '..', '..', 'analysis', 'xsec.yaml'))).items()}
 
 
 def pooled(stems):

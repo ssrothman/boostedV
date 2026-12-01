@@ -1,9 +1,9 @@
 """Extra-lepton veto definitions and counting for the ZX_careful step-4 background study (AN Appendix C). Arrays are padded
-numpy [event][object] with a `valid` mask. Driver: analysis/studies/bkgStudy.py.
+numpy [event][object] with a `valid` mask. Driver: analysis/studies/bkgRejectionStudy.py.
 """
 import numpy as np
 
-from bvana.jetstudy import deltaR
+from bvana.kinematics import deltaR
 
 PT_THRESHOLDS = [5.0, 7.0, 10.0, 15.0, 20.0]
 LEVELS = [0, 1, 2, 3, 4]   # 0: no ID; muon 1 loose, 2 loose + loose PF isolation, 3 medium + iso, 4 tight + iso; electron cut-based veto/loose/medium/tight
@@ -40,7 +40,7 @@ def countExtra(c, flavour, pairEta, pairPhi, pt, level, ip):
     return (passes(c, flavour, pt, level, ip) & ~own).sum(axis=1).astype(np.int8)
 
 
-# ---- requirement scans and figures of merit (columns of bkgStudy.py) ----
+# ---- requirement scans and figures of merit (columns of bkgRejectionStudy.py) ----
 MZ = 91.1876
 SIGNAL = {'ZZ->2l2q': ['ZZto2L2Q_powheg'], 'WZ->2l2q': ['WZto2L2Q_powheg'],
           'ZH': ['ZH_Hto2B_Zto2L_powheg', 'ZH_Hto2C_Zto2L_powheg', 'ZH_Hto2Glu_Zto2L_minlo'],

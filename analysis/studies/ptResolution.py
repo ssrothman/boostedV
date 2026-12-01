@@ -3,8 +3,8 @@
 
   python3 studies/ptResolution.py TABLES.coffea -o outdir
 
-TABLES.coffea: run.py output of configs/sensitivity.yaml with the `truth` columns. Jets at the sensitivity baseline
-(sensitivity.py), both channels. Truth: the hadronic boson (truthStatus 0) for VV (WZ + ZZ) and ZH, the recoiling
+TABLES.coffea: run.py output of ../archive/analysis/configs/sensitivityScan.yaml with the `truth` columns. Jets at the sensitivity baseline
+(sensitivityScan.py), both channels. Truth: the hadronic boson (truthStatus 0) for VV (WZ + ZZ) and ZH, the recoiling
 hard-process parton (truthStatus 3) for DY. Residual r = (pT_true - pT_reco) / pT_true for pT_reco = jet pT and Z pT,
 in bins of pT_true. Writes outdir/resolution.md (weighted median, half-width of the central 68%, fraction with |r| > 0.3)
 and one figure per sample group and pT_true bin.
@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import mplhep as hep  # noqa: E402
 import numpy as np  # noqa: E402
 
-import sensitivity  # noqa: E402
+import sensitivityScan  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
 from bvana.plotting import label  # noqa: E402
 
@@ -48,7 +48,7 @@ def main():
     ap.add_argument('-o', '--outdir', required=True)
     a = ap.parse_args()
     os.makedirs(a.outdir, exist_ok=True)
-    t = sensitivity.loadTables(a.tables)
+    t = sensitivityScan.loadTables(a.tables)
     t['absEta'] = np.abs(t['eta'])
     base = (t['zPt'] > 200) & (t['pt'] > 200) & (t['absEta'] < 2.0) & (t['allMediumId'] > 0)
     lines = ['# Jet pT and Z pT vs the true pT', '', 'Tables %s; sensitivity baseline; r = (pT_true - pT_reco) / pT_true.'

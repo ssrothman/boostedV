@@ -2,6 +2,8 @@
 
 Newest entries at the end. Plan and question files cited below (`SENSITIVITY_PLAN.md`, `E2C_NEXT_PLAN.md`,
 `E2C_NEXT_QUESTIONS.md`, `simulation/jetFreeEEC_plan.md`) were deleted on 2026-12-01; they are in the git history.
+The configs and manifests of this study (`configs/sensitivity.yaml`, `scans_*`, `jetfree_*`, `samples_jetfree*.yaml`) are in `archive/` (2026-12-01).
+Scripts renamed on 2026-12-01: `sensitivity.py` is `analysis/studies/sensitivityScan.py`, `scanCondor.py` is `analysis/condor.py scan`.
 
 ## Contents
 - [2026-11-19 Decisions and starting point](#2026-11-19-decisions-and-starting-point)
