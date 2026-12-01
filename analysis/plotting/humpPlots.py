@@ -8,20 +8,27 @@ Sums the regions (Zmumu, Zee) and samples; y = E2C per selected jet per unit ln 
 terms_<set>  the six terms and their sum (sets evt, hemi, genEvt, genHemi)
 recoGen_<set> reco / gen per term (set evt or hemi)
 npv_<set>    each term integrated over dR > 0.8, per jet, in nPV bins
+Errors (approximate): the Sum w^2 of E(A+B), E(A) and E(B) in quadrature, i.e. their correlation (shared particles)
+and that of reco with gen ignored; the jet count is taken as exact. PDF + PNG, mplhep CMS style.
 """
 import argparse
 import os
 
 import matplotlib
+
 matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-import numpy as np
-from coffea.util import load
+import matplotlib.pyplot as plt  # noqa: E402
+import mplhep as hep  # noqa: E402
+import numpy as np  # noqa: E402
+from coffea.util import load  # noqa: E402
+
+import cmsplot  # noqa: E402
 
 TERMS = ['JJ', 'OO', 'UU', 'JO', 'JU', 'OU']
 LABELS = {'JJ': 'jet-jet', 'OO': 'other jets-other jets', 'UU': 'rest-rest', 'JO': 'jet-other jets', 'JU': 'jet-rest',
           'OU': 'other jets-rest'}
-COLOURS = dict(zip(TERMS, ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#6250d6']))
+COLOURS = dict(zip(TERMS, plt.style.library['petroff6']['axes.prop_cycle'].by_key()['color']))
+APPROX = 'errors: quadrature, correlations ignored'
 SETS = {'evt': 'reco, whole event', 'hemi': 'reco, opposite hemisphere', 'genEvt': 'gen, whole event', 'genHemi': 'gen, opposite hemisphere'}
 LARGE_DR = 0.8
 
@@ -40,7 +47,7 @@ def terms(hists, s):
     E = {c: summed(hists, 'H_%s_%s' % (s, c)) for c in ('J', 'O', 'U', 'JO', 'JU', 'OU')}
     t = {'JJ': E['J'], 'OO': E['O'], 'UU': E['U']}
     for a, b in ('JO', 'JU', 'OU'):
-        t[a + b] = E[a + b] + (-1.0) * E[a] + (-1.0) * E[b]
+        t[a + b] = E[a + b] + (-1.0) * E[a] + (-1.0) * E[b]      # Weight storage: the variances add
     return t
 
 
@@ -54,13 +61,22 @@ def ptBins(h):
 
 
 def project(h, ptSel, axis):
-    """Values on `axis` (dR or nPV) summed over the other axes, the pT selection applied (int bin or slice)."""
-    v = h.values()
+    """(values, variances) on `axis` (dR or nPV) summed over the other axes, the pT selection applied (int bin or
+    slice)."""
     names = [a.name for a in h.axes]
-    v = v[(slice(None),) * names.index('jetPt') + (ptSel,)]
+    idx = (slice(None),) * names.index('jetPt') + (ptSel,)
     names = [n for n in names if n != 'jetPt' or isinstance(ptSel, slice)]
     keep = names.index(axis)
-    return v.sum(axis=tuple(i for i in range(v.ndim) if i != keep))
+    other = lambda v: v.sum(axis=tuple(i for i in range(v.ndim) if i != keep))
+    return other(h.values()[idx]), other(h.variances()[idx])
+
+
+def finish(ax, title, path, ylabel, xlabel=r'$\Delta R$', top=None):
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+    cmsplot.label(ax)
+    cmsplot.legend(ax, title=title + '\n' + APPROX, top=top, fontsize='x-small', title_fontsize='x-small')
+    cmsplot.save(ax.figure, path)
 
 
 def main():
@@ -69,6 +85,7 @@ def main():
     ap.add_argument('-o', '--out', required=True)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
+    cmsplot.style()
     hists = load(args.coffea)['hists']
     jets = summed(hists, 'jets')
     T = {s: terms(hists, s) for s in SETS}
@@ -78,53 +95,55 @@ def main():
     width = np.diff(np.log(dRe))
     npvE = h0.axes['nPV'].edges
     for tag, ptSel, ptLabel in ptBins(h0):
-        nJ = project(jets, ptSel, 'jetPt').sum() if isinstance(ptSel, slice) else jets.values()[ptSel].sum()
+        nJ = project(jets, ptSel, 'jetPt')[0].sum() if isinstance(ptSel, slice) else jets.values()[ptSel].sum()
         for s, title in SETS.items():
-            fig, ax = plt.subplots(figsize=(7, 5))
-            tot = 0
+            fig, ax = plt.subplots()
+            tot, totVar = 0, 0
             for t in TERMS:
-                y = project(T[s][t], ptSel, 'dR') / nJ / width
-                tot = tot + y
-                ax.plot(dRc, y, color=COLOURS[t], lw=2, label=LABELS[t])
-            ax.plot(dRc, tot, color='#333333', lw=2, ls='--', label='sum')
-            ax.set_xscale('log'); ax.set_xlabel(r'$\Delta R$'); ax.set_ylabel(r'E2C per jet per unit $\ln\Delta R$')
-            ax.axhline(0, color='#999999', lw=0.8)
-            ax.set_title('DY, %s, %s' % (title, ptLabel), fontsize=10)
-            ax.legend(fontsize=8, frameon=False)
-            fig.tight_layout(); fig.savefig(os.path.join(args.out, 'terms_%s%s.png' % (s, tag)), dpi=120); plt.close(fig)
+                v, var = project(T[s][t], ptSel, 'dR')
+                tot, totVar = tot + v, totVar + var
+                hep.histplot(v / nJ / width, dRe, yerr=np.sqrt(var) / nJ / width, ax=ax, color=COLOURS[t],
+                             label=LABELS[t])
+            hep.histplot(tot / nJ / width, dRe, yerr=np.sqrt(totVar) / nJ / width, ax=ax, color='black', ls='--',
+                         label='sum')
+            ax.set_xscale('log')
+            ax.axhline(0, color='gray', lw=0.8)
+            finish(ax, 'DY, %s, %s' % (title, ptLabel), os.path.join(args.out, 'terms_%s%s' % (s, tag)),
+                   r'E2C per jet per unit $\ln\Delta R$')
         for s, g in (('evt', 'genEvt'), ('hemi', 'genHemi')):
-            fig, ax = plt.subplots(figsize=(7, 5))
+            fig, ax = plt.subplots()
             for t in TERMS:
-                r, q = project(T[s][t], ptSel, 'dR'), project(T[g][t], ptSel, 'dR')
-                with np.errstate(divide='ignore', invalid='ignore'):
-                    ratio = np.where(abs(q) > 1e-3 * abs(q).max(), r / q, np.nan)
-                ax.plot(dRc, ratio, color=COLOURS[t], lw=2, label=LABELS[t])
-            ax.set_xscale('log'); ax.set_xlabel(r'$\Delta R$'); ax.set_ylabel('reco / gen'); ax.set_ylim(0, 3)
-            ax.axhline(1, color='#999999', lw=0.8)
-            ax.set_title('DY, %s, %s' % (SETS[s], ptLabel), fontsize=10)
-            ax.legend(fontsize=8, frameon=False)
-            fig.tight_layout(); fig.savefig(os.path.join(args.out, 'recoGen_%s%s.png' % (s, tag)), dpi=120); plt.close(fig)
-        nJpv = project(jets, ptSel, 'nPV') if isinstance(ptSel, slice) else jets.values()[ptSel]
+                (r, rv), (q, qv) = project(T[s][t], ptSel, 'dR'), project(T[g][t], ptSel, 'dR')
+                ratio, err = cmsplot.ratio(cmsplot.weighted(r, rv, h0.axes['dR']), cmsplot.weighted(q, qv, h0.axes['dR']))
+                small = ~(abs(q) > 1e-3 * abs(q).max())
+                ratio[small], err[small] = np.nan, np.nan
+                hep.histplot(ratio, dRe, yerr=err, ax=ax, color=COLOURS[t], label=LABELS[t])
+            ax.set_xscale('log')
+            ax.set_ylim(0, 3)
+            ax.axhline(1, color='gray', lw=0.8)
+            finish(ax, 'DY, %s, %s' % (SETS[s], ptLabel), os.path.join(args.out, 'recoGen_%s%s' % (s, tag)), 'reco / gen',
+                   top=3)
+        nJpv = project(jets, ptSel, 'nPV')[0] if isinstance(ptSel, slice) else jets.values()[ptSel]
         large = dRc > LARGE_DR
         for s in SETS:
-            fig, ax = plt.subplots(figsize=(7, 5))
-            for t in TERMS:
-                h = T[s][t].values()
-                names = [a.name for a in T[s][t].axes]
-                h = h[(slice(None),) * names.index('jetPt') + (ptSel,)]
+            fig, ax = plt.subplots()
+            for k, t in enumerate(TERMS):
+                h = T[s][t]
+                names = [a.name for a in h.axes]
+                idx = (slice(None),) * names.index('jetPt') + (ptSel,)
                 if not isinstance(ptSel, slice):
                     names = [n for n in names if n != 'jetPt']
-                h = np.moveaxis(h, [names.index('dR'), names.index('nPV')], [0, 1])
-                y = h[large].sum(axis=0)
-                y = y.sum(axis=tuple(range(1, y.ndim))) / np.where(nJpv > 0, nJpv, np.nan)
-                ax.plot(np.arange(len(y)), y, 'o-', color=COLOURS[t], lw=2, ms=8, label=LABELS[t])
+                y = []
+                for arr in (h.values()[idx], h.variances()[idx]):
+                    a = np.moveaxis(arr, [names.index('dR'), names.index('nPV')], [0, 1])[large].sum(axis=0)
+                    y.append(a.sum(axis=tuple(range(1, a.ndim))) / np.where(nJpv > 0, nJpv, np.nan) ** [1, 2][len(y)])
+                x = np.arange(len(y[0])) + 0.06 * (k - 2.5)         # offsets keep the error bars apart
+                ax.errorbar(x, y[0], yerr=np.sqrt(y[1]), fmt='o-', color=COLOURS[t], lw=2, ms=8, label=LABELS[t])
             ax.set_xticks(np.arange(len(npvE) - 1))
             ax.set_xticklabels(['%d-%d' % (a, b) for a, b in zip(npvE[:-1], npvE[1:])])
-            ax.set_xlabel(r'$N_{PV}^{good}$'); ax.set_ylabel(r'E2C per jet, $\Delta R > %.1f$' % LARGE_DR)
-            ax.axhline(0, color='#999999', lw=0.8)
-            ax.set_title('DY, %s, %s' % (SETS[s], ptLabel), fontsize=10)
-            ax.legend(fontsize=8, frameon=False)
-            fig.tight_layout(); fig.savefig(os.path.join(args.out, 'npv_%s%s.png' % (s, tag)), dpi=120); plt.close(fig)
+            ax.axhline(0, color='gray', lw=0.8)
+            finish(ax, 'DY, %s, %s' % (SETS[s], ptLabel), os.path.join(args.out, 'npv_%s%s' % (s, tag)),
+                   r'E2C per jet, $\Delta R > %.1f$' % LARGE_DR, r'$N_{PV}^{good}$')
 
 
 if __name__ == '__main__':

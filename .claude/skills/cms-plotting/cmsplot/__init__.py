@@ -7,7 +7,6 @@ import os
 from collections import namedtuple
 
 import hist
-import matplotlib
 import matplotlib.pyplot as plt
 import mplhep as hep
 import numpy as np
@@ -46,9 +45,10 @@ def label(ax, data=False, lumi=None, com=COM, text=TEXT, **kw):
     return t
 
 
-def legend(ax, gap=0.03, **kw):
+def legend(ax, gap=0.03, top=None, **kw):
     """Legend in the upper right, moved below the CMS label when they overlap, then y headroom so that no data
-    reaches the band they occupy. Call after label() and after the y scale and lower limit are set."""
+    reaches the band they occupy (top: the highest y to keep clear, default all data including error bars).
+    Call after label() and after the y scale and lower limit are set."""
     if len(ax.get_legend_handles_labels()[0]) > 5:
         kw = dict(dict(ncol=2, fontsize='small'), **kw)
     leg = ax.legend(loc='upper right', **kw)
@@ -63,7 +63,7 @@ def legend(ax, gap=0.03, **kw):
                  + [toAxes.transform(t.get_window_extent(r))[0, 1] for t in texts]) - gap
     log = ax.get_yscale() == 'log'
     f = np.log10 if log else (lambda x: x)
-    lo, top = ax.get_ylim()[0], ax.dataLim.y1
+    lo, top = ax.get_ylim()[0], ax.dataLim.y1 if top is None else top
     if bottom > 0 and top > lo:
         hi = f(lo) + (f(top) - f(lo)) / bottom
         ax.set_ylim(lo, 10 ** hi if log else hi)
@@ -184,8 +184,11 @@ Process = namedtuple('Process', 'name label color signal hist')
 
 
 class Registry:
-    """processes.yaml: `processes` (label, color, signal, sample-name prefixes) and `groupings` (stack order bottom->top,
-    optional `other` folded into a gray 'Other' at the bottom, optional per-grouping `colors` overrides)."""
+    """processes.yaml: `processes` (label, color, signal, sample-name prefixes, optional tag) and `groupings` (stack
+    order bottom->top, optional `other` folded into a gray 'Other' at the bottom, optional per-grouping `colors`).
+
+    Sample keys are a sample name or (sample name, tag) for a split the sample name cannot express (e.g. the jet-truth
+    class); a process with a tag matches only keys with that tag, one without a tag matches any key."""
 
     def __init__(self, path=REGISTRY):
         with open(path) as f:
@@ -215,29 +218,43 @@ class Registry:
     def color(self, grouping, process):
         return self.groupings[grouping].get('colors', {}).get(process, self.processes[process]['color'])
 
-    def _match(self, sample, members):
-        hits = [p for p in members if sample.startswith(tuple(self.processes[p]['samples']))]
+    def assign(self, key, grouping='default'):
+        """The process of `key` (sample or (sample, tag)) in the grouping, or OTHER if it is folded into Other."""
+        g = self.groupings[grouping]
+        sample, tag = (key, None) if isinstance(key, str) else key
+        hits = [p for p in list(g['order']) + list(g.get('other', []))
+                if sample.startswith(tuple(self.processes[p]['samples']))
+                and self.processes[p].get('tag') in (None, tag)]
         if len(hits) != 1:
-            raise ValueError('sample %s matches %s of the grouping (needs exactly one)' % (sample, hits or 'none'))
-        return hits[0]
+            raise ValueError('sample %s matches %s of grouping %s (needs exactly one)' % (key, hits or 'none', grouping))
+        return OTHER if hits[0] in g.get('other', []) else hits[0]
+
+    def describe(self, name, grouping='default'):
+        """(label, color, signal) of a process or OTHER in the grouping."""
+        if name == OTHER:
+            return OTHER, OTHER_COLOR, False
+        d = self.processes[name]
+        return d['label'], self.color(grouping, name), bool(d.get('signal'))
 
     def group(self, samples, grouping='default'):
-        """{sample name: hist} -> [Process], bottom of the stack first; processes without samples are left out."""
-        g = self.groupings[grouping]
-        other = list(g.get('other', []))
+        """{sample key: hist} -> [Process], bottom of the stack first; processes without samples are left out."""
         sums = {}
-        for s, h in samples.items():
-            p = self._match(s, list(g['order']) + other)
-            key = OTHER if p in other else p
-            sums[key] = h.copy() if key not in sums else sums[key] + h
-        out = []
-        if OTHER in sums:
-            out.append(Process(OTHER, OTHER, OTHER_COLOR, False, sums[OTHER]))
-        for p in g['order']:
-            if p in sums:
-                d = self.processes[p]
-                out.append(Process(p, d['label'], self.color(grouping, p), bool(d.get('signal')), sums[p]))
-        return out
+        for k, h in samples.items():
+            p = self.assign(k, grouping)
+            sums[p] = h.copy() if p not in sums else sums[p] + h
+        return [Process(p, *self.describe(p, grouping), sums[p]) for p in self.order(grouping) if p in sums]
+
+    def order(self, grouping='default'):
+        """Process names bottom -> top, OTHER first when the grouping folds any."""
+        g = self.groupings[grouping]
+        return ([OTHER] if g.get('other') else []) + list(g['order'])
+
+
+def figureLegend(fig, ax, ncol=4, y=0.06, **kw):
+    """Grid figures: one legend below all panels (top at figure fraction y) with the handles of `ax`; panels then
+    carry only their name, e.g. legend(panel, handles=[], title=name)."""
+    h, lab = ax.get_legend_handles_labels()
+    return fig.legend(h, lab, loc='upper center', bbox_to_anchor=(0.5, y), ncol=ncol, **kw)
 
 
 def stack(ax, procs, area=False, width='none'):

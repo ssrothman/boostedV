@@ -110,6 +110,17 @@ class RegistryTests(unittest.TestCase):
         full = {p.name: p.color for p in self.reg.group(self.samples)}
         self.assertTrue(all(full[p.name] == p.color for p in sub))
 
+    def test_tagged_keys(self):
+        one = lambda w: wh([w] * 3, [w] * 3)
+        hs = {('ZZto2L2Q_x', 'bosonJet'): one(1.0), ('ZZto2L2Q_x', 'otherJet'): one(2.0),
+              ('DYto2L_x', 'bosonJet'): one(5.0), ('DYto2L_x', 'otherJet'): one(7.0)}
+        procs = self.reg.group(hs, 'e2cFine')
+        self.assertEqual([p.name for p in procs], ['ZZBosonJet', 'SignalOtherJet', 'DY'])
+        np.testing.assert_allclose([p.hist.values()[0] for p in procs], [1.0, 2.0, 12.0])   # untagged DY takes both
+        self.assertEqual([p.name for p in self.reg.group(hs, 'e2cGroup')], ['Other', 'SignalBosonJet', 'DY'])
+        with self.assertRaises(ValueError):                    # a tagged process never matches an untagged key
+            self.reg.group({'ZZto2L2Q_x': one(1.0)}, 'e2cFine')
+
     def test_unmatched_sample_is_an_error(self):
         with self.assertRaises(ValueError):
             self.reg.group(dict(self.samples, WWto4Q_powheg=wh([1, 1, 1], [1, 1, 1])))
@@ -193,6 +204,15 @@ class Drawing(unittest.TestCase):
         self.assertFalse(any(leg.get_window_extent(r).overlaps(x.get_window_extent(r)) for x in t[:2]))
         top = toAxes.transform(ax.transData.transform([(0, 4)]))[0, 1]           # highest data point
         self.assertLess(top, min(y0(leg), y0(t[1])))
+        fig3, ax3, _ = cmsplot.figure(ratio=False)
+        ax3.errorbar([0, 1], [1.0, 1.0], yerr=[0.1, 50.0], label='x')
+        ax3.set_ylim(0, 3)
+        cmsplot.label(ax3)
+        leg3 = cmsplot.legend(ax3, top=1.1)
+        r3 = fig3.canvas.get_renderer()
+        self.assertLess(ax3.get_ylim()[1], 10)                                   # the long error bar is ignored
+        self.assertLess(ax3.transAxes.inverted().transform(ax3.transData.transform([(0, 1.1)]))[0, 1],
+                        ax3.transAxes.inverted().transform(leg3.get_window_extent(r3))[0, 1])
         fig2, ax2, _ = cmsplot.figure(ratio=False)
         t2 = cmsplot.label(ax2, lumi=None)
         self.assertGreaterEqual(ax2.transAxes.inverted().transform(t2[1].get_window_extent(r))[0, 1], 1)   # above

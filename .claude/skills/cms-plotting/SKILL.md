@@ -15,10 +15,12 @@ Python + **mplhep with the CMS style**, always. Before writing a script, check `
 | `style()` | `hep.style.use('CMS')`, call before plotting |
 | `label(ax, data=False, lumi=None, com=13.6, text='Work in progress')` | `hep.cms.label`; `data=False` adds "Simulation"; lumi in fb⁻¹ |
 | `figure(ratio=True)` | `(fig, ax, rax)`, 3:1 main/ratio pads sharing x |
-| `legend(ax)` | after `label`: legend upper right, below the CMS label if they collide, y headroom so neither covers data |
+| `legend(ax, top=None)` | after `label`: legend upper right, below the CMS label if they collide, y headroom so neither covers data (`top`: highest y to keep clear) |
+| `figureLegend(fig, ax, ncol, y)` | grids: one legend below all panels; each panel then gets `legend(panel, handles=[], title=name)` |
 | `transform(h, area=False, width='none'\|'linear'\|'log', total=None)` | unit-area and/or per-bin-width histogram with propagated variances (area keeps the bin–total correlation) |
 | `ratio(num, den, mode)` | `(values, errors)`; mode `uncorrelated` \| `split` \| `subset` (below) |
-| `Registry().group(samples, grouping)` | `{sample: hist}` → `[Process(name, label, color, signal, hist)]`, bottom of the stack first |
+| `Registry().group(samples, grouping)` | `{key: hist}` → `[Process(name, label, color, signal, hist)]`, bottom of the stack first; key = sample or `(sample, tag)` |
+| `Registry().assign(key, grouping)`, `order`, `describe` | process of one key; process names bottom→top; `(label, color, signal)` |
 | `stack(ax, procs, area, width)` | filled stack plus a hatched total "Stat. unc." band; returns the transformed total |
 | `signalOverBackground(rax, procs)` | each signal process / Σ background on the ratio pad |
 | `band(ax, edges, center, err)`, `ratioPoints`, `ratioLimits` | MC band (e.g. around 1), ratio points, pad y-range |
@@ -35,7 +37,9 @@ Tests: `python3 -m unittest discover -s .claude/skills/cms-plotting/tests` (dev 
    unique within the grouping. Different groupings (e.g. `default` with all ZH vs `higgsSplit`) are expected.
    If a sample is unmatched, or a plot needs a new split, add a process or grouping to the yaml. Keep the yield
    order and each process's default colour, fold the tail into `other` past 10, and rerun the tests. Do not
-   bypass the registry.
+   bypass the registry. **Whenever a plot splits samples in a way the registry cannot express** (e.g. by jet
+   truth), extend the registry first rather than grouping in the script: add a tag (keys `(sample, tag)`, as the
+   `bosonJet`/`otherJet` processes do) or a new matching field with its unit test.
 3. **Ratio pad** whenever > 1 curve, unless the user says otherwise:
    overlays → ratio to the first (reference) curve, `uncorrelated`;
    MC stack → `signalOverBackground` (one line per signal process);
@@ -57,7 +61,8 @@ Tests: `python3 -m unittest discover -s .claude/skills/cms-plotting/tests` (dev 
    normalisation ("Events / bin", "Fraction / GeV", "1/N dN/dln x"). No titles: put the selection as text inside
    the axes. The legend sits inside the axes without covering data (`hep.yscale_legend(ax)` or more y headroom).
    Tick labels only on the bottom pad. `label` moves "CMS …" inside the frame when it would collide with the
-   lumi text; `legend` then places the legend and the headroom.
+   lumi text; `legend` then places the legend and the headroom. Grids of panels: one CMS label (first panel),
+   `figureLegend` below, panel names as handle-free legend titles, a ratio sub-pad per panel.
 7. **Save** PDF and PNG (`cmsplot.save`).
 
 ## General visualization rules (kept from dataviz)
