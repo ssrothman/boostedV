@@ -79,7 +79,7 @@ def drGrid(panes, bins, label):
     fig = plt.figure(figsize=(10 * ncol, 22))
     outer = fig.add_gridspec(2, ncol, hspace=0.25, wspace=0.3)
     axis = hist.axis.Variable(bins)
-    first = None
+    first, top = None, []
     for k, (name, curves) in enumerate(panes):
         inner = outer[k // ncol, k % ncol].subgridspec(2, 1, height_ratios=[3, 1], hspace=0.05)
         pane = fig.add_subplot(inner[0])
@@ -105,12 +105,14 @@ def drGrid(panes, bins, label):
         pane.tick_params(labelbottom=False)
         rax.set_xlabel(r'$\Delta R$(axis, %s)' % label)
         rax.set_ylabel('ratio to jet')
+        if k < ncol:
+            top.append(pane)
         if first is None:
             first = pane
-            cmsplot.label(pane)
             cmsplot.figureLegend(fig, pane, ncol=4, y=0.05)
         cmsplot.legend(pane, handles=[], title=name + ('\nfirst/last bin: under/overflow' if pane is first else ''),
                        title_fontsize='small')
+    cmsplot.figureLabel(fig, top)
     return fig
 
 

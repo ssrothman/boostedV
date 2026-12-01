@@ -217,6 +217,18 @@ class Drawing(unittest.TestCase):
         t2 = cmsplot.label(ax2, lumi=None)
         self.assertGreaterEqual(ax2.transAxes.inverted().transform(t2[1].get_window_extent(r))[0, 1], 1)   # above
 
+    def test_figure_label_spans_the_top_row(self):
+        cmsplot.style()
+        fig, axs = plt.subplots(2, 3, figsize=(30, 20))
+        t = cmsplot.figureLabel(fig, list(axs[0]), lumi=300)
+        r = fig.canvas.get_renderer()
+        toFig = fig.transFigure.inverted()
+        box = lambda a: toFig.transform(a.get_window_extent(r))
+        left, right = axs[0][0].get_position(), axs[0][-1].get_position()
+        self.assertAlmostEqual(box(t[0])[0, 0], left.x0, delta=0.01)             # 'CMS' over the left edge
+        self.assertAlmostEqual(box(t[2])[1, 0], right.x1, delta=0.01)            # lumi over the right edge
+        self.assertTrue(all(box(x)[0, 1] >= left.y1 - 1e-3 for x in t if x is not None))   # above the grid
+
 
 if __name__ == '__main__':
     unittest.main()

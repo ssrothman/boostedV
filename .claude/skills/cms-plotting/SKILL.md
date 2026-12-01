@@ -16,6 +16,7 @@ Python + **mplhep with the CMS style**, always. Before writing a script, check `
 | `label(ax, data=False, lumi=None, com=13.6, text='Work in progress')` | `hep.cms.label`; `data=False` adds "Simulation"; lumi in fb⁻¹ |
 | `figure(ratio=True)` | `(fig, ax, rax)`, 3:1 main/ratio pads sharing x |
 | `legend(ax, top=None)` | after `label`: legend upper right, below the CMS label if they collide, y headroom so neither covers data (`top`: highest y to keep clear) |
+| `figureLabel(fig, topRowAxes, ...)` | grids: one CMS label above the whole grid (label()'s keywords) |
 | `figureLegend(fig, ax, ncol, y)` | grids: one legend below all panels; each panel then gets `legend(panel, handles=[], title=name)` |
 | `transform(h, area=False, width='none'\|'linear'\|'log', total=None)` | unit-area and/or per-bin-width histogram with propagated variances (area keeps the bin–total correlation) |
 | `ratio(num, den, mode)` | `(values, errors)`; mode `uncorrelated` \| `split` \| `subset` (below) |
@@ -61,7 +62,7 @@ Tests: `python3 -m unittest discover -s .claude/skills/cms-plotting/tests` (dev 
    normalisation ("Events / bin", "Fraction / GeV", "1/N dN/dln x"). No titles: put the selection as text inside
    the axes. The legend sits inside the axes without covering data (`hep.yscale_legend(ax)` or more y headroom).
    Tick labels only on the bottom pad. `label` moves "CMS …" inside the frame when it would collide with the
-   lumi text; `legend` then places the legend and the headroom. Grids of panels: one CMS label (first panel),
+   lumi text; `legend` then places the legend and the headroom. Grids of panels: one CMS label above the whole grid (`figureLabel`),
    `figureLegend` below, panel names as handle-free legend titles, a ratio sub-pad per panel.
 7. **Save** PDF and PNG (`cmsplot.save`).
 

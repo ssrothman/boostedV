@@ -250,6 +250,17 @@ class Registry:
         return ([OTHER] if g.get('other') else []) + list(g['order'])
 
 
+def figureLabel(fig, top, **kw):
+    """Grid figures: one CMS label above the whole grid ('CMS ...' over the left edge, lumi and sqrt(s) over the right
+    edge); top: the axes of the top row. Takes label()'s keywords."""
+    boxes = [ax.get_position() for ax in top]
+    x0, x1 = min(b.x0 for b in boxes), max(b.x1 for b in boxes)
+    y0, y1 = min(b.y0 for b in boxes), max(b.y1 for b in boxes)
+    span = fig.add_axes([x0, y0, x1 - x0, y1 - y0], frameon=False, zorder=-1)
+    span.set_axis_off()
+    return label(span, **kw)
+
+
 def figureLegend(fig, ax, ncol=4, y=0.06, **kw):
     """Grid figures: one legend below all panels (top at figure fraction y) with the handles of `ax`; panels then
     carry only their name, e.g. legend(panel, handles=[], title=name)."""

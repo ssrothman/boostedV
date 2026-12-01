@@ -122,10 +122,10 @@ def ratioPad(fam, rax, points, colors, **kw):
 
 
 def finish(fig, pads, selection, path):
-    """The CMS label on the first panel, one legend below the grid, the panel names (the first also the selection)
-    as handle-free legends, PDF + PNG."""
+    """The CMS label above the grid, one legend below it, the panel names (the first also the selection) as
+    handle-free legends, PDF + PNG."""
     first = pads[0][0][0]
-    cmsplot.label(first, lumi=LUMI)
+    cmsplot.figureLabel(fig, [ax for ax, _ in pads[0]], lumi=LUMI)
     cmsplot.figureLegend(fig, first)
     for r, kind in enumerate(('ch', 'all')):
         for c, s in enumerate(('jet', 'hemi', 'evt')):
@@ -161,6 +161,7 @@ def shapes(fam, g, grouping, selection, path, bosonLines=False):
 def chargedVsAll(fam, g, selection, path):
     fig = plt.figure(figsize=(30, 20))
     outer = fig.add_gridspec(2, 3, hspace=0.25, wspace=0.3)
+    top = []
     for r, proc in enumerate(('SignalBosonJet', 'DY')):
         lab, col, _ = REGISTRY.describe(proc, 'e2cGroup')
         for c, s in enumerate(('jet', 'hemi', 'evt')):
@@ -175,11 +176,12 @@ def chargedVsAll(fam, g, selection, path):
             rr, ee = cmsplot.ratio(hCh, hAll, 'subset')         # charged pairs are a subset of all pairs
             ratioPad(fam, rax, [(k * rr, k * ee)], [col])
             axes(fam, ax, rax, 'E2C / jet / ' + ('d ln x' if fam.log else 'GeV'), 'charged / all')
-            if r == 0 and c == 0:
-                cmsplot.label(ax, lumi=LUMI)
+            if r == 0:
+                top.append(ax)
             name = '%s: %s' % (lab, SETNAME[s])
             cmsplot.legend(ax, title=selection + '\n' + name if r == c == 0 else name, fontsize='x-small',
                            title_fontsize='x-small')
+    cmsplot.figureLabel(fig, top, lumi=LUMI)
     cmsplot.save(fig, path)
 
 
@@ -204,7 +206,7 @@ def sOverB(fam, p, sig, selection, path):
         if not fam.log:
             ax.set_ylim(bottom=0)
     axs[0].set_ylabel('S / B per x bin')
-    cmsplot.label(axs[0], lumi=LUMI)
+    cmsplot.figureLabel(fig, list(axs), lumi=LUMI)
     for ax, kind in zip(axs, ('ch', 'all')):
         cmsplot.legend(ax, title=('S = %s\n%s\n' % (lab, selection) if ax is axs[0] else '') + KIND[kind],
                        fontsize='x-small', title_fontsize='x-small')
