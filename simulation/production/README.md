@@ -5,13 +5,14 @@ Runs `../configs/eecNano_cfg.py` (or, per sample with `cmsswConfig: lheNano_cfg.
 
 | File | Role |
 |---|---|
-| `samples.yaml` | manifest: one entry per sample (dataset or file list, MC/data, GlobalTag, analysis YAML, lumi mask, backend, splitting; optional `cmsswConfig` and `writeConstituents` (default false: cmsRun `writeConstituents=1`)) |
-| `samples_zxall.yaml` | all 30 ZX_test samples (signal, DY, ttbar, WW, single top, ZH) with the current code |
-| `samples_lhe.yaml` | unselected LHE NANO of ZZ/WZ -> 2l2q and DY PTLL-200to400/400to600/600 (truth rho, AN Appendix A) |
+| `samples.yaml` | manifest: one entry per sample (dataset or file list, MC/data, GlobalTag, analysis YAML, lumi mask, backend, splitting; optional `cmsswConfig`, `writeConstituents` (default false: cmsRun `writeConstituents=1`) and `lheVptMax`) |
+| `samples_ZX_careful_<step>.yaml` | ZX_careful productions. Step 1 is hand-written (not submitted); the others are written by `make_step<N>_samples.py`, run in order by `../generate.py --what manifests` (`--check` compares them with the committed files; step 6 needs the deleted step-4 merge registry and is skipped). `_step6_recover.yaml` reruns the failed step-6 CRAB jobs on condor from `recover_step6/`; `_step6b.yaml` is the step-6 reprocessing |
+| `samples_zxb2b_bkg.yaml` | ZX_test production (background completion) |
+| `samples_zxall.yaml`, `samples_lhe.yaml` | prepared, never submitted: all 30 ZX_test samples; unselected LHE NANO of ZZ/WZ -> 2l2q and DY PTLL-200to400/400to600/600 (truth rho) |
 | `samples.schema.yaml`, `manifest.py` | schema and loader; the loader also validates every referenced analysis YAML |
 | `submit.py` | submits samples under a tag; records provenance |
 | `crabBackend.py` | one CRAB task per sample |
-| `condorBackend.py`, `job.sh` | DAS file list in chunks, CMSSW tarball on EOS, one condor job per chunk |
+| `condorBackend.py`, `job.sh` | DAS file list in chunks, CMSSW tarball on EOS, one condor job per chunk (LPC helpers shared with the analysis: `../../utilities/condor.py`) |
 | `status.py` | progress; `--resubmit` resubmits failed jobs |
 | `merge.py` | hadd of the histogram files, NANO bookkeeping (`sample.json`), processed lumis for data |
 | `compareOutputs.py` | object-by-object comparison of two NANO or histogram files |
@@ -44,10 +45,14 @@ cd .../simulation/production
 - `lumiMask`: certification JSON for data (required), `''` for MC. Pin a dated directory under `/cvmfs/cms-griddata.cern.ch/cat/metadata/DC/`, not `latest/`.
 - `splitting`: `files` (both backends) or `events` (CRAB `EventAwareLumiBased`), with `unitsPerJob`.
 - `maxJobs`: `-1` for everything, N for a test run of the first N jobs.
+- `lheVptMax` (optional, MC with `eecNano_cfg.py` or `leptonStudy_cfg.py`): passed to cmsRun; only events with LHE V pT below it
+  are written, which makes an inclusive sample exclusive (the inclusive DY below the PTLL bins). `genEventSumw` still counts every event.
 
 ## Merging
 `merge.py` uses exactly the complete jobs. It refuses if any expected job is missing (condor: `jobs.txt`; CRAB: the job list saved by the last `status.py`), unless `--allow-missing` is given. With `--tag`, it also refuses if there is no job list at all, which for CRAB means `status.py` has not been run yet.
-`--recover-tag R` replaces the missing jobs of `--tag` by the jobs of tag R for the samples that exist there (a rerun of those jobs' inputs, e.g. CRAB failures redone on condor); it refuses if R has an incomplete job or the sample has no missing job. R's jobs appear in `sample.json` as 100000 + index, the replaced ones as `replacedJobs`.
+`--recover-tag R` replaces the missing jobs of `--tag` by the jobs of tag R for the samples that exist there (a rerun of those jobs' inputs, e.g. CRAB failures redone on condor); it refuses if R has an incomplete job, if the sample has no missing job, or if a lumi section appears both in R and in the kept
+jobs (or twice in R), which would mean R reran input that was already processed (assumes no input lumi spans two files: none
+of the 28.5k lumis of 99 step-6b job outputs did). R's jobs appear in `sample.json` as 100000 + index, the replaced ones as `replacedJobs`.
 - **`merged/hists.root`**: `hadd` of the histogram files.
   - Values and covariance (sums of w·h and w²·hhᵀ), `sumW`, `sumW2` and `nEvents` add.
   - The axis histograms and `axisTypes` are identical in every job and survive unchanged.

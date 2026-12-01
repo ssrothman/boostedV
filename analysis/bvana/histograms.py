@@ -134,10 +134,8 @@ class HistDef:
             if self.renorm is None:
                 w = cache[('w',) + level]
             else:
-                perJet = view.entries(self.observable)[1]
-                ew = cache[('tuple',) + level]
-                ew = ew * ak.broadcast_arrays((perJet.E_jet / self.renorm(ns)) ** (perJet.n * perJet.N), ew)[0]
-                w = w * ew
+                entries, perJet = view.entries(self.observable)
+                w = w * cache[('tuple',) + level] * eecTools.renormFactor(entries, perJet, self.renorm(ns))
         if self.weight is not None:
             w = w * ak.broadcast_arrays(self.weight(ns), template)[0]
         cutKey = level + tuple(c.text for c in self.cuts)

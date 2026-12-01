@@ -12,6 +12,8 @@ import yaml
 ANALYSIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORK = os.path.join(os.path.dirname(ANALYSIS), 'simulation', 'production', 'work')
 XSEC = os.path.join(ANALYSIS, 'xsec.yaml')
+# Luminosity at which projected yields and significances are quoted (300 fb^-1), not that of any dataset.
+PROJECTED_LUMI_PB = 300000.0
 
 
 class Sample:

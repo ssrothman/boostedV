@@ -398,20 +398,21 @@ class BuiltProcess(unittest.TestCase):
 
     def test_lhe_vpt_max(self):
         cfg = loadDefault()
-        cfg['selection']['lheVptMax'] = 200.0
-        p = buildProcess(cfg)
+        vpt = ('globalTag=' + TEST_GT, 'lheVptMax=200')
+        p = buildProcess(cfg, extra=vpt)
         self.assertEqual(p.lheVptFilter.vptMax.value(), 200.0)
         self.assertTrue(str(p.anySelectedPath).startswith('lheVptFilter+anySelectedFilter'))
         self.assertTrue(str(p.Zmumu_reco_AggPath).startswith('lheVptFilter+ZmumuFilter'))
         self.assertNotIn('lheVptFilter', p.genWeightsPath.moduleNames())   # sums of weights count every event
         self.assertFalse(hasattr(buildProcess(loadDefault()), 'lheVptFilter'))
-        for bad in (0, -5, 'x'):
-            cfg['selection']['lheVptMax'] = bad
-            with self.assertRaises(analysisConfig.ConfigError):
-                buildProcess(cfg)
-        cfg['selection']['lheVptMax'] = 200.0
+        self.assertFalse(hasattr(buildProcess(cfg, extra=('globalTag=' + TEST_GT, 'lheVptMax=0')), 'lheVptFilter'))
         with self.assertRaises(analysisConfig.ConfigError):
-            buildProcess(cfg, isMC=0)
+            buildProcess(cfg, extra=('globalTag=' + TEST_GT, 'lheVptMax=-5'))
+        with self.assertRaises(analysisConfig.ConfigError):
+            buildProcess(cfg, isMC=0, extra=vpt)
+        cfg['selection']['lheVptMax'] = 200.0   # no longer a configuration key
+        with self.assertRaises(analysisConfig.ConfigError):
+            buildProcess(cfg)
 
     def test_levels_select_written_events_and_aggregation(self):
         for levels in (['reco'], ['gen'], ['reco', 'gen']):

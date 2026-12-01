@@ -1,4 +1,4 @@
-# ZX_careful step 7 (ZX_careful_step7_plan.md): E2C of six particle sets on the step-6 NANO with the settled step-5 selection
+# ZX_careful step 7 (ZX_careful.md): E2C of six particle sets on the step-6 NANO with the settled step-5 selection
 # (notes/ZX_careful_AN/appendix_selection.tex). Weights: genWeight (x xsec x lumi / genEventSumw with --lumi) x pileup weight.
 # Events passing both channels count in Zmumu only. For tag 20261126_zxcareful-step6b and later (the event tables exclude the
 # Z leptons); the step-6 tag needs select removeZLeptons: true on the event sets.

@@ -33,3 +33,4 @@ __pycache__/
 /notes/ZX_careful_AN/ZX_careful_AN.toc
 /notes/ZX_careful_AN/ZX_careful_AN.fdb_latexmk
 /notes/ZX_careful_AN/ZX_careful_AN.fls
+*.egg-info/

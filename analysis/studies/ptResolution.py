@@ -11,7 +11,6 @@ and one figure per sample group and pT_true bin.
 """
 import argparse
 import os
-import sys
 
 import matplotlib
 matplotlib.use('Agg')
@@ -19,9 +18,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import mplhep as hep  # noqa: E402
 import numpy as np  # noqa: E402
 
-import sensitivityScan  # noqa: E402
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
-from bvana.plotting import label  # noqa: E402
+from bvana import scan
+from bvana.plotting import label
 
 GROUPS = (('VV', ('WZ', 'ZZ'), 0), ('ZH', ('ZH',), 0), ('DY', ('DY',), 3))
 TRUTH_BINS = (0.0, 200.0, 300.0, 400.0, 600.0, np.inf)
@@ -48,7 +46,7 @@ def main():
     ap.add_argument('-o', '--outdir', required=True)
     a = ap.parse_args()
     os.makedirs(a.outdir, exist_ok=True)
-    t = sensitivityScan.loadTables(a.tables)
+    t = scan.loadTables(a.tables)
     t['absEta'] = np.abs(t['eta'])
     base = (t['zPt'] > 200) & (t['pt'] > 200) & (t['absEta'] < 2.0) & (t['allMediumId'] > 0)
     lines = ['# Jet pT and Z pT vs the true pT', '', 'Tables %s; sensitivity baseline; r = (pT_true - pT_reco) / pT_true.'

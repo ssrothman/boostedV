@@ -17,10 +17,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'analysis', 'studies'))
 import make_step2_binned as mb  # noqa: E402
-import leptonStudy as ls  # noqa: E402
+from bvana import leptonstudy as ls
 
 DY, PALETTE, EDGES, CENTERS = mb.DY, mb.PALETTE, mb.EDGES, mb.CENTERS
 PTL = ls.PTL_EDGES

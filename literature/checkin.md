@@ -122,4 +122,4 @@ At the low end, the trigger rather than containment will set the reach. Current 
   - double-encoded table URLs.
 
   Both bugs are covered by tests (11 pass).
-- **Logs.** Full history in `progress.log.md`, findings in `journal.md`, and BibTeX for all deep papers in `refs.bib`.
+- **Logs.** The plan, search log and progress log of step 1 were deleted on 2026-12-01 (in the git history). BibTeX for all deep papers: `refs.bib`.

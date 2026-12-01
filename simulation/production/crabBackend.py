@@ -21,6 +21,8 @@ def makeConfig(sample, name, tag, man, workArea):
                              'isMC=%d' % sample['isMC'], 'outputFile=nano.root', 'histFile=hists.root']
     if sample['writeConstituents']:
         c.JobType.pyCfgParams.append('writeConstituents=1')
+    if sample['lheVptMax']:
+        c.JobType.pyCfgParams.append('lheVptMax=%g' % sample['lheVptMax'])
     c.JobType.maxMemoryMB = 2500   # the memory CRAB guarantees at every site; more can leave jobs idle
     c.Data.inputDataset = sample['input']['dataset']
     c.Data.splitting = SPLITTING[sample['splitting']['mode']]

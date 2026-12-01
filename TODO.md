@@ -37,7 +37,7 @@ Open questions for outside groups and decisions are in `OPEN_QUESTIONS.md`; this
 - [ ] Jet veto map: document its effect on the observables (JME requirement); the (eta, phi) occupancy is done (`analysis/studies/jetVetoMapOccupancy.py`, AN Fig. "vetomap", 2026-11-18).
 - [ ] Exact final cutflow rows (reco and gen) from `samples_zxall.yaml` once produced.
 - [ ] Submit `samples_zxall.yaml` (all 30 samples, current code) and `samples_lhe.yaml` (unselected LHE NANO, ZZ/WZ and DY 200-400/400-600/600); prepared, not submitted (2026-11-18).
-- [ ] High-statistics AN Appendix A: `truthRho.py`/`truthStudy.py` hold every decay in memory; accumulate the sums per file.
+- [ ] High-statistics AN Appendix A: `truthRho.py` and the untracked `plots/axisStudy_20261118/truthStudy.py` hold every decay in memory; accumulate the sums per file.
 - [ ] High-statistics AN Appendix B: `axisStudy.py` concatenates the per-entry E1C tables; reduce each file to per-jet sums. Then QCD (DY, `axisDeltaR.py --truth parton`) and Higgs (ZH, `--truth higgs`) versions of the dR figure.
 - [ ] Analysis configs: switch from the MiniAOD `msoftdrop` to `axisSoftDropMass` once a production contains it.
 - [ ] Report the `PFJetIDSelectionFunctor` TIGHTLEPVETO NHF bug (CMSSW_15_0_22) to JME / CMSSW.

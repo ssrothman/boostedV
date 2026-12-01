@@ -2,7 +2,7 @@
 """AK8-jet E2C vs jet pT x Delta R: stacked processes with a (DY + X) / DY ratio pad, for jets with pT > 600 GeV,
 without a tagger cut and with a cut on the GloParT Xqq or Xbb score that keeps FRACTION of the DY jets.
 
-  python3 run.py ../archive/analysis/configs/jetfree_ptdR_plots.yaml --tag ... --lumi 326030 -o out.coffea
+  python3 run.py ../archive/analysis/configs/jetfree_ptdR_plots.yaml --tag ... --lumi 300000 -o out.coffea
   python3 plotting/ptdRPlots.py out.coffea -o outdir [--fraction 0.01]
 
 Both channels are summed. Groups by sample-name prefix (GROUPS); the plots with the 'ZH two-prong' group are written
@@ -12,14 +12,13 @@ bins included) is closest to FRACTION; the achieved fractions are printed and wr
 import argparse
 import json
 import os
-import sys
 
 import hist
 import numpy as np
 from coffea.util import load
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
-from bvana import plotting  # noqa: E402
+from bvana import plotting
+from bvana.samples import PROJECTED_LUMI_PB
 
 REGIONS = ('ZmumuReco', 'ZeeReco')
 GROUPS = {'DY': ('DYto2L',), 'ZZ': ('ZZto',), 'ZW': ('WZto',), 'background (ttbar)': ('TTto',),
@@ -68,7 +67,7 @@ def main():
     ap.add_argument('input')
     ap.add_argument('-o', '--output', required=True)
     ap.add_argument('--fraction', type=float, default=0.01)
-    ap.add_argument('--lumi', type=float, default=326.03, help='label, fb^-1')
+    ap.add_argument('--lumi', type=float, default=PROJECTED_LUMI_PB / 1000, help='label, fb^-1')
     a = ap.parse_args()
     out = load(a.input)
     os.makedirs(a.output, exist_ok=True)

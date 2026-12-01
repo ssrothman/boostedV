@@ -1,6 +1,6 @@
 """Tests of the step-7 additions to bvana: region jetChoice and extraLeptonVeto, ceec:<name> histograms, removeZLeptons
-(run from analysis/ in the dev env). The file tests need a step-6-format NANO (default: the 1000-event DY PTLL 400-600 dev
-file of ZX_careful_step7_plan.md part B; ANALYSIS_TEST_STEP6NANO overrides) and are skipped without it.
+(run from analysis/ in the dev env). The file tests need a step-6-format NANO (default: testdata/step7_dev/DY400_step6b_1000ev.root,
+1000 DY PTLL 400-600 events; ANALYSIS_TEST_STEP6NANO overrides) and are skipped without it.
 """
 import os
 import unittest
@@ -66,6 +66,46 @@ class ExtraLeptons(unittest.TestCase):
                     depth_limit=1)
         spec = {'ptMin': 10.0, 'muonLevel': 2, 'electronLevel': 1, 'ip': 1}
         self.assertEqual(list(extraLeptons(ev, 'Zmumu', spec)), [1])
+
+
+def flatEvent(jets, ak4):
+    """One-event flat columns for settledjet.choose: Zmumu with pT(ll) 300 at phi pi, a generator Z along phi 0, jets [(pt, eta, phi)]
+    (tight ID, 10 constituents) and selected AK4 jets [(pt, eta, phi)]."""
+    from bvana import settledjet as sj
+    col = lambda v, dtype=float: ak.unflatten(np.asarray(v, dtype=dtype), [len(v)])
+    a = {'RecoJet_' + c: col([0.0] * len(jets)) for c in sj.JET_COLS_RECO}
+    for c, k in (('pt', 0), ('jecPt', 0), ('rawPt', 0), ('eta', 1), ('phi', 2)):
+        a['RecoJet_' + c] = col([j[k] for j in jets])
+    a['RecoJet_jetId'] = col([2] * len(jets), np.int64)
+    a['RecoJet_nConstituents'] = col([10] * len(jets), np.int64)
+    for c, k in (('pt', 0), ('eta', 1), ('phi', 2)):
+        a['AK4Jet_' + c] = col([j[k] for j in ak4])
+    a['AK4Jet_jetId'] = col([2] * len(ak4), np.int64)
+    a.update({'ZmumuLeptons_eta': col([2.0, -2.0]), 'ZmumuLeptons_phi': col([3.0, 3.0]),
+              'ZmumuBoson_pt': col([300.0]), 'ZmumuBoson_phi': col([np.pi])})
+    gen = dict(found=1, pdgId=23, pt=300.0, eta=0.0, phi=0.0, mass=91.0, q1_pt=150.0, q1_eta=0.1, q1_phi=0.0, q2_pt=150.0,
+               q2_eta=-0.1, q2_phi=0.0, dRqq=0.2)
+    a.update({'GenHadV_' + c: ak.Array([gen[c]]) for c in sj.GENV})
+    return a
+
+
+class ChooseNoTruncation(unittest.TestCase):
+    def test_jet_beyond_padding(self):
+        """12 leading jets outside |eta| < 2.4; the 13th is the only candidate."""
+        from bvana import jetstudy, settledjet
+        jets = [(500.0 - k, 3.0, 0.0) for k in range(12)] + [(300.0, 0.0, 0.0)]
+        ok, chosen, isB = settledjet.choose(flatEvent(jets, []), 'Zmumu', jetstudy.buildVariants()['cf4_clean'])
+        self.assertEqual((list(ok), list(chosen), list(isB)), ([True], [12], [True]))
+
+    def test_ak4_beyond_padding(self):
+        """25 AK4 jets; only the 25th is farther than 1.2 from the chosen jet, so only it can veto (alpha 0)."""
+        from bvana import jetstudy, settledjet
+        ak4 = [(30.0, 0.0, 0.02 * k) for k in range(24)] + [(30.0, 0.0, 2.0)]
+        v = jetstudy.buildVariants()
+        ok, _, _ = settledjet.choose(flatEvent([(300.0, 0.0, 0.0)], ak4), 'Zmumu', v['alpha0'])
+        self.assertEqual(list(ok), [False])
+        ok, _, _ = settledjet.choose(flatEvent([(300.0, 0.0, 0.0)], ak4[:24]), 'Zmumu', v['alpha0'])
+        self.assertEqual(list(ok), [True])
 
 
 def config(select=None, source='jet', eventTable='RecoEvtAllJet'):

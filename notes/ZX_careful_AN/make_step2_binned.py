@@ -7,7 +7,6 @@ import glob
 import gzip
 import json
 import os
-import sys
 
 import matplotlib
 matplotlib.use('Agg')
@@ -15,10 +14,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'analysis', 'studies'))
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'analysis'))
-import leptonStudy as ls  # noqa: E402
-from bvana.samples import xsecs  # noqa: E402
+from bvana import leptonstudy as ls
+from bvana.samples import xsecs
 
 DY = ['DYto2L-4Jets_MLL-50_LHEVpt0to200_MLM', 'DYto2L-4Jets_MLL-50_PTLL-200to400_MLM', 'DYto2L-4Jets_MLL-50_PTLL-400to600_MLM',
       'DYto2L-4Jets_MLL-50_PTLL-600_MLM']

@@ -144,7 +144,7 @@ The channel types, with the YAML keys of each:
 The `<ch>Boson` mass of a leptonMET channel is the invariant mass of lepton + reconstructed neutrino, not m_T.
 
 **Back-to-back jet** (every channel, key `backToBack: {enabled, dPhiMin, asymmetryMax, extraJetAlphaMax}`; enabled in
-`ZX_test.yaml` and `ZX_jetfree.yaml` with 2.8, 0.3 and 0, disabled in `default.yaml`). For an enabled channel, the highest-pt jet of the level's collection that
+`ZX_test.yaml` with 2.8, 0.3 and 0, disabled in `default.yaml`). For an enabled channel, the highest-pt jet of the level's collection that
 passes `jetCuts` and is not `veto<ch>` must have Δφ > `dPhiMin` to the channel's highest-pt `<ch>Boson`/`<ch>Objects`
 candidate and |pt_jet − pt_V| / (pt_jet + pt_V) < `asymmetryMax`; a failing leading jet is not replaced by the next one.
 With `extraJetAlphaMax` ≥ 0 (extra-jet veto), no jet of `selection.<level>.extraJets` may have pt ≥
@@ -282,8 +282,8 @@ whose packed copies are never kept). Then the usual `constituentCuts` (e.g.
 `chargedOnly`). The p4 is the vector sum of the (weighted) particles before `constituentCuts`; `rawPt` = `pt`; no ID,
 axes, variations, cleaning or back-to-back columns. Observables are restricted to collections with their
 `collections:` key. Translator `extraSrcs` (reco, e.g. `[lostTracks]`) adds more packed candidates after `src`;
-constituent `srcIdx` then indexes the concatenation. `simulation/configs/ZX_jetfree.yaml` (from
-`make_jetfree_config.py`) defines `RecoEvtAll` (packed PF candidates and lostTracks, no PV cut or PUPPI weighting) and
+constituent `srcIdx` then indexes the concatenation. `simulation/configs/ZX_careful_step6.yaml` (from
+`make_step6_config.py`) defines `RecoEvtAll` (packed PF candidates and lostTracks, no PV cut or PUPPI weighting) and
 `GenEvtAll`, constituents only. Production `20261119_jetfree` predates the per-channel split: its single collections
 `RecoEvtAllJet`, `GenEvtAllJet` remove the selected leptons of every passing channel (both channels pass in 6 of
 132822 DY 600+ reco events, 0 at gen). With translator `constituentDetails` (reco), `<table>Constituents` also has `source`

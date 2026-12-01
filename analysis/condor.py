@@ -21,6 +21,7 @@ SCANS.yaml: {outBase: dir relative to the file, tables: {key: xrootd URL}, scans
 (or --signals S) + --obs O.
 """
 import argparse
+import io
 import json
 import os
 import re
@@ -29,29 +30,33 @@ import sys
 import tarfile
 import time
 
+from utilities.condor import condorCommand, parseSubmit, proxyPath
+
 ANALYSIS = os.path.dirname(os.path.abspath(__file__))
 STUDIES_DIR = os.path.join(ANALYSIS, 'studies')
 WORK = os.path.join(ANALYSIS, 'work')
 # The schedd writes parts over NFS; the submit host may see them only after a delay.
 OUTPUT_GRACE_S = 600
 IMAGE = '/cvmfs/unpacked.cern.ch/registry.hub.docker.com/coffeateam/coffea-almalinux9:2026.11.0-py3.13'
-sys.path.insert(0, os.path.join(os.path.dirname(ANALYSIS), 'simulation', 'production'))
-from condorBackend import condorCommand, parseSubmit  # noqa: E402
-CONDOR_BACKEND = os.path.join(os.path.dirname(ANALYSIS), 'simulation', 'production', 'condorBackend.py')
+UTILITIES = os.path.join(os.path.dirname(ANALYSIS), 'utilities')
 
 PART = {'run': 'part_%d.coffea', 'study': 'out_%d.tgz', 'scan': 'out_%d.tgz'}
 # study -> (script run by the job, scripts it needs, output stems of the job)
 STUDIES = {'jet': ('jetSelectionStudy.py', ('jetSelectionStudy.py',), ('counts.npz', 'cols.npz', 'variants.json')),
-           'bkg': ('bkgRejectionStudy.py', ('bkgRejectionStudy.py', 'jetSelectionStudy.py'), ('cols.npz', 'meta.json'))}
+           'bkg': ('bkgRejectionStudy.py', ('bkgRejectionStudy.py',), ('cols.npz', 'meta.json'))}
 
+# The job script per kind, run in the coffea container; run jobs get (index, workers, chunksize), the others the index.
 JOB_SH = """#!/bin/bash
-# Condor job of condor.py (%s), run in the coffea container. Arg: job index.
+# Condor job of condor.py (%s).
 set -e
 echo "job $1 on $(hostname) at $(date)"
 tar -xzf analysis.tgz
-python3 condor.py job %s job_$1.json out_$1.tgz
+%s
 echo "done at $(date)"
 """
+JOB_CMD = {'run': 'python3 run.py config.yaml --fileset job_$1.json --workers $2 --chunksize $3 -o part_$1.coffea',
+           'study': 'python3 condor.py job study job_$1.json out_$1.tgz',
+           'scan': 'python3 condor.py job scan job_$1.json out_$1.tgz'}
 
 
 # ---- work directories, job state and submission (all kinds) ----
@@ -59,13 +64,6 @@ echo "done at $(date)"
 def kindOf(state):
     """The kind of a work directory; a state.json without 'kind' is recognised by its keys."""
     return state.get('kind') or ('scan' if 'scans' in state else 'study' if 'study' in state else 'run')
-
-
-def proxyPath(minHours=24):
-    left = int(subprocess.run(['voms-proxy-info', '-timeleft'], capture_output=True, text=True).stdout.strip() or 0)
-    if left < minHours * 3600:
-        raise SystemExit('grid proxy has %.1f h left; run voms-proxy-init -voms cms -valid 192:00' % (left / 3600))
-    return subprocess.run(['voms-proxy-info', '-path'], check=True, capture_output=True, text=True).stdout.strip()
 
 
 def codeState():
@@ -98,15 +96,10 @@ def snapshot(workDir, files, skipExt):
 
 
 def writeJobScript(workDir, kind):
-    """inputs/<executable>; run jobs use condor_job.sh, the others re-enter this file inside the job."""
-    if kind == 'run':
-        with open(os.path.join(ANALYSIS, 'condor_job.sh')) as f:
-            text = f.read()
-        sh = os.path.join(workDir, 'inputs', 'condor_job.sh')
-    else:
-        text, sh = JOB_SH % (kind, kind), os.path.join(workDir, 'inputs', 'job.sh')
+    """inputs/job.sh; study and scan jobs re-enter this file inside the job."""
+    sh = os.path.join(workDir, 'inputs', 'job.sh')
     with open(sh, 'w') as f:
-        f.write(text)
+        f.write(JOB_SH % (kind, JOB_CMD[kind]))
     os.chmod(sh, 0o755)
 
 
@@ -116,7 +109,7 @@ def jdl(workDir, state):
     run = kind == 'run'
     return '\n'.join([
         'universe = vanilla',
-        'executable = %s/inputs/%s' % (d, 'condor_job.sh' if run else 'job.sh'),
+        'executable = %s/inputs/job.sh' % d,
         'arguments = ' + ('$(idx) %d $(chunksize)' % state['cpus'] if run else '$(idx)'),
         '+ApptainerImage = "%s"' % IMAGE,
         'transfer_input_files = %s/inputs/analysis.tgz, %s/inputs/job_$(idx).json' % (d, d),
@@ -164,7 +157,7 @@ def removeFromQueue(state, jobs):
     for c in state['clusters']:
         procs = ['%d.%d' % (c['cluster'], p) for p, j in enumerate(c['jobs']) if j in jobs]
         if procs:   # processes that already left the queue make condor_rm fail, which is fine here
-            subprocess.run(['sh', '-c', '"$0" "$@"', 'condor_rm', '-name', c['schedd']] + procs, capture_output=True)
+            condorCommand('condor_rm', '-name', c['schedd'], *procs, check=False)
 
 
 def load(workDir):
@@ -272,6 +265,7 @@ def collectRun(workDir, state, allowMissing):
     parts = [os.path.join(workDir, 'parts', PART['run'] % j) for j in range(state['nJobs'])]
     out, missing = collect(parts, allowMissing)
     out['config'] = state['config']
+    out['lumi'] = state['lumi']
     out['condor'] = {'workdir': os.path.abspath(workDir), 'missingJobs': [parts.index(p) for p in missing],
                      'code': state['code']}
     save(out, state['output'])
@@ -308,7 +302,7 @@ def submitStudy(args):
     workDir = newWorkDir(args.name, jobs)
     state = {'kind': 'study', 'tag': args.tag, 'study': args.study, 'samples': samples, 'nJobs': len(jobs),
              'memory': args.memory, 'proxy': proxyPath(), 'image': IMAGE, 'code': codeState(), 'clusters': []}
-    files = [(os.path.join(ANALYSIS, 'bvana'), 'bvana'), (os.path.abspath(__file__), 'condor.py'), (CONDOR_BACKEND, 'condorBackend.py')]
+    files = [(os.path.join(ANALYSIS, 'bvana'), 'bvana'), (os.path.abspath(__file__), 'condor.py'), (UTILITIES, 'utilities')]
     files += [(os.path.join(STUDIES_DIR, p), p) for p in STUDIES[args.study][1]]
     return start(workDir, state, files, True, args.dryrun)
 
@@ -341,23 +335,21 @@ def collectStudy(workDir, state, allowMissing, outDir):
             continue
         with open(os.path.join(workDir, 'inputs', 'job_%d.json' % j)) as f:
             s = json.load(f)['sample']
+        # Read from the job's own archive: a file it lacks raises KeyError instead of reusing another job's.
         with tarfile.open(os.path.join(workDir, 'parts', PART['study'] % j)) as tar:
-            tar.extractall(os.path.join(workDir, 'tmp'), filter='data')
-        d = os.path.join(workDir, 'tmp')
-        z = np.load(os.path.join(d, 'cols.npz'))
-        for k in z.files:
-            cols.setdefault(s, {}).setdefault(k, []).append(z[k])
-        if study == 'jet':
-            c = np.load(os.path.join(d, 'counts.npz'))
-            a = acc.setdefault(s, {})
-            for k in c.files:
-                a[k] = a[k] + c[k] if k in a else c[k]
-            with open(os.path.join(d, 'variants.json')) as f:
-                meta[s] = json.load(f)
-        else:
-            with open(os.path.join(d, 'meta.json')) as f:
-                m = json.load(f)
-            meta[s] = mergeMeta(meta[s], m) if s in meta else m
+            member = lambda name: io.BytesIO(tar.extractfile(name).read())
+            z = np.load(member('cols.npz'))
+            for k in z.files:
+                cols.setdefault(s, {}).setdefault(k, []).append(z[k])
+            if study == 'jet':
+                c = np.load(member('counts.npz'))
+                a = acc.setdefault(s, {})
+                for k in c.files:
+                    a[k] = a[k] + c[k] if k in a else c[k]
+                meta[s] = json.load(member('variants.json'))
+            else:
+                m = json.load(member('meta.json'))
+                meta[s] = mergeMeta(meta[s], m) if s in meta else m
     for s in meta:
         cs = cols.get(s, {})
         np.savez_compressed(os.path.join(outDir, s + '_cols.npz'), **{k: np.concatenate(v) for k, v in cs.items()})
@@ -400,7 +392,7 @@ def submitScan(args):
              'outBase': os.path.abspath(os.path.join(os.path.dirname(args.scans), spec['outBase'])),
              'order': list(spec['scans']), 'nJobs': len(jobs), 'memory': args.memory, 'proxy': proxyPath(),
              'image': IMAGE, 'code': codeState(), 'clusters': []}
-    files = [(os.path.join(ANALYSIS, 'bvana'), 'bvana'), (os.path.abspath(__file__), 'condor.py'), (CONDOR_BACKEND, 'condorBackend.py'),
+    files = [(os.path.join(ANALYSIS, 'bvana'), 'bvana'), (os.path.abspath(__file__), 'condor.py'), (UTILITIES, 'utilities'),
              (os.path.join(STUDIES_DIR, 'sensitivityScan.py'), 'sensitivityScan.py')]
     return start(workDir, state, files, True, args.dryrun)
 

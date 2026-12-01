@@ -12,16 +12,13 @@ Writes, per jet truth status, genWeight-weighted fractions and quantiles of the 
 |Delta phi| to the Z(ll), the q-qbar Delta R, and the fraction whose two quarks each have an AK4 jet within 0.4.
 """
 import argparse
-import os
-import sys
 
 import awkward as ak
 import numpy as np
 import uproot
 from coffea.nanoevents.methods import vector
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
-from bvana import truth  # noqa: E402
+from bvana import truth
 
 ak.behavior.update(vector.behavior)
 CHANNELS = ('Zmumu', 'Zee')

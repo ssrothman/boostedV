@@ -3,12 +3,16 @@ numpy [event][object] with a `valid` mask. Driver: analysis/studies/bkgRejection
 """
 import numpy as np
 
-from bvana.kinematics import deltaR
+from .kinematics import deltaR
 
 PT_THRESHOLDS = [5.0, 7.0, 10.0, 15.0, 20.0]
 LEVELS = [0, 1, 2, 3, 4]   # 0: no ID; muon 1 loose, 2 loose + loose PF isolation, 3 medium + iso, 4 tight + iso; electron cut-based veto/loose/medium/tight
 IP_MAX_DXY, IP_MAX_DZ = 0.2, 0.5
 PAIR_DR = 0.01   # DileptonSelector: a candidate within this of a selected lepton is that lepton
+# NANO tables and columns of the veto candidates, per flavour, and the padding width of the [event][object] arrays.
+VETO_COLUMNS = {'mu': ('VetoMuons', ['pt', 'eta', 'phi', 'looseId', 'mediumId', 'tightId', 'pfIsoId', 'dxy', 'dz']),
+                'el': ('VetoElectrons', ['pt', 'eta', 'phi', 'cutBased', 'dxy', 'dz'])}
+VETO_PAD = 20
 
 
 def vetoName(pt, level, ip):

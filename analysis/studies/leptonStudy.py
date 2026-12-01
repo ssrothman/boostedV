@@ -22,6 +22,9 @@ import numpy as np
 import uproot
 import yaml
 
+from bvana.leptonstudy import (ANGLE_EDGES, DR_EDGES, PTL_EDGES, PTLL_EDGES, QUANTITY_EDGES, REL_EDGES,  # noqa: F401
+                              RES_EDGES, histQuantiles)
+
 # genClass values of the candidate tables
 CLASS_Z, CLASS_PROMPT = 1, 2
 RTOL = 1e-2   # relative tolerance when matching a selected lepton's genPt to the Z lepton's pt (packed gen pt precision)
@@ -246,7 +249,6 @@ def resolution(events, variantNames, flavourOfVariant, derived=()):
     return out
 
 
-RES_EDGES = np.linspace(-1.0, 1.0, 2001)
 
 
 def resolutionHists(events, variantNames, flavourOfVariant, derived=()):
@@ -257,16 +259,6 @@ def resolutionHists(events, variantNames, flavourOfVariant, derived=()):
         clip = lambda x: np.clip(x, RES_EDGES[0], RES_EDGES[-1] - 1e-9)
         out[name] = {'n': len(dpt), 'pt': np.histogram(clip(dpt), RES_EDGES)[0], 'mass': np.histogram(clip(dm), RES_EDGES)[0]}
     return out
-
-
-def histQuantiles(counts, edges=RES_EDGES):
-    """Median and half the 16-84% interval from histogram counts (linear interpolation inside the bin)."""
-    counts = np.asarray(counts, dtype=float)
-    if counts.sum() == 0:
-        return float('nan'), float('nan')
-    cdf = np.concatenate([[0.0], np.cumsum(counts)]) / counts.sum()
-    lo, med, hi = np.interp([0.1587, 0.5, 0.8413], cdf, edges)
-    return float(med), float((hi - lo) / 2)
 
 
 def zipTable(tree, prefix, start=None, stop=None):
@@ -340,15 +332,10 @@ def triggerReport(chunks):
 
 
 # ---- Counts in bins of the dilepton pt (and of the lepton pt), the inputs of the step-2 plots. All additive over chunks. ----
-PTLL_EDGES = np.array([0, 25, 50, 75, 100, 150, 200, 300, 400, 600, 1000.0])
-PTL_EDGES = np.array([5, 10, 20, 30, 50, 100, 200, 400, 1000.0])
 NOMINAL = {13: {'lead': 27.0, 'sub': 15.0}, 11: {'lead': 35.0, 'sub': 15.0}}   # nominal lepton thresholds (electrons: the production's 35 GeV)
 RECO_ACCEPT = {13: ((27, 15), 2.4, False), 11: ((35, 15), 2.5, True)}   # thresholds, |eta| max, ECAL barrel-endcap gap
 WINDOW = (91.1876 - 20.0, 91.1876 + 20.0)
-REL_EDGES, DR_EDGES, ANGLE_EDGES = np.linspace(-0.4, 0.4, 401), np.linspace(0, 0.2, 801), np.linspace(-0.1, 0.1, 801)
 LEVELS = ('hard', 'post', 'dress')   # generator lepton levels: pre-radiation, post-radiation (undressed), dressed
-QUANTITY_EDGES = {'lepPt': REL_EDGES, 'lepDR': DR_EDGES, 'pairPt': REL_EDGES, 'pairMass': REL_EDGES, 'pairDR': DR_EDGES,
-                  'pairAngle': ANGLE_EDGES}
 
 
 def setElectronLead(lead):

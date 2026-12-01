@@ -5,8 +5,8 @@ cmsRun leptonStudy_cfg.py config=ZX_careful_step2.yaml globalTag=<GT> inputFiles
     isMC=1 maxEvents=-1
 
 The configuration (written by make_step2_config.py) has the sections inputs, particleLevel, muonCorrections,
-electronCorrections, sources, muonVariables, electronVariables, variants, triggers and output, and the optional lheVptMax (MC: only
-events with LHE V pT below it are written; genEventSumw still counts every event). Events with a variant pair, or with a
+electronCorrections, sources, muonVariables, electronVariables, variants, triggers and output. The argument lheVptMax (MC: only
+events with LHE V pT below it are written; genEventSumw still counts every event) makes an inclusive sample exclusive. Events with a variant pair, or with a
 generator Z -> e e / mu mu, are written. Results: AN Appendix A.
 """
 import inspect
@@ -31,6 +31,8 @@ opts.register('histFile', 'hists.root', VarParsing.multiplicity.singleton, VarPa
               'TFileService output (empty: only the production tooling needs the file)')
 opts.register('globalTag', '', VarParsing.multiplicity.singleton, VarParsing.varType.string,
               'conditions GlobalTag (required)')
+opts.register('lheVptMax', 0.0, VarParsing.multiplicity.singleton, VarParsing.varType.float,
+              'write only events with LHE V pT below this (GeV; 0: no filter), to make an inclusive sample exclusive')
 opts.parseArguments()
 isMC = bool(opts.isMC)
 if not isMC:
@@ -193,9 +195,11 @@ add('pileupWeightTable', cms.EDProducer('PileupWeightTableProducer', src=cms.Inp
 
 # ---- event selection and output ----
 process.anyFilter = cms.EDFilter('EventFlagFilter', srcs=cms.VInputTag('LepStudy', 'GenZ'), mode=cms.string('or'))
-if 'lheVptMax' in cfg:
+if opts.lheVptMax < 0:
+    raise ValueError('lheVptMax must be > 0, or 0 for no filter')
+if opts.lheVptMax > 0:
     process.lheVptFilter = cms.EDFilter('LHEVptFilter', lheInfo=cms.VInputTag(*inputs['lheInfo']),
-                                        vptMax=cms.double(cfg['lheVptMax']))
+                                        vptMax=cms.double(opts.lheVptMax))
     process.selectedPath = cms.Path(process.lheVptFilter + process.anyFilter, task)
 else:
     process.selectedPath = cms.Path(process.anyFilter, task)

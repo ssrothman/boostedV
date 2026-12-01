@@ -18,6 +18,8 @@ sys.path.insert(0, HERE)
 import manifest  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, REPO)   # utilities (cmsenv has no pip install)
+from utilities.condor import proxyPath  # noqa: E402
 WORK = os.path.join(HERE, 'work')
 
 
@@ -46,13 +48,6 @@ def writeProvenance(tagDir, manPath, man, names, allowDirty):
     shutil.copy(manPath, os.path.join(prov, 'samples_%d.yaml' % n))
     for name in names:
         shutil.copy(man['samples'][name]['config'], os.path.join(prov, 'configs', name + '.yaml'))
-
-
-def proxyPath(minHours=24):
-    left = int(subprocess.run(['voms-proxy-info', '-timeleft'], capture_output=True, text=True).stdout.strip() or 0)
-    if left < minHours * 3600:
-        raise SystemExit('grid proxy has %.1f h left; run voms-proxy-init -voms cms -valid 192:00' % (left / 3600))
-    return subprocess.run(['voms-proxy-info', '-path'], check=True, capture_output=True, text=True).stdout.strip()
 
 
 def codeState():

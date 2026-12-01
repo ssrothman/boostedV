@@ -1,6 +1,6 @@
 # ZX_careful step 1 sample list (see ../../ZX_careful.md): the baseline (ZX_test setup) production on all signal and
 # background processes; derived from samples_zxall.yaml without the H->WW samples, plus the inclusive DY with the
-# LHE Vpt < 200 filter (ZX_careful_step1_lowpt.yaml; stitches to the PTLL-binned DY) and the leptonic ZZ (ZZto4L) and
+# LHE Vpt < 200 filter (manifest lheVptMax 200; stitches to the PTLL-binned DY) and the leptonic ZZ (ZZto4L) and
 # WZ (WZto3LNu) backgrounds. Nominal datasets only (no _ext1). NOT SUBMITTED. unitsPerJob of the three new samples is
 # a guess (files/job as the inclusive DY), not measured.
 outputBase: /store/user/srothman/boostedV
@@ -325,13 +325,14 @@ samples:
       dataset: /DYto2L-4Jets_MLL-50_TuneCP5_13p6TeV_madgraphMLM-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v3/MINIAODSIM
     isMC: true
     globalTag: 130X_mcRun3_2022_realistic_postEE_v6
-    config: ../configs/ZX_careful_step1_lowpt.yaml
+    config: ../configs/ZX_careful_step1.yaml
     lumiMask: ''
     backend: crab
     splitting:
       mode: files
       unitsPerJob: 10
     maxJobs: -1
+    lheVptMax: 200.0
   ZZto4L_powheg:
     input:
       dataset: /ZZto4L_TuneCP5_13p6TeV_powheg-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v2/MINIAODSIM

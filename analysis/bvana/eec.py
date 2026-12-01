@@ -26,9 +26,14 @@ def tupleWeight(entries):
     return entries.weight * entries.symfactor
 
 
+def renormFactor(entries, perJet, newNorm):
+    """(E_jet / E')^(n N) per entry [event][jet][entry]: rescales weights to another normalisation E' (newNorm per jet)."""
+    return toEntries((perJet.E_jet / newNorm) ** (perJet.n * perJet.N), entries)
+
+
 def renormalise(entries, perJet, newNorm):
     """Entry weights for another normalisation E' (newNorm per jet): w * (E_jet / E')^(n N)."""
-    return entries.weight * (perJet.E_jet / newNorm) ** (perJet.n * perJet.N)
+    return entries.weight * renormFactor(entries, perJet, newNorm)
 
 
 def toEntries(jetValues, nested):

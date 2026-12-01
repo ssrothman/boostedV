@@ -12,15 +12,13 @@ no channel for which the offline selection passes and the other flags of RELAXED
 disagreement.
 """
 import argparse
-import os
 import sys
 
 import awkward as ak
 import numpy as np
 import uproot
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
-from bvana import b2bselect  # noqa: E402
+from bvana import b2bselect
 
 CUTS = {'reco': {'jet': dict(ptMin=200.0, absEtaMax=2.4, idMask=3, minConstituents=2)},
         'gen': {'jet': dict(ptMin=150.0, absEtaMax=2.4, idMask=0, minConstituents=2)}}

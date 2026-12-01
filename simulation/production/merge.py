@@ -12,7 +12,8 @@ Writes into <work>/<tag>/<sample>/merged/ (or --out):
 --stage copies merged/ to <outDir>/merged/ on EOS.
 --recover-tag R: for samples that also exist under tag R, the jobs of T that are missing are taken to be redone
 by the jobs of R (a rerun of exactly their inputs); R's jobs are listed in sample.json as RECOVER_OFFSET + index.
-Every job of R must be complete, and T must have missing jobs.
+Every job of R must be complete, T must have missing jobs, and no lumi section may appear both in R and in the kept jobs of T
+(or twice in R): that would mean R reran input that T had processed.
 """
 import argparse
 import json
@@ -42,11 +43,12 @@ def lumiRanges(pairs):
 
 
 def nanoSummary(nanoFiles, isMC):
+    """(summary dict, processed lumi ranges for data or None, [set of (run, lumi)] per file)."""
     import uproot
     summary = {'eventsWritten': 0}
     if isMC:
         summary.update({k: 0 for k in GEN_SUMS})
-    lumis = []
+    perFile = []
     for f in nanoFiles:
         # CMSSW's uproot has no fsspec-xrootd, so remote files go through the XRootD bindings directly.
         kw = {'handler': uproot.source.xrootd.XRootDSource} if f.startswith('root://') else {}
@@ -56,10 +58,19 @@ def nanoSummary(nanoFiles, isMC):
                 runs = nano['Runs'].arrays(list(GEN_SUMS), library='np')
                 for k in GEN_SUMS:
                     summary[k] += runs[k].sum().item()
-            else:
-                lb = nano['LuminosityBlocks'].arrays(['run', 'luminosityBlock'], library='np')
-                lumis += zip(lb['run'].tolist(), lb['luminosityBlock'].tolist())
-    return summary, (lumiRanges(lumis) if not isMC else None)
+            lb = nano['LuminosityBlocks'].arrays(['run', 'luminosityBlock'], library='np')
+            perFile.append(set(zip(lb['run'].tolist(), lb['luminosityBlock'].tolist())))
+    lumis = lumiRanges(set().union(*perFile)) if not isMC else None
+    return summary, lumis, perFile
+
+
+def sharedLumis(groupA, groupB):
+    """Sorted (run, lumi) pairs processed in both groups of files (each a list of per-file sets), or twice within groupB."""
+    seenB, twice = set(), set()
+    for s in groupB:
+        twice |= seenB & s
+        seenB |= s
+    return sorted((set().union(*groupA) & seenB) | twice)
 
 
 def merge(outDir, localOut, isMC, expected=None, allowMissing=False, meta=None, recover=None):
@@ -86,13 +97,20 @@ def merge(outDir, localOut, isMC, expected=None, allowMissing=False, meta=None, 
     if missing and not allowMissing:
         raise RuntimeError('%d jobs missing (%s); rerun after resubmission or pass --allow-missing'
                            % (len(missing), missing[:20]))
-    os.makedirs(localOut, exist_ok=True)
     idx = sorted(jobs)
+    nano = [jobs[i]['nano'] for i in idx]
+    summary, lumis, perFile = nanoSummary(nano, isMC)
+    if replaced:
+        # Assumes each input lumi section lies in a single input file, so a lumi in two jobs means rerun input.
+        rec = [k for k, i in enumerate(idx) if i >= RECOVER_OFFSET]
+        shared = sharedLumis([perFile[k] for k in range(len(idx)) if k not in rec], [perFile[k] for k in rec])
+        if shared:
+            raise RuntimeError('recovery jobs share %d lumi sections with the kept jobs or each other, e.g. %s'
+                               % (len(shared), shared[:5]))
+    os.makedirs(localOut, exist_ok=True)
     hists = os.path.join(localOut, 'hists.root')
     subprocess.run(['hadd', '-f', hists] + [jobs[i]['hists'] for i in idx], check=True,
                    stdout=subprocess.DEVNULL)
-    nano = [jobs[i]['nano'] for i in idx]
-    summary, lumis = nanoSummary(nano, isMC)
     info = dict(meta or {}, isMC=isMC, jobs=idx, missing=missing, replacedJobs=replaced, nanoFiles=nano, **summary)
     with open(os.path.join(localOut, 'sample.json'), 'w') as f:
         json.dump(info, f, indent=1)

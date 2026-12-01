@@ -1,6 +1,6 @@
 """Tests of bvana/eecext.py (the EEC library's Python module). ANALYSIS_TEST_EECNANO=<NANO with writeConstituents and
-unbinned E2Cn1, E2Cn2, E3Cn1 (Reco) and EvtE2Cn1 (RecoEvtCh) tables, e.g. from simulation/configs/ZX_jetfree.yaml
-before the constituents-only change> adds the closure against the production tables."""
+unbinned E2Cn1, E2Cn2, E3Cn1 (Reco) and EvtE2Cn1 (RecoEvtCh) tables, e.g. from the ZX_jetfree configuration
+(in git history) before the constituents-only change> adds the closure against the production tables."""
 import itertools
 import os
 import unittest

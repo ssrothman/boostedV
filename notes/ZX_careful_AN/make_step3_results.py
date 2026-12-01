@@ -8,7 +8,6 @@ reco dilepton selection and a generator boson); purity = SB1/S1; weighted binomi
 import argparse
 import json
 import os
-import sys
 
 import matplotlib
 matplotlib.use('Agg')
@@ -16,8 +15,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'analysis'))
-from bvana.samples import xsecs  # noqa: E402
+from bvana.samples import xsecs
 SAMPLES = [  # (stem, label, tex label, group)
     ('ZZto2L2Q_powheg', '$ZZ$', '$ZZ\\to2\\ell2q$', 'VV'), ('WZto2L2Q_powheg', '$WZ$', '$WZ\\to2\\ell2q$', 'VV'),
     ('ZH_Hto2B_Zto2L_powheg', '$ZH$, $b\\bar b$', '$ZH$, $H\\to b\\bar b$', 'ZH'),

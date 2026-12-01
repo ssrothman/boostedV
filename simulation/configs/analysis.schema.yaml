@@ -470,7 +470,6 @@ properties:
         items: {enum: [reco, gen]}
         minItems: 1
         uniqueItems: true
-      lheVptMax: {type: number, exclusiveMinimum: 0}   # optional, MC only: write only events with LHE V pT below this (GeV)
       reco:
         type: object
         additionalProperties: false

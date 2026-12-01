@@ -1,7 +1,7 @@
 """MiniAOD -> minimal custom NANO with EEC tables, plus per-channel aggregated EEC histograms with covariance.
 
 cmsRun eecNano_cfg.py config=default.yaml globalTag=<GT> inputFiles=file:in.root outputFile=nano.root \\
-    histFile=hists.root isMC=1 maxEvents=-1 [lumiMask=golden.json] [writeConstituents=1]
+    histFile=hists.root isMC=1 maxEvents=-1 [lumiMask=golden.json] [writeConstituents=1] [lheVptMax=200]
 
 All physics settings come from the YAML `config` (validated by analysisConfig.py); a relative path is resolved
 against the current directory first, then this file's directory.
@@ -35,6 +35,8 @@ opts.register('lumiMask', '', VarParsing.multiplicity.singleton, VarParsing.varT
               'certification JSON restricting the processed lumisections (empty: all)')
 opts.register('writeConstituents', 0, VarParsing.multiplicity.singleton, VarParsing.varType.int,
               'store jet constituents')
+opts.register('lheVptMax', 0.0, VarParsing.multiplicity.singleton, VarParsing.varType.float,
+              'MC: write only events with LHE V pT below this (GeV; 0: no filter), to make an inclusive sample exclusive')
 opts.parseArguments()
 isMC = bool(opts.isMC)
 if not opts.globalTag:
@@ -71,11 +73,11 @@ if not isMC and muCorr['variation'] != 'nominal':
 selFlags = addSelection(process, sel, inputs, levels, isMC, task)
 # Gates the output and the aggregators, not genWeightsPath: the sums of weights keep counting every event.
 lheGate = None
-if 'lheVptMax' in sel:
-    if not isMC:
-        raise analysisConfig.ConfigError('%s: selection/lheVptMax is for MC only' % cfgPath)
+if opts.lheVptMax < 0 or (opts.lheVptMax > 0 and not isMC):
+    raise analysisConfig.ConfigError('lheVptMax must be > 0 (MC only), or 0 for no filter')
+if opts.lheVptMax > 0:
     process.lheVptFilter = cms.EDFilter('LHEVptFilter', lheInfo=cms.VInputTag(*inputs['lheInfo']),
-                                        vptMax=cms.double(sel['lheVptMax']))
+                                        vptMax=cms.double(opts.lheVptMax))
     lheGate = process.lheVptFilter
 process.anySelectedPath = cms.Path(process.anySelectedFilter if lheGate is None
                                    else lheGate + process.anySelectedFilter, task)

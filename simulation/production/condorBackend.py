@@ -1,12 +1,14 @@
 """LPC HTCondor backend: file chunks of a dataset, a CMSSW tarball on EOS, one condor job per chunk."""
 import json
 import os
-import re
 import shutil
 import subprocess
+import sys
 import tarfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))   # the repository root: utilities (cmsenv has no pip install)
+from utilities.condor import condorCommand, condorSubmit, parseSubmit  # noqa: E402,F401
 CONFIGS = os.path.join(os.path.dirname(HERE), 'configs')
 CFG_FILES = [os.path.join(CONFIGS, f) for f in ('analysisConfig.py', 'analysis.schema.yaml', 'leptonStudyConfig.py')]
 # Not needed at run time; EECs/build also contains symlink loops back into the package.
@@ -80,7 +82,7 @@ def jobArgs(sample, files, outDir, tarballUrl, redirector):
     for i, chunk in enumerate(chunks(files, sample['splitting']['unitsPerJob'], sample['maxJobs'])):
         lines.append(' '.join([str(i), ','.join(url(f, redirector) for f in chunk), outDir, tarballUrl,
                                os.path.basename(sample['config']), sample['globalTag'], str(int(sample['isMC'])),
-                               mask, sample['cmsswConfig'], str(int(sample['writeConstituents']))]))
+                               mask, sample['cmsswConfig'], str(int(sample['writeConstituents'])), '%g' % sample['lheVptMax']]))
     return lines
 
 
@@ -134,21 +136,3 @@ def submit(sample, name, workDir, tag, man, tarballUrl, tarballAdler32, proxy, d
     with open(os.path.join(workDir, 'condor.json'), 'w') as f:
         json.dump(info, f, indent=1)
     return len(lines)
-
-
-def condorCommand(*args):
-    """stdout of an HTCondor command; run via sh because the LPC wrappers have no shebang line."""
-    return subprocess.run(['sh', '-c', '"$0" "$@"'] + list(args), check=True, capture_output=True, text=True).stdout
-
-
-def parseSubmit(out):
-    """{'cluster', 'schedd'} from the LPC condor_submit wrapper's output; cluster ids are unique only per schedd."""
-    m = re.search(r'submitted to cluster (\d+)', out)
-    s = re.search(r'Attempting to submit jobs to (\S+)', out)
-    if not m or not s:
-        raise RuntimeError('condor_submit output not understood:\n' + out)
-    return {'cluster': int(m.group(1)), 'schedd': s.group(1)}
-
-
-def condorSubmit(jdlPath):
-    return parseSubmit(condorCommand('condor_submit', jdlPath))

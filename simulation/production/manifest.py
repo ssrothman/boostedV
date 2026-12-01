@@ -38,6 +38,7 @@ def load(path):
         s['config'] = os.path.join(base, s['config'])
         s.setdefault('cmsswConfig', 'eecNano_cfg.py')
         s.setdefault('writeConstituents', False)
+        s.setdefault('lheVptMax', 0)
         if s['lumiMask']:
             s['lumiMask'] = os.path.join(base, s['lumiMask'])
         if 'fileList' in s['input']:
@@ -56,6 +57,8 @@ def _check(s):
         p.append('data needs a lumiMask')
     if s['lumiMask'] and not os.path.isfile(s['lumiMask']):
         p.append('lumiMask %s not found' % s['lumiMask'])
+    if s['lheVptMax'] and (not s['isMC'] or s['cmsswConfig'] == 'lheNano_cfg.py'):
+        p.append('lheVptMax is for MC with eecNano_cfg.py or leptonStudy_cfg.py')
     if s['backend'] == 'condor' and s['splitting']['mode'] != 'files':
         p.append('condor supports only files splitting')
     if 'fileList' in s['input']:

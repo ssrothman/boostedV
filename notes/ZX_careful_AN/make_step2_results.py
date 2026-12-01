@@ -6,11 +6,9 @@ in step2_results/). Writes appendix_leptons_table_{inventory,scan_*}.tex; the bi
 import gzip
 import json
 import os
-import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'analysis'))
-from bvana.samples import xsecs  # noqa: E402
+from bvana.samples import xsecs
 SAMPLES = [  # (file stem, label, group)
     ('DYto2L-4Jets_MLL-50_LHEVpt0to200_MLM', 'DY, LHE $V\\,\\pt < 200$', 'DY'),
     ('DYto2L-4Jets_MLL-50_PTLL-200to400_MLM', 'DY, $\\ptll$ 200--400', 'DY'),

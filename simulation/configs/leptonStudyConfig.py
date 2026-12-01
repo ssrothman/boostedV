@@ -3,7 +3,7 @@ import yaml
 
 REQUIRED = {'inputs', 'particleLevel', 'muonCorrections', 'electronCorrections', 'sources', 'muonVariables',
             'electronVariables', 'variants', 'triggers', 'output'}
-OPTIONAL = {'lheVptMax', 'dressing'}
+OPTIONAL = {'dressing'}
 
 
 class ConfigError(ValueError):

@@ -1,4 +1,4 @@
-# ZX_careful step 7 part C (ZX_careful_step7_plan.md): the DY large-angle E2C split into particle classes J (selected AK8 jet),
+# ZX_careful step 7 (ZX_careful.md, DY large-angle hump): the DY large-angle E2C split into particle classes J (selected AK8 jet),
 # O (other AK4 jets), U (rest), at reco and gen, whole event and opposite hemisphere, charged + neutral. Selection as
 # ZX_careful_step7.yaml. Cross terms: 2 X(A,B) = E(A+B) - E(A) - E(B). For tag 20261126_zxcareful-step6b and later (as there).
 

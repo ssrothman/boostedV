@@ -3,9 +3,11 @@
 | File | Role |
 |---|---|
 | `default.yaml` | the analysis configuration: every physics setting and collection label |
+| `ZX_test.yaml` | the ZX_test configuration, source of the ZX_careful chain |
+| `ZX_careful_<step>.yaml` | generated: `make_step<N>_config.py`, run in order by `../generate.py` (`--check` compares them with the committed files) |
+| `eecNano_cfg.py`, `leptonStudy_cfg.py`, `lheNano_cfg.py` | the cmsRun configs (custom NANO; step-2 lepton study, `leptonStudyConfig.py`; unselected LHE NANO) |
 | `analysis.schema.yaml` | JSON Schema (draft-07, in YAML) for the configuration: closed objects, all keys required |
 | `analysisConfig.py` | `load(path)` validates against the schema plus cross-reference checks and returns a dict |
-| `eecNano_cfg.py` | MiniAOD → minimal custom NANO + aggregated EEC histograms, built entirely from the YAML |
 | `checkEndToEnd.py` | validation of the workflow output |
 | `checkLevels.py` | validation of the reco-only / gen-only / OR selection modes |
 | `test_analysisConfig.py` | loader and process-building tests |
@@ -13,9 +15,10 @@
 ```
 cmsenv   # in /uscms_data/d3/srothman/eecdev/CMSSW_15_0_22/src
 cmsRun eecNano_cfg.py config=default.yaml globalTag=<GT> inputFiles=file:in.root outputFile=nano.root histFile=hists.root \
-       isMC=1 maxEvents=-1 [lumiMask=golden.json] [writeConstituents=1]
+       isMC=1 maxEvents=-1 [lumiMask=golden.json] [writeConstituents=1] [lheVptMax=200]
 ```
-- Only the per-job settings are command-line arguments; everything else is in the YAML.
+- Only the per-job and per-sample settings are command-line arguments; everything else is in the YAML. `lheVptMax` (MC)
+  writes only events with LHE V pT below it, which makes the inclusive DY exclusive; `genEventSumw` still counts every event.
 - `globalTag` is required (no default); no module reads conditions yet, and loading the GT adds about 1 min of Frontier start-up. `lumiMask` restricts the source to a certification JSON.
 - Batch processing of whole datasets: `../production/README.md`.
 - A relative `config` is looked up in the current directory, then next to `eecNano_cfg.py`. Batch jobs must ship the YAML, `analysisConfig.py` and `analysis.schema.yaml` with the cfg.
@@ -46,6 +49,8 @@ cmsRun eecNano_cfg.py config=default.yaml globalTag=<GT> inputFiles=file:in.root
 `analysisConfig.load` reports every schema violation with its path. It also checks cross-references: channel object collections, cleaning and aggregation channels, binned aggregation observables, translator keys per jet type, JES/JER only on reco MiniAOD jets, and unique table names.
 
 ## Tests
+- `python3 -m unittest test_generate` (from `simulation/`, any Python with PyYAML): the generated ZX_careful configs match
+  their generators, and a hand edit or an unpropagated change of `ZX_test.yaml` is detected.
 - `python3 -m unittest -v test_analysisConfig` (inside cmsenv). It checks that:
   - malformed configurations are rejected;
   - for MC and data, no module of the SRothman packages relies on a `fillDescriptions` default, because every tracked parameter is set from the YAML;

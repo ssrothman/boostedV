@@ -12,30 +12,15 @@ Generator_weight x Pileup_weight; gen-level weights Generator_weight. Condor: `c
 """
 import argparse
 import json
-import os
-import sys
 
 import awkward as ak
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
-from bvana import jetstudy as js  # noqa: E402
-from bvana.kinematics import deltaR  # noqa: E402
-from bvana.settledjet import (CHANNELS, GENV, JET_COLS_GEN, JET_COLS_RECO, N4, N8, ak4Of, bosonOf, first,  # noqa: F401
-                              jetsOf, pad)
+from bvana import jetstudy as js
+from bvana.kinematics import deltaR
+from bvana.settledjet import CHANNELS, ak4Of, bosonOf, first, jetsOf, pad, studyBranches
 
 
-def branches():
-    b = ['Generator_weight', 'Pileup_weight', 'PV_npvsGood']
-    b += ['GenHadV_' + c for c in GENV]
-    b += ['RecoJet_' + c for c in JET_COLS_RECO] + ['GenJet_' + c for c in JET_COLS_GEN]
-    b += ['AK4Jet_pt', 'AK4Jet_eta', 'AK4Jet_phi', 'AK4Jet_jetId', 'GenAK4Jet_pt', 'GenAK4Jet_eta', 'GenAK4Jet_phi']
-    for ch in CHANNELS:
-        b += ['Selection_' + ch, 'GenSelection_' + ch + 'Sel']
-        for pre in ('', 'Gen'):
-            b += ['%s%sBoson_%s' % (pre, ch, c) for c in ('pt', 'phi', 'eta')]
-            b += ['%s%sLeptons_%s' % (pre, ch, c) for c in ('pt', 'eta', 'phi')]
-    return b
 
 
 def process(a, variants, acc, cols, dists, over):
@@ -155,7 +140,7 @@ def main():
     import uproot
     acc, cols, dists, over = {}, {}, {}, {'jets': 0, 'ak4': 0}
     nread = 0
-    names = branches()
+    names = studyBranches()
     for path in args.files:
         with uproot.open(path)['Events'] as tree:
             for chunk in tree.iterate(names, step_size=args.step, library='ak'):

@@ -4,7 +4,6 @@ import unittest
 import numpy as np
 
 from bvana import sensitivity as sv
-import scriptpaths  # noqa: F401
 
 
 class StatsAndSignificance(unittest.TestCase):
@@ -120,16 +119,16 @@ class Kinematics(unittest.TestCase):
 
 class Thresholds(unittest.TestCase):
     def test_per_slice_threshold_flattens_the_dy_efficiency(self):
-        import sensitivityScan
+        from bvana import scan
         rng = np.random.default_rng(5)
         n = 40000
         pt = rng.choice([250.0, 700.0, 1200.0], n)
         x = rng.random(n) ** np.where(pt > 1000, 4.0, np.where(pt > 600, 2.0, 1.0))   # DY tagger shape depends on pT
         isDY, base, w = np.ones(n, bool), np.ones(n, bool), np.ones(n)
-        keep = sensitivityScan.slicedThresholdMask(x, pt, base, isDY, w, 0.1, sensitivityScan.TEN_SLICES)
+        keep = scan.slicedThresholdMask(x, pt, base, isDY, w, 0.1, scan.TEN_SLICES)
         for p in (250.0, 700.0, 1200.0):
             self.assertAlmostEqual(keep[pt == p].mean(), 0.1, delta=0.002)
-        c = sensitivityScan.thresholds(x, base, isDY, w, True, effs=(0.1,))[0]
+        c = scan.thresholds(x, base, isDY, w, True, effs=(0.1,))[0]
         glob = x > c
         self.assertAlmostEqual(glob.mean(), 0.1, delta=0.002)
         self.assertGreater(np.ptp([glob[pt == p].mean() for p in (250.0, 700.0, 1200.0)]), 0.1)   # global cut is not flat
@@ -137,31 +136,31 @@ class Thresholds(unittest.TestCase):
 
 class Groups(unittest.TestCase):
     def test_vv_jets_that_are_not_the_boson_are_background(self):
-        import sensitivityScan
+        from bvana import scan
         d = {'weight': np.ones(4), 'truthStatus': np.array([0.0, 1.0, 3.0, 2.0])}
-        self.assertEqual(sensitivityScan.groupColumn('ZZto2L2Q_powheg', d).tolist(), ['ZZ', 'VVother', 'VVother', 'VVother'])
-        self.assertEqual(sensitivityScan.groupColumn('WZto2L2Q_powheg', d, split=False).tolist(), ['WZ'] * 4)
-        self.assertEqual(sensitivityScan.groupColumn('ZH_Hto2B_Zto2L_powheg', d).tolist(), ['ZH', 'ZHother', 'ZHother', 'ZHother'])
-        self.assertEqual(sensitivityScan.groupColumn('ZH_Hto2B_Zto2L_powheg', d, split=False).tolist(), ['ZH'] * 4)
-        self.assertEqual(sensitivityScan.groupColumn('DYto2L-2Jets_MLL-50_PTLL-400to600', d).tolist(), ['DY'] * 4)
+        self.assertEqual(scan.groupColumn('ZZto2L2Q_powheg', d).tolist(), ['ZZ', 'VVother', 'VVother', 'VVother'])
+        self.assertEqual(scan.groupColumn('WZto2L2Q_powheg', d, split=False).tolist(), ['WZ'] * 4)
+        self.assertEqual(scan.groupColumn('ZH_Hto2B_Zto2L_powheg', d).tolist(), ['ZH', 'ZHother', 'ZHother', 'ZHother'])
+        self.assertEqual(scan.groupColumn('ZH_Hto2B_Zto2L_powheg', d, split=False).tolist(), ['ZH'] * 4)
+        self.assertEqual(scan.groupColumn('DYto2L-2Jets_MLL-50_PTLL-400to600', d).tolist(), ['DY'] * 4)
         with self.assertRaises(ValueError):
-            sensitivityScan.groupColumn('WZto2L2Q_powheg', {'weight': np.ones(2)})
+            scan.groupColumn('WZto2L2Q_powheg', {'weight': np.ones(2)})
         with self.assertRaises(ValueError):
-            sensitivityScan.groupColumn('ZH_Hto2B_Zto2L_powheg', {'weight': np.ones(2)})
+            scan.groupColumn('ZH_Hto2B_Zto2L_powheg', {'weight': np.ones(2)})
 
     def test_load_tables_splits_unless_asked_not_to(self):
         import types
         from unittest import mock
-        import sensitivityScan
+        from bvana import scan
         col = lambda x: types.SimpleNamespace(value=np.asarray(x, dtype=float))
         out = {'tables': {'mumu': {'r': {'WZto2L2Q_powheg': {'weight': col([1, 1]), 'truthStatus': col([0, 3])}}}}}
-        with mock.patch.object(sensitivityScan, 'load', return_value=out):
-            self.assertEqual(sensitivityScan.loadTables('x')['group'].tolist(), ['WZ', 'VVother'])
-            self.assertEqual(sensitivityScan.loadTables('x', split=False)['group'].tolist(), ['WZ', 'WZ'])
+        with mock.patch.object(scan, 'load', return_value=out):
+            self.assertEqual(scan.loadTables('x')['group'].tolist(), ['WZ', 'VVother'])
+            self.assertEqual(scan.loadTables('x', split=False)['group'].tolist(), ['WZ', 'WZ'])
 
     def test_vvother_is_background_of_the_evaluator(self):
         """Relabelling a WZ jet as VVother moves its yield from S to B."""
-        import sensitivityScan
+        from bvana import scan
         rng = np.random.default_rng(5)
         n = 400
         g = np.where(np.arange(n) < 300, 'DY', 'WZ')
@@ -169,12 +168,12 @@ class Groups(unittest.TestCase):
              'e2cn1': np.zeros((n, 42))}
         base = np.ones(n, bool)
         u = dict(t, group=np.where(np.arange(n) >= 390, 'VVother', g))
-        a = sensitivityScan.Evaluator(t, base, 'msd', np.ones(40), 1.0).evaluate(base, 'VV')
-        b = sensitivityScan.Evaluator(u, base, 'msd', np.ones(40), 1.0).evaluate(base, 'VV')
+        a = scan.Evaluator(t, base, 'msd', np.ones(40), 1.0).evaluate(base, 'VV')
+        b = scan.Evaluator(u, base, 'msd', np.ones(40), 1.0).evaluate(base, 'VV')
         self.assertEqual((a['S'], a['B']), (100, 300))
         self.assertEqual((b['S'], b['B']), (90, 310))
         v = dict(t, group=np.where(np.arange(n) >= 390, 'ZHother', g))
-        c = sensitivityScan.Evaluator(v, base, 'msd', np.ones(40), 1.0).evaluate(base, 'VV')
+        c = scan.Evaluator(v, base, 'msd', np.ones(40), 1.0).evaluate(base, 'VV')
         self.assertEqual((c['S'], c['B']), (90, 310))
 
 
@@ -182,53 +181,53 @@ class Templates(unittest.TestCase):
     """msd one-hot rows, '+'-joined observables and the (pT, |eta|) cells of the Evaluator."""
 
     def test_msd_rows(self):
-        import sensitivityScan
-        r = sensitivityScan.msdRows(np.array([-0.5, 0.0, 4.99, 5.0, 299.0, 300.0, 1e4]))
+        from bvana import scan
+        r = scan.msdRows(np.array([-0.5, 0.0, 4.99, 5.0, 299.0, 300.0, 1e4]))
         np.testing.assert_array_equal(r.sum(axis=1), 1)
         self.assertEqual(r.argmax(axis=1).tolist(), [0, 0, 0, 1, 59, 60, 60])
 
     def test_vectors_join_and_rebin_only_e2c(self):
-        import sensitivityScan
+        from bvana import scan
         rng = np.random.default_rng(2)
         t = {'e2cn1': rng.random((3, 42)), 'e2cn2': rng.random((3, 42)), 'msd': np.array([7.0, 90.0, 400.0]),
              'shape': rng.random((3, 100))}
-        v = sensitivityScan.vectors(t, 'both+msd', rebin=2)
+        v = scan.vectors(t, 'both+msd', rebin=2)
         self.assertEqual(v.shape, (3, 20 + 20 + 61))
         np.testing.assert_allclose(v[:, :20], t['e2cn1'][:, 1:-1].reshape(3, 20, 2).sum(axis=2))
         np.testing.assert_allclose(v[:, 20:40], t['e2cn2'][:, 1:-1].reshape(3, 20, 2).sum(axis=2))
-        np.testing.assert_array_equal(v[:, 40:], sensitivityScan.msdRows(t['msd']))
-        np.testing.assert_array_equal(sensitivityScan.vectors(t, 'shape'), t['shape'])   # no flow bins to strip
+        np.testing.assert_array_equal(v[:, 40:], scan.msdRows(t['msd']))
+        np.testing.assert_array_equal(scan.vectors(t, 'shape'), t['shape'])   # no flow bins to strip
         with self.assertRaises(ValueError):
-            sensitivityScan.vectors(t, 'shape', rebin=2)
+            scan.vectors(t, 'shape', rebin=2)
         with self.assertRaises(ValueError):
-            sensitivityScan.vectors(dict(t, e2cn1ptdR=t['e2cn1']), 'e2cn1ptdR', dRMin=0.01, centers=np.ones(8))
+            scan.vectors(dict(t, e2cn1ptdR=t['e2cn1']), 'e2cn1ptdR', dRMin=0.01, centers=np.ones(8))
         with self.assertRaises(ValueError):
-            sensitivityScan.vectors(dict(t, e2cn1ptlldR=t['e2cn1']), 'e2cn1ptlldR', dRMin=0.01, centers=np.ones(8))
+            scan.vectors(dict(t, e2cn1ptlldR=t['e2cn1']), 'e2cn1ptlldR', dRMin=0.01, centers=np.ones(8))
         u = dict(t, e2cn1ptlldR=t['e2cn2'], e2cn2ptlldR=t['e2cn1'])
-        np.testing.assert_array_equal(sensitivityScan.vectors(u, 'bothptlldR'), sensitivityScan.vectors(t, 'e2cn2+e2cn1'))
+        np.testing.assert_array_equal(scan.vectors(u, 'bothptlldR'), scan.vectors(t, 'e2cn2+e2cn1'))
 
     def test_slice_var(self):
         """Z-pT slicing puts each jet in the slice of its zPt, not of its jet pT."""
-        import sensitivityScan
+        from bvana import scan
         t = {'group': np.array(['DY', 'WZ', 'DY', 'WZ']), 'weight': np.ones(4), 'pt': np.array([250.0, 250, 450, 450]),
              'zPt': np.array([450.0, 450, 250, 250]), 'absEta': np.zeros(4), 'msd': np.array([10.0, 90, 10, 90]),
              'e2cn1': np.zeros((4, 42))}
         base, sl = np.ones(4, bool), np.array([200.0, 400.0, np.inf])
-        jet = sensitivityScan.Evaluator(t, base, 'msd', None, 1.0, slices=sl)
-        z = sensitivityScan.Evaluator(t, base, 'msd', None, 1.0, slices=sl, sliceVar='zPt')
+        jet = scan.Evaluator(t, base, 'msd', None, 1.0, slices=sl)
+        z = scan.Evaluator(t, base, 'msd', None, 1.0, slices=sl, sliceVar='zPt')
         self.assertEqual(jet.key.tolist(), [0, 0, 1, 1])
         self.assertEqual(z.key.tolist(), [1, 1, 0, 0])
 
     def test_category(self):
-        import sensitivityScan
+        from bvana import scan
         pt = np.array([250.0, 250.0, 350.0, 350.0, 150.0, 250.0, 300.0])
         eta = np.array([0.5, 1.5, 0.5, 1.0, 0.5, 2.5, 1.99])
-        got = sensitivityScan.category(pt, eta, np.array([200.0, 300.0, np.inf]), np.array([0.0, 1.0, 2.0]))
+        got = scan.category(pt, eta, np.array([200.0, 300.0, np.inf]), np.array([0.0, 1.0, 2.0]))
         self.assertEqual(got.tolist(), [0, 1, 2, 3, -1, -1, 3])
 
     def test_eta_cells_in_the_evaluator(self):
         """msd templates in (pT x |eta|) cells: Z_tot^2 is the Poisson sum over the cell x mass bins."""
-        import sensitivityScan
+        from bvana import scan
         rng = np.random.default_rng(3)
         n = 6000
         g = np.where(rng.random(n) < 0.8, 'DY', 'WZ')
@@ -237,10 +236,10 @@ class Templates(unittest.TestCase):
              'msd': np.where(g == 'WZ', rng.normal(90, 8, n), rng.exponential(40, n)), 'e2cn1': np.zeros((n, 42))}
         base = np.ones(n, bool)
         slices, etaS = np.array([200.0, 400.0, np.inf]), np.array([0.0, 1.0, 2.0])
-        ev = sensitivityScan.Evaluator(t, base, 'msd', None, 1.0, slices=slices, etaSlices=etaS)
+        ev = scan.Evaluator(t, base, 'msd', None, 1.0, slices=slices, etaSlices=etaS)
         st = ev.stats(base)
         cell = (np.searchsorted(slices, t['pt'], side='right') - 1) * 2 + (t['absEta'] >= 1.0)
-        k = np.clip(np.searchsorted(sensitivityScan.MSD_EDGES, t['msd'], side='right') - 1, 0, 60)
+        k = np.clip(np.searchsorted(scan.MSD_EDGES, t['msd'], side='right') - 1, 0, 60)
         flat = cell * 61 + k
         hist = lambda m: np.bincount(flat[m], weights=t['weight'][m], minlength=4 * 61)
         s, b = hist(g == 'WZ'), hist(g == 'DY')
@@ -249,7 +248,7 @@ class Templates(unittest.TestCase):
         ok = b > 0
         z2 = (s[ok] ** 2 / b[ok]).sum()
         self.assertAlmostEqual(sv.significance(st['WZ'].H, st['DY'].H, st['DY'].C)[0] ** 2, z2, delta=1e-6 * z2)
-        one = sensitivityScan.Evaluator(t, base, 'msd', None, 1.0, slices=slices).stats(base)
+        one = scan.Evaluator(t, base, 'msd', None, 1.0, slices=slices).stats(base)
         z2one = sv.significance(one['WZ'].H, one['DY'].H, one['DY'].C)[0] ** 2
         self.assertGreater(z2, 1.2 * z2one)   # the |eta| cells separate the central signal
 

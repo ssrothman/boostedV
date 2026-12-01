@@ -13,19 +13,15 @@ hadronic boson pT (same --window).
 """
 import argparse
 import json
-import os
-import sys
 
 import awkward as ak
 import numpy as np
 import uproot
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
-from bvana import spin  # noqa: E402
+from bvana import spin
+from bvana.spin import LEPTONIC_WINDOWS, WINDOWS
 
 PT_EDGES = [0, 100, 125, 150, 175, 200, 250, 300, 350, 400, 500, 600, 800, 1e9]
-WINDOWS = {23: (66.0, 116.0), 24: (60.0, 100.0)}
-LEPTONIC_WINDOWS = {23: (61.1876, 121.1876), 24: (60.0, 100.0)}
 
 
 def decays(P):

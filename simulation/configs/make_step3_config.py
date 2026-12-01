@@ -19,13 +19,14 @@ here = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()
 ap.add_argument('src', nargs='?', default=os.path.join(here, 'ZX_careful_step1.yaml'))
 ap.add_argument('dst', nargs='?', default=os.path.join(here, 'ZX_careful_step3.yaml'))
+ap.add_argument('--step2b', default=os.path.join(here, 'ZX_careful_step2b.yaml'), help='source of the dressing and electron settings')
 ap.add_argument('--in-job-alpha', type=float, default=None,
                 help='validation variant: the production jet cuts (reco 200 GeV, gen 150 GeV, |eta| < 2.4, ID, 2 constituents) and the '
                      'in-job back-to-back selection with this extraJetAlphaMax, to compare with the offline selection of the relaxed run')
 args = ap.parse_args()
 src, dst = args.src, args.dst
 cfg = yaml.safe_load(open(src))
-step2b = yaml.safe_load(open(os.path.join(here, 'ZX_careful_step2b.yaml')))
+step2b = yaml.safe_load(open(args.step2b))
 
 MZ, WINDOW = 91.1876, 20.0
 PAIR_PT_MIN = 150.0

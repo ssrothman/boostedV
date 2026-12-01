@@ -12,20 +12,16 @@ The requirement scans and the figures of merit are made from the columns.
 """
 import argparse
 import json
-import os
-import sys
 
 import awkward as ak
 import numpy as np
 
-import jetSelectionStudy as st
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
-from bvana import bkgstudy as bk  # noqa: E402
-from bvana import jetstudy as js  # noqa: E402
+from bvana import bkgstudy as bk
+from bvana import jetstudy as js
+from bvana import settledjet as st
 
-NL = 20
-MU = ['pt', 'eta', 'phi', 'looseId', 'mediumId', 'tightId', 'pfIsoId', 'dxy', 'dz']
-EL = ['pt', 'eta', 'phi', 'cutBased', 'dxy', 'dz']
+NL = bk.VETO_PAD   # objects kept per event; more are counted as overflow
+(MU_TABLE, MU), (EL_TABLE, EL) = bk.VETO_COLUMNS['mu'], bk.VETO_COLUMNS['el']
 
 
 def branches():
@@ -33,7 +29,7 @@ def branches():
     b += ['GenHadV_' + c for c in st.GENV]
     b += ['RecoJet_' + c for c in st.JET_COLS_RECO]
     b += ['AK4Jet_pt', 'AK4Jet_eta', 'AK4Jet_phi', 'AK4Jet_jetId']
-    b += ['VetoMuons_' + c for c in MU] + ['VetoElectrons_' + c for c in EL]
+    b += [MU_TABLE + '_' + c for c in MU] + [EL_TABLE + '_' + c for c in EL]
     for ch in st.CHANNELS:
         b += ['Selection_' + ch, 'RecoJet_dPhi' + ch, 'RecoJet_asym' + ch, 'RecoJet_alpha' + ch]
         b += ['%sBoson_%s' % (ch, c) for c in ('pt', 'phi', 'eta', 'mass')]
@@ -82,8 +78,8 @@ def process(a, variant, rows, meta):
                    dPhi=per('RecoJet_dPhi' + ch), asym=per('RecoJet_asym' + ch), alpha=per('RecoJet_alpha' + ch),
                    met=ak.to_numpy(s['PuppiMET_pt']).astype(float)[k], metSig=ak.to_numpy(s['PuppiMET_significance']).astype(float)[k],
                    nPV=ak.to_numpy(s['PV_npvsGood']).astype(float)[k], isBoson=r['selBoson'][k], bosonFound=bf[k] & found[sub][k])
-        M, om = collection(s, 'VetoMuons', MU, k)
-        Ee, oe = collection(s, 'VetoElectrons', EL, k)
+        M, om = collection(s, MU_TABLE, MU, k)
+        Ee, oe = collection(s, EL_TABLE, EL, k)
         meta['overflow'][2] += om + oe
         Lk = dict(eta=L['eta'][k], phi=L['phi'][k])
         for name, pt, lv, ip in bk.vetoDefinitions():

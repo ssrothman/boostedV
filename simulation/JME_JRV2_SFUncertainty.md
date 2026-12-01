@@ -4,7 +4,7 @@
 - `Run3-22EFGSep23-Summer22EE-NanoAODv12/2026-06-05` (= `latest` on 2026-11-12) splits the JER scale factor into
   `Summer22EE_22Sep2023_JRV2_MC_ScaleFactor_AK8PFPuppi` (nominal) and `..._JRV2_MC_SFUncertainty_AK8PFPuppi`.
 - JRDatabase PR #30 describes JRV2 as the JRV1 file split into SF and SFUncertainty, and the nominal values are identical.
-- The reference implementation (cms-cat nanoAOD-tools-modules PR #32, `jetCorr.py`) uses `SF_up/down = SF * (1 ± unc)`.
+- The reference implementation (external: cms-cat nanoAOD-tools-modules PR #32, its `jetCorr.py`) uses `SF_up/down = SF * (1 ± unc)`.
 - The stored `unc` instead matches the JRV1 **absolute** shift `up − nom`. So `SF * (1 ± unc)` gives variations SF times
   larger than JRV1's (SF is 1.02–1.26 for |η| < 2.4 and 1.19–1.87 for 2.4 < |η| < 4.7).
 - We follow the reference, `SF * (1 ± unc)` (`JetSetup/plugins/EECJetVariationProducer.cc`), pending JME's answer.

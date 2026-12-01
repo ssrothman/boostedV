@@ -8,8 +8,6 @@ and record the answer in the relevant journal.
 - [Ask JME](#ask-jme)
 - [Ask the EGM POG](#ask-the-egm-pog)
 - [Analysis decisions (us)](#analysis-decisions-us)
-- [Not yet verified](#not-yet-verified)
-- [Literature survey](#literature-survey)
 
 ## Ask the MUO POG
 Details: `simulation/EventSelection/README.md` § "Muon corrections: points to clarify with the MUO POG".

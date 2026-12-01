@@ -168,3 +168,8 @@ def helicityAngles(V, f):
     y = np.cross(z, x, axis=0)
     pz, px, py = np.sum(pRest * z, axis=0), np.sum(pRest * x, axis=0), np.sum(pRest * y, axis=0)
     return np.arctan2(np.hypot(px, py), pz), np.arctan2(py, px)
+
+
+# Boson mass windows (GeV) of the truth rho: each boson in its own window, and the selection's leptonic window.
+WINDOWS = {23: (66.0, 116.0), 24: (60.0, 100.0)}
+LEPTONIC_WINDOWS = {23: (61.1876, 121.1876), 24: (60.0, 100.0)}

@@ -8,16 +8,13 @@ Jets: matched to a truth boson (axisTruthStatus 0) in its mass window (truthRho.
 """
 import argparse
 import json
-import os
-import sys
 
 import awkward as ak
 import numpy as np
 import uproot
 
-import truthRho
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
-from bvana import eec, frames, spin  # noqa: E402
+from bvana import eec, frames, spin
+from bvana.spin import WINDOWS
 
 AXES = ['jet', 'axisSoftDrop', 'axisSoftDropB1', 'axisSoftDropZ005', 'axisTrim', 'axisWtaCA', 'axisWtaKT', 'axisRecoil',
         'axisTruth']
@@ -99,8 +96,8 @@ def main():
     # Same boson definition as the truth rho (truthRho.WINDOWS): low-mass gamma* -> qq (Powheg mllmin 4 GeV) would be
     # boosted with gamma ~ 100 and dominate the rest-frame energy weights.
     mTruth = ak.to_numpy(ak.flatten(jets.axisTruthMass)).astype(float)
-    lo = np.where(bos == 24, truthRho.WINDOWS[24][0], truthRho.WINDOWS[23][0])
-    hi = np.where(bos == 24, truthRho.WINDOWS[24][1], truthRho.WINDOWS[23][1])
+    lo = np.where(bos == 24, WINDOWS[24][0], WINDOWS[23][0])
+    hi = np.where(bos == 24, WINDOWS[24][1], WINDOWS[23][1])
     good &= (mTruth > lo) & (mTruth < hi)
     c0, r0 = np.nan_to_num(cq), np.nan_to_num(rho00)
     f = (1 - r0) * 3 / 8 * (1 + c0 * c0) + r0 * 3 / 4 * (1 - c0 * c0)

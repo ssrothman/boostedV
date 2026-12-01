@@ -95,7 +95,9 @@ class Manifest(unittest.TestCase):
         self.assertIn('leptonStudy_cfg.py', shipped)
         self.assertIn('leptonStudyConfig.py', shipped)
         self.assertIn('ZX_careful_step2.yaml', shipped)
-        self.assertTrue(man['samples']['DYto2L-4Jets_MLL-50_LHEVpt0to200_MLM']['config'].endswith('_lowpt.yaml'))
+        dy = man['samples']['DYto2L-4Jets_MLL-50_LHEVpt0to200_MLM']
+        self.assertEqual((os.path.basename(dy['config']), dy['lheVptMax']), ('ZX_careful_step2.yaml', 200.0))
+        self.assertEqual(s['lheVptMax'], 0)
         raw = yaml.safe_load(open(path))
         raw['samples']['ZZto4L_powheg']['config'] = '../configs/ZX_test.yaml'     # an analysis config is not a lepton-study one
         bad = writeManifest(raw)
@@ -116,6 +118,9 @@ class Manifest(unittest.TestCase):
         self.assertRejected(lambda m: m['samples'][DATA].update(input={'fileList': SAMPLES}),
                             'fileList input needs the condor backend')
         self.assertRejected(lambda m: m['samples'][MC].update(config='nope.yaml'), 'config')
+        self.assertRejected(lambda m: m['samples'][DATA].update(lheVptMax=200), 'lheVptMax is for MC')
+        self.assertRejected(lambda m: m['samples'][MC].update(lheVptMax=200, cmsswConfig='lheNano_cfg.py'), 'lheVptMax is for MC')
+        self.assertRejected(lambda m: m['samples'][MC].update(lheVptMax=0), 'lheVptMax')
 
     def test_gen_only_config_for_data(self):
         with open(os.path.join(manifest.CONFIGS, 'default.yaml')) as f:
@@ -168,16 +173,18 @@ class Condor(unittest.TestCase):
         self.assertEqual(lines, [
             '0 root://in//store/a.root,root://in//store/b.root root://eos//store/user/x/T/S root://eos//t.tgz '
             'default.yaml 130X_dataRun3_PromptAnalysis_v1 0 Cert_Collisions2022_eraF_360390_362167_Golden.json '
-            'eecNano_cfg.py 0',
+            'eecNano_cfg.py 0 0',
             '1 root://other//store/c.root root://eos//store/user/x/T/S root://eos//t.tgz '
             'default.yaml 130X_dataRun3_PromptAnalysis_v1 0 Cert_Collisions2022_eraF_360390_362167_Golden.json '
-            'eecNano_cfg.py 0'])
+            'eecNano_cfg.py 0 0'])
         mc = condorBackend.jobArgs(self.sample[MC], files[:1], 'o', 't', 'root://in')
-        self.assertEqual(mc[0].split()[5:], ['130X_mcRun3_2022_realistic_postEE_v6', '1', 'none', 'eecNano_cfg.py', '0'])
+        self.assertEqual(mc[0].split()[5:], ['130X_mcRun3_2022_realistic_postEE_v6', '1', 'none', 'eecNano_cfg.py', '0', '0'])
         lhe = dict(self.sample[MC], cmsswConfig='lheNano_cfg.py')
-        self.assertEqual(condorBackend.jobArgs(lhe, files[:1], 'o', 't', 'root://in')[0].split()[-2], 'lheNano_cfg.py')
+        self.assertEqual(condorBackend.jobArgs(lhe, files[:1], 'o', 't', 'root://in')[0].split()[-3], 'lheNano_cfg.py')
         withConst = dict(self.sample[MC], writeConstituents=True)
-        self.assertEqual(condorBackend.jobArgs(withConst, files[:1], 'o', 't', 'root://in')[0].split()[-1], '1')
+        self.assertEqual(condorBackend.jobArgs(withConst, files[:1], 'o', 't', 'root://in')[0].split()[-2], '1')
+        withVpt = dict(self.sample[MC], lheVptMax=200.0)
+        self.assertEqual(condorBackend.jobArgs(withVpt, files[:1], 'o', 't', 'root://in')[0].split()[-1], '200')
         shipped = [os.path.basename(f) for f in condorBackend.jobInputs(lhe)]
         self.assertIn('lheNano_cfg.py', shipped)
         self.assertNotIn('eecNano_cfg.py', shipped)
@@ -224,14 +231,6 @@ class Condor(unittest.TestCase):
             self.assertIn('CMSSW_X/lib/libX.so', m)
             self.assertTrue(m['CMSSW_X/external/ext'].issym())
             self.assertFalse([n for n in m if '/build' in n or '/tmp' in n])
-
-    def test_parse_submit(self):
-        out = ('Querying the CMS LPC pool and trying to find an available schedd...\n\n'
-               'Attempting to submit jobs to lpcschedd4.fnal.gov\n\n'
-               'Submitting job(s)...\n3 job(s) submitted to cluster 4242.\n')
-        self.assertEqual(condorBackend.parseSubmit(out), {'cluster': 4242, 'schedd': 'lpcschedd4.fnal.gov'})
-        with self.assertRaisesRegex(RuntimeError, 'not understood'):
-            condorBackend.parseSubmit('3 job(s) submitted to cluster 4242.\n')
 
 
 class Tarball(unittest.TestCase):
@@ -371,6 +370,16 @@ def writeHists(path, change=None):
     f.Close()
 
 
+class SharedLumis(unittest.TestCase):
+    def test_overlaps(self):
+        kept, rec = [{(1, 1), (1, 2)}, {(1, 3)}], [{(1, 4)}, {(1, 5)}]
+        self.assertEqual(merge.sharedLumis(kept, rec), [])
+        self.assertEqual(merge.sharedLumis(kept, rec + [{(1, 3), (1, 6)}]), [(1, 3)])
+        self.assertEqual(merge.sharedLumis(kept, rec + [{(1, 5)}]), [(1, 5)])
+        self.assertEqual(merge.sharedLumis(kept + [{(1, 1)}], rec), [])   # only the recovery jobs are checked
+        self.assertEqual(merge.sharedLumis([], rec), [])
+
+
 class Compare(unittest.TestCase):
     def test_hists(self):
         import compareOutputs
@@ -441,6 +450,8 @@ class Crab(unittest.TestCase):
                                                  'outputFile=nano.root', 'histFile=hists.root'])
         wc = self.crab.makeConfig(dict(s, writeConstituents=True), 'S', '20261112_t', self.man, '/w')
         self.assertEqual(wc.JobType.pyCfgParams[-1], 'writeConstituents=1')
+        vc = self.crab.makeConfig(dict(s, lheVptMax=200.0), 'S', '20261112_t', self.man, '/w')
+        self.assertEqual(vc.JobType.pyCfgParams[-1], 'lheVptMax=200')
 
     def test_data_config(self):
         s = copy.deepcopy(self.man['samples'][DATA])

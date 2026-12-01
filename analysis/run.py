@@ -95,6 +95,7 @@ def main():
                            chunksize=args.chunksize)
     out = run(fileset(args), processor_instance=Processor(cfg), treename='Events')
     out['config'] = args.config
+    out['lumi'] = args.lumi
     save(out, args.output)
     if args.export:
         export(out, args.export)

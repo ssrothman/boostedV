@@ -109,20 +109,15 @@ class FlatEvents:
         return self.events[table][field]
 
 
-VETO_COLUMNS = {'mu': ('VetoMuons', ['pt', 'eta', 'phi', 'looseId', 'mediumId', 'tightId', 'pfIsoId', 'dxy', 'dz']),
-                'el': ('VetoElectrons', ['pt', 'eta', 'phi', 'cutBased', 'dxy', 'dz'])}
-VETO_PAD = 20
-
-
 def extraLeptons(events, channel, spec):
     """Number per event of veto objects passing spec that are not the channel's leptons (bvana/bkgstudy.countExtra)."""
     L = events[channel + 'Leptons']
     eta, phi = settledjet.pad(L.eta, 2), settledjet.pad(L.phi, 2)
     n = 0
-    for flavour, (table, cols) in VETO_COLUMNS.items():
+    for flavour, (table, cols) in bkgstudy.VETO_COLUMNS.items():
         t = events[table]
         num = ak.to_numpy(ak.num(t.pt))
-        width = max(VETO_PAD, int(num.max()) if len(num) else 0)   # every object counts: no truncation
+        width = max(bkgstudy.VETO_PAD, int(num.max()) if len(num) else 0)   # every object counts: no truncation
         c = {k: settledjet.pad(t[k], width) for k in cols}
         c['valid'] = np.arange(width)[None, :] < num[:, None]
         level = spec['muonLevel'] if flavour == 'mu' else spec['electronLevel']

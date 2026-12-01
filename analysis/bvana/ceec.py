@@ -20,7 +20,7 @@ Spec {name: {source, N, n, bins, norm, select, eventTable, shape}}:
               dRJet (particles within this Delta R of the kept jet), hemisphere (|dphi| to the boson > pi/2),
               removeZLeptons (event source: drops the nearest same-flavour candidate within LEP_MATCH_DR of each of
               the channel's leptons and the photons the production FSR dressing would attach; for NANO whose event
-              tables still hold the Z leptons, ZX_careful_step7_plan.md; on a fixed NANO it would drop real particles),
+              tables still hold the Z leptons, ZX_careful.md step 7; on a fixed NANO it would drop real particles),
               classes (event source: a list of J, O, U; J = constituent of the kept jet, by srcIdx; for a Gen*
               eventTable the kept jet's gen jet, the nearest GenJet within GEN_MATCH_DR, none if there is none;
               O = not J and within AK4_DR of an AK4 jet (AK4Jet with jetId bit 2, or GenAK4Jet) with pt > AK4_PT_MIN

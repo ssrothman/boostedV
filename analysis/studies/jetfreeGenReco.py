@@ -11,14 +11,11 @@ with MC relative error < 5% in both), and the stat-only Z_shape with the MC term
 """
 import argparse
 import os
-import sys
 
 import numpy as np
 
-import sensitivityScan
-import vvTruthSplit
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
-from bvana import sensitivity as sv  # noqa: E402
+from bvana import scan
+from bvana import sensitivity as sv
 
 PAIRS = (('c_evtPV', 'c_genCh'), ('c_evtPVHemi', 'c_genChHemi'), ('c_evtPuppi', 'c_genAll'),
          ('c_evtPuppiHemi', 'c_genAllHemi'))
@@ -26,7 +23,7 @@ SIGNALS = {'VV': ('WZ', 'ZZ'), 'ZH': ('ZH',)}
 
 
 def level(path, reco):
-    t = sensitivityScan.loadTables(path)
+    t = scan.loadTables(path)
     base = (t['zPt'] > 200) & (t['pt'] > 200) & (np.abs(t['eta']) < 2.0)
     if reco:
         base &= t['allMediumId'] > 0
@@ -34,7 +31,7 @@ def level(path, reco):
 
 
 def zShape(t, base, col, names):
-    V = sensitivityScan.vectors(t, col)
+    V = scan.vectors(t, col)
     w = t['weight']
     isS = np.isin(t['group'], names)
     sig = sv.Stats(V[base & isS], w[base & isS], t['zPt'][base & isS])
@@ -58,14 +55,14 @@ def main():
         S = {}
         for key, t, b, c in (('reco', tr, br, rc), ('gen', tg, bg, gc)):
             m = b & (t['group'] == 'DY')
-            S[key] = sv.Stats(sensitivityScan.vectors(t, c)[m], t['weight'][m], t['zPt'][m])
+            S[key] = sv.Stats(scan.vectors(t, c)[m], t['weight'][m], t['zPt'][m])
         k = len(S['reco'].H) // (len(sv.PT_SLICES) - 1)
         for i in range(len(sv.PT_SLICES) - 1):
             b = slice(i * k, (i + 1) * k)
             hr, hg = S['reco'].H[b], S['gen'].H[b]
             if hr.sum() <= 0 or hg.sum() <= 0:
                 continue
-            c, n = vvTruthSplit.compatChi2(hr, S['reco'].Cmc[b, b], hg, S['gen'].Cmc[b, b])
+            c, n = sv.compatChi2(hr, S['reco'].Cmc[b, b], hg, S['gen'].Cmc[b, b])
             with np.errstate(divide='ignore', invalid='ignore'):
                 ok = (np.sqrt(np.diag(S['reco'].Cmc[b, b])) / hr < 0.05) & (np.sqrt(np.diag(S['gen'].Cmc[b, b])) / hg < 0.05)
                 dev = np.abs((hr / hr.sum()) / (hg / hg.sum()) - 1)

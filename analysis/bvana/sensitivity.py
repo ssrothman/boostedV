@@ -110,3 +110,21 @@ def cosThetaHelicity(lPt, lEta, lPhi, zPt, zEta, zPhi, zMass):
     plRest = pl + ((gamma - 1.0) * bp / b2 - gamma * El)[:, None] * beta
     zHat = pz / np.linalg.norm(pz, axis=-1)[:, None]
     return np.sum(plRest * zHat, axis=-1) / np.linalg.norm(plRest, axis=-1)
+
+
+def normCov(H, Cmc):
+    """Unit-normalised H and its covariance from the MC-statistical covariance Cmc of H."""
+    n = H.sum()
+    p = H / n
+    J = (np.eye(len(p)) - np.outer(p, np.ones(len(p)))) / n
+    return p, J @ Cmc @ J.T
+
+
+def compatChi2(H1, C1, H2, C2):
+    """(chi2, ndf) of the unit-normalised H1 against the unit-normalised H2, both with MC-statistical covariances, on the
+    bins with variance in either."""
+    p, Cp = normCov(H1, C1)
+    q, Cq = normCov(H2, C2)
+    keep = (np.diag(C1) > 0) | (np.diag(C2) > 0)
+    d = p - q
+    return float(d @ pinv(Cp + Cq, keep) @ d), int(keep.sum()) - 1

@@ -13,13 +13,11 @@ greedy sequence of requirements (one per family, maximising S/sqrt(B), backgroun
 import argparse
 import json
 import os
-import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
-from bvana import bkgstudy as bk  # noqa: E402
-from bvana.samples import xsecs  # noqa: E402
+from bvana import bkgstudy as bk
+from bvana.samples import PROJECTED_LUMI_PB, xsecs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHANNELS = {'both': (0, 1), 'Zmumu': (0,), 'Zee': (1,)}
@@ -107,7 +105,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--results', required=True)
     ap.add_argument('--out', required=True)
-    ap.add_argument('--lumi', type=float, default=300000.0)
+    ap.add_argument('--lumi', type=float, default=PROJECTED_LUMI_PB, help='pb^-1')
     ap.add_argument('--channel', choices=sorted(CHANNELS), default='both')
     a = ap.parse_args()
     cols, missing = loadAll(a.results, a.lumi)

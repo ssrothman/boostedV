@@ -237,7 +237,7 @@ Backgrounds that the selections eliminate may be dropped in later steps. The man
 \code{simulation/production/samples\_ZX\_careful\_step1.yaml} (not yet submitted).
 
 Drell--Yan below $\ptll=200\GeV$ comes from the inclusive \code{DYto2L-4Jets\_MLL-50} sample, restricted at production
-to events with an LHE $V$ $\pt<200\GeV$ (configuration key \code{selection/lheVptMax}, module \code{LHEVptFilter}). The
+to events with an LHE $V$ $\pt<200\GeV$ (manifest field and \code{cmsRun} argument \code{lheVptMax}, module \code{LHEVptFilter}). The
 LHE $V$ $\pt$ is that of the summed outgoing lepton pair, defined as in the NanoAOD \code{LHE\_Vpt}. The filter gates the
 written events and the aggregators only: the sums of weights (\code{genEventSumw}) still count every event, so the
 normalisation $\sigma\mathcal{L}/\sum w$ is that of the full sample. The filter is a strict cut, $\mathrm{Vpt}<200\GeV$. The \code{PTLL} binning of the other Drell--Yan samples is the same LHE $V$ $\pt$ (analyser

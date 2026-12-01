@@ -1,4 +1,4 @@
-# ZX_careful step 6 reprocessing (step 7, ZX_careful_step7_plan.md part B): samples_ZX_careful_step6.yaml unchanged except the output base,
+# ZX_careful step 6 reprocessing (step 7, ZX_careful.md step 7): samples_ZX_careful_step6.yaml unchanged except the output base,
 # rerun for the Z-lepton exclusion fix of the all-particle tables (DressedLeptonProducer CompositePtrCandidate, EventEECJetProducer).
 outputBase: /store/group/lpcpfnano/srothman/boostedV
 storageSite: T3_US_FNALLPC
@@ -220,13 +220,14 @@ samples:
       dataset: /DYto2L-4Jets_MLL-50_TuneCP5_13p6TeV_madgraphMLM-pythia8/Run3Summer22EEMiniAODv4-130X_mcRun3_2022_realistic_postEE_v6-v3/MINIAODSIM
     isMC: true
     globalTag: 130X_mcRun3_2022_realistic_postEE_v6
-    config: ../configs/ZX_careful_step6_lowpt.yaml
+    config: ../configs/ZX_careful_step6.yaml
     lumiMask: ''
     backend: crab
     splitting:
       mode: files
       unitsPerJob: 6
     maxJobs: 510
+    lheVptMax: 200.0
     cmsswConfig: eecNano_cfg.py
     writeConstituents: true
   ZZto4L_powheg:

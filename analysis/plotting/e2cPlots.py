@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plots of the step-7 E2C histograms (ZX_careful_step7_plan.md) from `run.py configs/ZX_careful_step7.yaml ... --lumi PB`.
+"""Plots of the step-7 E2C histograms (ZX_careful.md step 7) from `run.py configs/ZX_careful_step7.yaml ... --lumi PB`.
 
     python3 plotting/e2cPlots.py OUT.coffea --out OUTDIR
 

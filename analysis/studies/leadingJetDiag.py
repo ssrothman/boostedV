@@ -5,23 +5,20 @@
     python3 studies/leadingJetDiag.py NANO.root [--max-events N]
 """
 import argparse
-import os
-import sys
 
 import awkward as ak
 import numpy as np
 import uproot
 
-import jetSelectionStudy as S
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # analysis/: bvana
-from bvana import jetstudy as js  # noqa: E402
-from bvana.kinematics import deltaR  # noqa: E402
+from bvana import jetstudy as js
+from bvana import settledjet as S
+from bvana.kinematics import deltaR
 
 ap = argparse.ArgumentParser()
 ap.add_argument('file')
 ap.add_argument('--max-events', type=int, default=40000)
 args = ap.parse_args()
-a = uproot.open(args.file)['Events'].arrays(S.branches(), entry_stop=args.max_events)
+a = uproot.open(args.file)['Events'].arrays(S.studyBranches(), entry_stop=args.max_events)
 n = {'events': 0, 'near': 0, 'failsTLV': 0, 'both': 0}
 for ch in S.CHANNELS:
     reco = ak.to_numpy(a['Selection_' + ch]) & ak.to_numpy(a['GenSelection_%sSel' % ch]) & ak.to_numpy(a['GenHadV_found']).astype(bool)

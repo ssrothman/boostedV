@@ -1,0 +1,18 @@
+# The repository's Python packages: `pip install --no-deps -e .` once per environment (dependencies: the dev env).
+# Under cmsenv, simulation/production puts the repository root on sys.path instead (utilities only).
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boostedV"
+version = "0.1.0"
+requires-python = ">=3.9"
+
+[tool.setuptools]
+packages = ["bvana", "bvana._ext", "utilities"]
+
+[tool.setuptools.package-dir]
+bvana = "analysis/bvana"
+"bvana._ext" = "analysis/bvana/_ext"
+utilities = "utilities"

@@ -45,11 +45,11 @@ class Kinds(unittest.TestCase):
             return dict(l.split(' = ', 1) for l in f.read().splitlines() if ' = ' in l)
 
     def test_study(self):
-        for study, scripts in (('jet', {'jetSelectionStudy.py'}), ('bkg', {'bkgRejectionStudy.py', 'jetSelectionStudy.py'})):
+        for study, scripts in (('jet', {'jetSelectionStudy.py'}), ('bkg', {'bkgRejectionStudy.py'})):
             d = condor.submitStudy(argparse.Namespace(name='s' + study, tag='TAG', study=study, samples=None, files_per_job=2,
                                                       memory=3000, dryrun=True))
             top, names = members(d)
-            self.assertEqual(top, {'bvana', 'condor.py', 'condorBackend.py'} | scripts)
+            self.assertEqual(top, {'bvana', 'condor.py', 'utilities'} | scripts)
             self.assertFalse([n for n in names if '/_ext' in n or '__pycache__' in n])
             state = condor.load(d)
             self.assertEqual((state['kind'], state['nJobs']), ('study', 2))
@@ -70,7 +70,7 @@ class Kinds(unittest.TestCase):
             f.write('outBase: ../plots\ntables: {t: root://x//t.coffea}\n'
                     'scans: {s1: {tables: t, args: [--scan, cut], split: {signals: [VV, ZH], obs: [e2cn1]}}}\n')
         d = condor.submitScan(argparse.Namespace(scans=scans, name='sc', memory=12000, dryrun=True))
-        self.assertEqual(members(d)[0], {'bvana', 'condor.py', 'condorBackend.py', 'sensitivityScan.py'})
+        self.assertEqual(members(d)[0], {'bvana', 'condor.py', 'utilities', 'sensitivityScan.py'})
         state = condor.load(d)
         self.assertEqual((state['kind'], state['nJobs'], state['outBase']), ('scan', 2, os.path.join(self.tmp.name, 'plots')))
         self.assertEqual(self.jdl(d)['request_memory'], '12000')
@@ -84,12 +84,12 @@ class Kinds(unittest.TestCase):
         self.assertEqual(top, {'bvana', 'run.py', 'config.yaml'})
         j = self.jdl(d)
         self.assertEqual((j['executable'], j['arguments'], j['transfer_output_files'], j['request_cpus']),
-                         (d + '/inputs/condor_job.sh', '$(idx) 2 $(chunksize)', 'part_$(idx).coffea', '2'))
+                         (d + '/inputs/job.sh', '$(idx) 2 $(chunksize)', 'part_$(idx).coffea', '2'))
         with open(os.path.join(d, 'submit.jdl')) as f:
             self.assertIn('queue idx, chunksize from %s/inputs/queue.txt' % d, f.read())
         with open(os.path.join(d, 'inputs', 'queue.txt')) as f:
             self.assertEqual(f.read(), '0 1000\n1 1000\n')
-        self.assertTrue(os.access(os.path.join(d, 'inputs', 'condor_job.sh'), os.X_OK))
+        self.assertTrue(os.access(os.path.join(d, 'inputs', 'job.sh'), os.X_OK))
 
     def test_shipped_scripts_import_in_the_job_layout(self):
         d = condor.submitStudy(argparse.Namespace(name='lay', tag='TAG', study='bkg', samples=None, files_per_job=5, memory=3000, dryrun=True))
@@ -98,7 +98,7 @@ class Kinds(unittest.TestCase):
         with tarfile.open(os.path.join(d, 'inputs', 'analysis.tgz')) as tar:
             tar.extractall(sandbox, filter='data')
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
-        for argv in (['condor.py', '--help'], ['bkgRejectionStudy.py', '--help'], ['jetSelectionStudy.py', '--list-variants']):
+        for argv in (['condor.py', '--help'], ['bkgRejectionStudy.py', '--help']):
             r = subprocess.run([sys.executable] + argv, cwd=sandbox, capture_output=True, text=True, env=env)
             self.assertEqual(r.returncode, 0, (argv, r.stderr[-500:]))
 

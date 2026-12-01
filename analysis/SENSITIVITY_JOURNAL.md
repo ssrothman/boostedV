@@ -3,7 +3,7 @@
 Newest entries at the end. Plan and question files cited below (`SENSITIVITY_PLAN.md`, `E2C_NEXT_PLAN.md`,
 `E2C_NEXT_QUESTIONS.md`, `simulation/jetFreeEEC_plan.md`) were deleted on 2026-12-01; they are in the git history.
 The configs and manifests of this study (`configs/sensitivity.yaml`, `scans_*`, `jetfree_*`, `samples_jetfree*.yaml`) are in `archive/` (2026-12-01).
-Scripts renamed on 2026-12-01: `sensitivity.py` is `analysis/studies/sensitivityScan.py`, `scanCondor.py` is `analysis/condor.py scan`.
+Scripts renamed on 2026-12-01: `sensitivity.py` is `analysis/studies/sensitivityScan.py` (its library part `bvana/scan.py`), `scanCondor.py` is `analysis/condor.py scan`.
 
 ## Contents
 - [2026-11-19 Decisions and starting point](#2026-11-19-decisions-and-starting-point)
@@ -11,21 +11,17 @@ Scripts renamed on 2026-12-01: `sensitivity.py` is `analysis/studies/sensitivity
 - [2026-11-19 Jet-free EECs requested](#2026-11-19-jet-free-eecs-requested)
 - [2026-11-19 Jet-free collections: code, validation, test production](#2026-11-19-jet-free-collections-code-validation-test-production)
 - [2026-11-19 Storage options and MiniAOD completeness](#2026-11-19-storage-options-and-miniaod-completeness)
-- [2026-11-19 Phase A results (existing NANOs)](#2026-11-19-phase-a-results-existing-nanos)
+- [2026-11-19 Phase A and tagger scans (compacted; superseded numbers dropped)](#2026-11-19-phase-a-and-tagger-scans-compacted-superseded-numbers-dropped)
 - [2026-11-19 Constituents-only production, lostTracks, Python bindings](#2026-11-19-constituents-only-production-losttracks-python-bindings)
-- [2026-11-19 Tagger working points and per-pT-slice thresholds](#2026-11-19-tagger-working-points-and-per-pt-slice-thresholds)
-- [2026-11-19 Half-sample stability; VV with the bb score, ZH with the V score](#2026-11-19-half-sample-stability-vv-with-the-bb-score-zh-with-the-v-score)
-- [2026-11-19 Bug: signal-only bins in the MC-statistics significance](#2026-11-19-bug-signal-only-bins-in-the-mc-statistics-significance)
 - [2026-11-19 Corrected scans: binning, pT x dR, |eta|, m_SD](#2026-11-19-corrected-scans-binning-pt-x-dr-eta-m_sd)
 - [2026-11-19 E2C kept; plan for the remaining ideas](#2026-11-19-e2c-kept-plan-for-the-remaining-ideas)
-- [2026-11-19 Data products: tables and scan outputs](#2026-11-19-data-products-tables-and-scan-outputs)
+- [2026-11-19 Data products (compacted)](#2026-11-19-data-products-compacted)
 - [2026-11-19 Truth match and jet-pT vs Z-pT resolution](#2026-11-19-truth-match-and-jet-pt-vs-z-pt-resolution)
 - [2026-11-19 Constituent correlator tables (ceec)](#2026-11-19-constituent-correlator-tables-ceec)
 - [2026-11-19 Z-pT x dR binning and Z-pT slices](#2026-11-19-z-pt-x-dr-binning-and-z-pt-slices)
 - [2026-11-20 Resolved E3C: R_S = 0 triples in their own bin (Q1)](#2026-11-20-resolved-e3c-r_s--0-triples-in-their-own-bin-q1)
 - [2026-11-20 VV jets that are not the boson (Q4 follow-ups)](#2026-11-20-vv-jets-that-are-not-the-boson-q4-follow-ups)
 - [2026-11-20 Non-boson VV jets are background (VVother)](#2026-11-20-non-boson-vv-jets-are-background-vvother)
-- [2026-11-20 Jet-free tables of `20261119_jetfreefull` on EOS](#2026-11-20-jet-free-tables-of-20261119_jetfreefull-on-eos)
 - [2026-11-20 Jet-free E2C scans (plan items 2-3)](#2026-11-20-jet-free-e2c-scans-plan-items-2-3)
 - [2026-11-20 Jet-free event E2C at reco vs gen (plan item 4)](#2026-11-20-jet-free-event-e2c-at-reco-vs-gen-plan-item-4)
 - [2026-12-01 Workspace cleanup: tables that no longer exist](#2026-12-01-workspace-cleanup-tables-that-no-longer-exist)
@@ -113,26 +109,26 @@ pt > 2, ≥ 8 hits, ≥ 1 pixel hit), which we do not read. `packedGenParticles`
 |y| < 6. Track details exist for every charged candidate in the dev events (below 0.95 GeV the low-quality properties,
 `minPtForLowQualityTrackProperties = 0`).
 
-## 2026-11-19 Phase A results (existing NANOs)
-`sensitivity.py` on `work/sens_tables_20261119.coffea` (20261116_zxb2b, 20261117_zxb2bbkg, 20261117_zh; both
-channels), 326.03 fb^-1, stat only. Output `~/nobackup/boostedV/plots/sensitivity_20261119b/scan.md` (corrected distortion
-metric: each jet-pT slice normalised on its own; the first run, `sensitivity_20261119/`, normalised over all slices,
-which turned any change of the jet-pT spectrum into "distortion"; its Z columns are identical). Z_shape below is
-the version with the MC-statistics covariance (Z_shape MC).
-- Baseline (Z pT, jet pT > 200, |η| < 2, medium muons): VV S/B in the peak window 2.9%, Z_shape 9.2 (Z_tot 14.6).
-  ZH: S/B 0.14%, Z_shape 0.5; at best 1.1-1.4 with a tagger (pnXbbVsQCD or gpV at 3% DY efficiency).
-- Event-level cuts (Z pT, jet pT, |η|, pT balance, m_ll, MET, AK4 b-tag veto, AK4 multiplicity, |y_Z|, |Δy|, Z decay
-  angle |cos θ*|) never raise Z_shape by more than 2% (MET < 100: 9.4): no VV/DY separation in these variables.
-- Mass-decorrelated GloParT V score gpV = (Xqq+Xcs+Xbb+Xcc)/(+QCD) is the only large gain: at DY efficiency 10% / 3%,
-  S/B 10% / 19.6%, Z_shape 11.6 / 13.5 (+26% / +47%); DY shape χ²/ndf 22 / 12 at 326 fb^-1 (largest per-bin
-  |ratio - 1| 46% / 61%), so a residual sculpting visible at this luminosity. Tighter working points not scanned yet.
-- Mass-correlated cuts sculpt and lose Z_shape: msd window (6.8, χ²/ndf 1.8e3), withMass taggers, τ21, N2, ParticleNet
-  Xqq (χ²/ndf 10²-10³). Per-jet E2C selections (peak-window fraction, per-jet log-likelihood ratio; idea 6) lose
-  Z_shape (≤ 8.2) and sculpt most (χ²/ndf 10³-10⁴): they cut on the information the shape fit already uses.
-- Observable: E2C n = 1 beats n = 2 (9.2 vs 6.4); both jointly 9.5. Binning: Z only falls when bins are merged (as it
-  must); 5/10/20/40 ΔR bins 7.5/8.0/8.8/9.2; 1/5/10 pT slices 7.1/9.2/9.6; both n with 10 slices 10.0.
-- Artifacts: `n2b1 < -1` (n2b1 = -1 marks undefined values, ≥ 3% of DY jets); one χ²/ndf of 7e17 (lrVV at 3%) from a
-  near-singular covariance.
+## 2026-11-19 Phase A and tagger scans (compacted; superseded numbers dropped)
+Compacted on 2026-12-01; full text: `git show e8a2ec6:analysis/SENSITIVITY_JOURNAL.md`. Final numbers: the next entry.
+- Baseline (Z pT, jet pT > 200, |η| < 2, medium muons): VV S/B in the peak window 2.9%, ZH 0.14%.
+- Event-level cuts (Z pT, jet pT, |η|, pT balance, m_ll, MET, AK4 b-tag veto and multiplicity, |y_Z|, |Δy|, |cos θ*|)
+  never raise Z_shape by more than 2%: no VV/DY separation in these variables.
+- The mass-decorrelated GloParT V score gpV = (Xqq+Xcs+Xbb+Xcc)/(+QCD) is the only large gain, with a residual DY
+  sculpting visible at 326 fb⁻¹. Mass-correlated cuts (m_SD window, withMass taggers, τ21, N2, ParticleNet Xqq) and per-jet
+  E2C selections sculpt strongly and lose Z_shape. E2C n = 1 beats n = 2. Merging bins only lowers Z, as it must.
+- The distortion metric normalises each jet-pT slice on its own (normalising over all slices turned any change of the jet-pT
+  spectrum into distortion). `n2b1 = -1` marks undefined values (≥ 3% of DY jets).
+- **Stability:** with ≥ 400–800 bins and ≤ 40k DY MC jets (tight working points, 10 slices or both n), the estimated
+  covariance makes sᵀĈ⁻¹s rise with the bin count. Each point therefore also gets Z from two random MC halves and
+  Z_corr = sqrt(2Z² − mean Z_half²), which removes the first-order bias (toy, 200 bins, known covariance: 2000 MC jets give
+  Z 294, Z_corr 275, truth 277). A point is stable if both halves are within 10% of Z. VV with gpV is stable down to 1%
+  DY efficiency (n = 1, 5 slices) and to 3% with finer settings. VV with the bb score is worse than no cut; ZH tops out at
+  ≈ 2 at stable points.
+- **Bug (fixed):** the "+MC" significance used C_bkg + Cmc_bkg + Cmc_sig, so bins with signal MC but no background MC
+  entered with s²/σ²(signal MC) (ZH m_SD, 10 slices: 0.7 → 2.0, impossible when adding covariance). The MC-term
+  significance now uses only bins with background MC (`support=diag(C_bkg) > 0`; test `SignalOnlyBins`). All scans were
+  rerun (next entry).
 
 ## 2026-11-19 Constituents-only production, lostTracks, Python bindings
 User decisions: constituents only; pybind11 bindings of the EEC library; lostTracks in the loose collection.
@@ -152,48 +148,6 @@ User decisions: constituents only; pybind11 bindings of the EEC library; lostTra
   `bvana/eecext.py` wraps it. Tests `tests/test_eecext.py`: brute-force N = 2, 3, 4 and n = 2 (incl. φ wrap), empty
   jets, argument errors, `byJet`; closure against the production tables of the dev NANO (AK8 E2Cn1, E2Cn2, E3Cn1,
   jet-free RecoEvtCh E2C) within 1e-4. All pass in the dev env and in the container (apptainer); 4/4 mutations caught.
-
-## 2026-11-19 Tagger working points and per-pT-slice thresholds
-`sensitivity.py --scan tagger` (`~/nobackup/boostedV/sensitivity_20261119c_tagger/scan.md`): VV with gpV, ZH with
-pnXbbVsQCD, at DY efficiency 10%-0.1%, one global threshold or one per jet-pT slice (10 slices, flat DY efficiency;
-`slicedThresholdMask`, tested), evaluated with E2C n = 1 or both n, 5 or 10 pT slices. Z_shape with MC statistics:
-- VV peaks at DY efficiency ~1%: S/B in the peak window 34%; Z_shape 14.0 (n = 1, 5 slices), 15.0 (10 slices), 15.3
-  per-slice threshold, 15.9 per-slice with both n (baseline 9.2-10.0); tighter than 0.3% falls (0.1%: 10.4-14.0).
-  DY distortion at 1%, n = 1: χ²/ndf 7.2 / 4.5 (global / per-slice threshold, 5 / 10 slices), max |ratio - 1| ~27%,
-  lower than at 3% (12, 61%). Per-slice thresholds add 1-3%.
-- ZH: Z_shape 1.9-2.4 at 0.3%-0.1% (n = 1, 5 slices); 3.7-5.9 with both n and 10 slices at 0.1%.
-- Not trusted: points at ≤ 0.3% DY efficiency with 10 slices or both n (≥ 400-800 bins from ≤ 12k DY MC jets):
-  χ²/ndf jumps to 10²-10³ between neighbouring settings and the significance rises with the bin count, the signature
-  of a noisy covariance estimate. The ZH 5.9 is one of these. A stability check (bootstrap of the MC jets, or fewer
-  bins) is needed before using any tight-point number.
-
-## 2026-11-19 Half-sample stability; VV with the bb score, ZH with the V score
-`~/nobackup/boostedV/plots/sensitivity_20261119d_tagger/scan.md`. Each point also gets Z_shape (no MC term) from two random
-halves of the MC (weights x 2) and Z_corr = sqrt(2 Z^2 - mean Z_half^2), which removes at first order the upward bias
-of sᵀĈ⁻¹s from an estimated covariance (bias ∝ bins / MC jets). Toy check (200 bins, known covariance): 2000 MC jets
-give Z 294 vs true 277, Z_corr 275; 20000 give 278.8 / 277.3 vs 277.4.
-Stable means Z_half ≈ Z ≈ Z_corr. Quoted: Z_shape with MC term (Z_corr without it).
-- VV, gpV: stable down to 1% DY efficiency with n = 1 and 5 slices (14.0; Z_corr 16.2) and down to 3% with 10 slices
-  or both n (14.4-15.3; Z_corr 16.0-17.4). Tighter or finer settings are unstable (one half jumps to 35-300): too
-  few DY MC jets (≤ 40k at 1%) for 400-800 bins. Reliable best VV ≈ 14-15 (baseline 9.2-10.0).
-- VV, gpHbb (asked): worse than no cut at every stable point: 5.7 / 4.8 at 10%, 3.2 / 2.7 at 3%, 3.1 / 2.6 at 1%,
-  5.5 / 4.6 at 0.3% (Z_shape / with MC; n = 1, 5 slices; baseline 10.7 / 9.2). The bb score keeps only Z → bb and
-  removes W → qq'.
-- ZH, gpV (asked): 1.1 / 1.0 at 3%, 1.4 / 1.2 at 1%, 1.7 / 1.5 at 0.3% (stable), ~3x the baseline 0.5;
-  with both n 1.6-1.9. Comparable but below pnXbbVsQCD (2.1 / 1.9 at 0.3%) and gpHbb (2.2 / 1.8 at 0.3%).
-- ZH tops out at ≈ 2 at the stable points; the larger values (3.5-37) are all at unstable points.
-- Tight working points need either more DY MC or fewer bins / a regularised covariance before they can be judged.
-
-## 2026-11-19 Bug: signal-only bins in the MC-statistics significance
-- Z_tot/Z_shape "+MC" used C_bkg + Cmc_bkg + Cmc_sig. A bin with signal MC but no background MC then has positive
-  variance (signal MC only) and enters the pseudo-inverse with s^2 / sigma^2(signal MC). Found on the m_SD templates:
-  ZH, 10 pT slices, baseline Z_shape 0.7 without the MC term but 2.0 with it (adding covariance cannot raise Z).
-- Fix: the MC-term significance uses only bins with background MC (`significance(..., support=diag(C_bkg) > 0)`),
-  like the plain one. Test `SignalOnlyBins` (a signal-only bin: 5/sqrt(101.5) with the support, > 10 without) fails
-  when the support is ignored.
-- Every earlier "+MC" number (Phase A, tagger and stability tables) is affected wherever such bins exist (tight cuts,
-  fine binning, one-hot m_SD); the Z without the MC term and the half-sample numbers are not. All scans are being rerun
-  into the same directories; the entries above are superseded by the next one.
 
 ## 2026-11-19 Corrected scans: binning, pT x dR, |eta|, m_SD
 All scans rerun with the support fix on condor (`scanCondor.py`, `configs/scans_20261119.yaml`, 48 jobs; outputs in
@@ -233,21 +187,11 @@ the tagger thresholds of `taggerScans`); baseline in brackets. "x/y": pT slices 
   bindings take a real n (`eecs_py.cc`).
 - Production status: `simulation/JOURNAL.md`, entry "`20261119_jetfree` status".
 
-## 2026-11-19 Data products: tables and scan outputs
-Tables (`run.py configs/sensitivity.yaml --tag 20261116_zxb2b 20261117_zxb2bbkg 20261117_zh --lumi 326030
---backend condor`, 80 jobs, provenance in `work/<condor dir>/state.json`); local copies in `analysis/work/`
-(git-ignored), masters on EOS `/store/user/srothman/boostedV/analysis_tables/`:
-| file | condor dir | code | size, adler32 | content |
-|---|---|---|---|---|
-| `sens_tables_20261119.coffea` | `work/sens_20261119` | 260b1a0 + the uncommitted tables code, committed in d63894a | 1979056787 B, 9cded72e | ΔR columns |
-| `sens_tables_20261119b.coffea` | `work/sens_20261119b` | bd4445a + the pT·ΔR columns, committed in 94970f8 (`configs/sensitivity.yaml` identical) | 2762999036 B, 75cab58d | + `e2cn{1,2}ptdR` |
-Validation of `b`: same row sums and mean log as the first on one DY file; its ΔR rows reproduce the ΔR scans exactly.
-
-Scan outputs (`scan.md`, `scan.json`, `run.log`) in `~/nobackup/boostedV/` (not backed up); current ones are those of
-`configs/scans_20261119.yaml` (condor `work/scans_20261119`, 48 jobs, code 94970f8), rerun after the MC-term fix:
-`sensitivity_20261119b` (cut scan), `_d_tagger`, `_e_fewbins`, `_f_eta2`, `_g_eta4`, `_h_msd`, `_i_ptdR`.
-Stale (before the fix, not rerun; superseded): `sensitivity_20261119` (old distortion normalisation) and
-`sensitivity_20261119c_tagger` (no half-sample check; superseded by `_d_tagger`).
+## 2026-11-19 Data products (compacted)
+Tables `sens_tables_20261119{,b,c}.coffea` (`run.py configs/sensitivity.yaml --lumi 326030`, condor) and the jet-free
+tables `jf_<group>_20261120.coffea` no longer exist (2026-12-01 entry); their provenance and checksums are in
+`git show e8a2ec6:analysis/SENSITIVITY_JOURNAL.md`. Scan outputs: `~/nobackup/boostedV/plots/sensitivity_20261119*`,
+`sensitivity_20261120*` (`scan.md`, `scan.json`, `run.log`).
 
 ## 2026-11-19 Truth match and jet-pT vs Z-pT resolution
 Plan item 1 (`E2C_NEXT_PLAN.md`). Tables `sens_tables_20261119c.coffea` (condor `work/sens_20261119c`, code 83ec19e;
@@ -351,22 +295,6 @@ of `20261119_jetfreefull`) and `vvTruthSplit_20261119c/` (`vvTruthSplit.py` on t
 - Q6 (user): the ZH jets that are not the boson are background too (group `ZHother`); `loadTables(..., split=False)`
   keeps the unsplit labels. Jet-free gen tables of DY + ZH rerun with the truth block (`work/jf_gen_a`; the earlier run
   is `work/jf_gen_a_notruth`).
-
-## 2026-11-20 Jet-free tables of `20261119_jetfreefull` on EOS
-`root://cmseos.fnal.gov//store/user/srothman/boostedV/analysis_tables/jf_<group>_20261120.coffea`: `run.py
-configs/jetfree_<group>.yaml --lumi 326030`, condor runs `work/jf_<group>_a` (DY 200-400/400-600/600+, ZH; 131 jobs) and
-`work/jf_<group>_b` (WZ 47/47 CRAB jobs, ZZ 148/149; 40 jobs), accumulated by `work/jfmerge/job.sh` (parts staged on
-EOS: the LPC input sandbox limit refuses them as condor inputs). Checksums agree with `xrdfs query checksum`.
-
-| group | bytes | adler32 |
-|---|---|---|
-| ak8obs | 5721501291 | 1496f5aa |
-| ak8const | 5617850738 | 32c4364e |
-| evt | 5729703087 | cc021c82 |
-| evtvtx | 3844194851 | 5a2e1936 |
-| gen | 3037024416 | ee19ffcf |
-
-Scans: `scanCondor.py submit configs/scans_20261120_jetfree.yaml -n scans_20261120_jetfree --memory 24000` (70 jobs).
 
 ## 2026-11-20 Jet-free E2C scans (plan items 2-3)
 Scans `configs/scans_20261120_jetfree.yaml` (condor `work/scans_20261120_jetfree`, 70/70 jobs) on the `jf_*_20261120`

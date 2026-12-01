@@ -1,6 +1,6 @@
 # Q3 — W/Z spin density matrix: measured elements, uncertainties vs pT, and conventions
 
-Question Q3 (PLAN.md): current uncertainties on the full W/Z spin density matrix vs pT. Built only from the verified per-paper notes in `notes/`. Each number is copied verbatim from the cited note. Nothing was computed, converted, rounded or combined.
+Question Q3 (`planning/plan.tex`, step 1): current uncertainties on the full W/Z spin density matrix vs pT. Built only from the verified per-paper notes in `notes/`. Each number is copied verbatim from the cited note. Nothing was computed, converted, rounded or combined.
 
 ## Contents
 

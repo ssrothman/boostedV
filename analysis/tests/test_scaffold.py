@@ -36,6 +36,14 @@ class EEC(unittest.TestCase):
         n = eec.entriesByJet(fakeEvents([[1]], [[0]]), 'Reco', 'X')
         per = fakeEvents([[1]], [[0]])['RecoX']
         self.assertAlmostEqual(ak.flatten(eec.renormalise(n, per, 50.0), axis=None)[0], 0.1 * 2 ** 2)
+        # the power is n N: with n = 2 (and N = 2) the factor is 2^4, so an exponent missing n is caught
+        per2 = ak.with_field(per, ak.ones_like(per.n) * 2.0, 'n')
+        self.assertAlmostEqual(ak.flatten(eec.renormalise(n, per2, 50.0), axis=None)[0], 0.1 * 2 ** 4)
+        # per-jet factors reach the entries of their own jet
+        two = eec.entriesByJet(fakeEvents([[1, 1]], [[0, 1]]), 'Reco', 'X')
+        perTwo = fakeEvents([[1, 1]], [[0, 1]])['RecoX']
+        self.assertEqual([round(x, 9) for x in ak.flatten(eec.renormFactor(two, perTwo, ak.Array([[50.0, 100.0]])), axis=None)],
+                         [4.0, 1.0])
 
 
 class Samples(unittest.TestCase):
