@@ -18,18 +18,11 @@ Runs `../configs/eecNano_cfg.py` (or, per sample with `cmsswConfig: lheNano_cfg.
 | `compareOutputs.py` | object-by-object comparison of two NANO or histogram files |
 | `test_production.py`, `test_merge.py` | tests |
 
-## Workflow
-```
-cd /uscms_data/d3/srothman/eecdev/CMSSW_15_0_22/src && cmsenv
-source /cvmfs/cms.cern.ch/common/crab-setup.sh       # for CRAB samples
-voms-proxy-init -voms cms -valid 192:00               # submit.py needs >= 24 h left
-crab createmyproxy --days 30                          # CRAB only; asks for the grid pass phrase, so run it interactively
-cd .../simulation/production
-./submit.py samples.yaml --tag 20261112_dyMLM [--only NAME ...] [--dryrun]
-./status.py --tag 20261112_dyMLM [--resubmit]
-./merge.py --tag 20261112_dyMLM NAME ... [--stage] [--allow-missing] [--recover-tag R]
-```
-`status.py` (CRAB) needs `cmsenv` and then `crab-setup.sh` in the same shell. Without `cmsenv` the system `/usr/bin/python3` is used and CRABAPI fails with `ModuleNotFoundError: No module named 'past'`; a bare `crab status` fails with `CMSSW is missing. You must do cmsenv first`. Non-interactive: `cd /uscms_data/d3/srothman/eecdev/CMSSW_15_0_22/src && eval $(scramv1 runtime -sh) && source /cvmfs/cms.cern.ch/common/crab-setup.sh`.
+## Conventions
+Operating procedure (environment and proxy, commands, permissions, failure triage, job sizing, journal entry):
+`.claude/skills/cms-production/SKILL.md`. Entry points: `submit.py MANIFEST --tag T [--only ...] [--dryrun]
+[--allow-dirty]`, `status.py --tag T [--resubmit]`, `merge.py --tag T NAME ... [--stage] [--allow-missing]
+[--recover-tag R]`; all need cmsenv, and CRAB also `crab-setup.sh`.
 - **Tag** is `YYYYMMDD_<desc>`. Outputs go to `<outputBase>/<tag>/<sample>/` on EOS (CRAB adds `<primary dataset>/<tag>/<timestamp>/0000/`), and local bookkeeping to `work/<tag>/` (git-ignored). A sample is submitted at most once per tag. A failed submission's directory is moved to `<sample>.failed<k>`.
 - **Provenance** (`work/<tag>/provenance/`): the git hashes of boostedV and its submodules, the manifest, and each sample's analysis YAML. `submit.py` refuses a dirty tree unless `--allow-dirty`, in which case the diff is recorded.
 - **Dry runs** go to `work/dryrun/<tag>/` and never block the real submission. condor: builds the tarball and the job list without uploading or submitting. CRAB: `crab submit --dryrun`.
@@ -60,13 +53,6 @@ of the 28.5k lumis of 99 step-6b job outputs did). R's jobs appear in `sample.js
 - **`merged/sample.json`**: the jobs used and missing, the NANO files, the number of events written, and for MC the Runs-tree `genEventCount`/`genEventSumw`/`genEventSumw2` over the same jobs. Normalise with these sums, not with DAS event counts, so that missing jobs stay consistent.
 - **`merged/processedLumis.json`** (data): the lumisections processed by the jobs used (from the NANO LuminosityBlocks trees), for brilcalc.
 - `--stage` copies `merged/` next to the job outputs.
-
-## Job sizing
-Measured with `default.yaml`:
-- **MC**: about 35 s per 1000 events locally on PTLL-400to600 (high-pT jets; inclusive events are cheaper). A Summer22EE DY MLM file holds about 20k events on average, but sizes vary (731 and 2279 seen), so 5 files make a job of about 1 h.
-- **Data**: 9.4 ms per event on an LPC worker for Run2022F Muon, at about 67k events per file, so 8 files make a job of about 1.5 h.
-- **Start-up**: about 2.5 min per job (GlobalTag from Frontier, tarball unpacking).
-- **Output**: each job's histogram file is about 55–60 MB; the NANO depends on the selected events.
 
 ## Tests
 ```

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Status of a tag's samples, and resubmission of failed jobs (needs cmsenv, then crab-setup.sh for CRAB; see README Workflow).
+"""Status of a tag's samples, and resubmission of failed jobs (needs cmsenv, then crab-setup.sh for CRAB;
+procedure: .claude/skills/cms-production/SKILL.md).
 
 Usage: status.py --tag T [SAMPLE ...] [--resubmit]
 
