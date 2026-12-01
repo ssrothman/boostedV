@@ -1,0 +1,28 @@
+# Process registry for cmsplot.Registry.
+# processes: label (legend), color (default; Petroff 10), signal, samples (sample-name prefixes; a sample must match
+#   exactly one process of the grouping in use).
+# groupings: order = stack bottom -> top; other = processes folded into a gray 'Other' at the bottom; colors = overrides.
+#   At most 10 coloured processes and unique colours per grouping (checked on load).
+# Order: ascending settled-selection yield (step 6b, ZmumuReco + ZeeReco sum of weights, plots/step7_step6b/bvana/
+#   step6b_bvana.coffea): ZHcc 20, ZHgg 59, ZZ4L 187, ZHbb 369, ZH 448, WW 961, tW 1269, WZ3LNu 1933, ZZ2L2Q 5279,
+#   TT 9128, WZ2L2Q 12520, DY 9.2e5. A new grouping keeps this relative order.
+processes:
+  DY:     {label: 'Drell–Yan',                       color: '#3f90da', samples: [DYto2L]}
+  TT:     {label: '$\mathrm{t\bar{t}}$',             color: '#ffa90e', samples: [TTto2L2Nu]}
+  tW:     {label: 'tW',                              color: '#e76300', samples: [TWminusto2L2Nu, TbarWplusto2L2Nu]}
+  WW:     {label: 'WW$\to 2\ell 2\nu$',              color: '#b9ac70', samples: [WWto2L2Nu]}
+  WZ3LNu: {label: 'WZ$\to 3\ell\nu$',                color: '#a96b59', samples: [WZto3LNu]}
+  ZZ4L:   {label: 'ZZ$\to 4\ell$',                   color: '#94a4a2', samples: [ZZto4L]}
+  WZ2L2Q: {label: 'WZ$\to 2\ell 2q$', signal: true,  color: '#bd1f01', samples: [WZto2L2Q]}
+  ZZ2L2Q: {label: 'ZZ$\to 2\ell 2q$', signal: true,  color: '#832db6', samples: [ZZto2L2Q]}
+  ZH:     {label: 'ZH',                 signal: true,  color: '#92dadd', samples: [ZH_, ggZH_]}
+  ZHbb:   {label: 'ZH, H$\to$bb',       signal: true,  color: '#92dadd', samples: [ZH_Hto2B, ggZH_Hto2B]}
+  ZHcc:   {label: 'ZH, H$\to$cc',       signal: true,  color: '#a96b59', samples: [ZH_Hto2C, ggZH_Hto2C]}
+  ZHgg:   {label: 'ZH, H$\to$gg',       signal: true,  color: '#b9ac70', samples: [ZH_Hto2Glu, ggZH_Hto2Glu]}
+
+groupings:
+  default:
+    order: [ZZ4L, ZH, WW, tW, WZ3LNu, ZZ2L2Q, TT, WZ2L2Q, DY]
+  higgsSplit:
+    order: [ZHcc, ZHgg, ZHbb, ZZ2L2Q, TT, WZ2L2Q, DY]
+    other: [ZZ4L, WW, tW, WZ3LNu]

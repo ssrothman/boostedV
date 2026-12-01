@@ -234,8 +234,9 @@ class Plotting(unittest.TestCase):
         np.testing.assert_allclose(conts[0][0].get_ydata(), [5 / 4, 11 / 8])
         np.testing.assert_allclose(conts[1][0].get_ydata(), [6 / 4, 12 / 8])
         np.testing.assert_allclose(conts[2][0].get_ydata(), [7 / 4, 15 / 8])
-        # VV err = sqrt(var VV) / DY; each bin has one weighted entry
-        np.testing.assert_allclose(conts[0][2][0].get_segments()[0][:, 1], [1.25 - 0.25, 1.25 + 0.25])
+        # VV / DY in quadrature: var VV = 1, DY = 4 with var 8 (each bin has one weighted entry per sample)
+        e = np.sqrt(1 / 4 ** 2 + 8 * 1 / 4 ** 4)
+        np.testing.assert_allclose(conts[0][2][0].get_segments()[0][:, 1], [1.25 - e, 1.25 + e])
         with self.assertRaises(ValueError):
             plotting.plot1d(hs, norm='area', ratioSum=('DY', ['DY']))
         with self.assertRaises(ValueError):
@@ -253,7 +254,8 @@ class Plotting(unittest.TestCase):
             h.fill([0.5], weight=[k + 1.0])
             hs['s%d' % k] = h
         for stack in (True, False):
-            handles = plotting.plot1d(hs, stack=stack).axes[0].get_legend().legend_handles
+            legend = plotting.plot1d(hs, stack=stack).axes[0].get_legend()
+            handles = [h for h, t in zip(legend.legend_handles, legend.get_texts()) if t.get_text() != 'Stat. unc.']
             colours = {mc.to_hex(h.get_facecolor() if stack else h.get_color()) for h in handles}
             self.assertEqual(len(colours), 10)
 
@@ -273,6 +275,18 @@ class Plotting(unittest.TestCase):
         h = hist.Hist(makeAxis({'regular': [2, 0, 2]}, 'x', ''), storage='weight')
         h.fill([0.5, 1.5], weight=w)
         return h
+
+    def test_default_ratio_pads_and_stack_normalisation(self):
+        import matplotlib.patches as mp
+        hs = {'b': self._h([4.0, 2.0]), 's': self._h([1.0, 1.0])}
+        self.assertEqual(len(plotting.plot1d(hs).axes), 2)                       # overlay: ratio to the first
+        self.assertEqual(len(plotting.plot1d(hs, ratio=None).axes), 1)
+        self.assertEqual(len(plotting.plot1d(hs, stack=True).axes), 1)           # stack without signal
+        fig = plotting.plot1d(hs, stack=True, norm='area', signals={'s'})
+        self.assertEqual(len(fig.axes), 2)
+        np.testing.assert_allclose(fig.axes[1].containers[0][0].get_ydata(), [0.25, 0.5])   # S / B
+        top = max((p for p in fig.axes[0].patches if isinstance(p, mp.StepPatch)), key=lambda p: p.get_data().values.sum())
+        np.testing.assert_allclose(top.get_data().values, [5 / 8, 3 / 8])      # one common total
 
     def test_ratio_lines_keep_the_curve_colours(self):
         import hist

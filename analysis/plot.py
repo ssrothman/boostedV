@@ -7,8 +7,11 @@ Overlay samples (default) or regions, or the bins of one axis (--split), after s
                   --norm area --width log --logx -o e2c.pdf
   python3 plot.py out.coffea --hist E1CHelicity --region ZmumuReco --samples TT -o e1c.pdf      (2D map)
   python3 plot.py out.coffea --hist jetPt --regions ZmumuReco ZeeReco --samples TT --ratio ZmumuReco -o r.pdf
+  python3 plot.py out.coffea --hist bosonPt --region ZmumuReco --grouping default --stack --logy -o zpt_stack.pdf
 --slice AXIS=LO:HI (bin edges) sums over a range; --project keeps the listed axes. A result with two axes is drawn
-as a map (one figure per sample).
+as a map (one figure per sample). --grouping sums the samples into the processes of a cmsplot registry grouping
+(processes.yaml: fixed order, colours and signal flags). Overlays get a ratio panel to the first curve and stacks with
+signal a signal / background panel unless --no-ratio.
 """
 import argparse
 import os
@@ -16,6 +19,7 @@ import os
 import numpy as np
 from coffea.util import load
 
+import cmsplot
 from bvana import plotting
 
 
@@ -33,11 +37,14 @@ def main():
     ap.add_argument('--norm', default='none', choices=['none', 'area'])
     ap.add_argument('--width', default='none', choices=['none', 'linear', 'log'])
     ap.add_argument('--stack', action='store_true')
-    ap.add_argument('--ratio', metavar='LEGEND', help='ratio panel with this curve as denominator')
+    rat = ap.add_mutually_exclusive_group()
+    rat.add_argument('--ratio', metavar='LEGEND', default='auto', help='ratio panel with this curve as denominator')
+    rat.add_argument('--no-ratio', dest='ratio', action='store_const', const=None, help='no ratio panel')
     ap.add_argument('--ratio-sum', metavar='PREFIX',
                     help='ratio panel of the sum of all samples to the sum of those starting with PREFIX')
     ap.add_argument('--group', action='append', default=[], metavar='NAME=PREFIX[,PREFIX]',
                     help='sum the samples starting with any PREFIX into one curve NAME (empty PREFIX: all)')
+    ap.add_argument('--grouping', metavar='NAME', help='sum the samples into the processes of this registry grouping')
     ap.add_argument('--ylim-rel', type=float, nargs=2, metavar=('LO', 'HI'),
                     help='main-panel y range as multiples of the largest bin of the (stacked) total')
     ap.add_argument('--logx', action='store_true')
@@ -61,6 +68,13 @@ def main():
         samples = a.samples or sorted(byRegion[a.region])
         curves = {s: byRegion[a.region][s] for s in samples}
     curves = {k: plotting.reduce(h, slices) for k, h in curves.items()}
+    colors, signals = None, ()
+    if a.grouping:
+        if a.group or a.regions:
+            raise SystemExit('--grouping excludes --group and --regions')
+        procs = cmsplot.Registry().group(curves, a.grouping)
+        curves = {p.label: p.hist for p in procs}
+        colors, signals = [p.color for p in procs], {p.label for p in procs if p.signal}
     curves = plotting.group(curves, a.group)
     if a.split:
         if len(curves) != 1:
@@ -75,7 +89,7 @@ def main():
     ndim = {len(h.axes) for h in curves.values()}
     if ndim == {1}:
         fig = plotting.plot1d(curves, norm=a.norm, width=a.width, stack=a.stack, ratio=a.ratio, logx=a.logx,
-                              logy=a.logy, lumi=a.lumi, ylimRel=a.ylim_rel,
+                              logy=a.logy, lumi=a.lumi, ylimRel=a.ylim_rel, colors=colors, signals=signals,
                               ratioSum=(a.ratio_sum, [k for k in curves if k.startswith(a.ratio_sum)]) if a.ratio_sum else None)
         fig.savefig(a.output, bbox_inches='tight')
         print('wrote', a.output)

@@ -7,7 +7,7 @@ coffea histograms and per-jet tables with regions, cuts and binnings declared in
 ```
 source /uscms/home/srothman/nobackup/mambaforge/bin/activate dev     # coffea 2026.11, awkward 2.14, hist, mplhep
 cd analysis
-pip install --no-deps -e ..      # once per environment: makes bvana and utilities importable (../pyproject.toml)
+pip install --no-deps -e ..      # once per environment (again after pyproject changes): bvana, utilities, cmsplot
 ./build_eecs_py.sh               # once, and after changing simulation/EECs: the EEC pybind module in bvana/_ext/
 ```
 
@@ -17,13 +17,14 @@ python3 run.py CONFIG --tag TAG [TAG ...] [--samples NAME ...] [--lumi PB] -o ou
 python3 run.py CONFIG --files [NAME=]nano.root ... -o out.coffea
 python3 rescale.py out.coffea --tag TAG --lumi PB -o out_lumi.coffea      # normalise an output made without --lumi
 python3 plot.py out.coffea --hist NAME --region REGION [--samples ...] [--split AXIS] [--project AXIS ...] [--norm area] \
-                [--stack] [--ratio LEGEND] [--group NAME=PREFIX,...] [--logx] [--logy] -o plot.pdf
+                [--stack] [--ratio LEGEND | --no-ratio] [--group NAME=PREFIX,... | --grouping NAME] [--logx] [--logy] -o plot.pdf
 ```
 - `--tag` reads the merged samples (`simulation/production/merge.py` → `work/<tag>/<sample>/merged/sample.json`).
   `--lumi` (pb⁻¹) weights MC by xsec × lumi / genEventSumw (`xsec.yaml`); without it the weight is genWeight alone.
 - Output: `hists[hist][region][sample]`, `cutflow[region][sample][cut]` (`n`, `sumw`, `jets`), `sumw[sample]`,
   `tables[table][region][sample][column]`, `lumi` (or None). `rescale.py` scales hists, cutflow, sumw and table weights.
-- `plot.py --help` lists every option (overlays of samples, regions or axis bins, slices, ratios, maps).
+- `plot.py --help` lists every option (overlays of samples, regions or axis bins, slices, ratios, maps). Plot rules,
+  the `cmsplot` helpers and the process registry (`--grouping`): `.claude/skills/cms-plotting/SKILL.md`.
 
 ## Configuration
 Top-level keys (`bvana/config.py`): `variables`, `binning`, `regions`, `histograms`, `tables`, `ceec`, `jetTables`.

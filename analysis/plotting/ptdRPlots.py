@@ -5,8 +5,8 @@ without a tagger cut and with a cut on the GloParT Xqq or Xbb score that keeps F
   python3 run.py ../archive/analysis/configs/jetfree_ptdR_plots.yaml --tag ... --lumi 300000 -o out.coffea
   python3 plotting/ptdRPlots.py out.coffea -o outdir [--fraction 0.01]
 
-Both channels are summed. Groups by sample-name prefix (GROUPS); the plots with the 'ZH two-prong' group are written
-besides the ones without it (suffix _zh). The cut is the score bin edge whose DY pass fraction (jets, weighted, flow
+Both channels are summed. Processes, stack order and colours: the cmsplot registry grouping GROUPING; the plots with
+the ZH samples are written besides the ones without them (suffix _zh). The cut is the score bin edge whose DY pass fraction (jets, weighted, flow
 bins included) is closest to FRACTION; the achieved fractions are printed and written to cuts.json.
 """
 import argparse
@@ -17,12 +17,15 @@ import hist
 import numpy as np
 from coffea.util import load
 
+import cmsplot
 from bvana import plotting
 from bvana.samples import PROJECTED_LUMI_PB
 
 REGIONS = ('ZmumuReco', 'ZeeReco')
-GROUPS = {'DY': ('DYto2L',), 'ZZ': ('ZZto',), 'ZW': ('WZto',), 'background (ttbar)': ('TTto',),
-          'ZH two-prong': ('ZH_Hto2B', 'ZH_Hto2C', 'ZH_Hto2Glu', 'ggZH_Hto2B', 'ggZH_Hto2C', 'ggZH_Hto2Glu')}
+GROUPING = 'default'
+REGISTRY = cmsplot.Registry()
+DY = tuple(REGISTRY.processes['DY']['samples'])
+ZH = tuple(REGISTRY.processes['ZH']['samples'])
 TAGGERS = {'Xqq': 'GloParT $V\\to qq$ score', 'Xbb': 'GloParT $V\\to bb$ score'}
 
 
@@ -47,12 +50,16 @@ def cutEdge(jets, fraction):
     return edges[k], frac[k]
 
 
-def e2c(out, name, prefixes, tagger=None, cut=None):
-    h = summed(out, name if tagger is None else 'E2Cn1_' + tagger, prefixes)
-    if h is None:
-        return None
-    if tagger is None:
-        return h
+def perSample(out, name, tagger=None, cut=None):
+    """{sample: hists[name] summed over both channels}; with a tagger, E2Cn1_<tagger> with the score cut applied."""
+    res = {}
+    for r in REGIONS:
+        for s, h in out['hists'][name if tagger is None else 'E2Cn1_' + tagger][r].items():
+            res[s] = h.copy() if s not in res else res[s] + h
+    return res if tagger is None else {s: passing(h, cut) for s, h in res.items()}
+
+
+def passing(h, cut):
     k = int(np.searchsorted(h.axes['score'].edges, cut))   # bins k.. and the overflow; flow index of bin k is k + 1
     v = h.values(flow=True)[1:-1, k + 1:].sum(axis=1)
     var = h.variances(flow=True)[1:-1, k + 1:].sum(axis=1)
@@ -73,29 +80,22 @@ def main():
     os.makedirs(a.output, exist_ok=True)
     cuts = {}
     for tag in TAGGERS:
-        jets = summed(out, 'jet' + tag, GROUPS['DY'])
+        jets = summed(out, 'jet' + tag, DY)
         cuts[tag] = cutEdge(jets, a.fraction)
         print('%s: cut >= %.5f keeps %.4f of the DY jets (yield %.4g)' % (tag, cuts[tag][0], cuts[tag][1],
                                                                      jets.values(flow=True).sum()))
     with open(os.path.join(a.output, 'cuts.json'), 'w') as f:
         json.dump({k: {'cut': float(c), 'dyFraction': float(fr)} for k, (c, fr) in cuts.items()}, f, indent=1)
     for sel in (None, 'Xqq', 'Xbb'):
-        curves = {}
-        for g, prefixes in GROUPS.items():
-            h = e2c(out, 'E2Cn1', prefixes, sel, cuts[sel][0] if sel else None)
-            if h is not None:
-                curves[g] = h
-        yields = {g: h.values().sum() for g, h in curves.items()}
-        print(sel or 'no tagger cut', {g: float('%.4g' % y) for g, y in yields.items()})
+        samples = perSample(out, 'E2Cn1', sel, cuts[sel][0] if sel else None)
+        print(sel or 'no tagger cut', {p.label: float('%.4g' % p.hist.values().sum())
+                                       for p in REGISTRY.group(samples, GROUPING)})
         for zh in (False, True):
-            use = {g: h for g, h in curves.items() if zh or g != 'ZH two-prong'}
-            order = sorted(use, key=lambda g: yields[g])         # smallest yield at the bottom of the stack
-            if 'DY' in order:
-                order.remove('DY')
-                order.append('DY')                                # DY is the denominator: top of the stack
-            fig = plotting.plot1d({g: use[g] for g in order}, stack=True, logx=True, logy=True,
-                                  ratioSum=('DY', ['DY']), xlabel=r'$p_T^{jet}\,\Delta R$ [GeV]',
-                                  ylabel='Weighted E2C entries / bin')
+            procs = REGISTRY.group({s: h for s, h in samples.items() if zh or not s.startswith(ZH)}, GROUPING)
+            dy = REGISTRY.processes['DY']['label']
+            fig = plotting.plot1d({p.label: p.hist for p in procs}, stack=True, logx=True, logy=True,
+                                  colors=[p.color for p in procs], ratioSum=(dy, [dy]),
+                                  xlabel=r'$p_T^{jet}\,\Delta R$ [GeV]', ylabel='Weighted E2C entries / bin')
             ax = fig.axes[0]
             ax.set_xlim(50, 500)
             lo, hi = ax.get_ylim()

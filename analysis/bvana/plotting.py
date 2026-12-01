@@ -1,7 +1,7 @@
 """Plotting of Processor outputs (hists[hist][region][sample]) with mplhep, CMS Simulation Work in progress style.
 
-reduce() slices and projects by axis name; plot1d() overlays or stacks 1D histograms with an optional ratio panel;
-plot2d() draws one 2D histogram. Normalisations: 'none', 'area' (unit integral over the visible bins);
+reduce() slices and projects by axis name; plot1d() overlays or stacks 1D histograms with a ratio panel (cmsplot does
+the uncertainty propagation and the stack band); plot2d() draws one 2D histogram. Normalisations: 'none', 'area' (unit integral over the visible bins);
 bin-width division: 'none', 'linear' (per unit x) or 'log' (per unit ln x, e.g. dSigma/dln(dR)).
 """
 import hist
@@ -9,10 +9,9 @@ import matplotlib
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
+import cmsplot  # noqa: E402
 import mplhep as hep  # noqa: E402
 import numpy as np  # noqa: E402
-
-LABEL = 'Work in progress'
 
 
 def parseSlice(text):
@@ -54,126 +53,111 @@ def group(curves, specs):
 
 
 def values(h, norm='none', width='none'):
-    """(values, errors) of a 1D histogram after the requested normalisation and bin-width division."""
-    v, var = h.values(), h.variances()
-    e = np.sqrt(var) if var is not None else np.sqrt(np.abs(v))
-    if norm == 'area':
-        tot = v.sum()
-        if tot:
-            v, e = v / tot, e / tot
-    elif norm != 'none':
+    """(values, errors) of a 1D histogram after the requested normalisation and bin-width division (errors propagated
+    by cmsplot.transform); a histogram with zero integral is not normalised."""
+    if norm not in ('none', 'area'):
         raise ValueError('norm must be none or area')
-    edges = h.axes[0].edges
-    if width == 'linear':
-        d = np.diff(edges)
-    elif width == 'log':
-        d = np.diff(np.log(edges))
-    elif width == 'none':
-        d = np.ones(len(edges) - 1)
-    else:
-        raise ValueError('width must be none, linear or log')
-    return v / d, e / d
+    t = cmsplot.transform(h, area=norm == 'area' and h.values().sum() != 0, width=width)
+    return t.values(), np.sqrt(t.variances())
 
 
-RATIO_MAXERR = 0.2
-
-
-def ratioLimits(points):
-    """Ratio-panel y range from [(ratio, error)] arrays: the points with error < RATIO_MAXERR (all finite points if
-    none), and 1, padded by 10%; less precise points may leave the panel."""
-    r = np.concatenate([x for x, _ in points]) if points else np.array([])
-    e = np.concatenate([x for _, x in points]) if points else np.array([])
-    ok = np.isfinite(r) & np.isfinite(e)
-    use = r[ok & (e < RATIO_MAXERR)]
-    if not len(use):
-        use = r[ok]
-    if not len(use):
-        return 0.0, 2.0
-    lo, hi = min(use.min(), 1.0), max(use.max(), 1.0)
-    pad = 0.1 * max(hi - lo, 0.02)
-    return lo - pad, hi + pad
+RATIO_MAXERR = cmsplot.RATIO_MAXERR
+ratioLimits = cmsplot.ratioLimits
 
 
 def label(ax, lumi=None, fontsize=None):
-    hep.cms.label(LABEL, data=False, lumi=lumi, com=13.6, ax=ax, fontsize=fontsize)
+    cmsplot.label(ax, lumi=lumi, fontsize=fontsize)
 
 
-def plot1d(hists, norm='none', width='none', stack=False, ratio=None, logx=False, logy=False, xlabel=None,
-           ylabel=None, lumi=None, ratioSum=None, ylimRel=None):
-    """hists: {legend: 1D Hist}, all with the same binning; ratio: legend of the denominator, or None.
+def colorCycle(n):
+    """The CMS style's 6 colours, or Petroff's 10 (the CMS recommendation beyond 6)."""
+    style = plt.style.library['petroff10'] if n > 6 else plt.rcParams
+    return style['axes.prop_cycle'].by_key()['color']
 
+
+def plot1d(hists, norm='none', width='none', stack=False, ratio='auto', logx=False, logy=False, xlabel=None,
+           ylabel=None, lumi=None, ratioSum=None, ylimRel=None, colors=None, signals=()):
+    """hists: {legend: 1D Hist}, all with the same binning and statistically independent; colors: one per curve
+    (default: the style cycle); signals: the legends that are signal.
+
+    ratio: the legend of the denominator; 'auto': the first curve for overlays, each signal over the sum of the
+    backgrounds for a stack with signals (no pad for a stack without), None or False: no pad. Errors in quadrature.
+    The stack is normalised by its common total and carries the total stat. uncertainty band.
     ylimRel: (lo, hi) of the main-panel y axis as multiples of the largest bin of the (stacked) total.
     ratioSum: (label, legends); the ratio panel shows (D + X) / D for each remaining curve X and for their sum, with D
     the sum of those legends; it needs norm 'none' and excludes `ratio`."""
-    hep.style.use('CMS')
-    if len(hists) > 6:   # the CMS style cycles 6 colours; CMS recommends Petroff's 10-colour set beyond that
-        plt.rcParams['axes.prop_cycle'] = plt.style.library['petroff10']['axes.prop_cycle']
-    if ratioSum is not None and (ratio is not None or norm != 'none'):
-        raise ValueError('ratioSum needs norm none and no ratio')
-    if ratio is not None or ratioSum is not None:
-        fig, (ax, rax) = plt.subplots(2, 1, sharex=True, gridspec_kw={'height_ratios': [3, 1], 'hspace': 0.05})
-    else:
-        fig, ax = plt.subplots()
-        rax = None
+    cmsplot.style()
     names = list(hists)
+    if ratioSum is not None and (ratio not in ('auto', None, False) or norm != 'none'):
+        raise ValueError('ratioSum needs norm none and no ratio')
+    if ratioSum is not None:
+        pad = 'sum'
+    elif ratio == 'auto':
+        hasSB = any(n in signals for n in names) and any(n not in signals for n in names)
+        pad = ('sb' if hasSB else None) if stack else ('curve' if len(names) > 1 else None)
+        ratio = names[0] if pad == 'curve' else None
+    else:
+        pad = 'curve' if ratio else None
+    colors = list(colors) if colors is not None else colorCycle(len(names))
+    colorOf = {n: colors[k % len(colors)] for k, n in enumerate(names)}
+    fig, ax, rax = cmsplot.figure(ratio=pad is not None)
     first = hists[names[0]]
     edges = first.axes[0].edges
     vals = {n: values(hists[n], norm, width) for n in names}
+    procs = [cmsplot.Process(n, n, colorOf[n], n in signals, hists[n]) for n in names]
     if stack:
-        hep.histplot([vals[n][0] for n in names], edges, yerr=None, stack=True, histtype='fill', label=names, ax=ax)
+        total = cmsplot.stack(ax, procs, area=norm == 'area', width=width)
     else:
         for n in names:
-            hep.histplot(vals[n][0], edges, yerr=vals[n][1], label=n, ax=ax)
-    if ratioSum is not None:
+            hep.histplot(vals[n][0], edges, yerr=vals[n][1], label=n, ax=ax, color=colorOf[n])
+    r = []
+    if pad == 'sum':
         rlabel, denNames = ratioSum
-        den = sum(vals[n][0] for n in denNames)
+        den = sum((hists[n] for n in denNames[1:]), hists[denNames[0]].copy())
         rest = [n for n in names if n not in denNames]
-        colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
-        lines = [(n, vals[n][0], vals[n][1], colors[names.index(n) % len(colors)]) for n in rest]
+        lines = [(n, hists[n], colorOf[n]) for n in rest]
         if len(rest) > 1:
-            lines.append(('all', sum(vals[n][0] for n in rest), np.sqrt(sum(vals[n][1] ** 2 for n in rest)), 'black'))
-        r = []
-        # each rest sample is independent of the denominator, so (den + rest) / den - 1 = rest / den
-        for n, v, e, c in lines:
-            with np.errstate(divide='ignore', invalid='ignore'):
-                ratio, err = 1 + v / den, e / np.abs(den)
-                hep.histplot(ratio, edges, yerr=err, ax=rax, color=c)
-                r.append((ratio, err))
-        rax.axhline(1, color='gray', lw=1)
-        rax.set_ylim(*ratioLimits(r))
+            lines.append(('all', sum((hists[n] for n in rest[1:]), hists[rest[0]].copy()), 'black'))
+        # (D + X) / D = 1 + X / D with X independent of D
+        for n, h, c in lines:
+            x, err = cmsplot.ratio(h, den)
+            hep.histplot(1 + x, edges, yerr=err, ax=rax, color=c)
+            r.append((1 + x, err))
         rax.set_ylabel('(%s + X) / %s' % (rlabel, rlabel))
-        rax.set_xlabel(xlabel or first.axes[0].label)
-    elif rax is not None:
-        den, r = vals[ratio][0], []
-        colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+    elif pad == 'sb':
+        cmsplot.signalOverBackground(rax, procs)
+    elif pad == 'curve':
+        # stacked curves share one normalisation, which cancels in their ratio
+        curve = (lambda n: hists[n]) if stack else (lambda n: cmsplot.weighted(vals[n][0], vals[n][1] ** 2, first.axes[0]))
         for n in names:
             if n == ratio:
                 continue
-            with np.errstate(divide='ignore', invalid='ignore'):
-                r.append((vals[n][0] / den, vals[n][1] / np.abs(den)))
-            hep.histplot(r[-1][0], edges, yerr=r[-1][1], ax=rax, label=n, color=colors[names.index(n) % len(colors)])
+            r.append(cmsplot.ratio(curve(n), curve(ratio)))
+            hep.histplot(r[-1][0], edges, yerr=r[-1][1], ax=rax, label=n, color=colorOf[n])
+        rax.set_ylabel('ratio to %s' % ratio)
+    if r:
         rax.axhline(1, color='gray', lw=1)
         rax.set_ylim(*ratioLimits(r))
-        rax.set_ylabel('ratio to %s' % ratio)
-        rax.set_xlabel(xlabel or first.axes[0].label)
-    else:
-        ax.set_xlabel(xlabel or first.axes[0].label)
+    (rax if rax is not None else ax).set_xlabel(xlabel or first.axes[0].label)
     ax.set_ylabel(ylabel or defaultYLabel(norm, width))
     if ylimRel is not None:
-        top = sum(vals[n][0] for n in names).max() if stack else max(vals[n][0].max() for n in names)
+        top = total.values().max() if stack else max(vals[n][0].max() for n in names)
         ax.set_ylim(ylimRel[0] * top, ylimRel[1] * top)
     for a in (ax, rax):
         if a is not None and logx:
             a.set_xscale('log')
     if logy:
         ax.set_yscale('log')
-    ax.legend()
     label(ax, lumi)
+    if ylimRel is None:
+        cmsplot.legend(ax)
+    else:
+        ax.legend(loc='upper right')
     return fig
 
 
 def plot2d(h, norm='none', logz=False, lumi=None):
-    hep.style.use('CMS')
+    cmsplot.style()
     fig, ax = plt.subplots()
     v = h.values()
     if norm == 'area' and v.sum():

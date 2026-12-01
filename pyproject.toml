@@ -10,9 +10,13 @@ version = "0.1.0"
 requires-python = ">=3.9"
 
 [tool.setuptools]
-packages = ["bvana", "bvana._ext", "utilities"]
+packages = ["bvana", "bvana._ext", "utilities", "cmsplot"]
 
 [tool.setuptools.package-dir]
 bvana = "analysis/bvana"
 "bvana._ext" = "analysis/bvana/_ext"
 utilities = "utilities"
+cmsplot = ".claude/skills/cms-plotting/cmsplot"
+
+[tool.setuptools.package-data]
+cmsplot = ["processes.yaml"]
