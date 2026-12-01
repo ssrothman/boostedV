@@ -1,6 +1,6 @@
 # AK8-jet E2C vs jet pT x Delta R (50-500 GeV) for jets with pT > 600 GeV, with the GloParT Xqq / Xbb scores kept as fine
 # axes so that tagger cuts at a fixed DY jet yield fraction can be set offline (ptdRPlots.py).
-# Baseline as sensitivity.py: Z pT > 200, jet |eta| < 2.0, medium muons; the jet pT cut is 600 GeV.
+# Baseline as sensitivityScan.py: Z pT > 200, jet |eta| < 2.0, medium muons; the jet pT cut is 600 GeV.
 # Syntax: bvana/config.py, bvana/expr.py, bvana/histograms.py.
 
 binning:

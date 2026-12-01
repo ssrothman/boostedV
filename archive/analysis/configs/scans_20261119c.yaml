@@ -1,6 +1,6 @@
-# sensitivity.py scans of SENSITIVITY_JOURNAL.md 2026-11-19 (Z-pT x dR binning, Z-pT slices), for scanCondor.py; outBase is
+# sensitivityScan.py scans of SENSITIVITY_JOURNAL.md 2026-11-19 (Z-pT x dR binning, Z-pT slices), for condor.py scan; outBase is
 # relative to this file.
-outBase: ../../plots
+outBase: ../../../plots
 tables:
   ak8c: root://cmseos.fnal.gov//store/user/srothman/boostedV/analysis_tables/sens_tables_20261119c.coffea   # + Z-pT dR, truth
 anchors:

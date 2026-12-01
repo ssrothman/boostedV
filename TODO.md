@@ -3,8 +3,6 @@
 Open questions for outside groups and decisions are in `OPEN_QUESTIONS.md`; this is our own work list.
 
 - [ ] Validate the electron and photon setup against the EGM Run-3 recommendations (IDs, scale and smearing, SFs).
-- [x] Validate the jet setup against the JME Run-3 recommendations (JEC/JER, jet ID, PUPPI, vetomaps): `notes/zxtest_AN/jme_review.md`; deviations there await decisions.
-- [x] W tag: the neutrino reconstruction as a replaceable module (`WMassNeutrinoProducer`, `simulation/NANO.md`); reco vs LHE p_z in `plots/neutrino_pz_WZtoLNu2Q_powheg.png` (smaller-|p_z| root closer to truth in 54-58% of the real-root events).
 - [ ] W tag: alternative neutrino strategies to try (same module contract unless noted; compare with `EventSelection/test/validation/plotNeutrinoPz.py`):
   1. complex roots: rescale MET (or rotate it) to make the discriminant exactly zero, so m(l nu) = m_W holds, instead of the real part;
   2. root choice using the recoil: the W pT balance against the recoil jet or the Z, or m(W + jet) (adds a jet input to the contract);
@@ -12,7 +10,6 @@ Open questions for outside groups and decisions are in `OPEN_QUESTIONS.md`; this
   4. likelihood / kinematic-fit root choice with the W pT spectrum and the decay-angle (polarisation) prior;
   5. a hybrid: real part for a small m_T excess, MET rescaling for a large one;
   6. a regression network for p_z from lepton, MET and jet kinematics (needs training samples and validation).
-- [x] MET corrections: Type-1 with V4 JEC, JER propagation, XY shift and muon propagation, each with a configuration switch (`simulation/NANO.md` 4.10); to enable in a production, set `selection.reco.metCorrections.apply` (and `muons.propagate` with `muonCorrections`).
 - [ ] MET: one data event (Run2022F, run 360459 lumi 4 event 6476300) does not close (5.9 GeV): its production `slimmedMETsPuppi` is itself inconsistent, the default p4 differs from its own Type1 level by 11.8 GeV and our stored-JEC Type-1 lies halfway between them. Closure is otherwise exact (MC 2000/2000, data 1999/2000, within 0.05 GeV). Ask JME/MET only if it recurs in a larger sample (check 20k data events).
 - [ ] MET: propagate the JEC and JER variations (and the optional unclustered-energy variation) to the MET together with the jet systematics (JME: JEC mandatory for variations); the `PuppiMET` table variations are still the MiniAOD ones (deferred, 2026-11-16).
 - [ ] MET: propagate electron and photon corrections once the EGM scale and smearing are applied in-job (deferred, 2026-11-16).
@@ -33,15 +30,11 @@ Open questions for outside groups and decisions are in `OPEN_QUESTIONS.md`; this
 - [ ] Electron energy scale (data) and smearing (MC): recommended by the EGM POG for Run 3 (Run3/SaS), not applied in-job.
 - [ ] Study the impact of each muon momentum correction (assignment, MuonScaRe, kappa_b, smearing) and of their systematic variations on the selection and the correlators (review 1, 2026-11-15).
 - [ ] Study the impact of reco-level lepton dressing (`dressing.mode`) and its systematics (review 1; deferred).
-- [x] E1C with other jet-axis definitions (e.g. winner-take-all) (review 1): implemented and studied (AN Appendix B, 2026-11-18); the axis choice is open.
-- [x] Compare our AK8 jet ID (`PFJetIDSelectionFunctor`) with the JME correctionlib jet ID (`JME/.../jetid.json.gz`, `AK8PUPPI_Tight`/`_TightLeptonVeto`) on MiniAOD jets.
-- [x] Soft-drop mass per JME: re-apply AK4 JEC and JER to both soft-drop subjets and recompute (`RecoJet_axisSoftDropMass`, nominal; `simulation/NANO.md` 4.5).
-- [ ] Soft-drop mass systematics: subjet JES/JER variations, JMS ±1 %, JMR ±2 % (`notes/zxtest_AN/jme_review.md` item 6).
-- [ ] MET per JME: recompute Type-1 PUPPI MET with the V4 AK4 JEC (and optionally JER and XY) before any MET use (`jme_review.md` item 7).
-- [ ] Before jet systematics: switch JES from `Total` to the `Regrouped_*` sources (`jme_review.md` item 5).
+- [ ] Choose the jet axis for the E1C: other definitions (e.g. winner-take-all) are implemented and were compared in the ZX_test AN Appendix B (2026-11-18; `notes/zxtest_AN`, deleted in 767170f, in git history).
+- [ ] Soft-drop mass systematics: subjet JES/JER variations, JMS ±1 %, JMR ±2 % (JME `jet-mass`: no JMS/JMR correction after the subjet recompute of `RecoJet_axisSoftDropMass`, only these residual uncertainties).
+- [ ] MET: enable the corrections (`selection.reco.metCorrections.apply`, and `muons.propagate` with `muonCorrections`; `simulation/NANO.md` 4.10) before any MET use: the MiniAOD Type-1 PUPPI MET carries the production AK4 JEC, not V4 (JME `application/type1_met`).
+- [ ] Before jet systematics: switch JES from the single source `..._Total_AK8PFPuppi` (Case III, needs JME approval) to the 11 `Regrouped_*` sources of the AK8 JSON (Case II, the JME default).
 - [ ] Jet veto map: document its effect on the observables (JME requirement); the (eta, phi) occupancy is done (`analysis/studies/jetVetoMapOccupancy.py`, AN Fig. "vetomap", 2026-11-18).
-- [x] Regenerate the AN cutflow with the current configuration (veto map, extra-lepton veto, 150 GeV gen jets) and all produced processes (signal, DY, ttbar, WW, single top, ZH) (review 2): production `20261118_cutflow`, AN Tables "cutflow" to "cutflowZH", 2026-11-18.
-- [x] Cutflow efficiencies of ttbar, WW and single top from full productions: reco final rows from 20261116_zxb2b, 20261117_zxb2bbkg and 20261117_zh, as upper bounds (2026-11-18).
 - [ ] Exact final cutflow rows (reco and gen) from `samples_zxall.yaml` once produced.
 - [ ] Submit `samples_zxall.yaml` (all 30 samples, current code) and `samples_lhe.yaml` (unselected LHE NANO, ZZ/WZ and DY 200-400/400-600/600); prepared, not submitted (2026-11-18).
 - [ ] High-statistics AN Appendix A: `truthRho.py`/`truthStudy.py` hold every decay in memory; accumulate the sums per file.

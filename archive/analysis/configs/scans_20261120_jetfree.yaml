@@ -1,7 +1,7 @@
-# sensitivity.py scans of SENSITIVITY_JOURNAL.md 2026-11-20 (constituent correlators of 20261119_jetfreefull), for
-# scanCondor.py; generated from configs/make_jetfree_tables.py GROUPS. Report only the baseline and loose (>= 3%
+# sensitivityScan.py scans of SENSITIVITY_JOURNAL.md 2026-11-20 (constituent correlators of 20261119_jetfreefull), for
+# condor.py scan; generated from configs/make_jetfree_tables.py GROUPS. Report only the baseline and loose (>= 3%
 # DY) points (plan, user 2026-11-19). e2cn1: the production AK8 (charged) E2C of the same tables, the reference.
-outBase: ../../plots
+outBase: ../../../plots
 tables:
   ak8obs: root://cmseos.fnal.gov//store/user/srothman/boostedV/analysis_tables/jf_ak8obs_20261120.coffea
   ak8const: root://cmseos.fnal.gov//store/user/srothman/boostedV/analysis_tables/jf_ak8const_20261120.coffea

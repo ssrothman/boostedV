@@ -1,5 +1,5 @@
-# sensitivity.py scans of SENSITIVITY_JOURNAL.md (2026-11-19 entries), for scanCondor.py; outBase is relative to this file.
-outBase: ../../plots
+# sensitivityScan.py scans of SENSITIVITY_JOURNAL.md (2026-11-19 entries), for condor.py scan; outBase is relative to this file.
+outBase: ../../../plots
 tables:
   ak8: root://cmseos.fnal.gov//store/user/srothman/boostedV/analysis_tables/sens_tables_20261119.coffea
   ak8ptdR: root://cmseos.fnal.gov//store/user/srothman/boostedV/analysis_tables/sens_tables_20261119b.coffea   # + pT dR columns

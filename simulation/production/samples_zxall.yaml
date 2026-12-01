@@ -1,7 +1,7 @@
 # Full ZX_test production with the current code (review 2: extra-lepton veto, 150 GeV gen jets, goodVertex boundaries;
 # alternative jet axes, per-axis lab E1C, truth axis with gamma/Z/W/H bosons and the parton fallback). All samples of
-# samples_zxb2b.yaml (ZZ/WZ -> 2l2q, DY PTLL 200-400/400-600/600), samples_zxb2b_bkg.yaml (TTto2L2Nu, WW, single top) and
-# samples_zh.yaml (qq/gg -> ZH), with their splitting; nominal datasets only (no _ext1). Inputs of the analysis, the
+# archive/simulation/production/samples_zxb2b.yaml (ZZ/WZ -> 2l2q, DY PTLL 200-400/400-600/600), samples_zxb2b_bkg.yaml (TTto2L2Nu, WW, single top) and
+# archive/.../samples_zh.yaml (qq/gg -> ZH), with their splitting; nominal datasets only (no _ext1). Inputs of the analysis, the
 # exact final cutflow rows, AN Appendix B (axes at high statistics) and its QCD (DY) and Higgs (ZH) versions of the
 # axis-distance figure. The axes add CPU time (ZZ locally ~21 ms/event with this config, 2026-11-18).
 outputBase: /store/user/srothman/boostedV

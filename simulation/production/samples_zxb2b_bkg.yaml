@@ -1,5 +1,5 @@
 # Fourth ZX_test production: WW, single top (t-, tW-, s-channel) and TTto2L2Nu, to complete the background set of
-# 20261116_zxb2b (DY, ZZ, WZ). Config ZX_test.yaml as in samples_zxb2b.yaml. TTto2L2Nu is rerun because the first
+# 20261116_zxb2b (DY, ZZ, WZ). Config ZX_test.yaml as in archive/simulation/production/samples_zxb2b.yaml. TTto2L2Nu is rerun because the first
 # production predates the dilepton pT > 200 GeV and back-to-back selections.
 # Splitting: ~300k events/job (same as the ZZ/WZ/ttbar jobs of 20261113_zxtest/20261116_zxb2b); only base datasets
 # (no _ext1), as in the earlier productions. t-channel is the 4FS powheg-madspin set.

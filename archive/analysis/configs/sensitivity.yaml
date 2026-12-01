@@ -1,6 +1,6 @@
 # Per-jet tables for the sensitivity study (SENSITIVITY_JOURNAL.md): jet, dilepton, MET and AK4 features plus each jet's
 # E2C (n = 1, 2) binned in Delta R, for the back-to-back Z(ll)+jet NANOs (20261116_zxb2b, 20261117_zxb2bbkg,
-# 20261117_zh). Cuts are deliberately loose; the scans apply tighter ones offline (sensitivity.py).
+# 20261117_zh). Cuts are deliberately loose; the scans apply tighter ones offline (sensitivityScan.py).
 # Syntax: bvana/config.py, bvana/tables.py.
 
 binning:

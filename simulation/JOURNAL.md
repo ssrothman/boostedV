@@ -1,7 +1,9 @@
 # Simulation journal (step A.2 onward)
 
 The plan and question files cited below (`*_plan.md`, `stepA.md`, `analysis/PLAN.md`, `analysis/E2C_NEXT_QUESTIONS.md`) were
-deleted on 2026-12-01 (implemented or carried into `TODO.md`); they are in the git history.
+deleted on 2026-12-01 (implemented or carried into `TODO.md`); they are in the git history. `notes/zxtest_AN/` (the ZX_test AN,
+including `jme_review.md`) was deleted in 767170f; its open items are in `TODO.md` and `OPEN_QUESTIONS.md`. Manifests of
+productions no longer on EOS (`samples_zxtest`, `samples_zxb2b`, `samples_zh`, `samples_jetfree*`) are in `archive/simulation/production/`.
 
 ## Contents
 - 2026-11-11 A.2 setup and DataFormats
