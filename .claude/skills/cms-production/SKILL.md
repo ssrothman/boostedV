@@ -29,7 +29,7 @@ cd /uscms_data/d3/srothman/boostedV/simulation/production
   `crab status` says `CMSSW is missing`.
 - Proxy: `voms-proxy-init -voms cms -valid 192:00` (submit.py needs ≥ 24 h left); CRAB also needs
   `crab createmyproxy --days 30`. Both ask for the grid pass phrase: ask the user to run them as `! <command>`.
-- The CMSSW libraries must be built from the commits being produced (scram in the eecdev area). A condor tag reuses its
+- The CMSSW libraries must be built from the commits being produced (scram in the eecdev area; cmssw-dev skill). A condor tag reuses its
   first tarball, so rebuilt libraries need a new tag (submit.py refuses a changed code state).
 
 ## Procedure

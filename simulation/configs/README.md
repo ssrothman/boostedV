@@ -20,7 +20,8 @@ cmsRun eecNano_cfg.py config=default.yaml globalTag=<GT> inputFiles=file:in.root
 - Only the per-job and per-sample settings are command-line arguments; everything else is in the YAML. `lheVptMax` (MC)
   writes only events with LHE V pT below it, which makes the inclusive DY exclusive; `genEventSumw` still counts every event.
 - `globalTag` is required (no default); no module reads conditions yet, and loading the GT adds about 1 min of Frontier start-up. `lumiMask` restricts the source to a certification JSON.
-- Batch processing of whole datasets: `../production/README.md`.
+- Batch processing of whole datasets: `../production/README.md`. Development workflow (dev area, scram traps, new
+  parameters, submodule commits): `.claude/skills/cmssw-dev/SKILL.md`.
 - A relative `config` is looked up in the current directory, then next to `eecNano_cfg.py`. Batch jobs must ship the YAML, `analysisConfig.py` and `analysis.schema.yaml` with the cfg.
 - VarParsing appends `_numEvent<N>` to `outputFile` when `maxEvents` is set.
 
