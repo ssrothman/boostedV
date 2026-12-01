@@ -57,7 +57,6 @@ for c in ('Zmumu', 'Zee'):
                (a['Selection_' + c] & ~a['GenSelection_' + c]).sum(), (~a['Selection_' + c] & a['GenSelection_' + c]).sum()))
 
 if len(sys.argv) > 4:
-    import ROOT
     from DataFormats.FWLite import Events, Handle
     h = Handle('std::vector<reco::GenParticle>')
     bare = {}
