@@ -273,7 +273,7 @@ needed.
 *γ*/Z interference, measured.* Data: 24 unselected ZZ LHE files, 538809 events with a Z → ee/μμ and an in-window
 hadronic Z. In bins of m_ℓℓ, I compare the leptonic ρ++ − ρ−− (tree A_ℓ) with that of the hadronic Z in the same
 events. The ratio is A_ℓ,eff(m)/A_ℓ,tree × A_q,tree/A_q,eff, and without interference it would be flat.
-File: `~/nobackup/boostedV/axisStudy_20261118/gammaInterference.md`.
+File: `~/nobackup/boostedV/plots/axisStudy_20261118/gammaInterference.md`.
 
 | m_ℓℓ (GeV) | 4–40 | 40–66 | 66–81 | 81–87 | 87–90 | 90–92 | 92–95 | 95–101 | 101–116 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -303,7 +303,7 @@ Method:
 - "Selected": all 149 NANO files of the `20261116_zxb2b` production. The event passes reco Zmumu or Zee, and a
   table jet (pT > 200, |η| < 2.4, ID) lies within ΔR < 0.4 of the LHE Z.
 - "Unselected": the 24 unselected LHE NANOs, which are independent events, so the errors add.
-- In bins of LHE V pT; script `~/nobackup/boostedV/axisStudy_20261118/selectionBias2.py`.
+- In bins of LHE V pT; script `~/nobackup/boostedV/plots/axisStudy_20261118/selectionBias2.py`.
 
 | V pT | ρ00 unselected | ρ00 selected | difference | acceptance in \|cos θ*\| (0–0.2 … 0.8–1), mean 1 |
 |---|---|---|---|---|
@@ -350,7 +350,7 @@ jets at 200–300 contain both quarks.
 
 *Confirmed by emulation.* The selection is emulated on unselected LHE events: quarks merged into one jet when
 ΔR < R, other partons as jets, plus lepton cuts. Script:
-`~/nobackup/boostedV/axisStudy_20261118/emulateSelection.py`.
+`~/nobackup/boostedV/plots/axisStudy_20261118/emulateSelection.py`.
 
 | V pT 200–300 | ρ00 |
 |---|---|
@@ -488,7 +488,7 @@ real measurement, (1) is the standard.
 ***RESPONSE***: I think we need a bunch of histograms of Delta R(axis, truth) plus the relevant summary statistics. 
 
 ***REPLY (Claude, 18 Nov)***: Done. The histograms, median and quantile plots and the summary table are in the AN,
-Appendix B.6, and in `~/nobackup/boostedV/axisStudy_20261118/dR/`. The NANOs were regenerated (23 files; a 24th has no
+Appendix B.6, and in `~/nobackup/boostedV/plots/axisStudy_20261118/dR/`. The NANOs were regenerated (23 files; a 24th has no
 selected event).
 
 **Correction to the numbers in 19 above.** The study did not require the matched truth boson to be in its mass

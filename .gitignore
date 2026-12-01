@@ -3,7 +3,6 @@
 
 # LaTeX Workshop only looks for SyncTeX data beside the viewed PDF
 *.synctex.gz
-literature/.cache/
 
 # Local DAS query cache from planning/make_samples_table.py
 planning/das_cache.json
@@ -22,29 +21,15 @@ __pycache__/
 # Analysis plots and run.py outputs
 /plots
 
-# Local cutflow NANO files (notes/zxtest_AN/make_cutflow.py inputs)
-/cutflow_zxtest/
-
-# ZX_test note build outputs
-/notes/zxtest_AN/zxtest_AN.aux
-/notes/zxtest_AN/zxtest_AN.bbl
-/notes/zxtest_AN/zxtest_AN.bcf
-/notes/zxtest_AN/zxtest_AN.blg
-/notes/zxtest_AN/zxtest_AN.log
-/notes/zxtest_AN/zxtest_AN.out
-/notes/zxtest_AN/zxtest_AN.pdf
-/notes/zxtest_AN/zxtest_AN.run.xml
-/notes/zxtest_AN/zxtest_AN.toc
-/notes/zxtest_AN/zxtest_AN.fdb_latexmk
-/notes/zxtest_AN/zxtest_AN.fls
-
-# Axis/truth study inputs and outputs (LHE and NANO copies, plots)
-/axisStudy_20261118/
-/cutflow_20261118/
-
-# Sensitivity scan outputs (analysis/sensitivity.py -o ~/nobackup/boostedV/...)
-/sensitivity_*/
-/ptResolution_*/
-/vvTruthSplit_*/
-/vvBosonLocation_*/
-/jetfreeGenReco_*/
+# ZX_careful note build outputs
+/notes/ZX_careful_AN/ZX_careful_AN.aux
+/notes/ZX_careful_AN/ZX_careful_AN.bbl
+/notes/ZX_careful_AN/ZX_careful_AN.bcf
+/notes/ZX_careful_AN/ZX_careful_AN.blg
+/notes/ZX_careful_AN/ZX_careful_AN.log
+/notes/ZX_careful_AN/ZX_careful_AN.out
+/notes/ZX_careful_AN/ZX_careful_AN.pdf
+/notes/ZX_careful_AN/ZX_careful_AN.run.xml
+/notes/ZX_careful_AN/ZX_careful_AN.toc
+/notes/ZX_careful_AN/ZX_careful_AN.fdb_latexmk
+/notes/ZX_careful_AN/ZX_careful_AN.fls

@@ -25,6 +25,7 @@ Plan: `SENSITIVITY_PLAN.md`. Newest entries at the end.
 - [2026-11-20 Jet-free tables of `20261119_jetfreefull` on EOS](#2026-11-20-jet-free-tables-of-20261119_jetfreefull-on-eos)
 - [2026-11-20 Jet-free E2C scans (plan items 2-3)](#2026-11-20-jet-free-e2c-scans-plan-items-2-3)
 - [2026-11-20 Jet-free event E2C at reco vs gen (plan item 4)](#2026-11-20-jet-free-event-e2c-at-reco-vs-gen-plan-item-4)
+- [2026-12-01 Workspace cleanup: tables that no longer exist](#2026-12-01-workspace-cleanup-tables-that-no-longer-exist)
 
 ## 2026-11-19 Decisions and starting point
 User decisions:
@@ -111,7 +112,7 @@ pt > 2, ≥ 8 hits, ≥ 1 pixel hit), which we do not read. `packedGenParticles`
 
 ## 2026-11-19 Phase A results (existing NANOs)
 `sensitivity.py` on `work/sens_tables_20261119.coffea` (20261116_zxb2b, 20261117_zxb2bbkg, 20261117_zh; both
-channels), 326.03 fb^-1, stat only. Output `~/nobackup/boostedV/sensitivity_20261119b/scan.md` (corrected distortion
+channels), 326.03 fb^-1, stat only. Output `~/nobackup/boostedV/plots/sensitivity_20261119b/scan.md` (corrected distortion
 metric: each jet-pT slice normalised on its own; the first run, `sensitivity_20261119/`, normalised over all slices,
 which turned any change of the jet-pT spectrum into "distortion"; its Z columns are identical). Z_shape below is
 the version with the MC-statistics covariance (Z_shape MC).
@@ -164,7 +165,7 @@ pnXbbVsQCD, at DY efficiency 10%-0.1%, one global threshold or one per jet-pT sl
   bins) is needed before using any tight-point number.
 
 ## 2026-11-19 Half-sample stability; VV with the bb score, ZH with the V score
-`~/nobackup/boostedV/sensitivity_20261119d_tagger/scan.md`. Each point also gets Z_shape (no MC term) from two random
+`~/nobackup/boostedV/plots/sensitivity_20261119d_tagger/scan.md`. Each point also gets Z_shape (no MC term) from two random
 halves of the MC (weights x 2) and Z_corr = sqrt(2 Z^2 - mean Z_half^2), which removes at first order the upward bias
 of sᵀĈ⁻¹s from an estimated covariance (bias ∝ bins / MC jets). Toy check (200 bins, known covariance): 2000 MC jets
 give Z 294 vs true 277, Z_corr 275; 20000 give 278.8 / 277.3 vs 277.4.
@@ -193,7 +194,7 @@ Stable means Z_half ≈ Z ≈ Z_corr. Quoted: Z_shape with MC term (Z_corr witho
 
 ## 2026-11-19 Corrected scans: binning, pT x dR, |eta|, m_SD
 All scans rerun with the support fix on condor (`scanCondor.py`, `configs/scans_20261119.yaml`, 48 jobs; outputs in
-the same `~/nobackup/boostedV/sensitivity_20261119*/`). Condor vs a local run of the m_SD scan: Z values agree to
+the same `~/nobackup/boostedV/plots/sensitivity_20261119*/`). Condor vs a local run of the m_SD scan: Z values agree to
 <= 2e-7 relative (DY chi2/ndf to 3.5e-3, an ill-conditioned pseudo-inverse). The ptdR tables' plain e2cn1 rows
 reproduce the ΔR scan exactly (consistency of `sens_tables_20261119b`).
 Numbers: Z_shape with MC stat. at the best *stable* working point (both half-sample Z_shape within 10% of the full one;
@@ -254,7 +255,7 @@ EOS copy adler32 fef6bfc0, 3604752306 B) = the `b` tables plus `e2cn{1,2}ptlldR`
   the GenPart float precision). The existing productions (zxb2b, zh) predate `axisTruth`, hence the offline version.
 - Matched fractions at the sensitivity baseline (weighted): VV 54% of jets are the hadronic boson (WZ ~45%, ZZ ~76% of
   table rows); the rest are mostly a hard-process parton (status 3). qq->ZH and gg->ZH: 87%. DY: 100% status 3.
-- Resolution r = (pT_true - pT_reco)/pT_true (`ptResolution.py`, `~/nobackup/boostedV/ptResolution_20261119c/`),
+- Resolution r = (pT_true - pT_reco)/pT_true (`ptResolution.py`, `~/nobackup/boostedV/plots/ptResolution_20261119c/`),
   median / 68% half-width at pT_true 200-300 and 400-600 GeV:
   | | jet pT | Z pT |
   |---|---|---|
@@ -284,7 +285,7 @@ jet-free productions, for plan items 2-4. Checked on the dev DY NANO (per-channe
 
 ## 2026-11-19 Z-pT x dR binning and Z-pT slices
 Plan item 1. Scans `configs/scans_20261119c.yaml` (condor `work/scans_20261119c`, code 25cbf0e; 7 jobs needed 20 GB
-for the larger tables) on `sens_tables_20261119c`; outputs `~/nobackup/boostedV/sensitivity_20261119{j_ptlldR,
+for the larger tables) on `sens_tables_20261119c`; outputs `~/nobackup/boostedV/plots/sensitivity_20261119{j_ptlldR,
 k_zptslices}/`. Its jet-pT x dR rows reproduce `sensitivity_20261119i_ptdR` exactly. Z_shape with MC statistics at the
 best stable point (both half-sample Z within 10%), "a / b / c" = 1 / 5 / 10 slices; baselines in brackets:
 | configuration | VV gpV | ZH pnXbb | ZH gpV |
@@ -313,7 +314,7 @@ itself as a rounding-sized number, not 0 (the Angle3D plugin test found 21 of th
 3-particle jets), `tests/test_eecext.py`; mutations (old slice, old (0, 0) reference, no index check) caught.
 
 ## 2026-11-20 VV jets that are not the boson (Q4 follow-ups)
-Outputs in `~/nobackup/boostedV/vvBosonLocation_20261119_jetfreefull/` (`vvBosonLocation.py`, 45 WZ and 60 ZZ NANOs
+Outputs in `~/nobackup/boostedV/plots/vvBosonLocation_20261119_jetfreefull/` (`vvBosonLocation.py`, 45 WZ and 60 ZZ NANOs
 of `20261119_jetfreefull`) and `vvTruthSplit_20261119c/` (`vvTruthSplit.py` on the `c` tables, condor
 `analysis/work/vvsplit_20261119c_v2`, code 3173b5d + the then uncommitted scripts, committed in a9bab63).
 - Where is the boson when the selected jet is another hard parton (status 3; WZ 55%, ZZ 24% of the selected events):
@@ -366,7 +367,7 @@ Scans: `scanCondor.py submit configs/scans_20261120_jetfree.yaml -n scans_202611
 
 ## 2026-11-20 Jet-free E2C scans (plan items 2-3)
 Scans `configs/scans_20261120_jetfree.yaml` (condor `work/scans_20261120_jetfree`, 70/70 jobs) on the `jf_*_20261120`
-tables; outputs `~/nobackup/boostedV/sensitivity_20261120{a_ak8obs,b_ak8const,c_evt,d_evtvtx}/`. First scans with
+tables; outputs `~/nobackup/boostedV/plots/sensitivity_20261120{a_ak8obs,b_ak8const,c_evt,d_evtvtx}/`. First scans with
 VVother/ZHother in the background; production without the extra-jet veto. Z_shape with MC statistics, 5 Z-pT slices,
 at the baseline and the tagger cuts keeping 10% and 3% of the baseline DY (row definitions:
 `configs/make_jetfree_tables.py`). `*`: the two half-sample Z differ by more than 10% (unstable).
@@ -421,7 +422,7 @@ at the baseline and the tagger cuts keeping 10% and 3% of the baseline DY (row d
 
 ## 2026-11-20 Jet-free event E2C at reco vs gen (plan item 4)
 `jetfreeGenReco.py` on `jf_evt_20261120` and `jf_gen_20261120` (condor `work/genreco_20261120`, 30 GB); output
-`~/nobackup/boostedV/jetfreeGenReco_20261120/genReco.md`. Each level at its own baseline (jet pT > 200, |eta| < 2.0,
+`~/nobackup/boostedV/plots/jetfreeGenReco_20261120/genReco.md`. Each level at its own baseline (jet pT > 200, |eta| < 2.0,
 Z pT > 200; reco also medium muon ID), 5 Z-pT slices. VVother/ZHother are background at both levels.
 
 | reco / gen | Z_shape VV, reco / gen | ZH, reco / gen | DY chi2/ndf (reco vs gen), per slice | DY max abs(reco/gen - 1) |
@@ -439,3 +440,10 @@ Z pT > 200; reco also medium muon ID), 5 Z-pT slices. VVother/ZHother are backgr
 - The reco Z here (PUPPI 8.81) is below the scan value (9.39, `sensitivity_20261120c_evt`): the scans slice in jet pT,
   this study in Z pT. That matches the earlier jet-pT vs Z-pT slicing difference for VV (2026-11-19 entry); not
   re-run to confirm.
+
+## 2026-12-01 Workspace cleanup: tables that no longer exist
+EOS `/store/user/srothman/boostedV/analysis_tables/` is gone (xrdfs stat: no such directory), so the table URLs in
+`configs/scans_*.yaml` are dead. Deleted locally (user decision): the jet-free condor parts `work/jf_*` (the only remaining
+copy of `jf_<group>_20261120`) and `sens_tables_20261119.coffea`. Remaining: `work/sens_tables_20261119{b,c}.coffea`.
+Final scan, resolution and truth outputs moved from `~/nobackup/boostedV/<name>/` to `~/nobackup/boostedV/plots/<name>/`;
+`sensitivity_20261119` and `sensitivity_20261119c_tagger` (stale) deleted.

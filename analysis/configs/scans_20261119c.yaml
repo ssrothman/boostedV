@@ -1,6 +1,6 @@
 # sensitivity.py scans of E2C_NEXT_PLAN.md item 1 (Z-pT x dR binning, Z-pT slices), for scanCondor.py; outBase is
 # relative to this file.
-outBase: ../..
+outBase: ../../plots
 tables:
   ak8c: root://cmseos.fnal.gov//store/user/srothman/boostedV/analysis_tables/sens_tables_20261119c.coffea   # + Z-pT dR, truth
 anchors:

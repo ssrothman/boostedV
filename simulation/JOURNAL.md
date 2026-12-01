@@ -548,7 +548,7 @@ Plan and decisions: `axesPolarimetry_plan.md`; questions: `axesPolarimetry_quest
   - WTA: −0.070 ± 0.009. Recoil: −0.09 ± 0.02.
 
 ## 2026-11-18 Truth-rho details: generator sin²θ_W, selection bias, plain charge weight
-Replies in `axesPolarimetry_questions.md`; study files in `~/nobackup/boostedV/axisStudy_20261118` (the scratchpad
+Replies in `axesPolarimetry_questions.md`; study files in `~/nobackup/boostedV/plots/axisStudy_20261118` (the scratchpad
 with the 2026-11-17 NANOs was wiped, so the inputs were regenerated there).
 - Charge weights: only plain `Charge` (E1C and E2C, `DeltaR`). E2CCharge on 395 DY reco jets: Σ w·sym = (ΣQ)²
   exactly, and Σ w·sym·ΔR = Σ_{i≠j} Q_iQ_j ΔR_ij to 1e-5.
