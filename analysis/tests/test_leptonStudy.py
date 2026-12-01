@@ -4,6 +4,7 @@ import unittest
 import awkward as ak
 import numpy as np
 
+import scriptpaths  # noqa: F401
 import leptonStudy as ls
 
 

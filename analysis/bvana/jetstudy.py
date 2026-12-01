@@ -1,6 +1,6 @@
 """Selection variants, truth matching, failure categories and per-event resolution columns of the ZX_careful step-3 jet study
-(ZX_careful_step3_plan.md, ZX_careful_step3d_plan.md). All functions work on padded numpy arrays [event][object]; `valid` marks
-the real objects. Driver: analysis/jetStudy.py.
+(AN Appendix B). All functions work on padded numpy arrays [event][object]; `valid` marks
+the real objects. Driver: analysis/studies/jetStudy.py.
 """
 import numpy as np
 

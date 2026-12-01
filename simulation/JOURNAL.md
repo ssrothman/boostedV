@@ -1,5 +1,8 @@
 # Simulation journal (step A.2 onward)
 
+The plan and question files cited below (`*_plan.md`, `stepA.md`, `analysis/PLAN.md`, `analysis/E2C_NEXT_QUESTIONS.md`) were
+deleted on 2026-12-01 (implemented or carried into `TODO.md`); they are in the git history.
+
 ## Contents
 - 2026-11-11 A.2 setup and DataFormats
 - 2026-11-11 EECs plugins and JetSetup
@@ -533,7 +536,7 @@ Plan and decisions: `axesPolarimetry_plan.md`; questions: `axesPolarimetry_quest
 - Charge (Charge/ChargePt/ChargeEnergy) and energy correlators: sum rules hold to float precision on 300 DY events.
   They are held back in `configs/polarimetryObservables.yaml`.
 - 16.8% of charged constituents in DY reco jets have 0 < PUPPI weight < 1.
-- Truth ρ from LHE (`analysis/truthRho.py`; unselected LHE NANOs from `configs/lheNano_cfg.py`; 23 ZZto2L2Q, 8 WZto2L2Q
+- Truth ρ from LHE (`analysis/studies/truthRho.py`; unselected LHE NANOs from `configs/lheNano_cfg.py`; 23 ZZto2L2Q, 8 WZto2L2Q
   and 6 DY PTLL-400to600 files):
   - ZZ, leptonic vs hadronic Z: they agree only with both Z on shell (`--both-in-window`). Otherwise, at pT < 50, ρ00
     differs by up to 16σ from the different partner populations.
@@ -542,7 +545,7 @@ Plan and decisions: `axesPolarimetry_plan.md`; questions: `axesPolarimetry_quest
     i.e. on-shell sin²θ_W.
   - DY Z+jets, pT 400–500: ρ00 = 0.040 ± 0.007 and 0.044 ± 0.009. That fits between the paper's ρ00/(1−ρ00) ≈ 14%
     (γ ≈ 1.7) and 2–3% (γ ≈ 7) (Fig. 4, figure only; LO MLM vs NNLO, no |y| cut).
-- Axis study (`analysis/axisStudy.py`, 16 ZZ + 8 WZ signal files, 2127 reco / 2263 gen truth-matched jets): ρ00
+- Axis study (`analysis/studies/axisStudy.py`, 16 ZZ + 8 WZ signal files, 2127 reco / 2263 gen truth-matched jets): ρ00
   sensitivity ⟨P₂⟩_T − ⟨P₂⟩_L, paired against the truth axis (0.13 ± 0.01).
   - Jet, soft drop and trimming: consistent with truth (|Δ| ≤ 0.016 ± 0.011–0.017).
   - WTA: −0.070 ± 0.009. Recoil: −0.09 ± 0.02.
@@ -600,7 +603,7 @@ with the 2026-11-17 NANOs was wiped, so the inputs were regenerated there).
   caught.
 - **E1C frames:** ZX_test writes only lab tables (jet and per axis), projective and CS. Helicity is computed offline
   (`restFrame: {axis: jet, mass: axis}`); `E1CHelicity` was dropped.
-- **Veto-map occupancy** (`analysis/jetVetoMapOccupancy.py`, three DY 200-400 files copied with xrdcp; never the EOS FUSE
+- **Veto-map occupancy** (`analysis/studies/jetVetoMapOccupancy.py`, three DY 200-400 files copied with xrdcp; never the EOS FUSE
   mount): events passing a gen channel, 85 409; 5.45% fail the veto. AK8 jets: 4.5% removed; AK4 jets: 6.2%. The
   region eta 1.5-2.0, phi 1.8-2.7 is fully removed.
 - **Cutflow regeneration with all processes:** pending the user's go-ahead (long cmsRun jobs).

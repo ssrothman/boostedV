@@ -4,6 +4,7 @@ import unittest
 import numpy as np
 
 from bvana import sensitivity as sv
+import scriptpaths  # noqa: F401
 
 
 class StatsAndSignificance(unittest.TestCase):

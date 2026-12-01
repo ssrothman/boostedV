@@ -3,7 +3,7 @@
 
     python3 make_step6_samples.py
 Jobs are sized so that a job writes about JOB_GB of NANO: the files per job of step 4 are scaled by JOB_GB / (step-4 events written
-per job x BYTES_PER_EVENT), at least one file and never more than in step 4; the measured size of step 6 is BYTES_PER_EVENT (ZX_careful_step6_plan.md).
+per job x BYTES_PER_EVENT), at least one file and never more than in step 4; the measured size of step 6 is BYTES_PER_EVENT.
 """
 import json
 import os

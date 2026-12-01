@@ -112,6 +112,6 @@ POG policy: adhere to the MUO and EGM POG recommendations as given in the local 
 
 Step 1 status (2026-11-20): done, awaiting review. Confirmed by the user: the PTLL bins are defined on LHE Vpt (stitching boundary OK); ZX_test is only the starting baseline for step 2, which relaxes and clones many selections and drops all space-expensive outputs. All inherited ZX_test results, tables, cutflow and appendices were removed from the AN; ZX_careful numbers replace them as the steps are done.
 
-Step 2 plan (draft, 2026-11-20): `ZX_careful_step2_plan.md`, including the survey of the MUO and EGM recommendations and the open questions.
+Step 2 plan (draft, 2026-11-20; file deleted 2026-12-01, results in AN Appendix A), including the survey of the MUO and EGM recommendations and the open questions.
 Step 2 plan updated after review (decisions 1-6, A, B; electron triggers study).
 Step 2: fake classification confirmed; electron-trigger approach recorded in the step-2 plan.

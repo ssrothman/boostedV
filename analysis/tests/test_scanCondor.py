@@ -1,6 +1,7 @@
 """Tests of scanCondor.py: job splitting and the merge back into one scan."""
 import unittest
 
+import scriptpaths  # noqa: F401
 import scanCondor as sc
 
 

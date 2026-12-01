@@ -1,4 +1,4 @@
-"""Writes ZX_careful_step6.yaml from ZX_careful_step4.yaml (ZX_careful_step6_plan.md).
+"""Writes ZX_careful_step6.yaml from ZX_careful_step4.yaml.
 
     python3 make_step6_config.py [ZX_careful_step4.yaml] [ZX_careful_step6.yaml]
 Step 6 only dumps tables for the offline EEC studies; run with writeConstituents=1. Changes with respect to step 4:

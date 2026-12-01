@@ -1,4 +1,4 @@
-# Full jet-free production (analysis/E2C_NEXT_PLAN.md): ZX_jetfree.yaml with the per-channel event collections and the
+# Full jet-free production (analysis/SENSITIVITY_JOURNAL.md): ZX_jetfree.yaml with the per-channel event collections and the
 # zero-pT dressing-photon fix; all DY PTLL-200to400/400to600/600 files and the signals, replacing 20261119_jetfree.
 # Expected ~240 GB (sizes per file of 20261119_jetfree; DY 200-400 estimated).
 outputBase: /store/user/srothman/boostedV

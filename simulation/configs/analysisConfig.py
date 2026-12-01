@@ -154,7 +154,7 @@ def crossCheck(cfg):
             for n, c in jetColls.items():
                 if c.get('variations'):
                     p.append('%s: not yet implemented with jet variations (jets/collections/%s); see '
-                             'simulation/backToBack_plan.md' % (where, n))
+                             'TODO.md' % (where, n))
     agg = cfg['aggregation']
     for c in agg['channels']:
         for level in sel['levels']:

@@ -3,6 +3,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import scriptpaths  # noqa: F401,E402
 import jetStudyCondor as jc  # noqa: E402
 
 

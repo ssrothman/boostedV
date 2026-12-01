@@ -1,4 +1,4 @@
-# sensitivity.py scans of E2C_NEXT_PLAN.md item 1 (Z-pT x dR binning, Z-pT slices), for scanCondor.py; outBase is
+# sensitivity.py scans of SENSITIVITY_JOURNAL.md 2026-11-19 (Z-pT x dR binning, Z-pT slices), for scanCondor.py; outBase is
 # relative to this file.
 outBase: ../../plots
 tables:

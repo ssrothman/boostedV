@@ -16,7 +16,7 @@ import numpy as np  # noqa: E402
 import yaml  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'analysis'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'analysis', 'studies'))
 import leptonStudy as ls  # noqa: E402
 
 DY = ['DYto2L-4Jets_MLL-50_LHEVpt0to200_MLM', 'DYto2L-4Jets_MLL-50_PTLL-200to400_MLM', 'DYto2L-4Jets_MLL-50_PTLL-400to600_MLM',

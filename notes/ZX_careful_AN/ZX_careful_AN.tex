@@ -130,7 +130,7 @@ selection, correction and table modules of the baseline. Configuration keys, mod
 \item[Lepton study (step 2)] \code{cmsRun leptonStudy\_cfg.py config=ZX\_careful\_step2.yaml globalTag=<GT> inputFiles=<MiniAOD>} writes a small NANO
   (selection variants, selected leptons and pairs, generator $Z\to\ell\ell$, trigger bits, weights; no jets or correlators) and an empty
   histogram file (Appendix~\ref{app:leptons}). It is a manifest option (\code{cmsswConfig: leptonStudy\_cfg.py}) of the same production tooling;
-  \code{analysis/leptonStudy.py} reads its output.
+  \code{analysis/studies/leptonStudy.py} reads its output.
 \item[Analysis] \code{analysis/} (package \code{bvana}): a coffea processor driven by a second YAML file,
   \code{analysis/configs/zxtest.yaml}, which defines regions, cuts, binnings and histograms (Section~\ref{sec:regions}).
 \end{description}

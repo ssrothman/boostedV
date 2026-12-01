@@ -1,4 +1,4 @@
-"""Figures and tables of the background-rejection appendix (appendix_bkg.tex) from `analysis/bkgScan.py` summaries.
+"""Figures and tables of the background-rejection appendix (appendix_bkg.tex) from `analysis/studies/bkgScan.py` summaries.
 
     source /cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh
     python3 make_step4_results.py [--results ../../analysis/work/step4_results]

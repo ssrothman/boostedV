@@ -1,5 +1,5 @@
 """MiniAOD -> NANO with only the LHE tables (LHE, LHEPart) and generator weights, for every event (no selection).
-Input of the truth spin-density matrix extraction (analysis/truthRho.py), which must not see acceptance cuts.
+Input of the truth spin-density matrix extraction (analysis/studies/truthRho.py), which must not see acceptance cuts.
 
 cmsRun lheNano_cfg.py inputFiles=file:in.root outputFile=lhe.root [histFile=hists.root] maxEvents=-1
 config, globalTag and isMC are accepted, and ignored, so that the production (cmsswConfig: lheNano_cfg.py) can run it

@@ -1,4 +1,4 @@
-"""Per-jet correlator rows computed from stored constituents (table key `ceec`, E2C_NEXT_PLAN.md).
+"""Per-jet correlator rows computed from stored constituents (table key `ceec`, SENSITIVITY_JOURNAL.md).
 
 Spec {name: {source, N, n, bins, norm, select, eventTable, shape}}:
   source      jet: the jet's constituents (`<jet table>Constituents`; already PUPPI-weighted)

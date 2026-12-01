@@ -7,7 +7,7 @@ cmsRun leptonStudy_cfg.py config=ZX_careful_step2.yaml globalTag=<GT> inputFiles
 The configuration (written by make_step2_config.py) has the sections inputs, particleLevel, muonCorrections,
 electronCorrections, sources, muonVariables, electronVariables, variants, triggers and output, and the optional lheVptMax (MC: only
 events with LHE V pT below it are written; genEventSumw still counts every event). Events with a variant pair, or with a
-generator Z -> e e / mu mu, are written. Design: ZX_careful_step2_plan.md.
+generator Z -> e e / mu mu, are written. Results: AN Appendix A.
 """
 import inspect
 import os

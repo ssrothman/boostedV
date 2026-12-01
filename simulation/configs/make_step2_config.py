@@ -1,5 +1,5 @@
 """Writes ZX_careful_step2.yaml: the lepton-study configuration of leptonStudy_cfg.py, with the selection variants of the
-ZX_careful plan (ZX_careful_step2_plan.md) expanded from compact tables. The inputs, muon corrections and particle-level
+ZX_careful step-2 plan (AN Appendix A) expanded from compact tables. The inputs, muon corrections and particle-level
 settings are copied from ZX_test.yaml so that they stay in sync.
 
     python3 make_step2_config.py [ZX_test.yaml] [ZX_careful_step2.yaml]

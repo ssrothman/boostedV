@@ -3,6 +3,7 @@ import unittest
 
 import awkward as ak
 
+import scriptpaths  # noqa: F401
 import vvBosonLocation as vb
 from test_truth import EVENTS, FHP, gen
 

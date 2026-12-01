@@ -1,5 +1,5 @@
 # Unselected LHE NANO (configs/lheNano_cfg.py: LHE tables and generator weights of every event) of the nominal
-# Summer22EE ZZ/WZ -> 2l2q and DY PTLL-200to400/400to600/600 datasets, for the truth spin-density matrix (analysis/truthRho.py,
+# Summer22EE ZZ/WZ -> 2l2q and DY PTLL-200to400/400to600/600 datasets, for the truth spin-density matrix (analysis/studies/truthRho.py,
 # AN Appendix A). config is required by the manifest but ignored by lheNano_cfg.py.
 # Local timing (2026-11-18, ZZto2L2Q): about 0.5 ms/event after the file open (~1 min over xrootd); 147 bytes/event plus
 # 2.4 MB per output file. 10 files per job: ~15 min and ~80 MB per ZZ job.

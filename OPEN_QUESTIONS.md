@@ -12,7 +12,7 @@ and record the answer in the relevant journal.
 - [Literature survey](#literature-survey)
 
 ## Ask the MUO POG
-Details: `simulation/EventSelection/README.md` § "Muon corrections: points to clarify with the MUO POG", `simulation/muonPOG_plan.md`.
+Details: `simulation/EventSelection/README.md` § "Muon corrections: points to clarify with the MUO POG".
 
 1. **Muon smearing and its systematics, in every mode (medium, high, hybrid).** All are provisional:
    - Medium (MuonScaRe): the k in the resolution variation differs between the POG C++ (√(k_data² − k_mc²)) and Python (k_mc), by up to 0.6% in pT. Meanwhile `resolutionVariationK: cpp`.

@@ -3,6 +3,7 @@ import unittest
 
 import numpy as np
 
+import scriptpaths  # noqa: F401
 import vvTruthSplit as vs
 
 

@@ -1,4 +1,4 @@
-# First ZX_test production (plan: ../zxTestProduction_plan.md). Splitting from local tests (2026-11-13): CPU about
+# First ZX_test production (simulation/JOURNAL.md). Splitting from local tests (2026-11-13): CPU about
 # 14 ms/event (DY) to 18 ms/event (ttbar) plus about 13 s start-up, at the DAS mean events per file.
 outputBase: /store/user/srothman/boostedV
 storageSite: T3_US_FNALLPC

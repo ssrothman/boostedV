@@ -1,6 +1,7 @@
 # Sensitivity study journal
 
-Plan: `SENSITIVITY_PLAN.md`. Newest entries at the end.
+Newest entries at the end. Plan and question files cited below (`SENSITIVITY_PLAN.md`, `E2C_NEXT_PLAN.md`,
+`E2C_NEXT_QUESTIONS.md`, `simulation/jetFreeEEC_plan.md`) were deleted on 2026-12-01; they are in the git history.
 
 ## Contents
 - [2026-11-19 Decisions and starting point](#2026-11-19-decisions-and-starting-point)
@@ -444,6 +445,11 @@ Z pT > 200; reco also medium muon ID), 5 Z-pT slices. VVother/ZHother are backgr
 ## 2026-12-01 Workspace cleanup: tables that no longer exist
 EOS `/store/user/srothman/boostedV/analysis_tables/` is gone (xrdfs stat: no such directory), so the table URLs in
 `configs/scans_*.yaml` are dead. Deleted locally (user decision): the jet-free condor parts `work/jf_*` (the only remaining
-copy of `jf_<group>_20261120`) and `sens_tables_20261119.coffea`. Remaining: `work/sens_tables_20261119{b,c}.coffea`.
+copy of `jf_<group>_20261120`) and `sens_tables_20261119.coffea`; later the same day all of `analysis/work`, including
+`sens_tables_20261119{b,c}.coffea` (last copies; the source productions `20261116_zxb2b` and `20261117_zh` are no longer on EOS).
 Final scan, resolution and truth outputs moved from `~/nobackup/boostedV/<name>/` to `~/nobackup/boostedV/plots/<name>/`;
 `sensitivity_20261119` and `sensitivity_20261119c_tagger` (stale) deleted.
+User answers recorded only in the deleted `E2C_NEXT_QUESTIONS.md` (2026-11-19): AK8 constituents outside the
+all-particle collection (0.9%, |eta| > 2.4) failing every vertex/PUPPI filter in `bvana/ceec.py` is fine for now (Q2);
+storing the resolved E3C as (R_L, xi) and (R_L, phi) projections instead of the full 3D grid is fine for now, may be
+revisited (Q5). Open items of the deleted plans (DY theory shape, tight working points) are in `TODO.md`.

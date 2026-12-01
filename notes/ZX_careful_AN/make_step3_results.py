@@ -1,4 +1,4 @@
-"""Figures and tables of the jet appendix (appendix_jets.tex) from the `analysis/jetStudyCondor.py collect` output.
+"""Figures and tables of the jet appendix (appendix_jets.tex) from the `analysis/studies/jetStudyCondor.py collect` output.
 
     source mambaforge dev; python3 make_step3_results.py [--results ../../analysis/work/step3_results]
 

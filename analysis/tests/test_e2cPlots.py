@@ -1,6 +1,7 @@
 """Tests of e2cPlots: the FINE categories refine the stack processes."""
 import unittest
 
+import scriptpaths  # noqa: F401
 import e2cPlots
 
 SAMPLES = ['DYto2L-4Jets_MLL-50_PTLL-600_MLM', 'TTto2L2Nu_powheg', 'TWminusto2L2Nu_powheg', 'TbarWplusto2L2Nu_powheg',

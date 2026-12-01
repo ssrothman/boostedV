@@ -912,7 +912,7 @@ def enableBackToBack(cfg, channels=('Zmumu',), levels=('reco', 'gen')):
 
 
 class BackToBack(unittest.TestCase):
-    """selection/<level>/channels/<ch>/backToBack (simulation/backToBack_plan.md)."""
+    """selection/<level>/channels/<ch>/backToBack."""
 
     def assertRejected(self, mutate, *fragments):
         LoaderRejects.assertRejected(self, mutate, *fragments)
@@ -1036,7 +1036,7 @@ def addEventCollections(cfg):
 
 
 class EventCollections(unittest.TestCase):
-    """Jet-free collections (mode event; simulation/jetFreeEEC_plan.md)."""
+    """Jet-free collections (mode event)."""
 
     def assertRejected(self, mutate, *fragments):
         LoaderRejects.assertRejected(self, lambda c: (addEventCollections(c), mutate(c)), *fragments)

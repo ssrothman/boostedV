@@ -1,6 +1,6 @@
 # ZX_careful step 7: E2C of jet constituents, opposite hemisphere and whole event
 
-Status: DRAFT 2026-11-26, parts A and B await approval. Inputs: step-6 merged NANO (`ZX_careful_step6_plan.md`), settled selection AN appendix D (`notes/ZX_careful_AN/appendix_selection.tex`).
+Status: DRAFT 2026-11-26, parts A and B await approval. Inputs: step-6b merged NANO (tag `20261126_zxcareful-step6b`), settled selection AN appendix D (`notes/ZX_careful_AN/appendix_selection.tex`).
 
 ## Contents
 - [Variants and decisions](#variants-and-decisions)
@@ -58,7 +58,7 @@ Pileup cannot be tagged per particle at reco level: charged non-PV candidates al
 - Implementation: a standalone DY-only script on step-6b (or step 6 with the offline removal), not bvana, unless the split becomes part of the analysis.
 
 ## Log C
-- 2026-11-27 C done on step 6 (offline Z-lepton removal), all 4 DY samples, 300/fb (`step7/step6_hump.coffea`, plots `step7/plots_hump_step6`, `analysis/humpPlots.py`; bvana `classes` 713dada, tests mutation-checked, closure of the six terms to the full E2C 5e-11). Choices (user): O by dR < 0.4 to AK4 axes; pileup from gen vs reco and nPV. Whole event, dR > 0.8, per jet: total 1.25; jet-rest 46%, jet-other jets 31%, other jets-rest 10%, rest-rest 9%, other jets-other jets 4%, jet-jet 1%; peak at dR 3.12 in every pT bin. Hemisphere: total 0.49, jet-rest 48%, jet-other jets 38%, peak dR ~1.5-2.2. nPV: every term flat within ~3% from 0-20 to 45+ (pileup after PUPPI negligible). Gen (no pileup) has the same composition and 1.26x the reco total (reco/gen ~0.7-0.85 at large dR for every term, including rest-rest).
+- 2026-11-27 C done on step 6 (offline Z-lepton removal), all 4 DY samples, 300/fb (`step7/step6_hump.coffea`, plots `step7/plots_hump_step6`, `analysis/plotting/humpPlots.py`; bvana `classes` 713dada, tests mutation-checked, closure of the six terms to the full E2C 5e-11). Choices (user): O by dR < 0.4 to AK4 axes; pileup from gen vs reco and nPV. Whole event, dR > 0.8, per jet: total 1.25; jet-rest 46%, jet-other jets 31%, other jets-rest 10%, rest-rest 9%, other jets-other jets 4%, jet-jet 1%; peak at dR 3.12 in every pT bin. Hemisphere: total 0.49, jet-rest 48%, jet-other jets 38%, peak dR ~1.5-2.2. nPV: every term flat within ~3% from 0-20 to 45+ (pileup after PUPPI negligible). Gen (no pileup) has the same composition and 1.26x the reco total (reco/gen ~0.7-0.85 at large dR for every term, including rest-rest).
 - 2026-11-27 C rerun on step 6b (`plots/step7_step6b/hump/step6b_hump.coffea`, plots `plots/step7_step6b/hump`, config ae1ad54): reco whole event dR > 0.8 total 1.234 (step 6: 1.252), same composition to 1 point; hemisphere and gen unchanged (0.494, 1.581, 0.659). The hump conclusion stands.
 
 ## Order

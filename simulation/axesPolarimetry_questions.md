@@ -446,7 +446,7 @@ which is the population effect seen before.
 
 ***RESPONSE 2***: Looks good. 
 
-18. **L/T reweighting in `analysis/axisStudy.py`.** It reweights by the LHE quark polar angle only, relative to the
+18. **L/T reweighting in `analysis/studies/axisStudy.py`.** It reweights by the LHE quark polar angle only, relative to the
     unselected truth ρ00 in each LHE V pT bin, so the jet acceptance cancels. Validated on unselected LHE: ρ00 → 1.005 ±
     0.005 (L) and 0.008 ± 0.008 (T). Parity-odd and off-diagonal terms are not removed, so ρ++ − ρ−− = −0.12 remains in
     "pure L". Fine for an axis-bias comparison, not a pure-state sample. Proper polarised samples are still to be

@@ -1,4 +1,4 @@
-"""Writes ZX_careful_step4.yaml from ZX_careful_step3.yaml (ZX_careful_step4_plan.md).
+"""Writes ZX_careful_step4.yaml from ZX_careful_step3.yaml.
 
     python3 make_step4_config.py [ZX_careful_step3.yaml] [ZX_careful_step4.yaml]
 Change with respect to step 3: the objects vetoMuons and vetoElectrons become wide pre-selections (pT > 5 GeV, acceptance only) and are

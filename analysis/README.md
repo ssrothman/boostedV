@@ -1,7 +1,7 @@
 # Columnar analysis of the boostedV NANO (`bvana`)
 
 coffea-based kinematic and EEC histograms with regions, cuts and binnings declared in YAML. Design and decisions:
-`PLAN.md`. NANO contents: `../simulation/NANO.md`.
+this file. NANO contents: `../simulation/NANO.md`.
 
 ## Environment
 ```
@@ -26,7 +26,7 @@ python3 plot.py out.coffea --hist E1CHelicity --region ZmumuReco --samples TT -o
   (bin edges), `--project`, `--norm area`, `--width linear|log`, `--stack`, `--ratio LEGEND`, `--ratio-sum PREFIX` (pad: (D + X)/D per other sample and for their sum, D = samples starting with PREFIX), `--group NAME=PREFIX[,PREFIX...]` (sum the samples starting with any PREFIX into one curve; empty PREFIX = all), log axes. Ratio panels take their y range from the points with uncertainty < 0.2 (`RATIO_MAXERR`); more than six curves use the Petroff 10-colour cycle. Two remaining
   axes give a map. Label: "CMS Simulation Work in progress".
 
-## LPC HTCondor (`condor.py`, design: `CONDOR_PLAN.md`)
+## LPC HTCondor (`condor.py`)
 ```
 python3 run.py CONFIG --tag TAG --lumi PB -o out.coffea --backend condor [--files-per-job 20] [--cpus 1] [--memory 2500] [--condor-name NAME] [--dryrun]
 python3 condor.py status work/NAME          # complete / running / idle / failed / unsubmitted per job
@@ -89,11 +89,11 @@ Each expression has a level, which decides what a cut does:
   E3C projections; spec in `bvana/ceec.py`). Each
   table has the event weight `weight`. Output `tables[table][region][sample][column]` (column accumulators).
 
-## Sensitivity scans (`sensitivity.py`, plan and results: `SENSITIVITY_PLAN.md`, `SENSITIVITY_JOURNAL.md`)
+## Sensitivity scans (`sensitivity.py`, results: `SENSITIVITY_JOURNAL.md`)
 ```
 python3 run.py configs/sensitivity.yaml --tag 20261116_zxb2b 20261117_zxb2bbkg 20261117_zh --lumi 326030 -o tables.coffea --backend condor
-python3 sensitivity.py tables.coffea -o outdir [--obs e2cn1 e2cn2 both] [--signals VV ZH]
-python3 sensitivity.py tables.coffea -o outdir --scan tagger [--taggers VV:gpV ...] [--obs ...] [--rebin 1 2 4]
+python3 studies/sensitivity.py tables.coffea -o outdir [--obs e2cn1 e2cn2 both] [--signals VV ZH]
+python3 studies/sensitivity.py tables.coffea -o outdir --scan tagger [--taggers VV:gpV ...] [--obs ...] [--rebin 1 2 4]
     [--nslices 1 5 10] [--eta-slices 0 1 2] [--slice-var pt|zPt]
 ```
 Signal VV (WZ + ZZ) or ZH, the rest background. For each cut and E2C binning: efficiencies, peak-window S/B, the
@@ -106,15 +106,15 @@ jet). The tagger mode scans the signal tagger's working points with the half-sam
 factor, pT slicing (jet pT, or Z pT with `--slice-var zPt`; the per-slice tagger thresholds stay in jet pT) and `|eta|`
 slicing (the pT and `|eta|` slices are crossed into independent blocks).
 
-Condor: `python3 scanCondor.py submit configs/scans_20261119.yaml -n NAME`, then `status`, `resubmit`, `collect work/NAME`
+Condor: `python3 studies/scanCondor.py submit configs/scans_20261119.yaml -n NAME`, then `status`, `resubmit`, `collect work/NAME`
 (one job per tagger pair or signal and observable, tables read from EOS by xrootd; collect writes each scan's
 `scan.md`, `scan.json`, `run.log` under the scan file's `outBase`, in local-run section order).
 
 Truth studies of the scan tables and NANOs (docstrings give the details):
 ```
-python3 ptResolution.py tables.coffea -o outdir       # jet pT and Z pT vs the true pT of the jet's truth particle
-python3 vvTruthSplit.py tables.coffea -o outdir       # VV jets that are not the boson vs DY (needs ~20 GB: condor)
-python3 vvBosonLocation.py nano*.root -o out.md [--label WZ]   # where the hadronic V is, per selected-jet truth
+python3 studies/ptResolution.py tables.coffea -o outdir       # jet pT and Z pT vs the true pT of the jet's truth particle
+python3 studies/vvTruthSplit.py tables.coffea -o outdir       # VV jets that are not the boson vs DY (needs ~20 GB: condor)
+python3 studies/vvBosonLocation.py nano*.root -o out.md [--label WZ]   # where the hadronic V is, per selected-jet truth
 ```
 
 ## Correlators from stored constituents (`bvana/eecext.py`)
@@ -128,7 +128,7 @@ once (and after changing `simulation/EECs`) with `./build_eecs_py.sh` (dev env a
 ## Truth spin-density matrix (`truthRho.py`)
 ```
 cmsRun ../simulation/configs/lheNano_cfg.py inputFiles=file:in.root outputFile=lhe.root   # LHE tables, every event
-python3 truthRho.py lhe*.root -o rho.json [--window self|both|leptonic|none] [--joint] [--absy-max 0.5] [--pt-edges ...]
+python3 studies/truthRho.py lhe*.root -o rho.json [--window self|both|leptonic|none] [--joint] [--absy-max 0.5] [--pt-edges ...]
 ```
 ρ of each LHE W/Z (helicity frame, fermion = the decay product with pdgId > 0, boosted with its LHE mass) per boson,
 decay mode (lep/had) and V pT bin, by spherical-harmonic moments (`bvana/spin.py`). `--window`: `self` (default, the
@@ -138,8 +138,8 @@ in the selection's 61.19–121.19 GeV window, nothing on the hadronic one: the t
 
 ## Jet-axis study (`axisStudy.py`, `axisDeltaR.py`)
 ```
-python3 axisStudy.py nano*.root --rho-json rho.json [--level Reco|Gen] -o axes.md   # rest-frame E1C moments per axis
-python3 axisDeltaR.py nano*.root -o outdir [--truth vw|higgs|parton]                 # dR(axis, truth) plots and table
+python3 studies/axisStudy.py nano*.root --rho-json rho.json [--level Reco|Gen] -o axes.md   # rest-frame E1C moments per axis
+python3 studies/axisDeltaR.py nano*.root -o outdir [--truth vw|higgs|parton]                 # dR(axis, truth) plots and table
 ```
 Signal NANOs with the axis columns and `E1CLab<axis>` tables. Jets matched to a truth W/Z inside its mass window
 (low-mass gamma* would dominate the rest-frame weights). `axisStudy.py` also needs LHEPart and the unselected truth rho
@@ -155,10 +155,10 @@ python3 -m unittest discover -s tests            # ANALYSIS_TEST_NANO=<ZX_test N
 
 ## Jet study (ZX_careful step 3)
 ```
-python3 jetStudy.py --sample NAME --out PREFIX NANO.root [...]        # counts, per-event columns, variants (docstring)
-python3 jetStudyCondor.py submit -n NAME --tag 20261123_zxcareful-step3 [--files-per-job 10]
-python3 jetStudyCondor.py status work/NAME | resubmit work/NAME | collect work/NAME [--allow-missing]   # -> work/step3_results/
-python3 leadingJetDiag.py NANO.root                                    # leading jet next to a lepton (cut-flow evidence)
+python3 studies/jetStudy.py --sample NAME --out PREFIX NANO.root [...]        # counts, per-event columns, variants (docstring)
+python3 studies/jetStudyCondor.py submit -n NAME --tag 20261123_zxcareful-step3 [--files-per-job 10]
+python3 studies/jetStudyCondor.py status work/NAME | resubmit work/NAME | collect work/NAME [--allow-missing]   # -> work/step3_results/
+python3 studies/leadingJetDiag.py NANO.root                                    # leading jet next to a lepton (cut-flow evidence)
 cd ../notes/ZX_careful_AN && python3 make_step3_results.py              # figures/jet*.pdf, appendix_jets_table_*.tex
 ```
-Selection variants, truth matching and failure categories: `bvana/jetstudy.py` (tests: `tests/test_jetstudy.py`). Design: `../ZX_careful_step3d_plan.md`.
+Selection variants, truth matching and failure categories: `bvana/jetstudy.py` (tests: `tests/test_jetstudy.py`). Results: AN Appendix B (`../notes/ZX_careful_AN/appendix_jets.tex`).

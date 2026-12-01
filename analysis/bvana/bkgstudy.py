@@ -1,5 +1,5 @@
-"""Extra-lepton veto definitions and counting for the ZX_careful step-4 background study (ZX_careful_step4_plan.md). Arrays are padded
-numpy [event][object] with a `valid` mask. Driver: analysis/bkgStudy.py.
+"""Extra-lepton veto definitions and counting for the ZX_careful step-4 background study (AN Appendix C). Arrays are padded
+numpy [event][object] with a `valid` mask. Driver: analysis/studies/bkgStudy.py.
 """
 import numpy as np
 

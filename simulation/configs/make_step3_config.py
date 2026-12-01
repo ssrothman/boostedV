@@ -1,4 +1,4 @@
-"""Writes ZX_careful_step3.yaml from ZX_careful_step1.yaml (ZX_careful_step3_plan.md), so that the two stay in sync.
+"""Writes ZX_careful_step3.yaml from ZX_careful_step1.yaml, so that the two stay in sync.
 
     python3 make_step3_config.py [ZX_careful_step1.yaml] [ZX_careful_step3.yaml]
 Changes with respect to step 1:

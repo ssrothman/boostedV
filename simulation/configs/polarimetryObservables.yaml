@@ -1,5 +1,5 @@
 # Charge- and energy-weighted correlators, held back until the jet axis for polarimetry is chosen
-# (simulation/axesPolarimetry_plan.md). To run them, merge these entries into the `observables` of a configuration,
+# (simulation/JOURNAL.md, axes and polarimetry). To run them, merge these entries into the `observables` of a configuration,
 # adding `axis: <axis name>` to the E1C entries for the chosen axis.
 E2CEn1Energy:                # energy weights, Delta R
   {kind: penc, N: 2, n: 1.0, weight: Energy, angle: DeltaR, norm: jetE, output: Unbinned,

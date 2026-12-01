@@ -158,7 +158,7 @@ With `extraJetAlphaMax` ≥ 0 (extra-jet veto), no jet of `selection.<level>.ext
   channel(s) that selected each jet. The jet is chosen whenever `<ch>Sel` passes, also if the trigger fails.
 - Validation rejects it for `leptonMET` channels (W selection to be refined), `singleObject` channels with `nMin` 0,
   channels missing from `jets.cleaning.channels`, more than one jet collection at the level, and jet variations
-  (per-variation selection deferred: `backToBack_plan.md`).
+  (per-variation selection deferred: `TODO.md`).
 
 **Lepton and photon details (reco).** Each row of `<ch>Leptons` / `<ch>Objects` is matched to the nearest same-charge
 PAT object (ΔR < 0.1; `correctedMuons` for muons when it exists, otherwise the MiniAOD collection), and these columns are
@@ -435,7 +435,7 @@ hadronisation.
   (|pdgId| 23, 24, 25) of `prunedGenParticles` with at least two quark or gluon daughters, the highest-pt one if there are
   several. Columns: `found`, `nHad` (number of such bosons), `pdgId`, `pt`, `eta`, `phi`, `mass`, `q1_*`, `q2_*` (`pdgId`, `pt`,
   `eta`, `phi` of the two highest-pt daughters), `dRqq`, `mqq`. All zero when `found` is false. Replaces `GenPart` in
-  the step-3 production (`ZX_careful_step3_plan.md`).
+  the step-3 production (AN Appendix B).
 
 ## 5. Worked example: default.yaml
 Measured on 300 events of `DYto2L-4Jets_MLL-50_PTLL-400to600` (Summer22EE MC, 222 written) and on Run2022F Muon data.

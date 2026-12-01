@@ -1,4 +1,4 @@
-"""Writes ZX_jetfree.yaml from ZX_test.yaml (simulation/jetFreeEEC_plan.md), so that the two stay in sync.
+"""Writes ZX_jetfree.yaml from ZX_test.yaml (jet-free collections, simulation/NANO.md), so that the two stay in sync.
 
     python3 make_jetfree_config.py [ZX_test.yaml] [ZX_jetfree.yaml]
 Adds two jet-free collections (one pseudo-jet per event, |eta| < 2.4, without the selected leptons: reco their PF
