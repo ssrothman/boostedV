@@ -1,0 +1,38 @@
+{
+ "sample": "ZH_Hto2C_Zto2L_powheg",
+ "tag": "20261124_zxcareful-step6",
+ "outDir": "root://cmseos.fnal.gov//store/user/srothman/boostedV/20261124_zxcareful-step6/ZH_Hto2C_Zto2L_powheg",
+ "isMC": true,
+ "jobs": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "missing": [],
+ "replacedJobs": [],
+ "nanoFiles": [
+  "root://cmseos.fnal.gov//store/user/srothman/boostedV/20261124_zxcareful-step6/ZH_Hto2C_Zto2L_powheg/ZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261124_zxcareful-step6/261125_035932/0000/nano_1.root",
+  "root://cmseos.fnal.gov//store/user/srothman/boostedV/20261124_zxcareful-step6/ZH_Hto2C_Zto2L_powheg/ZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261124_zxcareful-step6/261125_035932/0000/nano_2.root",
+  "root://cmseos.fnal.gov//store/user/srothman/boostedV/20261124_zxcareful-step6/ZH_Hto2C_Zto2L_powheg/ZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261124_zxcareful-step6/261125_035932/0000/nano_3.root",
+  "root://cmseos.fnal.gov//store/user/srothman/boostedV/20261124_zxcareful-step6/ZH_Hto2C_Zto2L_powheg/ZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261124_zxcareful-step6/261125_035932/0000/nano_4.root",
+  "root://cmseos.fnal.gov//store/user/srothman/boostedV/20261124_zxcareful-step6/ZH_Hto2C_Zto2L_powheg/ZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261124_zxcareful-step6/261125_035932/0000/nano_5.root",
+  "root://cmseos.fnal.gov//store/user/srothman/boostedV/20261124_zxcareful-step6/ZH_Hto2C_Zto2L_powheg/ZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261124_zxcareful-step6/261125_035932/0000/nano_6.root",
+  "root://cmseos.fnal.gov//store/user/srothman/boostedV/20261124_zxcareful-step6/ZH_Hto2C_Zto2L_powheg/ZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261124_zxcareful-step6/261125_035932/0000/nano_7.root",
+  "root://cmseos.fnal.gov//store/user/srothman/boostedV/20261124_zxcareful-step6/ZH_Hto2C_Zto2L_powheg/ZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261124_zxcareful-step6/261125_035932/0000/nano_8.root",
+  "root://cmseos.fnal.gov//store/user/srothman/boostedV/20261124_zxcareful-step6/ZH_Hto2C_Zto2L_powheg/ZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261124_zxcareful-step6/261125_035932/0000/nano_9.root",
+  "root://cmseos.fnal.gov//store/user/srothman/boostedV/20261124_zxcareful-step6/ZH_Hto2C_Zto2L_powheg/ZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261124_zxcareful-step6/261125_035932/0000/nano_10.root",
+  "root://cmseos.fnal.gov//store/user/srothman/boostedV/20261124_zxcareful-step6/ZH_Hto2C_Zto2L_powheg/ZH_Hto2C_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261124_zxcareful-step6/261125_035932/0000/nano_11.root"
+ ],
+ "eventsWritten": 195324,
+ "genEventCount": 2955696,
+ "genEventSumw": 252604.99618079994,
+ "genEventSumw2": 24434.60748039691
+}

@@ -1,0 +1,32 @@
+{
+ "sample": "ZH_Hto2B_Zto2L_powheg",
+ "tag": "20261126_zxcareful-step6b",
+ "outDir": "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261126_zxcareful-step6b/ZH_Hto2B_Zto2L_powheg",
+ "isMC": true,
+ "jobs": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8
+ ],
+ "missing": [],
+ "replacedJobs": [],
+ "nanoFiles": [
+  "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261126_zxcareful-step6b/ZH_Hto2B_Zto2L_powheg/ZH_Hto2B_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261126_zxcareful-step6b/261126_191110/0000/nano_1.root",
+  "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261126_zxcareful-step6b/ZH_Hto2B_Zto2L_powheg/ZH_Hto2B_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261126_zxcareful-step6b/261126_191110/0000/nano_2.root",
+  "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261126_zxcareful-step6b/ZH_Hto2B_Zto2L_powheg/ZH_Hto2B_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261126_zxcareful-step6b/261126_191110/0000/nano_3.root",
+  "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261126_zxcareful-step6b/ZH_Hto2B_Zto2L_powheg/ZH_Hto2B_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261126_zxcareful-step6b/261126_191110/0000/nano_4.root",
+  "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261126_zxcareful-step6b/ZH_Hto2B_Zto2L_powheg/ZH_Hto2B_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261126_zxcareful-step6b/261126_191110/0000/nano_5.root",
+  "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261126_zxcareful-step6b/ZH_Hto2B_Zto2L_powheg/ZH_Hto2B_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261126_zxcareful-step6b/261126_191110/0000/nano_6.root",
+  "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261126_zxcareful-step6b/ZH_Hto2B_Zto2L_powheg/ZH_Hto2B_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261126_zxcareful-step6b/261126_191110/0000/nano_7.root",
+  "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261126_zxcareful-step6b/ZH_Hto2B_Zto2L_powheg/ZH_Hto2B_Zto2L_M-125_TuneCP5_13p6TeV_powheg-pythia8/20261126_zxcareful-step6b/261126_191110/0000/nano_8.root"
+ ],
+ "eventsWritten": 136397,
+ "genEventCount": 2062940,
+ "genEventSumw": 176314.58423039992,
+ "genEventSumw2": 17054.233302616376
+}

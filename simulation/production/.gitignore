@@ -1,3 +1,6 @@
-work/
+# work/ is local, except the sample registry (merged/sample.json), which is committed
+work/**
+!work/**/
+!work/*/*/merged/sample.json
 *.root
 report.xml

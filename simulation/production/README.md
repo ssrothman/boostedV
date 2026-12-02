@@ -23,7 +23,7 @@ Operating procedure (environment and proxy, commands, permissions, failure triag
 `.claude/skills/cms-production/SKILL.md`. Entry points: `submit.py MANIFEST --tag T [--only ...] [--dryrun]
 [--allow-dirty]`, `status.py --tag T [--resubmit]`, `merge.py --tag T NAME ... [--stage] [--allow-missing]
 [--recover-tag R]`; all need cmsenv, and CRAB also `crab-setup.sh`.
-- **Tag** is `YYYYMMDD_<desc>`. Outputs go to `<outputBase>/<tag>/<sample>/` on EOS (CRAB adds `<primary dataset>/<tag>/<timestamp>/0000/`), and local bookkeeping to `work/<tag>/` (git-ignored). A sample is submitted at most once per tag. A failed submission's directory is moved to `<sample>.failed<k>`.
+- **Tag** is `YYYYMMDD_<desc>`. Outputs go to `<outputBase>/<tag>/<sample>/` on EOS (CRAB adds `<primary dataset>/<tag>/<timestamp>/0000/`), and local bookkeeping to `work/<tag>/` (git-ignored except the sample registry `work/<tag>/<sample>/merged/sample.json`, which is committed). A sample is submitted at most once per tag. A failed submission's directory is moved to `<sample>.failed<k>`.
 - **Provenance** (`work/<tag>/provenance/`): the git hashes of boostedV and its submodules, the manifest, and each sample's analysis YAML. `submit.py` refuses a dirty tree unless `--allow-dirty`, in which case the diff is recorded.
 - **Dry runs** go to `work/dryrun/<tag>/` and never block the real submission. condor: builds the tarball and the job list without uploading or submitting. CRAB: `crab submit --dryrun`.
 - **Each job** writes `nano_<i>.root` and `hists_<i>.root`. A job counts as done only when both exist.
