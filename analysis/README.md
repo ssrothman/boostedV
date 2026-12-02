@@ -3,13 +3,9 @@
 coffea histograms and per-jet tables with regions, cuts and binnings declared in YAML. NANO contents:
 `../simulation/NANO.md`. The module docstrings are the reference; this file lists the entry points.
 
-## Environment
-```
-source /uscms/home/srothman/nobackup/mambaforge/bin/activate dev     # coffea 2026.11, awkward 2.14, hist, mplhep
-cd analysis
-pip install --no-deps -e ..      # once per environment (again after pyproject changes): bvana, utilities, cmsplot
-./build_eecs_py.sh               # once, and after changing simulation/EECs: the EEC pybind module in bvana/_ext/
-```
+## Environment and procedure
+Setup (conda env, editable install, pybind build), permissions, the run → condor → collect → record procedure,
+normalisation rules, condor caveats and test strategy: `.claude/skills/bvana-analysis/SKILL.md`.
 
 ## Run, normalise, plot
 ```
