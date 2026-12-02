@@ -43,4 +43,4 @@ Set by the user (2026-12-01):
 | 4 | Selection, purity, backgrounds (gen); Z(ℓℓ)+V with ParticleNet (full sim) | done | gen; ZX_careful step 6b | AN Secs. 7–8 |
 | 5 | Systematics: shower, tunes, Herwig, production model, polarized closure, detector | done | gen; step 6b | AN Sec. 9 |
 | 6 | Feasibility summary; independent review and fixes | done | — | AN Sec. 10 |
-| 7 | Review round 1 (`notes/Vpol_AN/human-review-1.md`): estimator variants, validation, taggers, sidebands, FSR/CR constraints, t→W, neutrino | done (Herwig tt̄ pending) | gen (new staged ZZ, tt̄ CR2/reseed/Herwig) | AN v2 |
+| 7 | Review round 1 (`notes/Vpol_AN/human-review-1.md`): estimator variants, validation, taggers, sidebands, FSR/CR constraints, t→W, neutrino | done | gen (new staged ZZ, tt̄ CR2/reseed/Herwig) | AN v2 |

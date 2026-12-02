@@ -141,5 +141,5 @@ study the neutrino for tt̄ ℓ+jets. Results (AN v2, 38 pages):
   W rest frame; reproduces simulation (max 2.0σ); measured F gives ρ00 = 0.543 (200–300 GeV). **Neutrino** (App. B):
   complex 6%, smaller |pz| right 63%, all methods −2…7% in σ.
 - **Joint:** decay-plane correlations 15σ in W(ℓν)+V (signal only).
-- Pending: Herwig tt̄ (30 condor jobs running at commit time).
+- Herwig tt̄ (unfiltered, 300k events): ρ00 0.005, Re ρ+− 0.012, Re D 0.043 — same pattern as ZZ.
 
