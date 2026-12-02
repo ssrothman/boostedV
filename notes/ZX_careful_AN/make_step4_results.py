@@ -3,7 +3,7 @@
     source /cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh
     python3 make_step4_results.py [--results ../../analysis/work/step4_results]
 
-Reads summary_{both,Zmumu,Zee}.json (and the per-sample _meta/_sample json) and writes figures/bkg*.pdf and appendix_bkg_table_*.tex.
+Reads summary_{both,Zmumu,Zee}.json (and the per-sample _meta/_sample json) and writes plots/ZX_careful_AN/figures/bkg*.pdf and appendix_bkg_table_*.tex.
 Signal = the selected jet is the generator-boson jet; yields at 300 fb^-1 (a projection).
 """
 import argparse
@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+from anPaths import FIGURES  # noqa: E402
 COLORS = ['#2a78d6', '#eb6834', '#2a9d62', '#7a4cc2']
 FAMILIES = [('ptll', r'$p_T(\ell\ell)$ threshold'), ('massWindow', r'$|m_{\ell\ell}-m_Z|$ window'), ('dPhi', r'$\Delta\phi$ (jet, $Z$)'),
             ('asym', 'asymmetry'), ('alpha', r'extra-jet $\alpha$'), ('met', 'MET'), ('metSig', 'MET significance'), ('extraLepton', 'extra-lepton veto')]
@@ -34,7 +35,7 @@ def style(ax, xl, yl):
 
 def save(fig, name):
     fig.tight_layout()
-    fig.savefig(os.path.join(HERE, 'figures', name))
+    fig.savefig(os.path.join(FIGURES, name))
     plt.close(fig)
 
 
@@ -189,7 +190,7 @@ def main():
     a = ap.parse_args()
     for ch in ('both', 'Zmumu', 'Zee'):
         S[ch] = json.load(open(os.path.join(a.results, 'summary_%s.json' % ch)))
-    os.makedirs(os.path.join(HERE, 'figures'), exist_ok=True)
+    os.makedirs(FIGURES, exist_ok=True)
     rocFigure()
     sigFigure()
     vetoFigure()

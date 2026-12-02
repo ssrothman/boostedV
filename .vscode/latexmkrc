@@ -1,19 +1,10 @@
-# Latexmk configuration for clean builds
+# latexmk configuration for every build: LaTeX Workshop passes it with -r (.vscode/settings.json), manual builds use
+# `latexmk -r <repo>/.vscode/latexmkrc DOC.tex` (or plain `latexmk` in a directory with a latexmkrc symlink to this file).
+# Intermediate files go to .latex-build/ beside the document; only the PDF (and the SyncTeX file, which LaTeX Workshop
+# reads beside the PDF; git-ignored) stays next to the source.
 
-# Output directories
-$pdf_dir = '.latex-pdf';
-$bld_dir = '.latex-build';
-
-# Keep intermediate files in build directory
-$pdf_mode = 1;
-$pdf_previewer = 'xdg-open';
-
-# Clean up options
-$clean_ext = 'aux bbl blg idx ind lof lot out toc acnacr alg glg gls ist fls logfdb_latexmk';
-$clean_ext .= ' pdf pdfa';  # Add synctex and pdf to clean
-
-# Use pdflatex
-$pdf_engine = 'pdflatex';
-
-# Run multiple times if needed
-$upd_map = 1;
+$do_cd = 1;                 # run in the document's directory, so the paths below are relative to it
+$pdf_mode = 1;              # pdflatex
+$aux_dir = '.latex-build';
+$out_dir = '.';
+$pdflatex = 'pdflatex -synctex=1 -interaction=nonstopmode -file-line-error %O %S';

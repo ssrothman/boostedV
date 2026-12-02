@@ -1,5 +1,5 @@
 """Figures of the lepton-selection appendix (A.5.1 - A.5.4) from the binned counts of `leptonStudy.py --json X.json.gz`
-(step2_results/*.json.gz). Writes figures/lepton*.pdf and step2_results/binned_numbers.json (the numbers quoted in the text).
+(step2_results/*.json.gz). Writes plots/ZX_careful_AN/figures/lepton*.pdf and step2_results/binned_numbers.json (the numbers quoted in the text).
 
     mambaforge dev python; python3 make_step2_binned.py
 """
@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+from anPaths import FIGURES  # noqa: E402
 from bvana import leptonstudy as ls
 from bvana.samples import xsecs
 
@@ -142,7 +143,7 @@ def variantFigure(res, xs, groups, name, reco, effSamples=DY, fakeSamples=BKG, s
     for r, lab in enumerate(ylab):
         axes[r][0].set_ylabel(lab, fontsize=7)
     fig.tight_layout()
-    fig.savefig(os.path.join(HERE, 'figures', name))
+    fig.savefig(os.path.join(FIGURES, name))
     plt.close(fig)
 
 
@@ -281,7 +282,7 @@ def triggerFigures(res, xs, notes):
         style(ax)
         plainTicks(ax)
         fig.tight_layout()
-        fig.savefig(os.path.join(HERE, 'figures', 'leptonTriggerPaths_%s.pdf' % ('mu' if flav == '13' else 'el')))
+        fig.savefig(os.path.join(FIGURES, 'leptonTriggerPaths_%s.pdf' % ('mu' if flav == '13' else 'el')))
         plt.close(fig)
     # the OR in different samples
     fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.6), sharey=True)
@@ -306,7 +307,7 @@ def triggerFigures(res, xs, notes):
         style(ax)
         plainTicks(ax)
     fig.tight_layout()
-    fig.savefig(os.path.join(HERE, 'figures', 'leptonTriggerOR.pdf'))
+    fig.savefig(os.path.join(FIGURES, 'leptonTriggerOR.pdf'))
     plt.close(fig)
     # overlap: fraction of the events in which path B fired (row) in which path A (column) did not, over all samples (raw counts)
     fig, axes = plt.subplots(1, 2, figsize=(11.0, 5.2), gridspec_kw={'width_ratios': [4, 11]})
@@ -334,7 +335,7 @@ def triggerFigures(res, xs, notes):
                                      'firedWithoutA': {SHORT(paths[b]): {SHORT(paths[a]): int(n[b, b] - n[a, b]) for a in range(len(paths))}
                                                        for b in range(len(paths))}}
     fig.tight_layout()
-    fig.savefig(os.path.join(HERE, 'figures', 'leptonTriggerOverlap.pdf'))
+    fig.savefig(os.path.join(FIGURES, 'leptonTriggerOverlap.pdf'))
     plt.close(fig)
 
 
@@ -369,7 +370,7 @@ def triggerFineFigure(res, xs, notes):
         style(ax)
     axes[0].set_ylabel('trigger efficiency (DY, all slices)', fontsize=8)
     fig.tight_layout()
-    fig.savefig(os.path.join(HERE, 'figures', 'leptonTriggerFine.pdf'))
+    fig.savefig(os.path.join(FIGURES, 'leptonTriggerFine.pdf'))
     plt.close(fig)
 
 
@@ -456,7 +457,7 @@ def resolutionFigure(res, xs, notes, flav, curves, name, what, title):
     for ax in list(axes.flat)[len(quantities):]:
         ax.axis('off')
     fig.tight_layout()
-    fig.savefig(os.path.join(HERE, 'figures', name))
+    fig.savefig(os.path.join(FIGURES, name))
     plt.close(fig)
 
 
@@ -478,7 +479,7 @@ def resolutionFigures(res, xs, notes):
 if __name__ == '__main__':
     res, xs = load(), xsecs()
     print('samples:', len(res))
-    os.makedirs(os.path.join(HERE, 'figures'), exist_ok=True)
+    os.makedirs(FIGURES, exist_ok=True)
     notes = {}
     selectionFigures(res, xs)
     tables(res, xs, notes)

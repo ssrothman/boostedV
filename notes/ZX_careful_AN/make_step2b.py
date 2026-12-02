@@ -1,7 +1,7 @@
 """Figures and tables of the lepton-selection appendix that come from the Drell-Yan production with every candidate stored (CRAB tag
 20261122_zxcareful-step2b2; `leptonStudy.py --variants ZX_careful_step2b.yaml --json`, one json.gz per sample in step2b_results/):
 per-lepton reconstruction, identification and misidentification (A.5.2), the pair-level variants around the nominal selections (A.5.3) and the
-resolution with the dressing schemes (A.5.4). Writes figures/lepton*.pdf and appendix_leptons_table_b_*.tex, and step2b_results/numbers.json.
+resolution with the dressing schemes (A.5.4). Writes plots/ZX_careful_AN/figures/lepton*.pdf and appendix_leptons_table_b_*.tex, and step2b_results/numbers.json.
 
     mambaforge dev python; python3 make_step2b.py
 """
@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+from anPaths import FIGURES  # noqa: E402
 import make_step2_binned as mb  # noqa: E402
 from bvana import leptonstudy as ls
 
@@ -89,7 +90,7 @@ def leptonFigure(res, xs, flav, groups, name):
     axes[1][0].set_ylabel('prompt candidates that pass\n(generator $p_T$)', fontsize=7)
     axes[2][0].set_ylabel('non-prompt candidates that pass\n(reco $p_T$)', fontsize=7)
     fig.tight_layout()
-    fig.savefig(os.path.join(HERE, 'figures', name))
+    fig.savefig(os.path.join(FIGURES, name))
     plt.close(fig)
 
 
@@ -172,7 +173,7 @@ def dressingFigure(res, xs, notes, flav):
             mb.style(ax)
     axes[0][0].legend(fontsize=6, frameon=False, title='reco dressing', title_fontsize=6)
     fig.tight_layout()
-    fig.savefig(os.path.join(HERE, 'figures', 'leptonRes_%s_dressing.pdf' % flav))
+    fig.savefig(os.path.join(FIGURES, 'leptonRes_%s_dressing.pdf' % flav))
     plt.close(fig)
 
 
@@ -214,6 +215,7 @@ def inventory(workDir, fname):
 
 
 if __name__ == '__main__':
+    os.makedirs(FIGURES, exist_ok=True)
     directory = sys.argv[1] if len(sys.argv) > 1 else 'step2b_results'
     res, xs = loadB(directory), mb.xsecs()
     print('samples:', sorted(res))

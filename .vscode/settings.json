@@ -10,12 +10,8 @@
       "name": "latexmk",
       "command": "latexmk",
       "args": [
-        "-pdf",
-        "-synctex=1",
-        "-interaction=nonstopmode",
-        "-file-line-error",
-        "-auxdir=%AUXDIR%",
-        "-outdir=%OUTDIR%",
+        "-r",
+        "%WORKSPACE_FOLDER%/.vscode/latexmkrc",
         "%DOC%"
       ]
     }

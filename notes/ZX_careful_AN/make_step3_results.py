@@ -2,7 +2,7 @@
 
     source mambaforge dev; python3 make_step3_results.py [--results ../../analysis/work/step3_results]
 
-Writes figures/jet*.pdf and appendix_jets_table_*.tex. Efficiency = SB1/D1 (selected jet is the boson jet, over the events with the
+Writes plots/ZX_careful_AN/figures/jet*.pdf and appendix_jets_table_*.tex. Efficiency = SB1/D1 (selected jet is the boson jet, over the events with the
 reco dilepton selection and a generator boson); purity = SB1/S1; weighted binomial errors. Gen-level rows use D0.
 """
 import argparse
@@ -15,6 +15,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+from anPaths import FIGURES  # noqa: E402
 from bvana.samples import xsecs
 SAMPLES = [  # (stem, label, tex label, group)
     ('ZZto2L2Q_powheg', '$ZZ$', '$ZZ\\to2\\ell2q$', 'VV'), ('WZto2L2Q_powheg', '$WZ$', '$WZ\\to2\\ell2q$', 'VV'),
@@ -124,7 +125,7 @@ def effFigure(binvar, name, variant='nominal'):
                 axs[r, j].set_xscale('symlog', linthresh=100) if False else None
     fig.suptitle('solid: reco jets, dashed: gen jets (%s selection)' % ('nominal' if variant == 'nominal' else 'settled'), fontsize=9)
     fig.tight_layout()
-    fig.savefig(os.path.join(HERE, 'figures', name))
+    fig.savefig(os.path.join(FIGURES, name))
     plt.close(fig)
 
 
@@ -151,7 +152,7 @@ def catFigure(binvar, name):
         ax.set_xlabel(mt(XLAB[binvar]), fontsize=8)
     axs[0, 0].legend(fontsize=6, loc='lower left')
     fig.tight_layout()
-    fig.savefig(os.path.join(HERE, 'figures', name))
+    fig.savefig(os.path.join(FIGURES, name))
     plt.close(fig)
 
 
@@ -183,7 +184,7 @@ def variantFigure(variants, name, title=None):
             axs[r, j].set_ylim(0, 1.02)
     axs[0, 0].legend(fontsize=6, loc='upper left')
     fig.tight_layout()
-    fig.savefig(os.path.join(HERE, 'figures', name))
+    fig.savefig(os.path.join(FIGURES, name))
     plt.close(fig)
 
 
@@ -329,7 +330,7 @@ def resFigure(groupStems, defs, name, ylabel='relative residual', labels=None, m
         axs[1, j].set_xscale('log')
         axs[0, j].legend(fontsize=7)
     fig.tight_layout()
-    fig.savefig(os.path.join(HERE, 'figures', name))
+    fig.savefig(os.path.join(FIGURES, name))
     plt.close(fig)
 
 
@@ -410,7 +411,7 @@ def main():
     load(args.results)
     do = lambda k: args.only is None or k in args.only
     variants = list(json.load(open(os.path.join(args.results, [s for s in SAMPLES if s[0] in R][0][0] + '_variants.json')))['variants'])
-    os.makedirs(os.path.join(HERE, 'figures'), exist_ok=True)
+    os.makedirs(FIGURES, exist_ok=True)
     if do('eff'):
         for b in EEDGES:
             effFigure(b, 'jetEff_%s.pdf' % b)

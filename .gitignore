@@ -1,12 +1,32 @@
-# Latex build artifacts
+# LaTeX: intermediates of any build, wherever they land (.vscode/latexmkrc puts them in .latex-build/), and the SyncTeX
+# file (LaTeX Workshop reads it beside the PDF)
 .latex-build/
-
-# LaTeX Workshop only looks for SyncTeX data beside the viewed PDF
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.run.xml
+*.xdv
 *.synctex.gz
+
+# Figures and built documents: plots are generated under plots/ (AN figures: plots/ZX_careful_AN/figures), never committed
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.svg
+*.eps
+*.gif
 
 # Local DAS query cache from planning/make_samples_table.py
 planning/das_cache.json
-planning/plan.pdf
 *.pyc
 
 # Local MiniAOD copies used for development
@@ -21,16 +41,4 @@ __pycache__/
 # Analysis plots and run.py outputs
 /plots
 
-# ZX_careful note build outputs
-/notes/ZX_careful_AN/ZX_careful_AN.aux
-/notes/ZX_careful_AN/ZX_careful_AN.bbl
-/notes/ZX_careful_AN/ZX_careful_AN.bcf
-/notes/ZX_careful_AN/ZX_careful_AN.blg
-/notes/ZX_careful_AN/ZX_careful_AN.log
-/notes/ZX_careful_AN/ZX_careful_AN.out
-/notes/ZX_careful_AN/ZX_careful_AN.pdf
-/notes/ZX_careful_AN/ZX_careful_AN.run.xml
-/notes/ZX_careful_AN/ZX_careful_AN.toc
-/notes/ZX_careful_AN/ZX_careful_AN.fdb_latexmk
-/notes/ZX_careful_AN/ZX_careful_AN.fls
 *.egg-info/
