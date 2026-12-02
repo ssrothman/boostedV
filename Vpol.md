@@ -37,3 +37,9 @@ Set by the user (2026-12-01):
 | Step | Content | Status | Production | Results |
 |---|---|---|---|---|
 | 0 | Setup: branch `study/vpol`, files, AN skeleton | done | — | — |
+| 1 | Formalism: E1C moment estimators, acceptance-aware extraction (`bvana.polar`, tests) | done | — | AN Sec. 2 |
+| 2 | Generator-level samples, all eight final states + backgrounds + polarized + tune variations | done | `/uscms_data/d3/srothman/vpolgen` (not on EOS) | AN Sec. 3 |
+| 3 | Truth ρ, estimators and axes, extraction precision, joint fractions | done | gen | AN Secs. 4–6 |
+| 4 | Selection, purity, backgrounds (gen); Z(ℓℓ)+V with ParticleNet (full sim) | done | gen; ZX_careful step 6b | AN Secs. 7–8 |
+| 5 | Systematics: shower, tunes, Herwig, production model, polarized closure, detector | done | gen; step 6b | AN Sec. 9 |
+| 6 | Feasibility summary; independent review and fixes | done | — | AN Sec. 10 |

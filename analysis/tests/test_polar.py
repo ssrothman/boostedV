@@ -161,5 +161,68 @@ class TestClosure(unittest.TestCase):
         np.testing.assert_allclose(np.sqrt(np.diag(polar.projectedCov(resp, thTrue, cov, polar.THETA))), err, rtol=0.03)
 
 
+    def test_mixedSamples(self):
+        """Two flavour classes (per-event pMinus, charges), two samples with different event weights, a selection that is
+        not symmetric under q <-> qbar (so the odd parameters and A_f enter the even fit through the yield), and the odd
+        parameters fixed to non-zero true values: the even parameters close, their errors match projectedCov, and
+        replacing per-event pMinus by its mean, dropping the weights or fixing the odd ones to other values biases it."""
+        rng = np.random.default_rng(5)
+        thMC = np.array([0.15, 0.03, 0.0, -0.04, 0.01, 0.20, 0.05, 0.0])
+        thTrue = np.array([0.30, -0.06, 0.04, 0.05, -0.03, -0.25, -0.08, 0.04])
+        classes = [(0.6, (-1 / 3, 1 / 3), 3.0), (1.0, (2 / 3, 1 / 3), 1.0)]   # (pMinus, charges, weight)
+
+        def sample(th, n):
+            parts = []
+            for pm, q, w in classes:
+                t, p = sampleDecays(rng, polar.thetaToParams(th), pm, 3 * n)
+                keep = rng.uniform(size=len(t)) < (1.5 - 0.9 * np.cos(t) ** 4 - 0.5 * np.cos(t)) / 2
+                t, p = t[keep][:n], p[keep][:n]
+                parts.append((t, p, np.full(n, pm), self.toyEstimators(t, p, q), np.full(n, w)))
+            return [np.concatenate([x[i] for x in parts], axis=-1) for i in range(5)]
+        tM, pM, pmM, gM, wM = sample(thMC, 150000)
+        tT, pT, pmT, gT, wT = sample(thTrue, 150000)
+        fixed = dict(zip(polar.ODD, thTrue[5:]))
+        resp = polar.responseMatrix(gM, tM, pM, pmM, polar.thetaToParams(thMC), wM)
+        gbar, cov = polar.meanAndCov(gT, wT)
+        val, V = polar.fitTheta(gbar, cov, resp, polar.EVEN, fixed)
+        err = np.sqrt(np.diag(V))
+        self.assertLess(np.max(np.abs((val - thTrue[:5]) / err)), 4.0)
+        np.testing.assert_allclose(np.sqrt(np.diag(polar.projectedCov(resp, thTrue, cov, polar.EVEN))), err, rtol=0.03)
+        biased = lambda v, cut=5.0: np.max(np.abs((v - thTrue[:5]) / err)) > cut
+        respMean = polar.responseMatrix(gM, tM, pM, np.full(len(tM), pmM.mean()), polar.thetaToParams(thMC), wM)
+        self.assertTrue(biased(polar.fitTheta(gbar, cov, respMean, polar.EVEN, fixed)[0], 3.0))
+        respNoW = polar.responseMatrix(gM, tM, pM, pmM, polar.thetaToParams(thMC))
+        self.assertTrue(biased(polar.fitTheta(gbar, cov, respNoW, polar.EVEN, fixed)[0]))
+        self.assertTrue(biased(polar.fitTheta(gbar, cov, resp, polar.EVEN, dict(zip(polar.ODD, thMC[5:])))[0]))
+
+
+class TestFitAlgebra(unittest.TestCase):
+    def test_exactMeans(self):
+        """Noise-free means of a synthetic response with large yield terms, including for fixed parameters: the fit
+        returns the truth exactly and its covariance equals the Jacobian form of projectedCov."""
+        rng = np.random.default_rng(7)
+        K = 10
+        resp = polar.Response(rng.normal(size=K), rng.normal(size=(K, 8)), np.array([0.3, 0.1, 0, 0.2, 0, 0.6, -0.5, 0.4]))
+        t = np.array([0.2, -0.1, 0.05, 0.1, -0.05, -0.3, 0.2, 0.1])
+        L = rng.normal(size=(K, K))
+        cov = L @ L.T + K * np.eye(K)
+        val, V = polar.fitTheta(resp.mean(t), cov, resp, polar.EVEN, dict(zip(polar.ODD, t[5:])))
+        np.testing.assert_allclose(val, t[:5], atol=1e-12)
+        np.testing.assert_allclose(V, polar.projectedCov(resp, t, cov, polar.EVEN), rtol=1e-10)
+
+class TestMeanAndCov(unittest.TestCase):
+    def test_weights(self):
+        """Covariance of a weighted mean: var/N_eff with N_eff = (sum w)^2 / sum w^2, independent of a common scale."""
+        rng = np.random.default_rng(6)
+        g = rng.normal(size=(2, 4000))
+        w = np.where(np.arange(4000) < 1000, 4.0, 1.0)
+        _, c1 = polar.meanAndCov(g, w)
+        _, c2 = polar.meanAndCov(g, 7 * w)
+        np.testing.assert_allclose(c1, c2)
+        neff = w.sum() ** 2 / (w ** 2).sum()
+        m = np.average(g, axis=1, weights=w)
+        var = np.average((g - m[:, None]) ** 2, axis=1, weights=w)
+        np.testing.assert_allclose(np.diag(c1), var / neff, rtol=0.05)   # equal in expectation
+
 if __name__ == '__main__':
     unittest.main()

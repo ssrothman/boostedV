@@ -19,10 +19,10 @@ from make_lhe import FILTER  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 JOB = '''#!/bin/bash
-# args: chunk output seed nHadV nLepV
+# args: chunk output seed nHadV nLepV [settings]
 source /cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh
 chmod +x vpolgen
-./vpolgen "$1" "$2" -1 "$3" "$4" "$5"
+./vpolgen "$1" "$2" -1 "$3" "$4" "$5" $6
 '''
 
 
@@ -74,29 +74,37 @@ def main():
     ap.add_argument('--dir', default='/uscms_data/d3/srothman/vpolgen')
     ap.add_argument('--chunk', type=int, default=10000)
     ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--settings', help='Pythia settings file for a model variation (outputs <sample>_<tag>)')
+    ap.add_argument('--tag', help='name of the variation (required with --settings)')
     a = ap.parse_args()
     exe = os.path.join(HERE, 'vpolgen')
     if not os.path.exists(exe):
         raise SystemExit('build vpolgen first (build.sh)')
+    if bool(a.settings) != bool(a.tag):
+        raise SystemExit('--settings and --tag go together')
     for s in a.samples:
         d = os.path.join(a.dir, s)
-        chunks = split(lheFile(d), os.path.join(d, 'chunks'), a.chunk)
-        out = os.path.join(a.dir, 'ntuples', s)
-        logs = os.path.join(a.dir, 'condor', s)
+        cdir = os.path.join(d, 'chunks')
+        chunks = sorted(glob.glob(os.path.join(cdir, '*.lhe.gz')), key=lambda c: int(c.split('_')[-1].split('.')[0])) \
+            if a.tag and os.path.isdir(cdir) else split(lheFile(d), cdir, a.chunk)
+        name = s + ('_' + a.tag if a.tag else '')
+        out = os.path.join(a.dir, 'ntuples', name)
+        logs = os.path.join(a.dir, 'condor', name)
         os.makedirs(out, exist_ok=True)
         os.makedirs(logs, exist_ok=True)
         job = os.path.join(logs, 'job.sh')
         with open(job, 'w') as f:
             f.write(JOB)
         nHad, nLep = FILTER.get(s, (-1, -1))
-        queue = '\n'.join('%s, %s_%d.root, %d' % (c, s, k, 1000 * (zlib.crc32(s.encode()) % 900) + k + 1)
+        queue = '\n'.join('%s, %s_%d.root, %d' % (c, name, k, 1000 * (zlib.crc32(name.encode()) % 900) + k + 1)
                           for k, c in enumerate(chunks))
         jdl = os.path.join(logs, 'submit.jdl')
         with open(jdl, 'w') as f:
             f.write('\n'.join([
                 'universe = vanilla', 'executable = %s' % job,
-                'arguments = $Fnx(chunk) $(out) $(seed) %d %d' % (nHad, nLep),
-                'transfer_input_files = %s, $(chunk)' % exe, 'should_transfer_files = YES',
+                'arguments = $Fnx(chunk) $(out) $(seed) %d %d %s' % (nHad, nLep, os.path.basename(a.settings or '')),
+                'transfer_input_files = %s, $(chunk)%s' % (exe, ', ' + os.path.abspath(a.settings) if a.settings else ''),
+                'should_transfer_files = YES',
                 'when_to_transfer_output = ON_EXIT', 'transfer_output_files = $(out)',
                 'transfer_output_remaps = "$(out) = %s/$(out)"' % out,
                 'output = %s/$(out).out' % logs, 'error = %s/$(out).err' % logs, 'log = %s/condor.log' % logs,

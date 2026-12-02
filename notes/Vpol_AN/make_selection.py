@@ -29,8 +29,10 @@ def g(d, k):
     return np.array([d['%s_%s_%s' % (AXIS, SET, e)][k] for e in EST])
 
 
-def rows(ch, d, lo, hi, window):
-    k = vc.channelSelection(ch, d) & (d['jetIdx'] == 0) & (d['jet_pt'] >= lo) & (d['jet_pt'] < hi)
+def rows(ch, d, lo, hi, window, ptKey='jet_pt'):
+    """Leading jets in the channel selection with lo <= d[ptKey] < hi (boson jets: the true V pT, the bin of their
+    production-rho reference; other jets: the jet pT) and the mass window."""
+    k = vc.channelSelection(ch, d) & (d['jetIdx'] == 0) & (d[ptKey] >= lo) & (d[ptKey] < hi)
     if window[1] is not None:
         k &= (d[window[1]] >= window[2][0]) & (d[window[1]] < window[2][1])
     return k & np.all(np.isfinite(g(d, slice(None))), axis=0)
@@ -65,9 +67,8 @@ def main():
             tGen = polar.paramsToTheta(rGen)
             for window in WINDOWS:
                 wname = window[0]
-                ks = rows(ch, sig, lo, hi, window)
-                bos = ks & vc.bosonJets(ch, sig)
-                non = ks & ~vc.bosonJets(ch, sig)
+                bos = rows(ch, sig, lo, hi, window, 'V_pt') & vc.bosonJets(ch, sig)
+                non = rows(ch, sig, lo, hi, window) & ~vc.bosonJets(ch, sig)
                 S, Bn = sig['w'][bos].sum(), sig['w'][non].sum()
                 if bos.sum() < 1000:
                     continue
@@ -94,7 +95,7 @@ def main():
                 sS = sigma(resp, tGen, cS / S)[0]
                 sSB = sigma(resp, tGen, cT * (S + B) / S ** 2)[0]
                 # background-only pseudo-rho and model shifts (main background sample)
-                pseudo, dFsr = np.nan, np.nan
+                pseudo, dFsr, dFsrErr = np.nan, np.nan, np.nan
                 if means:
                     b0 = max(means, key=lambda b: Bs[b])
                     db, kb = means[b0]
@@ -105,13 +106,21 @@ def main():
                     ps = db.get('PSWeight')
                     shifts = []
                     if ps is not None:
+                        errs = []
                         for nm in ('fsr.murfac=0.5', 'fsr.murfac=2.0'):
-                            wv = db['w'][kb] * ps[kb, psWeightIndex(b0, nm)]
+                            pw = ps[kb, psWeightIndex(b0, nm)]
+                            wv = db['w'][kb] * pw
                             shifts.append((J @ ((np.average(gb, axis=1, weights=wv) - mB) * Bs[b0] / S))[0])
-                        dFsr = max(abs(x) for x in shifts)
+                            # MC-statistical error of the shift: the varied mean minus the nominal one is
+                            # sum w (pw - 1)(g - mB) / sum w to first order
+                            dg = (gb - mB[:, None]) * (db['w'][kb] * (pw - 1))
+                            covd = dg @ dg.T / db['w'][kb].sum() ** 2
+                            errs.append(np.sqrt((J @ covd @ J.T)[0, 0]) * Bs[b0] / S)
+                        i = int(np.argmax(np.abs(shifts)))
+                        dFsr, dFsrErr = abs(shifts[i]), errs[i]
                 out.append('%s & %s & %s & %.0f & %.0f & %.0f & %.3f & %+.3f & %.3f & %.3f & %.2f & %s \\\\' % (
                     vc.CHANNELS[ch][0], vc.ptBinLabel(lo, hi), wname, S, Bn, B - Bn, S / (S + B), rho00 - ref, sS, sSB,
-                    pseudo, '%.3f' % dFsr if np.isfinite(dFsr) else '--'))
+                    pseudo, '$%.2f \\pm %.2f$' % (dFsr, dFsrErr) if np.isfinite(dFsr) else '--'))
                 if lo == 200 and wname == 'none':
                     numbers['selPurityNone' + ch] = '%.2f' % (S / (S + B))
                 if lo == 200 and window[1] == 'jet_sdMass':

@@ -19,11 +19,16 @@ SIG = ['ZZto2L2Q_powheg', 'WZto2L2Q_powheg']
 DY = ['DYto2L-4Jets_MLL-50_PTLL-200to400_MLM', 'DYto2L-4Jets_MLL-50_PTLL-400to600_MLM',
       'DYto2L-4Jets_MLL-50_PTLL-600_MLM']
 PT = (200, 450)
+SHIFT = np.array([0.2, 0.1, 0.0, 0.05, 0.0, 0.0, 0.0, 0.0])   # closure target minus production, THETA order
 TAGS = [('none', lambda d: np.ones(len(d['event']), bool)),
         ('$m_{\\mathrm{SD}}$ 65--105', lambda d: (d['jet_sdMass'] >= 65) & (d['jet_sdMass'] < 105)),
         ('$m$ 65--105', lambda d: (d['jet_mass'] >= 65) & (d['jet_mass'] < 105)),
         ('$m_{\\mathrm{SD}}$ + PNet $> 0.8$', lambda d: (d['jet_sdMass'] >= 65) & (d['jet_sdMass'] < 105) &
-         (np.maximum(d['jet_pnetW'], d['jet_pnetZ']) > 0.8))]
+         (np.maximum(d['jet_pnetW'], d['jet_pnetZ']) > 0.8)),
+        ('$m_{\\mathrm{SD}}$ + PNet $> 0.95$', lambda d: (d['jet_sdMass'] >= 65) & (d['jet_sdMass'] < 105) &
+         (np.maximum(d['jet_pnetW'], d['jet_pnetZ']) > 0.95)),
+        ('$m_{\\mathrm{SD}}$ + PNet $> 0.98$', lambda d: (d['jet_sdMass'] >= 65) & (d['jet_sdMass'] < 105) &
+         (np.maximum(d['jet_pnetW'], d['jet_pnetZ']) > 0.98))]
 
 
 def load(sample, kind='jets'):
@@ -70,13 +75,15 @@ def main():
     tGen = polar.paramsToTheta(rGen)
     numbers['recoRhoZeroProduction'] = '%.3f' % rGen[1]
     inPt = lambda d: (d['jet_pt'] >= PT[0]) & (d['jet_pt'] < PT[1])
+    # boson jets are binned in the true V pT, the bin of their production-rho reference; other jets in jet pT
+    inPtV = lambda d: (d['V_pt'] >= PT[0]) & (d['V_pt'] < PT[1]) & (d['jet_pt'] >= 200)
     fin = lambda d, pre='': np.all(np.isfinite(g(d, slice(None), pre)), axis=0)
     bos = s['matched'].astype(bool)
 
     # estimator-truth correlations
     tru = truthHarm(s)
     rows = []
-    k0 = bos & inPt(s) & s['gen_found'].astype(bool)
+    k0 = bos & inPtV(s) & s['gen_found'].astype(bool)
     for pre, lab in (('', 'reco'), ('gen_', 'generator')):
         for ax in ('jet', 'truth'):
             for st in ('all', 'charged'):
@@ -93,7 +100,7 @@ def main():
     # tagging options
     rows, ref = [], None
     for name, tag in TAGS:
-        ks = bos & inPt(s) & tag(s) & fin(s)
+        ks = bos & inPtV(s) & tag(s) & fin(s)
         kn = ~bos & inPt(s) & tag(s) & fin(s)
         kb = inPt(b) & tag(b) & fin(b)
         S, Bn, Bd = s['w'][ks].sum(), s['w'][kn].sum(), b['w'][kb].sum()
@@ -111,29 +118,37 @@ def main():
         respI = polar.responseMatrix(gi, s['thetaStar'][ks], s['phiStar'][ks], s['pMinus'][ks], rGen, s['w'][ks])
         _, cI = weightedCov(gi, s['w'][ks])
         sI = np.sqrt(np.diag(polar.projectedCov(respI, tGen, cI / S, polar.EVEN)))
-        # split-half closure: response from even events, fit of the odd ones, pull against the production rho
+        # reweighted closure: the odd-numbered jets reweighted (true decay angles) to a target rho away from the
+        # production one, fitted with the response of the even-numbered jets; pulls of the ratio model and of the linear
+        # model (a = 0)
         A, Bh = ks & (s['event'] % 2 == 0), ks & (s['event'] % 2 == 1)
         respA = polar.responseMatrix(g(s, A), s['thetaStar'][A], s['phiStar'][A], s['pMinus'][A], rGen, s['w'][A])
-        gB, cB = polar.meanAndCov(g(s, Bh), s['w'][Bh])
-        vB, VB = polar.fitTheta(gB, cB, respA, polar.EVEN, dict(zip(polar.ODD, tGen[5:])))
-        pull = (vB[0] - tGen[0]) / np.sqrt(VB[0, 0])
-        rows.append('%s & %.0f & %.0f & %.0f & %.3f & %+.3f & %.3f & %.3f & %.3f & %.3f & %.3f & %+.1f \\\\' % (
-            name, S, Bn, Bd, S / (S + Bn + Bd), r[1] - ref, sI[0], sS[0], sSB[0], sS[1], sSB[1], pull))
-        key = {'none': 'None', '$m_{\\mathrm{SD}}$ 65--105': 'Msd', '$m$ 65--105': 'M'}.get(name, 'Pnet')
+        tT = tGen + SHIFT
+        rw = polar.decayDensity(s['thetaStar'][Bh], s['phiStar'][Bh], polar.thetaToParams(tT), s['pMinus'][Bh]) / \
+            polar.decayDensity(s['thetaStar'][Bh], s['phiStar'][Bh], rGen, s['pMinus'][Bh])
+        gB, cB = polar.meanAndCov(g(s, Bh), s['w'][Bh] * rw)
+        fixedT = dict(zip(polar.ODD, tT[5:]))
+        vB, VB = polar.fitTheta(gB, cB, respA, polar.EVEN, fixedT)
+        vL, _ = polar.fitTheta(gB, cB, polar.Response(respA.c, respA.R, np.zeros(8)), polar.EVEN, fixedT)
+        pull, pullLin = ((v[0] - tT[0]) / np.sqrt(VB[0, 0]) for v in (vB, vL))
+        rows.append('%s & %.0f & %.0f & %.0f & %.3f & %+.3f & %.3f & %.3f & %.3f & %.3f & %.3f & %+.1f & %+.1f \\\\' % (
+            name, S, Bn, Bd, S / (S + Bn + Bd), r[1] - ref, sI[0], sS[0], sSB[0], sS[1], sSB[1], pull, pullLin))
+        key = {'none': 'None', '$m_{\\mathrm{SD}}$ 65--105': 'Msd', '$m$ 65--105': 'M'}.get(name, None) or \
+            'Pnet' + {'0.8': 'A', '0.95': 'B', '0.98': 'C'}[name.split('$> ')[1].rstrip('$')]
         numbers['recoPurity' + key] = '%.3f' % (S / (S + Bn + Bd))
         numbers['recoSigRhoZeroSB' + key] = '%.3f' % sSB[0]
         numbers['recoSigRhoZeroS' + key] = '%.3f' % sS[0]
         numbers['recoSculpt' + key] = '%+.3f' % (r[1] - ref)
     with open('reco_table_sel.tex', 'w') as f:
-        f.write('%% Generated by make_reco.py; do not edit.\n\\begin{tabular}{lrrrcrcccccr}\n\\toprule\n')
+        f.write('%% Generated by make_reco.py; do not edit.\n\\begin{tabular}{lrrrcrcccccrr}\n\\toprule\n')
         f.write('Tag & $S$ & $B_{\\mathrm{non}}$ & $B_{\\mathrm{DY}}$ & $S/(S+B)$ & $\\delta\\rho_{00}^{\\mathrm{app}}$ & '
                 '\\multicolumn{3}{c}{$\\sigma(\\rho_{00})$} & \\multicolumn{2}{c}{$\\sigma(\\Re\\rho_{+-})$} & '
-                'Closure \\\\\n'
-                ' & & & & & & ideal & $S$ & $S+B$ & $S$ & $S+B$ & pull \\\\\n\\midrule\n' + '\n'.join(rows) +
+                '\\multicolumn{2}{c}{Closure pull} \\\\\n'
+                ' & & & & & & ideal & $S$ & $S+B$ & $S$ & $S+B$ & ratio & linear \\\\\n\\midrule\n' + '\n'.join(rows) +
                 '\n\\bottomrule\n\\end{tabular}\n')
 
     # constituent variations: nominal response, varied pseudo-data (same events)
-    ks = bos & inPt(s) & fin(s)
+    ks = bos & inPtV(s) & fin(s)
     resp = polar.responseMatrix(g(s, ks), s['thetaStar'][ks], s['phiStar'][ks], s['pMinus'][ks], rGen, s['w'][ks])
     fixed = dict(zip(polar.ODD, tGen[5:]))
     gbar, cov = polar.meanAndCov(g(s, ks), s['w'][ks])

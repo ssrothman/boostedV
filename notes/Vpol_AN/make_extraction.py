@@ -25,7 +25,15 @@ EVEN_EST = ['P2', 'cos2phi', 'sin2phi', 'sDcos', 'sDsin', 'D_cos', 'D_sin']
 ODD_EST = ['Qz', 'Qdip_cos', 'Qdip_sin', 'sQdip_cos', 'sQdip_sin']
 KAPPA = 0.5
 EDGES = vc.PT_BINS + [np.inf]
+SHIFT = np.array([0.1, 0.05, 0.0, 0.05, 0.0, 0.0, 0.0, 0.0])   # closure target minus production rho (THETA)
 EVEN_SHOW = ['rho_00', 'Re_rho_pm', 'Re_D']
+
+
+def fmt(x):
+    """Three decimals, four below 0.01 (the tt and jet+V precisions)."""
+    return '%.3f' % x if x >= 0.01 else '%.4f' % x
+
+
 ODD_SHOW = ['Delta', 'Re_S']
 
 
@@ -43,10 +51,13 @@ def estimators(d, k, kind, kappa=KAPPA):
     raise KeyError(kind)
 
 
-def fit(d, w, sel, kind, free, rGenA, rGenB, kappa=KAPPA):
-    """(values, cov, truth of the pseudo-data as THETA, N pseudo-data) for the parameters `free`: response from the
+def fit(d, w, sel, kind, free, rGenA, rGenB, kappa=KAPPA, nL=None, shift=None):
+    """(values, cov, truth of the pseudo-data as THETA, sigma at nL) for the parameters `free`: response from the
     even-numbered events (reweighted from their production rho rGenA), pseudo-data from the odd ones, whose production
-    rho rGenB is the truth."""
+    rho rGenB is the truth. sigma: projected standard deviations for nL unweighted events, from the weighted per-jet
+    covariance of the pseudo-data (None without nL). With shift (8, THETA), the pseudo-data are reweighted with their
+    true decay angles to the target rho_B + shift, which is then the truth (a closure that the response cannot pass
+    by construction)."""
     A = sel & (d['event'] % 2 == 0)
     B = sel & (d['event'] % 2 == 1)
     gA = estimators(d, A, kind, kappa)
@@ -55,11 +66,26 @@ def fit(d, w, sel, kind, free, rGenA, rGenB, kappa=KAPPA):
     okB = np.all(np.isfinite(gB), axis=0)
     resp = polar.responseMatrix(gA[:, okA], d['thetaStar'][A][okA], d['phiStar'][A][okA], d['pMinus'][A][okA], rGenA,
                                 w[A][okA])
-    gbar, cov = polar.meanAndCov(gB[:, okB], w[B][okB])
+    wB = w[B][okB]
+    tB = polar.paramsToTheta(rGenB)
+    if shift is not None:
+        tB = tB + shift
+        th, ph, pm = d['thetaStar'][B][okB], d['phiStar'][B][okB], d['pMinus'][B][okB]
+        wB = wB * polar.decayDensity(th, ph, polar.thetaToParams(tB), pm) / polar.decayDensity(th, ph, rGenB, pm)
+    gbar, cov = polar.meanAndCov(gB[:, okB], wB)
     tA = polar.paramsToTheta(rGenA)
     fixed = {p: tA[polar.THETA.index(p)] for p in polar.THETA if p not in free}
+    if shift is not None:
+        fixed = {p: tB[polar.THETA.index(p)] for p in fixed}
     val, V = polar.fitTheta(gbar, cov, resp, free, fixed)
-    return val, V, polar.paramsToTheta(rGenB), okB.sum()
+    sig = None
+    if nL is not None:
+        dg = gB[:, okB] - gbar[:, None]
+        perJet = (dg * wB) @ dg.T / wB.sum()
+        t = tB.copy()
+        t[[polar.THETA.index(p) for p in fixed]] = list(fixed.values())
+        sig = np.sqrt(np.diag(polar.projectedCov(resp, t, perJet / nL, free)))
+    return val, V, tB, sig
 
 
 def main():
@@ -80,29 +106,27 @@ def main():
             if sel.sum() < 2000:
                 continue
             rA, rB = (vc.productionRho(ch, t, lo, hi, parity)[0] for parity in (0, 1))
-            scale = lambda V, n: np.sqrt(np.diag(V) * n / nL)
-            val, V, tB, nB = fit(d, w, sel, 'even', polar.EVEN, rA, rB)
-            ival, iV, _, _ = fit(d, w, sel, 'idealEven', polar.EVEN, rA, rB)
-            s, si = scale(V, nB), scale(iV, nB)
+            _, _, _, s = fit(d, w, sel, 'even', polar.EVEN, rA, rB, nL=nL)
+            ival, iV, _, si = fit(d, w, sel, 'idealEven', polar.EVEN, rA, rB, nL=nL)
+            val, V, tB, _ = fit(d, w, sel, 'even', polar.EVEN, rA, rB, shift=SHIFT)
             pulls += list((val - tB[:5]) / np.sqrt(np.diag(V)))
             idx = [polar.EVEN.index(p) for p in EVEN_SHOW]
             evenRows.append('%s & %s & %.0f & %s \\\\' % (
                 vc.CHANNELS[ch][0], vc.ptBinLabel(lo, hi), nL,
-                ' & '.join('%.3f & %.3f' % (s[i], si[i]) for i in idx)))
+                ' & '.join('%s & %s' % (fmt(s[i]), fmt(si[i])) for i in idx)))
             xs.append(0.5 * (lo + min(hi, 1300)))
             ys.append(s[0])
             yi.append(si[0])
-            vO, VO, tBO, nBO = fit(d, w, sel, 'both', polar.THETA, rA, rB)
-            iO, iVO, _, _ = fit(d, w, sel, 'idealOdd', polar.ODD, rA, rB)
-            so, sio = scale(VO, nBO), scale(iVO, nBO)
+            vO, VO, tBO, so = fit(d, w, sel, 'both', polar.THETA, rA, rB, nL=nL)
+            iO, iVO, _, sio = fit(d, w, sel, 'idealOdd', polar.ODD, rA, rB, nL=nL)
             oddRows.append('%s & %s & %s \\\\' % (
                 vc.CHANNELS[ch][0], vc.ptBinLabel(lo, hi),
-                ' & '.join('%.3f & %.3f' % (so[polar.THETA.index(p)], sio[polar.ODD.index(p)]) for p in ODD_SHOW)))
+                ' & '.join('%s & %s' % (fmt(so[polar.THETA.index(p)]), fmt(sio[polar.ODD.index(p)])) for p in ODD_SHOW)))
             if lo == 300 or (lo == 450 and ch in ('JV', 'TThad')):
                 cells = []
                 for kap in (0.0, 0.5, 1.0):
-                    vk, Vk, _, nk = fit(d, w, sel, 'both', polar.THETA, rA, rB, kappa=kap)
-                    cells.append('%.3f' % scale(Vk, nk)[polar.THETA.index('Delta')])
+                    sk = fit(d, w, sel, 'both', polar.THETA, rA, rB, kappa=kap, nL=nL)[3]
+                    cells.append('%.3f' % sk[polar.THETA.index('Delta')])
                 kapRows.append('%s & %s & %s \\\\' % (vc.CHANNELS[ch][0], vc.ptBinLabel(lo, hi), ' & '.join(cells)))
             if lo == 300:
                 numbers['extrSigRhoZeroThreeHundred' + ch] = '%.3f' % s[0]

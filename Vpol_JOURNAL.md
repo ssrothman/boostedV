@@ -7,6 +7,8 @@ Newest entries last. Status and steps: `Vpol.md`.
 - [2026-12-01 Literature and formalism](#2026-12-01-literature-and-formalism)
 - [2026-12-02 Generator chain and first results](#2026-12-02-generator-chain-and-first-results)
 - [2026-12-02 Acceptance in the extraction; full simulation; FSR](#2026-12-02-acceptance-in-the-extraction-full-simulation-fsr)
+- [2026-12-02 Backgrounds, taggers, hadronisation model](#2026-12-02-backgrounds-taggers-hadronisation-model)
+- [2026-12-02 Independent review and fixes; joint fractions; tunes](#2026-12-02-independent-review-and-fixes-joint-fractions-tunes)
 
 ## 2026-12-01 Setup
 - Branch `study/vpol`; Vpol is the current study (CLAUDE.md table).
@@ -73,3 +75,36 @@ Read directly (web), not through the extraction pipeline (its batches need the u
 - **FSR mitigation tried (ZZ only):** core cut θ < 2–4√M2 reduces the ρ00 FSR shift by ~40% (−0.055/+0.034 →
   −0.031/+0.020 at 2√M2); low-angular-weight P̂2 from ŝ = 2M½²/M1 − 1 (exact LO: (1+sinθ*)/2) only to −0.047/+0.028.
   Not adopted yet (Vpol_QUESTIONS).
+
+## 2026-12-02 Backgrounds, taggers, hadronisation model
+- **Purity (gen, leading jet, 300 fb⁻¹, LO):** Z(ℓℓ)+V 0.3–0.9%, W(ℓν)+V 0.5–3%, γ+V 0.1–2%, jet+V 0.2–1.2% (with a
+  mass window); tt̄ ℓ+jets W jets 10% (no window) to 37% (m_SD). σ(ρ00) with a perfectly known background: Z(ℓℓ)+V
+  0.5, W(ℓν)+V 0.10, γ+V 0.28, jet+V 0.02, tt̄ 0.006. The FSR shift of the background means times B/S is ≫ 1 for all
+  but tt̄ (0.13 ± 0.12 with m_SD). Background jets look like ρ00 < 0 (one hard prong ↔ |cosθ*| = 1).
+- **Reco PNet scan (Z(ℓℓ)+V, m_SD 65–105 + max(PNet W, Z)):** purity 0.046 → 0.33 (> 0.99); σ_S(ρ00) 0.048 → 0.092;
+  σ_S+B 0.24 → 0.15 (plateau); Re ρ+− σ_S+B 0.085 → 0.047. Sculpting limits ρ00; a decay-angle-decorrelated tagger
+  is the key development.
+- **Hadronisation (ZZ reshowered from the same LHE):** CR off and MPI off shift Re ρ+− by ±0.13 and ρ00 by up to 0.1.
+  Estimator ⟨cos2φ⟩ 0.028 (nominal), −0.012 (MPI off), 0.069 (CR off) at the same truth ⟨cos2φ*⟩ −0.003: colour
+  reconnection of the decay strings with the beam remnants/MPI biases the beam-referenced azimuth (LEP WW→4q-like CR).
+  Not removed by a core cut (θ < 2–3√M2) or particle E > 1–4 GeV. Realistic variations submitted: CP5 up/down,
+  CP5-CR1, CP5-CR2 (CMSSW 15_0_11 settings), Herwig 7 (default tune, via HepMC, `vpolhepmc`), plus a reseeded nominal
+  as statistical floor. Jobs on worker cmswn2230 hang (3 cases); resubmitted with Machine != cmswn2230. vpolgen refactored onto `vpolntuple.h` (identical output except massless-parton masses at 2e-5).
+
+## 2026-12-02 Independent review and fixes; joint fractions; tunes
+- **Review (reviewer agent):** core math of `bvana.polar` correct (LO relations, THETA map, ratio model, GLS
+  covariance; toy coverage 0.92–1.07). Fixed: (1) split-half closures were tautological (at t = t_gen all reweighting
+  factors are 1, so any reference passes): replaced by a *reweighted* closure (pseudo-data reweighted with true angles
+  to ρ00 + 0.1/0.2 etc.); reco: ratio-model pulls +0.6…+2.2, linear model −4…−6 with a mass window; gen: 95 pulls,
+  RMS 0.84. (2) σ projections used the raw MC count, not the weighted per-jet covariance / yield (up to 15% too large
+  in mixed-weight channels): fixed in make_extraction/make_systematics/make_joint. (3) "moment ideal = information
+  limit" claim softened (the reviewer's Cramér–Rao estimate for Re ρ+− was 12–20% below; not verified here, not
+  quoted). (4) Five surviving mutants: new tests `test_mixedSamples` (q/q̄-asymmetric selection, two flavour classes,
+  weights, fixed odd values), `test_exactMeans`, `test_weights`; all six mutants now caught. (5) Boson jets now binned in
+  true V pT in make_reco/make_selection (reference consistency). (6) Docs.
+- **Joint fractions** (`make_joint.py`, true angles of both decays, leptonic W with the true ν): f00 = 0.116 (Z(ℓℓ)+V),
+  0.092 (W(ℓν)+V), about 4× the product of the single fractions; signal-only E1C σ(f00) ≈ 0.036 and 0.012.
+- **Tunes (ZZ reshowered):** statistical floor (reseed) 0.012 on ρ00, 0.002 on Re ρ+−; CP5 up/down at the floor;
+  CP5-CR2 Re ρ+− 0.015; CP5-CR1 within the floor; Herwig 7 (default tune): ρ00 0.003 (floor) but Re ρ+− 0.028 and
+  Re D 0.052, so the hadronisation model enters through the azimuthal estimators. Herwig exits 1 at the end of an LHE
+  file (after writing the full HepMC listing): the condor job tolerates it.

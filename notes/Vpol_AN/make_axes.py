@@ -1,7 +1,8 @@
 """Generator-level performance of the E1C estimators and of the boson direction and momentum estimators.
 
 Environment: mambaforge dev (PYTHONPATH=<repo>/analysis). Inputs: vpolcommon.RECORDS/<sample>_jets.npz of the signal
-channels. Jets: matched to a hadronic V (Delta R < 0.6), pT > 200 GeV, |eta| < 2.4.
+channels. Jets: boson jets (vpolcommon.bosonJets: matched to a hadronic V within Delta R 0.6; in tt also away from the b quark),
+pT > 200 GeV, |eta| < 2.4.
 Outputs: axes_table_corr.tex (correlation of each estimator with its true harmonic, per axis and particle set, all
 channels pooled), axes_table_kin.tex (direction and momentum estimators: bias and resolution), numbers_axes.tex,
 <figures>/axes_p2_<axis>.pdf/png (estimated vs true P2 for the jet axis), axes_corr_pt.pdf/png.
@@ -50,9 +51,9 @@ def main():
     cmsplot.style()
     chans = vc.available('jets')
     data = {ch: vc.loadChannel(ch, 'jets') for ch in chans}
-    d = {k: np.concatenate([data[c][k] for c in chans]) for k in set.intersection(*(set(data[c]) for c in chans))}
-    sel = selected(d)
-    d = {k: v[sel] for k, v in d.items()}
+    keys = set.intersection(*(set(data[c]) for c in chans))
+    keep = {c: selected(data[c]) & vc.bosonJets(c, data[c]) for c in chans}
+    d = {k: np.concatenate([data[c][k][keep[c]] for c in chans]) for k in keys}
     w = np.ones(len(d['event']))   # per-jet comparison: unweighted pool of the channels
     tru = truthHarmonics(d)
     numbers = {'axesNJets': '%d' % len(w)}
@@ -99,8 +100,10 @@ def main():
     os.makedirs(anPaths.FIGURES, exist_ok=True)
     for ax in ('jet', 'sd'):
         fig, a = plt.subplots()
-        h = a.hist2d(tru['P2'], np.clip(d['%s_all_P2' % ax], -0.6, 1.2), bins=[40, 45], range=[[-0.5, 1], [-0.6, 1.2]],
-                     cmap='viridis', norm=LogNorm())
+        h = a.hist2d(tru['P2'], np.clip(d['%s_all_P2' % ax], -0.6, 1.199), bins=[30, 36], range=[[-0.5, 1], [-0.6, 1.2]],
+                     cmap='viridis', norm=LogNorm(), rasterized=True)
+        a.grid(False)
+        a.set_ylim(-0.6, 1.6)   # headroom for the CMS label
         fig.colorbar(h[3], ax=a, label='Jets / bin')
         a.set_xlabel(r'$P_2(\cos\theta^*)$ (true)')
         a.set_ylabel(r'$\hat P_2$ (%s axis, all particles)' % dict(AXES)[ax])

@@ -148,12 +148,13 @@ def truthRecords(files):
 
 def recoilObject(ev):
     """Per event: the tagging (recoil) object, the leading leptonic boson or hard photon if any, else the leading
-    other non-hadronic-V truth object: rec_id, rec_kind, rec_pt, rec_eta, rec_phi, rec_mass."""
+    other non-hadronic-V truth object: rec_id, rec_kind, rec_pt, rec_eta, rec_phi, rec_mass, and its decay fermion
+    rec_d1* (pdgId > 0; zero if none)."""
     other = ev.Truth_kind != 0
     tagLike = (ev.Truth_kind == 1) | (ev.Truth_kind == 2)
     order = ak.argsort(ev.Truth_pt + 1e6 * tagLike, ascending=False)
     return {'rec_' + k: ak.to_numpy(ak.fill_none(ak.pad_none(ev['Truth_' + k][order][other[order]], 1)[:, 0], 0))
-            for k in ('id', 'kind', 'pt', 'eta', 'phi', 'mass')}
+            for k in ('id', 'kind', 'pt', 'eta', 'phi', 'mass', 'd1Id', 'd1Pt', 'd1Eta', 'd1Phi', 'd1Mass')}
 
 
 def eventTruth(files):
