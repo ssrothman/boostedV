@@ -40,4 +40,10 @@ Details: `simulation/EventSelection/README.md` § "Muon corrections: points to c
 2. **Constituent-variation sizes** (`JetSetup` `CONSTITUENT_VARIATIONS`) are invented placeholders: charged-hadron drop 2%; charged, neutral and photon scales ±1%, ±5% and ±2%.
 3. **Coupling conventions.** Get a stated conversion between CMS g′_q, ATLAS axial-vector g_q and the flavour-universal g_q before quoting any comparison (`literature/checkin.md` §6.2).
 4. **Literature ranges and the `plan.tex` step-4 edit.** Decide on the proposal in `literature/checkin.md` §4 and §6.6.
+5. **EGM correction files are read from `latest/`, which changed on 2026-12-01.** The ZX_careful configs (step 2 to 6,
+   via `make_step2_config.py`) and two EventSelection tests use `.../EGM/Run3-22EFGSep23-Summer22EE-NanoAODv12/latest/`
+   (`electron.json.gz`, `electronSS_EtDependent.json.gz`), against the pinning rule. The 2026-12-01 release changed
+   `Electron-ID-SF` from version 4 to 5 (`electronSS_EtDependent` unchanged), so runs from now on differ from the
+   productions made before. Decide: pin 2025-12-15 (the version before), pin 2026-12-01, or both with a comparison.
+   Meanwhile nothing is changed.
 
