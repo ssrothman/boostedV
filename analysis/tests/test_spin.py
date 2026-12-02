@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from bvana import spin
+from bvana import polar, spin
 
 
 def randomRho(rng):
@@ -188,3 +188,38 @@ class HelicityAngles(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestHelicityAnglesP4(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(5)
+        n = 2000
+        self.V = (rng.uniform(50, 900, n), rng.uniform(-2.5, 2.5, n), rng.uniform(-np.pi, np.pi, n),
+                  rng.uniform(70, 90, n))
+        th, ph = np.arccos(rng.uniform(-1, 1, n)), rng.uniform(-np.pi, np.pi, n)
+        self.th, self.ph = th, ph
+        px, py, pz, E = polar.boostedPair(th, ph, self.V[3], self.V[0], self.V[1], self.V[2])[0]
+        self.f = np.stack([E, px, py, pz])
+        self.Vp = spin.p4(*self.V)
+
+    def test_lab_equals_helicityAngles(self):
+        pt = np.hypot(self.f[1], self.f[2])
+        f = (pt, np.arcsinh(self.f[3] / pt), np.arctan2(self.f[2], self.f[1]), np.zeros_like(pt))
+        a = spin.helicityAngles(self.V, f)
+        b = spin.helicityAnglesP4(self.Vp, self.f)
+        np.testing.assert_allclose(np.cos(b[0]), np.cos(a[0]), atol=1e-9)
+        np.testing.assert_allclose(np.cos(b[1] - a[1]), 1, atol=1e-9)
+        np.testing.assert_allclose(np.cos(b[0]), np.cos(self.th), atol=1e-7)     # the generated angles
+
+    def test_frame_invariance(self):
+        # cos theta in the rest frame of `frame` does not change when everything is boosted together
+        rng = np.random.default_rng(6)
+        frame = np.stack([np.full(2000, 2000.0), rng.normal(0, 50, 2000), rng.normal(0, 50, 2000),
+                          rng.normal(0, 200, 2000)])
+        a = spin.helicityAnglesP4(self.Vp, self.f, frame)
+        beta = np.stack([np.full(2000, 0.3), np.full(2000, -0.2), np.full(2000, 0.5)])
+        b = spin.helicityAnglesP4(spin.boost(self.Vp, beta), spin.boost(self.f, beta), spin.boost(frame, beta))
+        np.testing.assert_allclose(np.cos(b[0]), np.cos(a[0]), atol=1e-8)
+        # and it differs from the lab helicity angle (the frames are not equivalent)
+        lab = spin.helicityAnglesP4(self.Vp, self.f)
+        self.assertGreater(np.max(np.abs(np.cos(lab[0]) - np.cos(a[0]))), 0.1)

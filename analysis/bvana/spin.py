@@ -173,3 +173,31 @@ def helicityAngles(V, f):
 # Boson mass windows (GeV) of the truth rho: each boson in its own window, and the selection's leptonic window.
 WINDOWS = {23: (66.0, 116.0), 24: (60.0, 100.0)}
 LEPTONIC_WINDOWS = {23: (61.1876, 121.1876), 24: (60.0, 100.0)}
+
+
+def boost(P, beta):
+    """Four-vectors P (4, n) in the frame that moves with velocity beta (3, n) (a pure boost by -beta)."""
+    b2 = np.sum(beta * beta, axis=0)
+    gamma = 1 / np.sqrt(1 - b2)
+    bp = np.sum(beta * P[1:], axis=0)
+    E = gamma * (P[0] - bp)
+    p = P[1:] + ((gamma - 1) * bp / np.where(b2 > 0, b2, 1) - gamma * P[0]) * beta
+    return np.concatenate([E[None], p])
+
+
+def helicityAnglesP4(V, f, frame=None):
+    """(theta, phi) of the fermion f in the rest frame of V, with z = the V direction in the rest frame of `frame`
+    (the lab if None) and x in the plane of z and the lab z axis, toward the beam on the V side; V, f, frame are
+    (E, px, py, pz) arrays (4, n). With frame=None this is helicityAngles."""
+    if frame is not None:
+        bf = frame[1:] / frame[0]
+        V, f = boost(V, bf), boost(f, bf)
+    pRest = boost(f, V[1:] / V[0])[1:]
+    z = V[1:] / np.linalg.norm(V[1:], axis=0)
+    side = np.where(V[3] < 0, -1.0, 1.0)
+    beam = np.stack([np.zeros_like(side), np.zeros_like(side), side])
+    x = beam - np.sum(beam * z, axis=0) * z
+    x /= np.linalg.norm(x, axis=0)
+    y = np.cross(z, x, axis=0)
+    pz, px, py = np.sum(pRest * z, axis=0), np.sum(pRest * x, axis=0), np.sum(pRest * y, axis=0)
+    return np.arctan2(np.hypot(px, py), pz), np.arctan2(py, px)
