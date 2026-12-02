@@ -1,0 +1,167 @@
+"""Spin-density matrix of a boosted hadronic V from lab-frame one-point correlator (E1C) moments of its jet.
+
+Coordinates of a particle about an axis (helicity frame of bvana.frames: z = axis, x toward the beam on the axis side):
+theta (3D angle to the axis), phi (azimuth), z = E / sum E. For a massless two-body decay boosted along the axis, at
+leading order in 1/gamma, with the fermion at rest-frame angles (theta*, phi*):
+    M1 = sum z theta, M2 = sum z theta^2 = (m/E)^2:        M1^2 / M2 = sin^2 theta*
+    sum z theta^2 e^{2i phi} / M2 = e^{2i phi*}
+    sum z e^{i phi} = cos theta* e^{i phi*}
+    sum Q z^k e^{i phi}, sum Q z^k                        (charge-weighted, q/qbar-odd)
+so energy-weighted moments estimate the five l = 2 harmonics (q <-> qbar even) and charge-weighted ones the l = 1
+harmonics (odd). Hadronisation, acceptance and detector effects are absorbed into a response matrix (responseMatrix).
+
+Parametrisation of rho used for the fit (THETA): the eight real parameters split by q <-> qbar parity,
+    even: rho_00, Re rho_+-, Im rho_+-, Re(rho_+0 - rho_0-), Im(rho_+0 - rho_0-)
+    odd:  rho_++ - rho_--, Re(rho_+0 + rho_0-), Im(rho_+0 + rho_0-)
+with tr rho = 1 (2610.38688 App. D, Eq. 82, gives the same split for the energy flow and the charge flux).
+"""
+import numpy as np
+
+from . import spin
+from .frames import axisKinematics
+
+THETA = ['rho_00', 'Re_rho_pm', 'Im_rho_pm', 'Re_D', 'Im_D', 'Delta', 'Re_S', 'Im_S']
+EVEN = THETA[:5]
+ODD = THETA[5:]
+
+
+def thetaToParams(t):
+    """spin.PARAMS values (9, ...) from THETA values (8, ...)."""
+    zz, rpm, ipm, rD, iD, dl, rS, iS = t
+    return np.array([(1 - zz + dl) / 2, zz, (1 - zz - dl) / 2, (rS + rD) / 2, (iS + iD) / 2, rpm, ipm,
+                     (rS - rD) / 2, (iS - iD) / 2])
+
+
+def paramsToTheta(r):
+    """THETA values (8, ...) from spin.PARAMS values (9, ...)."""
+    pp, zz, mm, rp0, ip0, rpm, ipm, r0m, i0m = r
+    return np.array([zz, rpm, ipm, rp0 - r0m, ip0 - i0m, pp - mm, rp0 + r0m, ip0 + i0m])
+
+
+def affineTheta():
+    """(r0, T) with spin params r = r0 + T @ theta."""
+    r0 = thetaToParams(np.zeros(8))
+    T = np.stack([thetaToParams(np.eye(8)[a]) - r0 for a in range(8)], axis=1)
+    return r0, T
+
+
+def labCoordinates(axisPt, axisEta, axisPhi, px, py, pz):
+    """theta, phi of particles about their axis. Axis arrays have one value per particle (broadcast beforehand)."""
+    a, x = axisKinematics(axisPt, axisEta, axisPhi)
+    y = np.cross(a, x, axis=0)
+    p = np.stack([px, py, pz])
+    pa, pxx, pyy = np.sum(p * a, axis=0), np.sum(p * x, axis=0), np.sum(p * y, axis=0)
+    return np.arctan2(np.hypot(pxx, pyy), pa), np.arctan2(pyy, pxx)
+
+
+ESTIMATORS = ['P2', 'cos2phi', 'sin2phi', 'D_cos', 'D_sin', 'sDcos', 'sDsin']
+CHARGE_ESTIMATORS = ['Qz', 'Qdip_cos', 'Qdip_sin', 'sQdip_cos', 'sQdip_sin']
+
+
+def jetEstimators(z, theta, phi, charge=None, kappa=1.0, offsets=None):
+    """Per-jet estimators from flat particle arrays grouped by `offsets` (length nJets + 1; particle i of jet j has
+    offsets[j] <= i < offsets[j+1]); z need not be normalised (it is, per jet). Returns {name: array[nJets]}:
+    P2 = 1 - 1.5 M1^2/M2 (estimates P2(cos theta*)), cos2phi/sin2phi (alignment), D = sum z e^{i phi} (cos theta* e^{i
+    phi*}), sD = D sqrt(M1^2/M2) (sin theta* cos theta* e^{i phi*}); with charges (units of e): Qz = sum Q z^kappa,
+    Qdip = sum Q z^kappa e^{i phi}, sQdip = Qdip sqrt(M1^2/M2)."""
+    if offsets is None:
+        offsets = np.array([0, len(z)])
+    idx = np.repeat(np.arange(len(offsets) - 1), np.diff(offsets))
+    n = len(offsets) - 1
+    def s(v):
+        if np.iscomplexobj(v):
+            return s(v.real) + 1j * s(v.imag)
+        return np.bincount(idx, weights=v, minlength=n)
+
+    zn = z / s(z)[idx]
+    M1, M2 = s(zn * theta), s(zn * theta ** 2)
+    s2 = np.divide(M1 ** 2, M2, out=np.zeros(n), where=M2 > 0)
+    Q2 = s(zn * theta ** 2 * np.exp(2j * phi))
+    Q2 = np.divide(Q2, M2, out=np.zeros(n, complex), where=M2 > 0)
+    D = s(zn * np.exp(1j * phi))
+    sD = D * np.sqrt(s2)
+    out = {'P2': 1 - 1.5 * s2, 'cos2phi': Q2.real, 'sin2phi': Q2.imag, 'D_cos': D.real, 'D_sin': D.imag,
+           'sDcos': sD.real, 'sDsin': sD.imag, 'M2': M2, 's2': s2}
+    if charge is not None:
+        w = charge * zn ** kappa
+        Qd = s(w * np.exp(1j * phi))
+        sQd = Qd * np.sqrt(s2)
+        out.update({'Qz': s(w), 'Qdip_cos': Qd.real, 'Qdip_sin': Qd.imag, 'sQdip_cos': sQd.real,
+                    'sQdip_sin': sQd.imag})
+    return out
+
+
+def decayDensity(theta, phi, r, pMinus):
+    """Decay distribution W(theta, phi) of the fermion for spin params r (9,) with per-event pMinus."""
+    return spin.decayDistribution(theta, phi, spin.rhoMatrix(r), pMinus)
+
+
+class Response:
+    """Mean of the estimators over selected events for rho given by THETA values t:
+    E_rho[g | selected] = (c + R t) / (1 + a.t), a = relative change of the selected yield (acceptance) per parameter.
+    The ratio form is exact when the selection depends on the decay angles."""
+
+    def __init__(self, c, R, a):
+        self.c, self.R, self.a = c, R, a
+
+    def mean(self, t):
+        return (self.c + self.R @ t) / (1 + self.a @ t)
+
+    def jacobian(self, t):
+        """d mean / d t at t (K, 8)."""
+        return (self.R - np.outer(self.mean(t), self.a)) / (1 + self.a @ t)
+
+
+def responseMatrix(g, theta, phi, pMinus, rGen, weights=None):
+    """Response (c, R, a) from simulated selected events.
+
+    g: (K, n) per-event estimators; theta, phi: true fermion angles; pMinus: per-event P(fermion helicity -1);
+    rGen: spin params (9,) of the decay distribution the selected events were generated with, i.e. the production rho
+    before any selection that depends on the decay (not the apparent rho of the selected events). Each event is
+    reweighted by W_rho(Omega)/W_rGen(Omega): exact for the conditional mean of g and for the selection probability
+    given the decay angles, as simulated (production kinematics given the angles are taken from the simulation)."""
+    w = np.ones(len(theta)) if weights is None else np.asarray(weights, dtype=float)
+    W0 = decayDensity(theta, phi, rGen, pMinus)
+    r0, T = affineTheta()
+
+    def sums(r):
+        rw = w * decayDensity(theta, phi, r, pMinus) / W0
+        return rw.sum(), (g * rw).sum(axis=1)
+
+    N0, G0 = sums(r0)
+    NG = [sums(r0 + T[:, i]) for i in range(8)]
+    return Response(G0 / N0, np.stack([(G - G0) / N0 for _, G in NG], axis=1), np.array([(N - N0) / N0 for N, _ in NG]))
+
+
+def meanAndCov(g, weights=None):
+    """Weighted mean (K,) of per-event estimators g (K, n) and the covariance of that mean (K, K)."""
+    w = np.ones(g.shape[1]) if weights is None else np.asarray(weights, dtype=float)
+    sw = w.sum()
+    m = (g * w).sum(axis=1) / sw
+    d = g - m[:, None]
+    return m, (d * w ** 2) @ d.T / sw ** 2
+
+
+def fitTheta(gbar, cov, resp, free, fixed=None):
+    """Fit of the THETA parameters named in `free` to the measured means gbar (covariance cov); the others are fixed to
+    `fixed` ({name: value}, default 0). The model gbar (1 + a.t) = c + R t is linear in t: generalised least squares,
+    with the covariance of gbar (1 + a.t) = (1 + a.t)^2 cov. Returns (values (len(free),), covariance)."""
+    fixed = fixed or {}
+    iFree = [THETA.index(p) for p in free]
+    iFix = [i for i in range(8) if i not in iFree]
+    t0 = np.array([fixed.get(THETA[i], 0.0) for i in iFix])
+    M = resp.R - np.outer(gbar, resp.a)
+    y = gbar - resp.c - (M[:, iFix] @ t0 if iFix else 0)
+    A = M[:, iFree]
+    Ci = np.linalg.inv(cov)
+    V = np.linalg.inv(A.T @ Ci @ A)
+    val = V @ A.T @ Ci @ y
+    t = np.zeros(8)
+    t[iFree], t[iFix] = val, t0
+    return val, (1 + resp.a @ t) ** 2 * V
+
+
+def projectedCov(resp, t, cov, free):
+    """Covariance of the THETA parameters `free` for estimator means with covariance cov, at the true values t (8,)."""
+    J = resp.jacobian(t)[:, [THETA.index(p) for p in free]]
+    return np.linalg.inv(J.T @ np.linalg.inv(cov) @ J)

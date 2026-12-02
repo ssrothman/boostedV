@@ -14,17 +14,17 @@ Every pointer to the current study is in this table; skills and READMEs refer to
 the study changes, update the table and the code pointers below it.
 | Role | Now |
 |---|---|
-| study status file (steps, conventions, settled selection) | `ZX_careful.md` |
-| analysis note (directory, main file) | `notes/ZX_careful_AN/`, `ZX_careful_AN.tex` |
-| AN figures (git-ignored) | `plots/ZX_careful_AN/figures/` |
-| base production configuration and its derived configs | `simulation/configs/ZX_test.yaml` → `ZX_careful_<step>.yaml` (`simulation/generate.py`) |
-| sample manifests | `simulation/production/samples_ZX_careful_<step>.yaml` (`make_step<N>_samples.py`, `generate.py`) |
-| settled analysis configuration | `analysis/configs/ZX_careful_step7.yaml` |
-| journals | `simulation/JOURNAL.md` (productions, CMSSW), `simulation/EECs/JOURNAL.md`, `analysis/SENSITIVITY_JOURNAL.md` (ZX_test-era sensitivity) |
+| study status file (steps, conventions, scope) | `Vpol.md` (plan `planning/Vpol_plan.md`, questions for the user `Vpol_QUESTIONS.md`) |
+| analysis note (directory, main file) | `notes/Vpol_AN/`, `Vpol_AN.tex` |
+| AN figures (git-ignored) | `plots/Vpol_AN/figures/` |
+| base production configuration and its derived configs | `simulation/configs/Vpol_<step>.yaml` (none yet; the ZX_careful ones are `ZX_test.yaml` → `ZX_careful_<step>.yaml`) |
+| sample manifests | `simulation/production/samples_Vpol_<step>.yaml` (none yet) |
+| settled analysis configuration | none yet (ZX_careful: `analysis/configs/ZX_careful_step7.yaml`) |
+| journals | `Vpol_JOURNAL.md` (the study), `simulation/JOURNAL.md` (productions, CMSSW), `simulation/EECs/JOURNAL.md`, `analysis/SENSITIVITY_JOURNAL.md` (ZX_test-era sensitivity) |
 
-Code pointers to the same: `notes/ZX_careful_AN/anPaths.py` (`FIGURES`), `\graphicspath` in the AN preamble, the
-figures comment in the root `.gitignore`, the step chains in `simulation/generate.py`, and the `an-writing` skill's
-description. Study-specific code (step
+Code pointers to the same: `notes/Vpol_AN/anPaths.py` (`FIGURES`), `\graphicspath` in the AN preamble, the
+figures comment in the root `.gitignore`, the step chains in `simulation/generate.py` (ZX_careful only so far), and the
+`an-writing` skill's description. The previous study is ZX_careful (`ZX_careful.md`, `notes/ZX_careful_AN/`). Study-specific code (step
 studies, `make_step*.py`) keeps its names.
 
 ### Environments
