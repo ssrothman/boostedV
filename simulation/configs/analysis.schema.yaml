@@ -470,6 +470,16 @@ properties:
         items: {enum: [reco, gen]}
         minItems: 1
         uniqueItems: true
+      jetSkim:                 # optional: an event is written only if some entry has a candidate of src passing cut (gen entries: MC only)
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [level, src, cut]
+          properties:
+            level: {enum: [reco, gen]}
+            src: {$ref: '#/definitions/str'}
+            cut: {$ref: '#/definitions/str'}
       reco:
         type: object
         additionalProperties: false

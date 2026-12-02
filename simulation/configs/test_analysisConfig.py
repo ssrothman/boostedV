@@ -414,6 +414,24 @@ class BuiltProcess(unittest.TestCase):
         with self.assertRaises(analysisConfig.ConfigError):
             buildProcess(cfg)
 
+    def test_jet_skim(self):
+        cfg = loadDefault()
+        cfg['selection']['jetSkim'] = [{'level': 'reco', 'src': 'slimmedJetsAK8', 'cut': 'pt > 180'},
+                                       {'level': 'gen', 'src': 'slimmedGenJetsAK8', 'cut': 'pt > 170'}]
+        p = buildProcess(cfg, extra=('globalTag=' + TEST_GT, 'lheVptMax=200'))
+        self.assertEqual(list(p.out.SelectEvents.SelectEvents), ['jetSkimPath0', 'jetSkimPath1'])   # OR of the entries
+        self.assertFalse(hasattr(p, 'anySelectedPath'))
+        self.assertTrue(str(p.jetSkimPath1).startswith('lheVptFilter+jetSkim1+anySelectedFilter,'))
+        self.assertEqual((p.jetSkim1.src.value(), p.jetSkim1.cut.value(), p.jetSkim1.filter.value()),
+                         ('slimmedGenJetsAK8', 'pt > 170', True))
+        self.assertNotIn('jetSkim', str(p.Zmumu_reco_AggPath))   # output only
+        data = buildProcess(cfg, isMC=0)
+        self.assertEqual(list(data.out.SelectEvents.SelectEvents), ['jetSkimPath0'])   # gen entries are MC only
+        self.assertEqual(data.jetSkim0.src.value(), 'slimmedJetsAK8')
+        cfg['selection']['jetSkim'] = cfg['selection']['jetSkim'][1:]
+        with self.assertRaises(analysisConfig.ConfigError):
+            buildProcess(cfg, isMC=0)
+
     def test_levels_select_written_events_and_aggregation(self):
         for levels in (['reco'], ['gen'], ['reco', 'gen']):
             cfg = loadDefault()

@@ -4,6 +4,7 @@
 |---|---|
 | `default.yaml` | the analysis configuration: every physics setting and collection label |
 | `ZX_test.yaml` | the ZX_test configuration, source of the ZX_careful chain |
+| `Vpol_tt_semi_pilot.yaml` | Vpol_tt_semi full-simulation pilot (RunIII2024Summer24, 2024 corrections): Wmunu/Wenu leptonMET channels, `selection.jetSkim` (an AK8 jet above 180 GeV), all AK8 constituents; hand-written |
 | `ZX_careful_<step>.yaml` | generated: `make_step<N>_config.py`, run in order by `../generate.py` (`--check` compares them with the committed files) |
 | `eecNano_cfg.py`, `leptonStudy_cfg.py`, `lheNano_cfg.py` | the cmsRun configs (custom NANO; step-2 lepton study, `leptonStudyConfig.py`; unselected LHE NANO) |
 | `analysis.schema.yaml` | JSON Schema (draft-07, in YAML) for the configuration: closed objects, all keys required |
@@ -29,6 +30,7 @@ cmsRun eecNano_cfg.py config=default.yaml globalTag=<GT> inputFiles=file:in.root
 - **`inputs`:** MiniAOD labels, the gen-event-info label, and the HLT and MET-filter process names.
 - **`selection`:**
   - `levels`: `[reco]`, `[gen]` or `[reco, gen]` (the OR). Events passing any channel at an enabled level are written, with all observables for both jet levels, and aggregated per channel and level. In MC both levels are always evaluated and their flags stored (`Selection_*`, `GenSelection_*`); data has only reco, and a gen-only configuration is an error there.
+  - `jetSkim` (optional): `[{level, src, cut}]`; the output also requires a `src` candidate passing `cut` for some entry (an OR; gen entries MC only; aggregation unaffected).
   - `reco`:
     - good-vertex cuts and MET filters;
     - muon momentum assignment (`muonCorrections.momentum`: pf | tuneP | hybrid by pT) and optional MUO POG medium- and high-pT momentum corrections (`muonCorrections.apply`, off by default);

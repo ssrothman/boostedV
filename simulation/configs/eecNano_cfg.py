@@ -79,8 +79,20 @@ if opts.lheVptMax > 0:
     process.lheVptFilter = cms.EDFilter('LHEVptFilter', lheInfo=cms.VInputTag(*inputs['lheInfo']),
                                         vptMax=cms.double(opts.lheVptMax))
     lheGate = process.lheVptFilter
-process.anySelectedPath = cms.Path(process.anySelectedFilter if lheGate is None
-                                   else lheGate + process.anySelectedFilter, task)
+gate = (lambda m: m) if lheGate is None else (lambda m: lheGate + m)
+# Jet skim: one path per entry, so that the output's SelectEvents ORs them; it gates only the output.
+jetSkims = [s for s in sel.get('jetSkim', []) if isMC or s['level'] == 'reco']
+if sel.get('jetSkim') and not jetSkims:
+    raise analysisConfig.ConfigError('%s: selection/jetSkim has no reco entry for data' % cfgPath)
+outputPaths = []
+for i, s in enumerate(jetSkims):
+    f = cms.EDFilter('CandViewSelector', src=cms.InputTag(s['src']), cut=cms.string(s['cut']), filter=cms.bool(True))
+    setattr(process, 'jetSkim%d' % i, f)
+    setattr(process, 'jetSkimPath%d' % i, cms.Path(gate(f + process.anySelectedFilter), task))
+    outputPaths.append('jetSkimPath%d' % i)
+if not jetSkims:
+    process.anySelectedPath = cms.Path(gate(process.anySelectedFilter), task)
+    outputPaths = ['anySelectedPath']
 
 # ---- jets ----
 cleaning = cfg['jets']['cleaning']['channels']
@@ -182,6 +194,6 @@ keep = ['drop *', 'keep nanoaodFlatTable_*Table_*_*', 'keep nanoaodMergeableCoun
 if cfg['output']['keepHLTBits']:
     keep.append('keep edmTriggerResults_*_*_%s' % inputs['hltProcess'])
 process.out = cms.OutputModule('NanoAODOutputModule', fileName=cms.untracked.string(opts.outputFile),
-                               SelectEvents=cms.untracked.PSet(SelectEvents=cms.vstring('anySelectedPath')),
+                               SelectEvents=cms.untracked.PSet(SelectEvents=cms.vstring(*outputPaths)),
                                outputCommands=cms.untracked.vstring(*keep))
 process.outPath = cms.EndPath(process.out, task)

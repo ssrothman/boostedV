@@ -29,8 +29,9 @@ below only as a worked example.
 ## 1. Overview
 - A standard `NanoAODOutputModule` file with the trees `Events`, `Runs`, `LuminosityBlocks`, `MetaData` and `ParameterSets`.
 - **Which events are written.** An event is written if it passes at least one channel at at least one level listed in
-  `selection.levels` (`reco`, `gen`, or both; in data only `reco` exists). Every written event carries every table,
-  whichever level or channel selected it.
+  `selection.levels` (`reco`, `gen`, or both; in data only `reco` exists) and, with the optional `selection.jetSkim`
+  list, if some entry's `src` has a candidate passing its `cut` (gen entries are skipped in data). Every written event
+  carries every table, whichever level or channel selected it. The jet skim gates only the output, not the aggregators.
 - **What is kept.** Every `nanoaod::FlatTable` from a module whose label ends in `Table`, the mergeable counter tables
   (Runs-tree sums of weights), the NANO metadata and, optionally, the HLT `TriggerResults` (§4.9).
 - **Not in the NANO.** The aggregated EEC histograms with covariance go to the separate `histFile` (TFileService). They

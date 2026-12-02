@@ -1,0 +1,238 @@
+# Vpol_tt_semi pilot (../../Vpol_tt_semi.md): RunIII2024Summer24 MiniAODv6 MC into ../configs/Vpol_tt_semi_pilot.yaml
+# (one tight lepton and an AK8 jet; all jet constituents). Hand-written. Pilot fraction: the first maxJobs x unitsPerJob
+# files of each dataset (DAS order), at most 2% of its files; ~400k input events per job.
+outputBase: /store/user/srothman/boostedV
+storageSite: T3_US_FNALLPC
+eosRedirector: root://cmseos.fnal.gov
+inputRedirector: root://cmsxrootd.fnal.gov
+samples:
+  TTtoLNu2Q:   # 216 of 11014 files (2.0%), ~9.5M events
+    input: {dataset: /TTtoLNu2Q_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 9}
+    maxJobs: 24
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  TTtoLNu2Q_Mtt-700to1000:   # 19 of 1207 files (1.6%), ~0.4M events
+    input: {dataset: /TTtoLNu2Q_Bin-Mtt-700to1000_TuneCP5_13p6TeV-powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 19}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  TTto2L2Nu:   # 216 of 10926 files (2.0%), ~9.3M events
+    input: {dataset: /TTto2L2Nu_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v3/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 9}
+    maxJobs: 24
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  TTto4Q:   # 216 of 10806 files (2.0%), ~9.5M events
+    input: {dataset: /TTto4Q_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 9}
+    maxJobs: 24
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  TWminustoLNu2Q:   # 15 of 1049 files (1.4%), ~0.4M events
+    input: {dataset: /TWminustoLNu2Q_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 15}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  TbarWplustoLNu2Q:   # 14 of 1054 files (1.3%), ~0.4M events
+    input: {dataset: /TbarWplustoLNu2Q_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 14}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  TWminusto2L2Nu:   # 15 of 563 files (2.7%), ~0.4M events
+    input: {dataset: /TWminusto2L2Nu_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 15}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  TbarWplusto2L2Nu:   # 11 of 414 files (2.7%), ~0.4M events
+    input: {dataset: /TbarWplusto2L2Nu_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 11}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  TBbarQtoLNu-tchannel:   # 26 of 1436 files (1.8%), ~0.8M events
+    input: {dataset: /TBbarQtoLNu-t-channel-4FS_TuneCP5_13p6TeV_powheg-madspin-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v8/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 13}
+    maxJobs: 2
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  TbarBQtoLNu-tchannel:   # 13 of 734 files (1.8%), ~0.4M events
+    input: {dataset: /TbarBQtoLNu-t-channel-4FS_TuneCP5_13p6TeV_powheg-madspin-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v8/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 13}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  WtoLNu-2Jets_PTLNu-100:   # 108 of 5921 files (1.8%), ~3.5M events
+    input: {dataset: /WtoLNu-2Jets_Bin-PTLNu-100_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v3/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 12}
+    maxJobs: 9
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  WtoLNu-2Jets_PTLNu-200:   # 256 of 13043 files (2.0%), ~6.4M events
+    input: {dataset: /WtoLNu-2Jets_Bin-PTLNu-200_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 16}
+    maxJobs: 16
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  WtoLNu-2Jets_PTLNu-400:   # 120 of 6562 files (1.8%), ~3.1M events
+    input: {dataset: /WtoLNu-2Jets_Bin-PTLNu-400_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 15}
+    maxJobs: 8
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  WtoLNu-2Jets_PTLNu-600:   # 85 of 4681 files (1.8%), ~2.0M events
+    input: {dataset: /WtoLNu-2Jets_Bin-PTLNu-600_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 17}
+    maxJobs: 5
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  DYto2L-2Jets_PTLL-200:   # 238 of 12315 files (1.9%), ~5.6M events
+    input: {dataset: /DYto2L-2Jets_Bin-MLL-50-PTLL-200_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 17}
+    maxJobs: 14
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  DYto2L-2Jets_PTLL-400:   # 162 of 8604 files (1.9%), ~3.7M events
+    input: {dataset: /DYto2L-2Jets_Bin-MLL-50-PTLL-400_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 18}
+    maxJobs: 9
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  DYto2L-2Jets_PTLL-600:   # 64 of 3875 files (1.7%), ~1.6M events
+    input: {dataset: /DYto2L-2Jets_Bin-MLL-50-PTLL-600_TuneCP5_13p6TeV_amcatnloFXFX-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v3/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 16}
+    maxJobs: 4
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  WWtoLNu2Q:   # 126 of 6397 files (2.0%), ~5.4M events
+    input: {dataset: /WWtoLNu2Q_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 9}
+    maxJobs: 14
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  WZtoLNu2Q:   # 63 of 3269 files (1.9%), ~2.8M events
+    input: {dataset: /WZtoLNu2Q_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 9}
+    maxJobs: 7
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+  WZto2L2Q:   # 108 of 5467 files (2.0%), ~4.7M events
+    input: {dataset: /WZto2L2Q_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_pilot.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 9}
+    maxJobs: 12
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: true
+# Not in the pilot.
+# - QCD: 1 of 400 events of QCD_Bin-PT-470to600_Fil-MuEnriched passes the skim (local test); add the QCD bins if the
+#   lepton+jets selection needs them.
+# - ttbar systematic variations (RunIII2024Summer24MiniAODv6, 150X_mcRun3_2024_realistic_v2, MINIAODSIM; same for
+#   TTto2L2Nu and TTto4Q): TTtoLNu2Q_TuneCP5CR1, _TuneCP5CR2, _TuneCP5Up, _TuneCP5Down (-v2), _Par-Hdamp-158, _Par-Hdamp-418
+#   (-v2; also FSMiniv6 FastSim versions), _Par-MT-166p5 (-v3), _Par-MT-{169p5,171p5,173p5,175p5,178p5} (-v2), _Par-ERD-On,
+#   TTtoLNu2Q-noSpinCorr_Bin-MTT-800, the HT-500-NJet-9 filtered samples (nominal, Hdamp, TuneCP5Up/Down), and
+#   TTtoLNu2Q_TuneCP5_13p6TeV_powheg-pythia8 _ext1-v2 / _ext2-v2 (more nominal statistics).
+# - single top variations: TWminustoLNu2Q_TuneCP5{CR1,CR2,Up,Down}, TbarWplustoLNu2Q_Par-*, T(B)barQtoLNu-t-channel
+#   TuneCP5Up/Down, Hdamp, MT.

@@ -26,6 +26,7 @@ productions no longer on EOS (`samples_zxtest`, `samples_zxb2b`, `samples_zh`, `
 - [2026-11-19 Jet-free production: zero-pT dressing photon failure, fix](#2026-11-19-jet-free-production-zero-pt-dressing-photon-failure-fix)
 - [2026-11-19 Jet-free collections split per channel](#2026-11-19-jet-free-collections-split-per-channel)
 - [2026-11-20 Extra-jet veto on for future productions](#2026-11-20-extra-jet-veto-on-for-future-productions)
+- [2026-12-02 Vpol_tt_semi full-sim pilot: 2024 config, JetPhi JEC input, jet skim](#2026-12-02-vpol_tt_semi-full-sim-pilot-2024-config-jetphi-jec-input-jet-skim)
 
 ## 2026-11-11 to 11-13 Setup (summary)
 Compacted on 2026-12-01; the full entries, with every validation number, are in `git show e8a2ec6:simulation/JOURNAL.md`.
@@ -453,3 +454,36 @@ validation and decisions: `simulation/jetFreeEEC_plan.md`, `analysis/SENSITIVITY
 - Check (cmsRun, 1000 dev DY PTLL-400to600 events, writeConstituents=1, old vs new ZX_jetfree): Selection_Zmumu
   187 -> 81, Selection_Zee 174 -> 74, GenSelection_Zmumu 214 -> 89, GenSelection_Zee 205 -> 82.
 - `20261119_jetfreefull` was produced without the veto.
+
+## 2026-12-02 Vpol_tt_semi full-sim pilot: 2024 config, JetPhi JEC input, jet skim
+- Config `configs/Vpol_tt_semi_pilot.yaml` (hand-written, RunIII2024Summer24 MiniAODv6, GT
+  `150X_mcRun3_2024_realistic_v2`, era `Run3_2024`): Wmunu/Wenu leptonMET (tight cut-based ID + PF iso, loose vetoes,
+  pT > 27/33, no MET/mT cut; IsoMu24|Mu50|CascadeMu100|HighPtTkMu100, Ele30_WPTight|Ele115|Photon200), at reco and gen;
+  AK8 Reco (175 GeV, all constituents, softDrop/WTA/truth axes, GloParT 3 and ParticleNet (+MD) read from MiniAODv6, no
+  retag) and Gen (150 GeV, constituents); AK4 with UParT; GenPart, GenHadV, PS/LHE weights, pileup weights. 2024
+  correction files pinned (JME 2026-07-16 V5/JRV2, MUO 2026-06-18, EGM 2026-12-01, LUM 2026-04-15); no 2024 MET XY
+  (none published) and no high-pT muon regime (`Vpol_tt_semi_QUESTIONS.md` 2, `OPEN_QUESTIONS.md` JME 4).
+- The 2024 compound JEC (AK4 and AK8, MC and data) has a `JetPhi` input (phi-binned L2Relative, up to 5% in ~2% of
+  (eta, phi)). JetSetup: `jetsetup::isJecInput`/`jecInput` (JetA, JetEta, JetPhi, JetPt, Rho, run) used by
+  `PATJetJECProducer`, `PATMETType1Producer` and the `EECJetAxisProducer` subjet JEC. Tests: `test_jettools` [jec]
+  (name mapping) and a `PATJetJECProducer` module test with the 2024 key at two mirrored phis (factors differ by > 1%);
+  mutations phi->eta in `jecInput` (both tests fail) and in `PATJetJECProducer` (module test fails) were caught. On the
+  test output, `RecoJet`/`AK4Jet` `jecFactor` equals correctionlib with JetPhi to < 1e-7 (53 and 280 jets; 2 and 5 of
+  them change by > 0.1% if phi is set to 0). The AK4 PUPPI L1 is still identically 1 (subjet JetA = 0 stays valid).
+- `selection.jetSkim` (new, optional): `[{level, src, cut}]`, one `CandViewSelector` filter path per entry
+  (`jetSkimPath<i>` = [lheGate +] filter + anySelectedFilter), output `SelectEvents` = their OR; gen entries skipped in
+  data. `test_analysisConfig.test_jet_skim` caught both mutations (gen entries kept in data; AND instead of OR). Pilot:
+  `slimmedJetsAK8` or `slimmedGenJetsAK8` with pt > 180 and |eta| < 2.5. On 400 TTtoLNu2Q events: 174 written without
+  the skim, 40 with it, and all 27 unskimmed events with a corrected reco or gen AK8 jet above 200 GeV are kept.
+- Local tests, 400 events each (first file per dataset, via AAA): written fraction TTtoLNu2Q 10%, Mtt-700to1000 28%,
+  TTto2L2Nu 4%, TTto4Q 0%, tW(LNu2Q) 9%, t-channel 3.5%, W PTLNu-200/600 52%/69%, DY PTLL-200/600 29%/21%,
+  WWtoLNu2Q 2%, WZto2L2Q 1%, QCD PT-470to600 MuEnriched 0.25%. Size 4.7–7.6 kB per written event on the samples
+  with > 80 written events (constituents 30–40% of it; HLT bits ~25%). CPU ~6.5 ms per input event (TTtoLNu2Q, 200 vs
+  400 events) after ~15 s start-up; max RSS 1.8 GB. Validation of the TTtoLNu2Q output (40 events): every event has a
+  W channel and an AK8 jet; constituent rows = nConstituents and their vector pT sum = raw jet pT (median 6e-4, PUPPI
+  weighting); GenPart has 2 last-copy W per event with 2 quark + 2 lepton daughters, b quarks from tops, GenHadV found
+  in all (mass median 80.3); neutrino (status 1/3), SelectionMET; GloParT, ParticleNet(-MD), UParT scores in range;
+  PSWeight 4, LHEScaleWeight 9, Pileup_weight present. `particleNet_WVsQCD` is -10 for some jets (MiniAOD default).
+- Manifest `production/samples_Vpol_tt_semi_pilot.yaml` (condor, `/store/user/srothman/boostedV`): 20 samples, the
+  first <= 2% of the files of each, ~400k events per job, 178 jobs, ~70M input events; projected output ~75 GB.
+

@@ -8,6 +8,7 @@ Runs `../configs/eecNano_cfg.py` (or, per sample with `cmsswConfig: lheNano_cfg.
 | `samples.yaml` | manifest: one entry per sample (dataset or file list, MC/data, GlobalTag, analysis YAML, lumi mask, backend, splitting; optional `cmsswConfig`, `writeConstituents` (default false: cmsRun `writeConstituents=1`) and `lheVptMax`) |
 | `samples_ZX_careful_<step>.yaml` | ZX_careful productions. Step 1 is hand-written (not submitted); the others are written by `make_step<N>_samples.py`, run in order by `../generate.py --what manifests` (`--check` compares them with the committed files; step 6 needs the deleted step-4 merge registry and is skipped). `_step6_recover.yaml` reruns the failed step-6 CRAB jobs on condor from `recover_step6/`; `_step6b.yaml` is the step-6 reprocessing |
 | `samples_zxb2b_bkg.yaml` | ZX_test production (background completion) |
+| `samples_Vpol_tt_semi_pilot.yaml` | Vpol_tt_semi full-simulation pilot: semileptonic tt̄ and backgrounds, RunIII2024Summer24 MiniAODv6, at most 2% of each dataset (hand-written; future variation samples as comments) |
 | `samples_zxall.yaml`, `samples_lhe.yaml` | prepared, never submitted: all 30 ZX_test samples; unselected LHE NANO of ZZ/WZ -> 2l2q and DY PTLL-200to400/400to600/600 (truth rho) |
 | `samples.schema.yaml`, `manifest.py` | schema and loader; the loader also validates every referenced analysis YAML |
 | `submit.py` | submits samples under a tag; records provenance |
