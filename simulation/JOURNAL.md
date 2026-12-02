@@ -6,32 +6,26 @@ including `jme_review.md`) was deleted in 767170f; its open items are in `TODO.m
 productions no longer on EOS (`samples_zxtest`, `samples_zxb2b`, `samples_zh`, `samples_jetfree*`) are in `archive/simulation/production/`.
 
 ## Contents
-- 2026-11-11 to 11-13 Setup (summary)
-- 2026-11-14 ZX_test production `20261113_zxtest`: CRAB outcome, merge, sample plots
-- 2026-11-14 Dilepton pT cut and back-to-back jet selection
-- 2026-11-15 Second-production manifest, ZX_test note, bvana back-to-back regions
-- 2026-11-15 Human review 1 of the ZX_test note: flags, JER order, frames, gen-jet flavour
-- 2026-11-15 Second ZX_test production `20261115_zxb2b` submitted
-- 2026-11-16 `20261115_zxb2b` failed: jet ID on jets without PF specific
-- 2026-11-16 Third ZX_test production `20261116_zxb2b` submitted
-- 2026-11-16 W neutrino reconstruction (leptonMET channels)
-- 2026-11-16 MET corrections (PUPPI MET, Summer22EE)
-- 2026-11-16 Corrupted `slimmedJetsAK8` pt (question for JME/PAT)
-- 2026-11-17 Background production `20261117_zxb2bbkg` submitted (TTto2L2Nu, WW, single top)
-- 2026-11-17 Alternative jet axes, subjet JEC/JER soft-drop mass, charge/energy correlators
-- 2026-11-18 Truth-rho details: generator sin²θ_W, selection bias, plain charge weight
-- 2026-11-18 Truth axis: gamma/Z/W/H bosons, hard-process parton fallback
-- 2026-11-18 AN review 2: vertex boundaries, 150 GeV gen jets, extra-jet veto, E1C frame scheme, veto-map occupancy
-- 2026-11-18 Truth rho: realistic window, full tables, joint helicities, shape validation, singly-resonant Z->4f
-- 2026-11-18 Cutflow regenerated: all 30 processes, production `20261118_cutflow`
-- 2026-11-18 Cutflow final rows from the full productions; LHE and full-production manifests
-- 2026-11-19 Jet-free EEC collections (mode event)
-- 2026-11-19 Jet-free test production `20261119_jetfree` submitted
-- 2026-11-19 Jet-free production: zero-pT dressing photon failure, fix
-- 2026-11-19 Jet-free collections split per channel
-- 2026-11-19 `20261119_jetfree` status: three WZ jobs lost to the zero-pT photon
-- 2026-11-20 `20261119_jetfreefull` status and first merge
-- 2026-11-20 Extra-jet veto on for future productions
+- [2026-11-11 to 11-13 Setup (summary)](#2026-11-11-to-11-13-setup-summary)
+- [2026-11-14 ZX_test production `20261113_zxtest`: CRAB outcome, merge, sample plots](#2026-11-14-zx_test-production-20261113_zxtest-crab-outcome-merge-sample-plots)
+- [2026-11-14 Dilepton pT cut and back-to-back jet selection](#2026-11-14-dilepton-pt-cut-and-back-to-back-jet-selection)
+- [2026-11-15 Second-production manifest, ZX_test note, bvana back-to-back regions](#2026-11-15-second-production-manifest-zx_test-note-bvana-back-to-back-regions)
+- [2026-11-15 Human review 1 of the ZX_test note: flags, JER order, frames, gen-jet flavour](#2026-11-15-human-review-1-of-the-zx_test-note-flags-jer-order-frames-gen-jet-flavour)
+- [2026-11-15 to 11-20 ZX_test-era productions (summary)](#2026-11-15-to-11-20-zx_test-era-productions-summary)
+- [2026-11-16 W neutrino reconstruction (leptonMET channels)](#2026-11-16-w-neutrino-reconstruction-leptonmet-channels)
+- [2026-11-16 MET corrections (PUPPI MET, Summer22EE)](#2026-11-16-met-corrections-puppi-met-summer22ee)
+- [2026-11-16 Corrupted `slimmedJetsAK8` pt (question for JME/PAT)](#2026-11-16-corrupted-slimmedjetsak8-pt-question-for-jmepat)
+- [2026-11-17 Alternative jet axes, subjet JEC/JER soft-drop mass, charge/energy correlators](#2026-11-17-alternative-jet-axes-subjet-jecjer-soft-drop-mass-chargeenergy-correlators)
+- [2026-11-18 Truth-rho details: generator sin²θ_W, selection bias, plain charge weight](#2026-11-18-truth-rho-details-generator-sin²θ_w-selection-bias-plain-charge-weight)
+- [2026-11-18 Truth axis: gamma/Z/W/H bosons, hard-process parton fallback](#2026-11-18-truth-axis-gammazwh-bosons-hard-process-parton-fallback)
+- [2026-11-18 AN review 2: vertex boundaries, 150 GeV gen jets, extra-jet veto, E1C frame scheme, veto-map occupancy](#2026-11-18-an-review-2-vertex-boundaries-150-gev-gen-jets-extra-jet-veto-e1c-frame-scheme-veto-map-occupancy)
+- [2026-11-18 Truth rho: realistic window, full tables, joint helicities, shape validation, singly-resonant Z->4f](#2026-11-18-truth-rho-realistic-window-full-tables-joint-helicities-shape-validation-singly-resonant-z-4f)
+- [2026-11-18 Cutflow regenerated: all 30 processes, production `20261118_cutflow`](#2026-11-18-cutflow-regenerated-all-30-processes-production-20261118_cutflow)
+- [2026-11-18 Cutflow final rows from the full productions; LHE and full-production manifests](#2026-11-18-cutflow-final-rows-from-the-full-productions-lhe-and-full-production-manifests)
+- [2026-11-19 Jet-free EEC collections (mode event)](#2026-11-19-jet-free-eec-collections-mode-event)
+- [2026-11-19 Jet-free production: zero-pT dressing photon failure, fix](#2026-11-19-jet-free-production-zero-pt-dressing-photon-failure-fix)
+- [2026-11-19 Jet-free collections split per channel](#2026-11-19-jet-free-collections-split-per-channel)
+- [2026-11-20 Extra-jet veto on for future productions](#2026-11-20-extra-jet-veto-on-for-future-productions)
 
 ## 2026-11-11 to 11-13 Setup (summary)
 Compacted on 2026-12-01; the full entries, with every validation number, are in `git show e8a2ec6:simulation/JOURNAL.md`.
@@ -197,27 +191,37 @@ Plan and decisions: `notes/zxtest_AN/review1_plan.md`.
   (needed for the calo geometry: no CASTOR) — NANO output identical with and without them. Soft-drop mass and MET
   flagged as future work.
 
-## 2026-11-15 Second ZX_test production `20261115_zxb2b` submitted
-- `production/samples_zxb2b.yaml`, ZX_test.yaml at boostedV 3d1c550 (EECs ef60354, EventSelection 75644f1, JetSetup
-  9f87b81): jet veto map, ECAL crystal, JME jet ID, eras, jetProjective. 5 CRAB tasks, 374 jobs (ZZto2L2Q 149, WZto2L2Q
-  47, DY PTLL-200to400 74, 400to600 50, 600 54). Dry run: all test jobs exit 0; the FJR "Process element not found"
-  message also appeared in the 20261113_zxtest dry run.
-- Before submitting: jetProjective phi = 0 toward the beam on the jet side checked with particles tilted toward the
-  near/far beam (jetAxis, jetHelicity, jetProjective, 24 jets, both signs of pz); fixing s = +1 fails all 12 pz < 0 jets.
-
-## 2026-11-16 `20261115_zxb2b` failed: jet ID on jets without PF specific
-- Status: ZZ 149/149 failed, WZ 47/47, DY 200to400 72/74, 400to600 37/50, 600 26/53 (8001, plus one 8028 and one 60328).
-- The 8001 messages shown by `crab status --verboseErrors` (ZZ, DY 200to400) are all `PATJetToEECJetProducer/'jetsRecoRaw'`:
-  "This PAT jet was not made from a JPTJet nor from PFJet." MiniAOD `slimmedJetsAK8` has `dropSpecific = "pt < 170"` as well as
-  `dropDaughters` (`applySubstructure_cff.py:210-211`), so the no-daughter jets smeared above 200 also lack the PF fractions that
-  `JetId::bits` (new in 3d1c550) reads, before the no-daughters branch. Deterministic: resubmission will not help.
-- Fix (user decisions): jets without PF specific get jetId bit 2 (4) only (`kNoPFSpecific`, `JetId.h`), so they fail
-  idMask 1/3 and can be counted in the `jetId` column; they no longer block the back-to-back selection (the leading
-  jet is then the next one passing the ID). Module test fails with the old `bits` (exception above), passes with the fix.
-
-## 2026-11-16 Third ZX_test production `20261116_zxb2b` submitted
-- Same manifest as `20261115_zxb2b` with the no-PF jet ID fix (JetSetup 66274b8, boostedV 441bae0): 5 CRAB tasks submitted;
-  dry run: all 5 test jobs exit 0 (as before, not covering a no-PF jet). The failed `20261115_zxb2b` tasks are left as is.
+## 2026-11-15 to 11-20 ZX_test-era productions (summary)
+Compacted on 2026-12-01 (submissions, status and merges); the full entries are in `git show bb0bf98:simulation/JOURNAL.md`.
+None of these productions is on EOS any more; their manifests are in `archive/simulation/production/`.
+- `20261115_zxb2b` (`samples_zxb2b.yaml`: ZZ/WZ -> 2l2q powheg, DY MLM PTLL-200to400/400to600/600; boostedV 3d1c550,
+  EECs ef60354, EventSelection 75644f1, JetSetup 9f87b81; 5 CRAB tasks, 374 jobs). Before submitting, the jetProjective
+  phi convention was checked with tilted particles (fixing s = +1 fails all 12 pz < 0 jets). Failed: ZZ 149/149, WZ
+  47/47, DY 72/74, 37/50, 26/53 (8001, plus one 8028 and one 60328). The 8001s are `PATJetToEECJetProducer/'jetsRecoRaw'`:
+  "This PAT jet was not made from a JPTJet nor from PFJet." `slimmedJetsAK8` has `dropSpecific = "pt < 170"` as well as
+  `dropDaughters` (`applySubstructure_cff.py:210-211`), so the no-daughter jets smeared above 200 also lack the PF
+  fractions that `JetId::bits` reads. Fix (user decisions): jets without PF specific get jetId bit 2 (4) only
+  (`kNoPFSpecific`, `JetId.h`), so they fail idMask 1/3 and no longer block the back-to-back selection; the module test
+  fails with the old `bits`.
+- `20261116_zxb2b`: the same manifest with the fix (JetSetup 66274b8, boostedV 441bae0); dry run 5/5 exit 0 (not covering
+  a no-PF jet). The failed `20261115_zxb2b` tasks were left as is.
+- `20261117_zxb2bbkg` (`samples_zxb2b_bkg.yaml`, boostedV 85ca453, ZX_test.yaml as in 20261116_zxb2b): 15 CRAB tasks,
+  839 jobs, ~300k events/job, base datasets only: TTto2L2Nu, WWto2L2Nu, t-channel 4FS, tW (2L2Nu/LNu2Q/4Q) and s-channel
+  single top. Gap accepted by the user: the hadronic antitop s-channel sample does not exist in Summer22EE
+  (`TBbarto2Q-s-channel` is top only: 3000/3000 events have a top; it would be 4.534 x 0.6741 = 3.06 pb). Cross sections
+  then: GEN-wiki 13.6 TeV top-group NNLO values x W BRs, with unverified assumptions on what LNu/2Q refer to
+  (`analysis/xsec.yaml` now cites its sources).
+- `20261119_jetfree` (`samples_jetfree.yaml`, ZX_jetfree.yaml, constituents only, writeConstituents; boostedV 4c06175,
+  JetSetup cbc4715, EventSelection 702da98, EECs 2657c4b; jobs DY 400-600 18, DY 600 19, WZ 47, ZZ 149, qq->ZH(bb) 7;
+  dry run: memory <= 1.9 GB, longest test job 802 min (ZH); ~55.7 kB per written event). WZ jobs 2, 17 and 19 failed all
+  attempts (8001, `EventEECJetProducer/jetsGenEvtAllRaw`) on dressing photons whose pt packs to 0 (events
+  1:9001:6318081, 1:19230:13499399, 1:15698:11019348; fix: *2026-11-19 Jet-free production: zero-pT dressing photon
+  failure, fix*). Final state WZ 39/47, ZZ 146/149, ZH 7/7; superseded by `20261119_jetfreefull`, not merged.
+- `20261119_jetfreefull` (2026-11-20): DY 200-400 285/286, 400-600 175/180, 600+ 181/186, ZH 7/7; WZ 44/47 and ZZ
+  148/149 still running. User: small numbers of failed jobs are accepted. DY and ZH merged with `--allow-missing`:
+  eventsWritten DY 2013713 / 1510322 / 1476708, ZH 44264. Produced without the extra-jet veto.
+- In every CRAB dry run the FJR "Process element not found" and `cling::AutoLoadingVisitor` messages are harmless, and
+  CRAB's runtime estimates (from ~11-event test jobs) are meaningless.
 
 ## 2026-11-16 W neutrino reconstruction (leptonMET channels)
 - Plan: `neutrinoReco_plan.md`. Neutrino reconstruction is its own module (`WMassNeutrinoProducer`, `ZeroPzNeutrinoProducer` =
@@ -263,20 +267,6 @@ Plan and decisions: `notes/zxtest_AN/review1_plan.md`.
 
 ## 2026-11-16 Corrupted `slimmedJetsAK8` pt (question for JME/PAT)
 - The two ZX_test jets with MiniAOD pt 88/165 GeV are ~340 GeV jets (gen jet, subjets, AK4 jet agree): the stored p4 is scaled by 0.27/0.51, not by any JEC (V4 L2L3 >= 1.06). None in 1.5M AK8 jets elsewhere. Daughters were dropped because of the corrupted pt. Written up in `pog_question_ak8_corrupt_pt.md`.
-
-## 2026-11-17 Background production `20261117_zxb2bbkg` submitted (TTto2L2Nu, WW, single top)
-- Manifest `production/samples_zxb2b_bkg.yaml` (boostedV 85ca453 at submission; ZX_test.yaml unchanged from 20261116_zxb2b): 15 CRAB tasks,
-  839 jobs, ~300k events/job, base datasets only (no `_ext1`). Samples: TTto2L2Nu_powheg (rerun with the pT > 200 and back-to-back
-  selections), WWto2L2Nu_powheg, t-channel 4FS powheg-madspin (top/antitop x LNu/2Q), tW powheg (TWminus/TbarWplus x 2L2Nu/LNu2Q/4Q),
-  s-channel (TBbartoLplusNuBbar, TbarBtoLminusNuB amcatnlo, TBbarto2Q powheg).
-- Dry run: all 15 test jobs exit 0, no exceptions; CRAB's runtime estimates (400-1700 min) come from an 11-event test and are not meaningful.
-- Gap (accepted by the user): the hadronic antitop s-channel sample does not exist in Summer22EE (`TBbarto2Q-s-channel` is top only: 3000/3000
-  events have a top, none an antitop; checked on the first MiniAOD file). It would be 4.534 x 0.6741 = 3.06 pb. To be neglected if the
-  selection acceptance of fully hadronic modes is negligible (to be checked on the new samples).
-- Cross sections (`analysis/xsec.yaml`): GEN wiki 13.6 TeV top-group inclusive NNLO values (t-channel 145.0/87.2, tW 87.9 for top+antitop,
-  s-channel 7.244/4.534 pb) x W BRs (lep 3 x 0.1086 = 0.3258, had 0.6741). Unverified assumptions: t/s-channel LNu/2Q refers to the top
-  decay (W BR alone); tW LNu2Q covers either W leptonic (factor 2); L includes tau.
-- ZZto4Q_powheg and WZto4Q_powheg cross sections are still null (not in this manifest).
 
 ## 2026-11-17 Alternative jet axes, subjet JEC/JER soft-drop mass, charge/energy correlators
 Plan and decisions: `axesPolarimetry_plan.md`; questions: `axesPolarimetry_questions.md`.
@@ -423,13 +413,6 @@ datasets only; a separate LHE production; QCD/Higgs dR figures with the parton /
 `DileptonSelector` `leptonPtrs`, observable `collections:`, manifest `writeConstituents`, `ZX_jetfree.yaml`. Details,
 validation and decisions: `simulation/jetFreeEEC_plan.md`, `analysis/SENSITIVITY_JOURNAL.md`.
 
-## 2026-11-19 Jet-free test production `20261119_jetfree` submitted
-`samples_jetfree.yaml` (ZX_jetfree.yaml: RecoEvtAll with lostTracks and details, GenEvtAll, constituents only;
-writeConstituents), CRAB, from a clean tree (boostedV 4c06175; JetSetup cbc4715, EventSelection
-702da98, EECs 2657c4b). Jobs: DY 400-600 18, DY 600 19, WZ 47, ZZ 149, qq->ZH(bb) 7. Dry run: no fatal errors, memory
-<= 1.9 GB, longest job 802 min (ZH); the `cling::AutoLoadingVisitor` messages also appear in all earlier productions.
-Expected output ~28 GB (55.7 kB per written event).
-
 ## 2026-11-19 Jet-free production: zero-pT dressing photon failure, fix
 - `20261119_jetfree` status at 18:30: DY tasks complete (18/18, 19/19); WZ, ZZ, ZH running. WZ job 17 failed
   deterministically (exit 8001, both attempts) on event 1:9001:6318081: `EventEECJetProducer/jetsGenEvtAllRaw` found no
@@ -462,20 +445,6 @@ Expected output ~28 GB (55.7 kB per written event).
 - End to end, 500 dev DY PTLL-400to600 events (215 written): each of the four collections is filled exactly in the
   events where its channel passes (reco Zmumu 104/104, Zee 99/99; gen 104/104, 107/107); no selected lepton (208 muons,
   198 electrons) has a constituent within dR 0.01 and 20% in pt in its own channel's collection.
-
-## 2026-11-19 `20261119_jetfree` status: three WZ jobs lost to the zero-pT photon
-CRAB status (`status.py --tag 20261119_jetfree`), evening of 2026-11-19: DY 400-600 18/18 and DY 600+ 19/19 complete;
-WZ 32/47 finished, 3 failed, 12 running or transferring; ZZ 127/149 finished, 22 running or transferring; ZH 6/7.
-WZ jobs 2, 17 and 19 failed all three attempts with exit 8001 in `EventEECJetProducer/jetsGenEvtAllRaw`, each on a
-dressing photon whose pt packs to 0 (2.8e-12, 4.9e-13, 9.9e-11 GeV; events 1:9001:6318081, 1:19230:13499399,
-1:15698:11019348): the failure fixed above, deterministic, so resubmitting is useless. Whether to merge without them
-(as for job 17) awaits the user.
-
-## 2026-11-20 `20261119_jetfreefull` status and first merge
-CRAB status 2026-11-20 morning: DY 200-400 285/286 finished (1 failed), DY 400-600 175/180 (5 failed), DY 600+ 181/186
-(5 failed), ZH 7/7; WZ 44/47 and ZZ 148/149 finished, the rest running. User (2026-11-20): small numbers of failed
-jobs are accepted. Merged with `merge.py --allow-missing` (DY, ZH): eventsWritten DY 2013713 / 1510322 / 1476708,
-ZH 44264. Old `20261119_jetfree`: WZ 39 finished / 8 failed, ZZ 146/149, ZH 7/7; superseded, not merged yet.
 
 ## 2026-11-20 Extra-jet veto on for future productions
 - User decision (Q4 of `analysis/E2C_NEXT_QUESTIONS.md`): `backToBack.extraJetAlphaMax: 0` (any extra AK4 jet vetoes)

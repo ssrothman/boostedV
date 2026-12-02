@@ -33,7 +33,7 @@ Everything lives in `literature/`. Fetched papers, abstracts and HEPData are dat
    from verified notes; never compute, convert, round or combine.
 8. **Report** (`checkin.md` style): numbers copied from the synthesis files, judgements marked as proposals.
 
-Extraction runs one subagent per paper, verification one per batch of notes. Propose each batch (papers, number of
+Extraction runs one `lit-extractor` subagent per paper, verification one `lit-verifier` per batch of notes (`.claude/agents/`). Propose each batch (papers, number of
 agents, model) and spawn only after the user's OK.
 
 ## Citing

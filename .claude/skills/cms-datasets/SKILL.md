@@ -64,4 +64,4 @@ A dataset only on tape (or only at sites whose stage-out fails, see cms-producti
 
 ## Copying files
 `xrdcp root://cmsxrootd.fnal.gov/<lfn> <scratch or testdata/>` (any site via the redirector; `root://cmseos.fnal.gov/`
-for EOS). Never the EOS FUSE mount. Copies for development go in the git-ignored `testdata/`.
+for EOS). Copies for development go in the git-ignored `testdata/`.

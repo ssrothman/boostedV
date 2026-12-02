@@ -1,30 +1,33 @@
 ---
 name: an-writing
-description: Use when writing or editing the ZX_careful analysis note (notes/ZX_careful_AN) — prose, sections and appendices, generated tables and figures (make_*.py), numbers quoted in the text, citations, the abstract status block, and building the PDF. Figures follow the cms-plotting skill.
+description: Use when writing or editing the analysis note (the current AN, now notes/ZX_careful_AN) — prose, sections and appendices, generated tables and figures (make_*.py), numbers quoted in the text, citations, the abstract status block, and building the PDF. Figures follow the cms-plotting skill.
 ---
 
-# Analysis note (`notes/ZX_careful_AN`)
+# Analysis note
+
+`<AN>` is the current AN directory and `<main>.tex` its main file, `<figures>` its figures directory (CLAUDE.md,
+*Current study*).
 
 ## Layout
-- `ZX_careful_AN.tex`: preamble (macros `\pt`, `\GeV`, `\TeV`, `\ptll`, `\ptj`, `\code`), the abstract with its status
+- `<main>.tex`: preamble (macros `\pt`, `\GeV`, `\TeV`, `\ptll`, `\ptj`, `\code`), the abstract with its status
   block, the main body; appendices `appendix_<topic>.tex` via `\input`.
 - Generated, committed, never edited by hand: `appendix_<topic>_table_*.tex`, `samples_table.tex`,
-  `numbers_<step>.tex`. Figures are generated but not committed: `plots/ZX_careful_AN/figures/` (git-ignored;
+  `numbers_<step>.tex`. Figures are generated but not committed: `<figures>` (git-ignored;
   `anPaths.FIGURES`, `\graphicspath` in the preamble), so the AN builds only where they exist. Each comes from a
   `make_*.py` whose docstring names its inputs, environment and outputs; to change one, change the script and rerun it.
-  Figures whose inputs are gone (steps 3-4) exist only in `plots/` and in git history before 2026-12-01: never delete
+  Figures whose inputs are gone (ZX_careful steps 3-4) exist only in `plots/` and in git history before 2026-12-01: never delete
   them.
 - `references.bib` (biblatex + biber, numeric-comp).
 
 ## Build
 ```
-cd notes/ZX_careful_AN && latexmk ZX_careful_AN.tex      # latexmkrc here is a symlink to .vscode/latexmkrc
+cd <AN> && latexmk <main>.tex      # latexmkrc here is a symlink to .vscode/latexmkrc
 ```
 Every latexmk call uses `.vscode/latexmkrc` (as LaTeX Workshop does via `-r`): from elsewhere, or for a new document
 directory without the symlink, `latexmk -r <repo>/.vscode/latexmkrc path/DOC.tex`; never pass `-pdf`/`-outdir`/`-auxdir`
 by hand. A new LaTeX document gets a `latexmkrc` symlink to `.vscode/latexmkrc` in its directory (intermediates,
 PDFs and images are ignored by extension repo-wide). Intermediate
-files go to `.latex-build/`, the log is `.latex-build/ZX_careful_AN.log`; only the PDF and its
+files go to `.latex-build/`, the log is `.latex-build/<main>.log`; only the PDF and its
 SyncTeX file (git-ignored, read by LaTeX Workshop) appear beside the source. TeX Live is `~/nobackup/texlive-install`
 (on PATH). After every edit, build and report from the log: errors, undefined references or citations, and multiply
 defined labels must be zero; report new overfull boxes. Read the changed pages of the PDF when a figure or table
@@ -41,8 +44,8 @@ changed.
 - `python3 -m unittest test_anNumbers` (`TEX_TEST=1` also compiles).
 
 ## A step's update
-Per `ZX_careful.md` conventions: update the main body, add (or extend) the step's appendix, update the abstract's status
-block and the step table in `ZX_careful.md`. Each appendix states the method, tools, POG recommendations followed,
+Per the study file's conventions (CLAUDE.md, *Current study*): update the main body, add (or extend) the step's appendix,
+update the abstract's status block and the step table in the study file. Each appendix states the method, tools, POG recommendations followed,
 validation, and results with their production tag and inputs.
 
 ## Figures

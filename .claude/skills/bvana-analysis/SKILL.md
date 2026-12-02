@@ -15,8 +15,8 @@ writing a new script.
 - **Ask first, every time:** real condor submissions (`run.py --backend condor`, `condor.py study|scan`),
   `condor.py resubmit`, `collect --allow-missing`, editing `xsec.yaml` values, deleting anything under `analysis/work/`
   or `plots/`.
-- **Never:** the EOS FUSE mount; inputs come from the production registry `simulation/production/work/<tag>/<sample>/
-  merged/sample.json` (never delete it) or via `xrdcp root://cmseos.fnal.gov//store/...`.
+- **Never:** delete the production registry `simulation/production/work/<tag>/<sample>/merged/sample.json` (the inputs of
+  `--tag`).
 
 ## Environment
 ```
@@ -26,10 +26,10 @@ pip install --no-deps -e ..    # once per environment, and after pyproject.toml 
 ./build_eecs_py.sh             # once, and after changing simulation/EECs (pybind module in bvana/_ext/)
 ```
 uproot's XRootD reads can fail in this env (`TypeError: integer argument expected for offset`): `xrdcp` the file to
-scratch, or use the CMSSW python with `handler=uproot.source.xrootd.XRootDSource`; never fall back to FUSE.
+scratch, or use the CMSSW python with `handler=uproot.source.xrootd.XRootDSource`.
 
 ## Procedure
-1. **Config:** start from the closest file in `analysis/configs/` (`ZX_careful_step7.yaml` is the settled selection);
+1. **Config:** start from the closest file in `analysis/configs/` (the settled selection: CLAUDE.md, *Current study*);
    expression levels decide what a region cut drops (README table).
 2. **Smoke test** on one local NANO: `python3 run.py CONFIG --files NAME=nano.root -o scratch.coffea` (xrdcp a merged
    file first); check the cutflow and a histogram before a full run.
@@ -37,8 +37,8 @@ scratch, or use the CMSSW python with `handler=uproot.source.xrootd.XRootDSource
    `--backend condor [--files-per-job N --memory MB] --dryrun`, then (after OK) without `--dryrun`; `condor.py status
    work/NAME`, then `collect` (writes the `-o` path).
 4. **Plots:** cms-plotting skill (`plot.py`, `plotting/`).
-5. **Record:** step results in `ZX_careful.md` (and the AN when it is a step deliverable), ZX_test-era sensitivity work in
-   `SENSITIVITY_JOURNAL.md`: the config, input tags, lumi, command, output location, and the numbers. Outputs live under
+5. **Record:** step results in the study file (and the AN when it is a step deliverable), other work in the matching
+   journal (CLAUDE.md, *Current study*): the config, input tags, lumi, command, output location, and the numbers. Outputs live under
    `plots/<name>/` (git-ignored).
 
 ## Normalisation

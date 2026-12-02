@@ -37,7 +37,6 @@ scram b -j8 && scram b runtests          # from $CMSSW_BASE/src, never via a sym
   not rebuild and the old binary stays. `touch` restored sources before `scram b`.
 - `TestProcessor` needs `JobReportService` for `TFileService`; calling `testBeginRun` after `test()` crashed in
   `clearPrincipal`, so test run-level products first.
-- Never use the EOS FUSE mount; copy inputs with `xrdcp root://cmseos.fnal.gov//store/...`.
 
 ## Mutation checks (C++)
 Tests must be shown to discriminate (CLAUDE.md). Per mutation: edit the source, `scram b` from `src/`, **confirm it
@@ -52,8 +51,8 @@ Every tracked module parameter is set from the analysis YAML (no `fillDescriptio
 2. `configs/analysis.schema.yaml` (closed objects, every key required); the module gets the value in its package's
    python cff (e.g. `JetSetup/python/eecJets_cff.py`, `EventSelection/python/eventSelection_cff.py`);
    `configs/analysisConfig.py` `crossCheck` if it refers to other keys;
-3. the value in `default.yaml` and `ZX_test.yaml`, then `python3 generate.py --what configs` from `simulation/`
-   (ZX_careful configs derive from ZX_test) and `--check`; a new NANO table or column also goes in `simulation/NANO.md`;
+3. the value in `default.yaml` and the study's base configuration, then `python3 generate.py --what configs` from
+   `simulation/` (it derives the study's configs from the base; CLAUDE.md, *Current study*) and `--check`; a new NANO table or column also goes in `simulation/NANO.md`;
 4. a run of `test_analysisConfig` (it checks that every tracked parameter is set from the YAML); a parameter passed
    through unchanged needs no test of its own.
 

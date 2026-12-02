@@ -66,8 +66,8 @@ Tests: `python3 -m unittest discover -s .claude/skills/cms-plotting/tests` (dev 
    lumi text; `legend` then places the legend and the headroom. Grids of panels: one CMS label above the whole grid (`figureLabel`),
    `figureLegend` below, panel names as handle-free legend titles, a ratio sub-pad per panel.
 7. **Save** PDF and PNG (`cmsplot.save`), always under `plots/<name>/` at the repo root (git-ignored), never in the
-   source tree: images are not committed (`.gitignore` ignores them repo-wide). AN figures: `plots/ZX_careful_AN/figures`
-   (`notes/ZX_careful_AN/anPaths.FIGURES`, found by the AN through `\graphicspath`).
+   source tree: images are not committed (`.gitignore` ignores them repo-wide). AN figures: the AN's figures directory
+   (CLAUDE.md, *Current study*; `anPaths.FIGURES` in the AN directory, found by the AN through `\graphicspath`).
 
 ## General visualization rules (kept from dataviz)
 - Choose the form by the job: distribution → histogram; shape comparison → area-normalised overlay plus ratio;

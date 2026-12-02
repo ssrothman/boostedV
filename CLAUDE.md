@@ -4,7 +4,44 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
+boostedV: energy correlators of boosted jets recoiling against a Z→ℓℓ boson in CMS Run 3. A CMSSW workflow
+(`simulation/`) writes a custom NANO with energy-correlator tables, the columnar analysis `bvana` (`analysis/`) reads
+it, and the results go into an analysis note (`notes/`). Layout: `README.md`. Our work list: `TODO.md`; questions for
+POGs and open decisions: `OPEN_QUESTIONS.md`.
 
+### Current study
+Every pointer to the current study is in this table; skills and READMEs refer to these roles, not to the names. When
+the study changes, update the table and the code pointers below it.
+| Role | Now |
+|---|---|
+| study status file (steps, conventions, settled selection) | `ZX_careful.md` |
+| analysis note (directory, main file) | `notes/ZX_careful_AN/`, `ZX_careful_AN.tex` |
+| AN figures (git-ignored) | `plots/ZX_careful_AN/figures/` |
+| base production configuration and its derived configs | `simulation/configs/ZX_test.yaml` → `ZX_careful_<step>.yaml` (`simulation/generate.py`) |
+| sample manifests | `simulation/production/samples_ZX_careful_<step>.yaml` (`make_step<N>_samples.py`, `generate.py`) |
+| settled analysis configuration | `analysis/configs/ZX_careful_step7.yaml` |
+| journals | `simulation/JOURNAL.md` (productions, CMSSW), `simulation/EECs/JOURNAL.md`, `analysis/SENSITIVITY_JOURNAL.md` (ZX_test-era sensitivity) |
+
+Code pointers to the same: `notes/ZX_careful_AN/anPaths.py` (`FIGURES`), `\graphicspath` in the AN preamble, the
+figures comment in the root `.gitignore`, the step chains in `simulation/generate.py`, and the `an-writing` skill's
+description. Study-specific code (step
+studies, `make_step*.py`) keeps its names.
+
+### Environments
+| Environment | Setup | For |
+|---|---|---|
+| mambaforge `dev` | `source /uscms/home/srothman/nobackup/mambaforge/bin/activate dev` | `bvana`, `cmsplot`, analysis and plotting scripts and tests, `correction summary` |
+| cmsenv | `cd /uscms_data/d3/srothman/eecdev/CMSSW_15_0_22/src && eval $(scramv1 runtime -sh)` | scram, cmsRun, `test_analysisConfig`, `edmProvDump`; with `source /cvmfs/cms.cern.ch/common/crab-setup.sh` after it: `status.py`, `merge.py`, crab |
+| coffea container | `/cvmfs/unpacked.cern.ch/registry.hub.docker.com/coffeateam/coffea-almalinux9:2026.11.0-py3.13` (`IMAGE` in `analysis/condor.py`) | every analysis condor job (`condor.py`, `run.py --backend condor`) |
+| LCG view | `source /cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh` | a cvmfs alternative for condor jobs; `notes/ZX_careful_AN/make_step4_results.py` (per its docstring) |
+| system `python3` | none | the hooks, `test_generate`, `literature/tools/` |
+
+Code that runs on condor must work in an environment shipped on cvmfs (normally the coffea container, else an LCG view):
+the dev env lives in `~/nobackup` and is not on the workers. A script's docstring names its environment; when it does
+not, add it.
+
+EOS is read only through xrootd (`root://cmseos.fnal.gov//store/...`, `xrdfs`, `xrdcp`), never through the FUSE mount
+`/eos/uscms` (a hook enforces it).
 
 ## Behavior
 
@@ -45,7 +82,7 @@ Four kinds of content stay out: what other functions, callers, or tests do; what
 If you catch yourself arguing in a comment that a hazard is tolerable, stop: say in a line what in the code prevents it, and if nothing prevents it, that is a code finding, handled as code. A wrong comment is repaired by deleting the false sentence, not by writing a more careful one.
 
 - Ensure that it is completely clear what the desired behavior should be. If it is unclear or ambiguous, ask additional questions.
-- For large tasks write a clear plan and confer with the human about whether the plan is correct. The plan should be in a dedicated markdown file to avoid context creep.
+- For large tasks write a clear plan and confer with the human about whether the plan is correct. The plan goes in `planning/<topic>_plan.md` (not in context) and is deleted once implemented; what is kept goes to the journal.
 - Make only the SMALLEST change that achieves the clear objective. Do not touch any code that is not related to the task at hand.
 - All new behavior should be documented; only nontrivial behavior also needs unit tests (step 2).
 
@@ -63,13 +100,16 @@ Durable project memory is for facts about this project that are expensive to red
 
 Skills in `.claude/skills/` (overview in `README.md`): `cmssw-dev`, `cms-production`, `cms-datasets`, `bvana-analysis`,
 `cms-plotting`, `an-writing`, `pog-recommendations`, `literature`. Load the matching skill before working in its area.
-`.claude/settings.json` turns off the generic `dataviz` skill, holds a read-only command allowlist, and runs
-`.claude/hooks/block_eos_fuse.py`, which denies any access to the EOS FUSE mount (use xrootd). When adding or removing
-a skill, hook or tool, update this list and the README's tooling table.
+`.claude/settings.json` turns off the generic `dataviz` skill, holds a read-only command allowlist, and runs two hooks:
+`block_eos_fuse.py` denies any access to the EOS FUSE mount, and `allow_safe_workflow.py` approves the commands the skills
+list as allowed without asking (dry runs, status, tests, ...), which prefix rules cannot express. A change to a skill's
+permission list needs the same change in that hook and its test (`.claude/hooks/`). Sub-agent types in `.claude/agents/`:
+`lit-extractor` and `lit-verifier` (literature skill), `reviewer` (independent review of a nontrivial change). When
+adding or removing a skill, hook, agent or tool, update this list and the README's tooling table.
 
 ## Agent workflows
 
-- Sub-agents are allowed to spawn further sub-agents unless the project's CLAUDE.md says otherwise. ALWAYS give sub-agents meaningful, concise names if able. Use Opus high thinking for sub-agents that are planners or reviewers. Use Opus high thinking for sub-agents that are implementers.
+- Sub-agents are allowed to spawn further sub-agents unless the project's CLAUDE.md says otherwise. ALWAYS give sub-agents meaningful, concise names if able. Use Opus with high thinking for every sub-agent (planners, reviewers and implementers).
 - The default name of the lead agent session for messaging is "team-lead", not "main". Never message "main" in multi-agent workflows unless an agent actually needs to message itself.
 - In agent-to-agent communications, all agents will be referred to by their session name. If a session does not have a name, use its uuid.
 - There is no need to respond or report when receiving a bare idle ping from a sub-agent.

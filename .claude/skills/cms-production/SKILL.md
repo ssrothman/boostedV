@@ -14,8 +14,7 @@ merge semantics, tests). This skill is the operating procedure.
 - **Ask first, every time:** real submissions, `status.py --resubmit` / `crab resubmit`, `merge.py --allow-missing`,
   `--recover-tag`, `submit.py --allow-dirty`, a recovery manifest, anything that deletes or moves files on EOS or in
   `production/work/`. Past answers do not carry over to a new tag.
-- **Never:** the EOS FUSE mount (`/eos/uscms/...`, not even `ls`); use `xrdfs`/`xrdcp root://cmseos.fnal.gov//store/...`.
-  Never delete `production/work/`: `work/<tag>/<sample>/merged/sample.json` is the sample registry `analysis/run.py
+- **Never** delete `production/work/`: `work/<tag>/<sample>/merged/sample.json` is the sample registry `analysis/run.py
   --tag` and `analysis/condor.py study` read; it is the only part of `work/` in git (commit it after each merge). Only `--stage`d tags have a copy on EOS (`<outDir>/<sample>/merged/`;
   steps 6 and 6b as of 2026-12-01); others are rebuilt with `merge.merge(outDir, ...)` under cmsenv.
 
@@ -33,7 +32,8 @@ cd /uscms_data/d3/srothman/boostedV/simulation/production
   first tarball, so rebuilt libraries need a new tag (submit.py refuses a changed code state).
 
 ## Procedure
-1. **Manifest.** ZX_careful steps: write `make_step<N>_samples.py`, add it to `manifestSteps` in `simulation/generate.py`,
+1. **Manifest.** Steps of the current study (CLAUDE.md): write `make_step<N>_samples.py`, add it to `manifestSteps` in
+   `simulation/generate.py`,
    run `python3 generate.py --what manifests`, then `--check` (also `--what configs` if the analysis YAML changed) and
    `python3 -m unittest test_generate`. Hand-written manifests: follow the README's manifest fields. Size jobs with
    *Job sizing* below. Commit everything first: submissions record provenance and refuse a dirty tree.
@@ -43,9 +43,9 @@ cd /uscms_data/d3/srothman/boostedV/simulation/production
 4. **Monitor:** `./status.py --tag TAG [SAMPLE ...]`. Triage every failure (below) before proposing a resubmit.
 5. **Merge:** `./merge.py --tag TAG NAME ... --stage` once complete. CRAB needs a `status.py` run first (it saves the
    job list). Missing jobs: report counts and causes, then ask about `--allow-missing` or a recovery tag.
-6. **Record:** commit the new `merged/sample.json` files (when the user asks for commits); in `simulation/JOURNAL.md` (newest at the end, add to its contents list): tag, manifest, boostedV and
+6. **Record:** commit the new `merged/sample.json` files (when the user asks for commits); in `simulation/JOURNAL.md` (newest at the end, with an anchored line in its contents list): tag, manifest, boostedV and
    submodule commits, jobs per sample, failures with exit codes and causes, the user's decisions, merged counts
-   (`eventsWritten`, genEventSumw vs DAS), and the EOS location. Update `ZX_careful.md` for a step production.
+   (`eventsWritten`, genEventSumw vs DAS), and the EOS location. Update the study file for a step production.
 
 ## Failure triage
 Logs: condor `work/<tag>/<sample>/logs/job_<cluster>_<proc>.{out,err}`; CRAB `crab status --verboseErrors -d <task dir>`.

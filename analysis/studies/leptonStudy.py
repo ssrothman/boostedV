@@ -3,6 +3,9 @@ simulation/configs/leptonStudy_cfg.py. Definitions and results: AN Appendix A.
 
     python3 studies/leptonStudy.py --variants ../simulation/configs/ZX_careful_step2.yaml --sample NAME FILE [FILE ...] [--csv out.csv]
 
+mambaforge dev env. Memory: a whole high-pT DY file needs > 10 GB; read in --chunk slices (default 20000 entries) it peaks
+at ~5 GB, so condor jobs (a cvmfs environment: CLAUDE.md, Environments) request 8000 MB.
+
 Per sample and variant (all weighted by Generator_weight):
   den        events with a generator Z -> ll of the variant's flavour inside the acceptance (dressed leptons)
   true       events whose selected pair is that Z's two leptons (matched final-state pTs, opposite members)
