@@ -57,6 +57,14 @@ Ideas and results should be documented clearly in human-readable markdown files.
 
 Durable project memory is for facts about this project that are expensive to rediscover: build quirks, tooling traps, architectural decisions and the reasons behind them. Do not record general lessons about how to reason, verify, review, or run agents—that is reasoning you should redo, not state you should carry. Before writing a memory, name what would make it retirable; if nothing ever could, it is a belief rather than a fact and does not belong. Project memory that is mostly about how to be an agent has stopped being about the project, and should be pruned rather than extended.
 
+## Tooling
+
+Skills in `.claude/skills/` (overview in `README.md`): `cmssw-dev`, `cms-production`, `cms-datasets`, `bvana-analysis`,
+`cms-plotting`, `an-writing`, `pog-recommendations`, `literature`. Load the matching skill before working in its area.
+`.claude/settings.json` turns off the generic `dataviz` skill, holds a read-only command allowlist, and runs
+`.claude/hooks/block_eos_fuse.py`, which denies any access to the EOS FUSE mount (use xrootd). When adding or removing
+a skill, hook or tool, update this list and the README's tooling table.
+
 ## Agent workflows
 
 - Sub-agents are allowed to spawn further sub-agents unless the project's CLAUDE.md says otherwise. ALWAYS give sub-agents meaningful, concise names if able. Use Opus high thinking for sub-agents that are planners or reviewers. Use Opus high thinking for sub-agents that are implementers.
