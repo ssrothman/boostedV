@@ -486,4 +486,12 @@ validation and decisions: `simulation/jetFreeEEC_plan.md`, `analysis/SENSITIVITY
   PSWeight 4, LHEScaleWeight 9, Pileup_weight present. `particleNet_WVsQCD` is -10 for some jets (MiniAOD default).
 - Manifest `production/samples_Vpol_tt_semi_pilot.yaml` (condor, `/store/user/srothman/boostedV`): 20 samples, the
   first <= 2% of the files of each, ~400k events per job, 178 jobs, ~70M input events; projected output ~75 GB.
+- Submitted as `20261202_vpolttsemi-pilot` (eef3c38, JetSetup 5a2d1e4; 178 condor jobs) and removed after ~10 min: job 3
+  of DYto2L-2Jets_PTLL-600 failed (exit 65) in `WmunuMuonSFTable`: "term id (pt 1.3988, eta 1.62091): Index below
+  bounds". Cause (reproduced on event 1:34879:142895998, file .../120000/0e10b6b5-...root): with `dressing: fsr` the SF
+  producer matches the dressed lepton to the nearest same-charge muon within dR 0.5 (`_matchDR`), here a 1.4 GeV
+  tracker muon at dR 0.099 instead of the selected 43 GeV muon. The `objectTables` columns use the same matching, so
+  ZX_careful productions with fsr dressing can carry another muon's detail columns in rare events (code finding, not
+  fixed). Pilot config now `dressing: none` (dR 0.1 matching, selected muon = MiniAOD muon): the event then gives
+  SF 1.027 for the 43 GeV muon; the TTtoLNu2Q 400-event validation passes unchanged. Resubmission under a new tag.
 

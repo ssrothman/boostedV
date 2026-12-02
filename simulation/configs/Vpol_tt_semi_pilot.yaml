@@ -213,8 +213,10 @@ selection:
         - {name: hoe, type: float, precision: -1, doc: 'H/E',
            expr: 'hadronicOverEm()'}
 
+    # No dressing: with dressing, the SF and objectTables producers match the dressed lepton to the nearest same-charge
+    # muon within dR 0.5, which can be a soft muon (seen in DY PTLL-600: a 1.4 GeV muon for a 43 GeV one).
     dressing:
-      mode: fsr
+      mode: none
       fsr: {muonPtMin: 3.0, muonEtaMax: 2.4, elePtMin: 5.0, eleEtaMax: 2.5, photonPtMin: 2.0,
             deltaROverEt2Max: 0.05, isolation: 2.0}
       cone: {coneSize: 0.1, photonPtMin: 0.0, applyPuppiWeights: true}

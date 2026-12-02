@@ -21,3 +21,8 @@ once it is answered and record the answer in `Vpol_tt_semi_JOURNAL.md`.
    ℓ+MET channel (no MET or m_T cut, ℓ pT > 27/33 GeV) and with a reco or gen AK8 jet above 180 GeV (MiniAOD JECs);
    no JES/JER jet-table variations (offline from rawPt, area, Rho, jerFactor); no QCD (1/400 MuEnriched 470–600 events
    pass); the ext1/ext2 TTtoLNu2Q datasets left out. Change any of these?
+2. **Lepton dressing in the full-sim pilot.** The pilot runs with `dressing: none`: with FSR dressing, the muon SF and
+   objectTables producers match the dressed lepton to the nearest same-charge muon within ΔR 0.5, which can be a soft
+   muon (a 1.4 GeV muon instead of the selected 43 GeV one in a DY event; also latent in the ZX_careful fsr-dressed
+   productions, recorded in `simulation/JOURNAL.md`). Fixing the matching (match to the dressed lepton's source
+   pointer) is a CMSSW change. Should it be fixed before the scaled-up production? Meanwhile: undressed leptons.
