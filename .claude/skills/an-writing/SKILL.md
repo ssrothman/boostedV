@@ -1,6 +1,6 @@
 ---
 name: an-writing
-description: Use when writing or editing the analysis note (the current AN, now notes/Vpol_AN) — review cycles (human-review-N.md), prose, sections and appendices, generated tables and figures (make_*.py), numbers quoted in the text, citations, the abstract status block, and building the PDF. Figures follow the cms-plotting skill.
+description: Use when writing or editing the analysis note (the current AN, now notes/Vpol_tt_semi_AN) — review cycles (human-review-N.md), prose, sections and appendices, generated tables and figures (make_*.py), numbers quoted in the text, citations, the abstract status block, and building the PDF. Figures follow the cms-plotting skill.
 ---
 
 # Analysis note

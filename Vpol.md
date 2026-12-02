@@ -1,5 +1,7 @@
 # Vpol: polarization and spin-density matrix of boosted hadronic vector bosons
 
+**Frozen 2026-12-02.** Continued as Vpol_tt_semi (`Vpol_tt_semi.md`); the AN `notes/Vpol_AN/` is no longer edited.
+
 Feasibility study: which parts of the spin-density matrix ρ of a boosted V → qq̄ (V = W, Z) in an AK8 jet can be
 extracted from lab-frame one-point energy correlators (E1C), energy- and charge-weighted, in which final states, with
 what precision and systematics. Details, numbers and plots: the AN `notes/Vpol_AN/`. Plan: `planning/Vpol_plan.md`.

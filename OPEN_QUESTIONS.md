@@ -32,6 +32,10 @@ Details: `simulation/EventSelection/README.md` § "Muon corrections: points to c
 2. **AK8 PUPPI jet ID.** In CMSSW_15_0_22 `PFJetIDSelectionFunctor.h` (TIGHTLEPVETO block, ~line 1030), `if (RUN3...) set("CHF", 0.01); else if (RUN3...FG...) set("NHF", 0.99);` makes the `else if` unreachable, so TightLepVeto for `RUN3PUPPIruns2022FGruns2023CD` keeps NHF < 0.90, unlike Tight, the JME table (`cms-jme-jmar/recommendations/jet-identification`) and `jetid.json.gz` (NHF < 0.99). Against `jetid.json.gz` on 69 298 jets: TightLeptonVeto differs for 8 (2 at |eta| < 2.4). We now use `jetid.json.gz` (`JetSetup/plugins/JetId.h`). To report to JME / CMSSW.
 3. **AK8 JEC on MiniAOD.** The GT `130X_mcRun3_2022_realistic_postEE_v6` carries `Summer22EE_AK8PFPuppi_offline_v2` (JEC) and `Summer22EE_*_AK8PFPuppi_offline_v1` (JER), not the recommended `Summer22EE_22Sep2023_V4` / `JRV2`, so the central MiniAOD tools (`updateJetCollection`, `SmearedPATJetProducer`) need the payloads as sqlite or text files. We read the POG JSON with our own producers; is that acceptable, or is a sqlite payload preferred?
 
+4. **No 2024 MET XY correction.** `Run3-24CDEReprocessingFGHIPrompt-Summer24-NanoAODv15/JME` (2026-07-16) has no
+   `met_xyCorrections` file, and the JME MET page lists none for 2024 (a CMS Talk thread "MET XY corrections for 2024"
+   is linked from the JME FAQ). `Vpol_tt_semi_pilot.yaml` runs without the XY shift (optional per JME). Is one planned?
+
 ## Ask the EGM POG
 1. **Gen electrons in the ECAL barrel–endcap gap** (review 1). The gen channels drop gen electrons with 1.4442 < |eta| < 1.566 to mirror the reco supercluster cut (on the gen eta, since gen electrons have no supercluster). Is this recommended for unfolding to particle level, or should the gap be treated as an efficiency/migration?
 

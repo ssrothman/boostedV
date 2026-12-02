@@ -16,7 +16,7 @@
 *.xdv
 *.synctex.gz
 
-# Figures and built documents: plots are generated under plots/ (AN figures: plots/Vpol_AN/figures; earlier: plots/ZX_careful_AN/figures), never committed
+# Figures and built documents: plots are generated under plots/ (AN figures: plots/Vpol_tt_semi_AN/figures; earlier: plots/Vpol_AN/figures, plots/ZX_careful_AN/figures), never committed
 *.pdf
 *.png
 *.jpg
