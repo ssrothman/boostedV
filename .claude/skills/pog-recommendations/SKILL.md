@@ -39,7 +39,8 @@ description: Use whenever choosing, implementing, checking or citing a CMS POG r
   that implements it, and in the AN (an-writing skill).
 - Every deviation from a recommendation is stated in the AN with its reason; meanwhile-choices for unclear points go
   to `OPEN_QUESTIONS.md`.
-- Ported numbers (tables, binnings, constants) get a test against the source, as
+- Ported tables and binnings (transcription is easy to get wrong; a single constant cited at its use needs none) get
+  a test against the source, as
   `EventSelection/test/validation/checkHighPtTables.py` does against the MUO wiki and
   `JetSetup/test/validation/compareCentralJER.py` against the central JER; ported code gets a comparison with the
   POG reference implementation (e.g. `checkMuonCorrections.py` vs `MuonScaRe.py`).

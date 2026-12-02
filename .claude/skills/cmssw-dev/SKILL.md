@@ -48,13 +48,14 @@ test. Compile-fail ctest cases: check that a compiling mutant matches no expecte
 ## Adding a configurable parameter
 Every tracked module parameter is set from the analysis YAML (no `fillDescriptions` default may be relied on;
 `test_analysisConfig` checks this). A new parameter needs:
-1. the module (`fillDescriptions` + use) and its unit test;
+1. the module (`fillDescriptions` + use), with a unit test if what it does with the value is nontrivial;
 2. `configs/analysis.schema.yaml` (closed objects, every key required); the module gets the value in its package's
    python cff (e.g. `JetSetup/python/eecJets_cff.py`, `EventSelection/python/eventSelection_cff.py`);
    `configs/analysisConfig.py` `crossCheck` if it refers to other keys;
 3. the value in `default.yaml` and `ZX_test.yaml`, then `python3 generate.py --what configs` from `simulation/`
    (ZX_careful configs derive from ZX_test) and `--check`; a new NANO table or column also goes in `simulation/NANO.md`;
-4. a validation that the YAML edit reaches the module (as `test_analysisConfig` does).
+4. a run of `test_analysisConfig` (it checks that every tracked parameter is set from the YAML); a parameter passed
+   through unchanged needs no test of its own.
 
 ## Commits
 A requested commit that touches a package covers both repos: commit in the submodule (conventional commit, author

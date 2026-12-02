@@ -53,8 +53,9 @@ Tests: `python3 -m unittest discover -s .claude/skills/cms-plotting/tests` (dev 
    - Ratio mode follows the correlation: independent → `uncorrelated`; numerator ⊂ denominator (efficiency,
      pass fraction) → `subset`; data/MC → `split` plus the MC band. Never draw the same uncertainty twice.
    - Data points: Poisson errors (`histplot(..., w2method='poisson')`).
-   - Any other operation: propagate to first order including correlations (or with toy replicas), and add a unit
-     test against toys.
+   - Any other operation: propagate to first order including correlations (or with toy replicas). Put nontrivial
+     propagation in `cmsplot` (or another backend) with a unit test against toys, not in the plotting script, which
+     needs no test of its own.
 5. **2D maps** need no error bars (a relative-uncertainty map only on request). Use a sequential colormap
    (`viridis`), `LogNorm` when the values span decades, and for signed values a diverging `RdBu_r` with
    `TwoSlopeNorm(0)`. Always add a colorbar with a label.

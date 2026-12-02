@@ -21,7 +21,9 @@ NON-NEGOTIABLE If you are working in a repository that has skills defined: searc
 When code is added:
 
 1. **Write the minimal program or edit** that achieves the goal.
-2. **Add unit tests** only for behavior that is nontrivial, complex, or easy to get wrong (a configuration value, a rename, or a one-line wiring change needs none).
+2. **Add unit tests only for nontrivial behavior**: logic that is complex or easy to get wrong (a formula, an algorithm, a selection, a parser, error propagation).
+   - Obvious behavior needs no test: a configuration value, a rename, a one-line wiring change, a straightforward call into tested code.
+   - Simple ad-hoc scripts (plotting wrappers, one-off studies, table or report generators) need no tests. Nontrivial logic they need belongs in a backend module (e.g. `cmsplot`, `bvana`), and that is what gets tested.
 3. **Carefully review the written code** (including the unit tests!) WITHOUT running it for logical correctness, efficiency, and bugs.
 4. **Run the code and the tests that could plausibly fail** because of the change, and validate the behavior. Run a pre-existing test only if the change could plausibly break it; do not rerun the full suite for a minor or configuration-only change.
 5. **IF THERE ARE ANY BUGS**: return to step one and loop
@@ -45,7 +47,7 @@ If you catch yourself arguing in a comment that a hazard is tolerable, stop: say
 - Ensure that it is completely clear what the desired behavior should be. If it is unclear or ambiguous, ask additional questions.
 - For large tasks write a clear plan and confer with the human about whether the plan is correct. The plan should be in a dedicated markdown file to avoid context creep.
 - Make only the SMALLEST change that achieves the clear objective. Do not touch any code that is not related to the task at hand.
-- All new behavior should be documented; nontrivial behavior should also be covered by unit tests.
+- All new behavior should be documented; only nontrivial behavior also needs unit tests (step 2).
 
 ## Research documentation
 
