@@ -1,6 +1,6 @@
 ---
 name: an-writing
-description: Use when writing or editing the analysis note (the current AN, now notes/Vpol_AN) — prose, sections and appendices, generated tables and figures (make_*.py), numbers quoted in the text, citations, the abstract status block, and building the PDF. Figures follow the cms-plotting skill.
+description: Use when writing or editing the analysis note (the current AN, now notes/Vpol_AN) — review cycles (human-review-N.md), prose, sections and appendices, generated tables and figures (make_*.py), numbers quoted in the text, citations, the abstract status block, and building the PDF. Figures follow the cms-plotting skill.
 ---
 
 # Analysis note
@@ -18,6 +18,19 @@ description: Use when writing or editing the analysis note (the current AN, now 
   Figures whose inputs are gone (ZX_careful steps 3-4) exist only in `plots/` and in git history before 2026-12-01: never delete
   them.
 - `references.bib` (biblatex + biber, numeric-comp).
+
+## Review cycles
+The AN evolves in rounds; round N is:
+1. Claude writes the draft, optionally with a markdown file of questions for the user (the study's questions file).
+2. The user writes `<AN>/human-review-N.md`: comments on the AN, answers to the questions, further ideas.
+3. Claude reads it and makes the updates, corrections and new studies it calls for, then builds the next draft. Every
+   comment, question, answer and idea gets an inline reply, also when no AN change is needed: a new paragraph directly
+   after the item, starting `> Claude:`, saying what changed (section, table, figure) or why nothing did. The
+   human-written text is never modified, reordered or deleted; replies are the only edits to the file.
+4. The next round reviews the new draft and the replies (`human-review-<N+1>.md`).
+
+Review files are committed and kept for the project's lifetime (never deleted or moved). Items deferred to a later
+round are replied to with the reason and recorded in the questions file or the plan.
 
 ## Build
 ```

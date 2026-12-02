@@ -32,7 +32,7 @@ Procedures live in Claude Code skills (`.claude/skills/<name>/SKILL.md`), readab
 | `cms-datasets` | DAS, rucio, McM, GlobalTags, certification JSONs and luminosity |
 | `bvana-analysis` | running the columnar analysis, normalisation, analysis condor jobs, tests |
 | `cms-plotting` | every plot: mplhep CMS style, process registry, ratio pads, uncertainties; helper package `cmsplot` |
-| `an-writing` | the analysis note: build, generated numbers (`anNumbers.py`), figures, style |
+| `an-writing` | the analysis note: review cycles (`human-review-N.md`), build, generated numbers (`anNumbers.py`), figures, style |
 | `pog-recommendations` | POG recommendations, the local doc mirrors, correction-file versions, POG questions |
 | `literature` | literature searches, extraction and verification, citations |
 
