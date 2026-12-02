@@ -1,5 +1,40 @@
 {
   "skillOverrides": {
     "dataviz": "off"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(condor_q)",
+      "Bash(condor_q *)",
+      "Bash(voms-proxy-info)",
+      "Bash(voms-proxy-info *)",
+      "Bash(dasgoclient *)",
+      "Bash(/cvmfs/cms.cern.ch/common/dasgoclient *)",
+      "Bash(xrdfs root://cmseos.fnal.gov ls *)",
+      "Bash(xrdfs root://cmseos.fnal.gov stat *)",
+      "Bash(crab status *)",
+      "Bash(pdfinfo *)",
+      "Bash(nm *)",
+      "Bash(edmProvDump *)",
+      "Bash(eos root://cmseos.fnal.gov ls *)",
+      "Bash(klist)",
+      "Bash(klist *)",
+      "Bash(edmDumpEventContent *)",
+      "Bash(correction summary *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor|Read|Edit|Write|NotebookEdit|Glob|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block_eos_fuse.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }

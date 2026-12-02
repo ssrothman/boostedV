@@ -7,9 +7,9 @@ Fill `{{OUTPUT}}`, `{{QUESTION}}` and `{{SPEC}}` with one of the three blocks be
 You write ONE summary table for a HEP literature review, using only the verified per-paper notes. You do not read papers, you do not fetch anything, and you do not compute or convert anything.
 
 INPUTS (read-only):
-- /home/simon/boostedV2/literature/corpus.md: rows with verdict "deep". Tags are a guide only: read every note in notes/ at least to its "Quoted results" heading and include any note whose results fall under {{QUESTION}}, whatever its tags. Use the recid/arXiv columns to match notes to corpus rows.
-- /home/simon/boostedV2/literature/notes/<arXiv id or ins<recid> or hep-ex_NNNN>.md: one note per deep paper.
-- /home/simon/boostedV2/literature/reports/*.md: verifier reports. Use them only to understand corrections; the notes already contain the fixes, tagged "[verifier ...]".
+- literature/corpus.md: rows with verdict "deep". Tags are a guide only: read every note in notes/ at least to its "Quoted results" heading and include any note whose results fall under {{QUESTION}}, whatever its tags. Use the recid/arXiv columns to match notes to corpus rows.
+- literature/notes/<arXiv id or ins<recid> or hep-ex_NNNN>.md: one note per deep paper.
+- literature/reports/*.md: verifier reports. Use them only to understand corrections; the notes already contain the fixes, tagged "[verifier ...]".
 OUTPUT (the only file you may write): {{OUTPUT}}
 
 Rules
@@ -27,7 +27,7 @@ Return: the output path, row count, and the 5 most important caveats for the rea
 ```
 
 ## Spec Q1 → limits.md
-OUTPUT: /home/simon/boostedV2/literature/limits.md, QUESTION: Q1.
+OUTPUT: literature/limits.md, QUESTION: Q1.
 1. Header, a table of contents, and a one-paragraph scope statement. The primary window is 10 GeV–1 TeV. Results outside it are kept and flagged.
 2. Main table, one row per (paper, model/limit form):
    experiment | √s, L | topology / final state | production (single, pair, associated with γ/jet/W/Z/top) | model, spin/coupling | mass range covered | limit form (σ×B, σ×B×A, σ×A×ε×B, g_q, mass exclusion) | CL, obs/exp | values at reference masses that the note lists (in window first; out-of-window flagged) | source (note + location) | flags.
@@ -37,7 +37,7 @@ OUTPUT: /home/simon/boostedV2/literature/limits.md, QUESTION: Q1.
 5. "Open issues and caveats": the unresolved flags carried from notes.
 
 ## Spec Q2 → polarization_fL.md
-OUTPUT: /home/simon/boostedV2/literature/polarization_fL.md, QUESTION: Q2.
+OUTPUT: literature/polarization_fL.md, QUESTION: Q2.
 1. Header, table of contents, and scope.
 2. Separate tables per topology class:
    (a) single W/Z with leptonic decays (Drell–Yan / W+jets: A0, f_0, f_L−f_R);
@@ -51,7 +51,7 @@ OUTPUT: /home/simon/boostedV2/literature/polarization_fL.md, QUESTION: Q2.
 5. Caveats.
 
 ## Spec Q3 → spin_density_matrix.md
-OUTPUT: /home/simon/boostedV2/literature/spin_density_matrix.md, QUESTION: Q3.
+OUTPUT: literature/spin_density_matrix.md, QUESTION: Q3.
 1. Header, table of contents, and scope.
 2. Measurement table: experiment | √s, L | topology | frame | which elements or coefficients are measured (A0–A7, diagonal ρ, off-diagonal / Im ρ combinations, joint diboson fractions, C_{l,m,l',m'}) | pT (or other) dependence | representative uncertainties (lowest and highest bin, copied) | source | flags.
 3. Theory / convention table: paper | what map it gives (A_i ↔ helicity cross sections, A_i ↔ tensor-basis ρ, frames) | equations | source. Covers hep-ph/9406381, 2207.03511, 2409.16731, 2610.38688 and ins335604 (abstract only).
