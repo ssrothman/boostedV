@@ -32,3 +32,21 @@ without blocking.
 
 ## Phase E: the AN `notes/Vpol_AN/`
 - Written alongside each phase; final pass: abstract, conclusions on what is feasible, open questions.
+
+## Review round 1 (`notes/Vpol_AN/human-review-1.md`, 2026-12-02)
+Replies go inline in the review file (`> Claude:`). Studies, each feeding an AN section:
+- R1 Estimator variants (gen, `make_variants.py` + `bvana.polar` options): E vs pT weights, 3D vs (η, φ) angles,
+  exact finite-boost form (sin θ, jet mass, β), particle pT thresholds, energy exponent, charge κ and thresholds;
+  metrics: σ of the parameters, FSR and hadronisation-model shifts. LO-relation accuracy vs γ (toys).
+- R2 Staged shower of the ZZ sample (partons / +FSR / +hadronisation / full; condor, gen only).
+- R3 Axes: Δη, Δφ to the true V; histograms behind the axes table; η-sign flips of the frame.
+- R4 Extraction validation: linearity scan, pull distributions, dependence on the fixed (unmeasured) parameters.
+- R5 Truth: Re D vs |η|, MadSpin vs matrix-element decay chain (Zj_chain vs jet+V Z), tt̄ ℓ+jets vs all-jets, Im parts;
+  lab-frame W ρ in tt̄ predicted from top-frame helicity fractions (appendix).
+- R6 Joint: all products of leptonic (8) and hadronic even (5) harmonics.
+- R7 Selection per channel written out; reco taggers: mass-decorrelated ParticleNet, GloParT3, bb tag/veto.
+- R8 Sidebands: background estimator means vs jet mass.
+- R9 FSR: in-situ observables and mitigation trade-offs. R10 CR: alternative azimuth references (recoil, b quark,
+  random) and an off-core control region. R11 Production model: within-bin response dependence.
+- R12 Neutrino p_z for leptonic W (gen level), literature treatments. R13 Literature: formalism sources, jet charge,
+  published tt̄ spin/W-helicity systematics, tt̄ selections.

@@ -5,7 +5,8 @@ channels. Jets: boson jets (vpolcommon.bosonJets: matched to a hadronic V within
 pT > 200 GeV, |eta| < 2.4.
 Outputs: axes_table_corr.tex (correlation of each estimator with its true harmonic, per axis and particle set, all
 channels pooled), axes_table_kin.tex (direction and momentum estimators: bias and resolution), numbers_axes.tex,
-<figures>/axes_p2_<axis>.pdf/png (estimated vs true P2 for the jet axis), axes_corr_pt.pdf/png.
+<figures>/axes_residuals.pdf/png (signed direction residuals and momentum ratios, unit area,
+Poisson errors), <figures>/axes_p2_<axis>.pdf/png (estimated vs true P2 for the jet axis), axes_corr_pt.pdf/png.
 """
 import os
 
@@ -97,7 +98,34 @@ def main():
         f.write('Estimator & Quantity & Median & Spread \\\\\n\\midrule\n' + '\n'.join(kin) +
                 '\n\\bottomrule\n\\end{tabular}\n')
 
+    # signed direction residuals and momentum ratios (the distributions behind axes_table_kin)
     os.makedirs(anPaths.FIGURES, exist_ok=True)
+    fig, axs = plt.subplots(1, 3, figsize=(24, 8))
+    fig.subplots_adjust(wspace=0.3)
+    scale = d['V_pt'] / d['V_mass']
+    dphi = lambda a, b: (a - b + np.pi) % (2 * np.pi) - np.pi
+    resid = [(axs[0], r'$(p_{T}^{V}/m_V)\,\Delta\eta$ (axis $-$ true $V$)', np.linspace(-1, 1, 41),
+              [(n, (e - d['V_eta']) * scale) for n, e, _ in dirs]),
+             (axs[1], r'$(p_{T}^{V}/m_V)\,\Delta\phi$ (axis $-$ true $V$)', np.linspace(-1, 1, 41),
+              [(n, dphi(p, d['V_phi']) * scale) for n, _, p in dirs]),
+             (axs[2], r'$p_{T}/p_{T}^{V}$', np.linspace(0.5, 1.5, 41), [(n, pt / d['V_pt']) for n, pt in pts])]
+    meanResid = []
+    for a, xlab, edges, series in resid:
+        for n, x in series:
+            x = x[np.isfinite(x)]
+            cnt = np.histogram(x, edges)[0]
+            norm = len(x) * np.diff(edges)
+            a.errorbar(0.5 * (edges[1:] + edges[:-1]), cnt / norm, yerr=np.sqrt(cnt) / norm, xerr=0.5 * np.diff(edges),
+                       fmt='o', ms=4, label=n.replace('$Z$, $W$ or $\\gamma$', 'Z, W or $\\gamma$'))
+            if a is not axs[2]:
+                meanResid.append(abs(np.mean(x)))
+        a.set_xlabel(xlab)
+        a.set_ylabel('Fraction of jets / unit')
+        cmsplot.legend(a)
+    numbers['axesMaxMeanResid'] = '%.4f' % max(meanResid)
+    cmsplot.figureLabel(fig, list(axs))
+    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'axes_residuals'))
+
     for ax in ('jet', 'sd'):
         fig, a = plt.subplots()
         h = a.hist2d(tru['P2'], np.clip(d['%s_all_P2' % ax], -0.6, 1.199), bins=[30, 36], range=[[-0.5, 1], [-0.6, 1.2]],

@@ -23,25 +23,6 @@ def sampleDecays(rng, r, pMinus, n):
     return np.concatenate(out_t)[:n], np.concatenate(out_p)[:n]
 
 
-def boostedPair(theta, phi, m, pt, eta, vphi):
-    """Lab (px, py, pz, E) of the massless fermion and antifermion of a V (mass m, lab pt/eta/phi) whose fermion has
-    helicity-frame angles (theta, phi) (frame of bvana.frames.axisKinematics)."""
-    a, x = polar.axisKinematics(pt, eta, vphi)
-    y = np.cross(a, x, axis=0)
-    P = pt * np.cosh(eta)
-    E = np.sqrt(P * P + m * m)
-    gamma, bg = E / m, P / m
-    k = m / 2
-    out = []
-    for sgn in (1, -1):
-        n = sgn * (np.sin(theta) * np.cos(phi) * x + np.sin(theta) * np.sin(phi) * y + np.cos(theta) * a)
-        pPar = gamma * k * np.sum(n * a, axis=0) + bg * k
-        pPerp = k * (n - np.sum(n * a, axis=0) * a)
-        p = pPar * a + pPerp
-        out.append((p[0], p[1], p[2], gamma * k + bg * k * np.sum(n * a, axis=0)))
-    return out
-
-
 class TestTheta(unittest.TestCase):
     def test_roundTrip(self):
         r = np.random.default_rng(1).normal(size=9)
@@ -60,7 +41,7 @@ class TestLeadingOrder(unittest.TestCase):
 
     def estimators(self, pt, charges=None):
         m = 91.0
-        f, fb = boostedPair(self.theta, self.phi, m, pt, self.eta, self.vphi)
+        f, fb = polar.boostedPair(self.theta, self.phi, m, pt, self.eta, self.vphi)
         px = np.stack([f[0], fb[0]], axis=1).ravel()
         py = np.stack([f[1], fb[1]], axis=1).ravel()
         pz = np.stack([f[2], fb[2]], axis=1).ravel()
@@ -95,6 +76,66 @@ class TestLeadingOrder(unittest.TestCase):
                                    atol=5e-4)
         np.testing.assert_allclose(g['sQdip_sin'][k],
                                    (s * (q1 * (1 + c) / 2 - q2 * (1 - c) / 2) * np.sin(self.phi))[k], atol=5e-4)
+
+
+class TestExactBoost(unittest.TestCase):
+    """Finite-boost forms are exact for two massless partons about the V direction; the small-angle forms are not."""
+
+    def test_lowBoost(self):
+        rng = np.random.default_rng(5)
+        n, m, pt = 2000, 91.0, 60.0
+        theta, phi = np.arccos(rng.uniform(-1, 1, n)), rng.uniform(-np.pi, np.pi, n)
+        eta, vphi = rng.uniform(-2, 2, n), rng.uniform(-np.pi, np.pi, n)
+        f, fb = polar.boostedPair(theta, phi, m, pt, eta, vphi)
+        cat = lambda i: np.stack([f[i], fb[i]], axis=1).ravel()
+        px, py, pz, E = cat(0), cat(1), cat(2), cat(3)
+        rep = lambda v: np.repeat(v, 2)
+        th, ph = polar.labCoordinates(rep(np.full(n, pt)), rep(eta), rep(vphi), px, py, pz)
+        P = pt * np.cosh(eta)
+        Ev = np.sqrt(P * P + m * m)
+        g = polar.jetEstimators(E, th, ph, offsets=2 * np.arange(n + 1), mOverE=m / Ev, beta=P / Ev)
+        c, s = np.cos(theta), np.sin(theta)
+        np.testing.assert_allclose(g['P2x'], (3 * c * c - 1) / 2, atol=1e-9)
+        np.testing.assert_allclose(g['Dx_cos'], c * np.cos(phi), atol=1e-9)
+        np.testing.assert_allclose(g['sDx_sin'], s * c * np.sin(phi), atol=1e-9)
+        self.assertGreater(np.max(np.abs(g['P2'] - (3 * c * c - 1) / 2)), 0.1)
+
+
+class TestEtaPhi(unittest.TestCase):
+    def test_smallAngle(self):
+        """At small angles the (eta, phi) coordinates are the 3D ones scaled by cosh(eta) with the same azimuth."""
+        rng = np.random.default_rng(6)
+        n = 1000
+        aeta, aphi = rng.uniform(-2.5, 2.5, n), rng.uniform(-np.pi, np.pi, n)
+        eta, phi = aeta + rng.normal(0, 1e-3, n), aphi + rng.normal(0, 1e-3, n)
+        pt = np.ones(n)
+        th, ph = polar.labCoordinates(np.ones(n), aeta, aphi, pt * np.cos(phi), pt * np.sin(phi), pt * np.sinh(eta))
+        dr, ph2 = polar.etaPhiCoordinates(aeta, aphi, eta, phi)
+        np.testing.assert_allclose(dr / np.cosh(aeta), th, rtol=1e-2)
+        np.testing.assert_allclose(np.angle(np.exp(1j * (ph2 - ph))), 0, atol=1e-2)
+
+
+class TestOperatorForm(unittest.TestCase):
+    def test_decayDensity(self):
+        """(8 pi / 3) W = Tr[rho (n.J)^2] - A_f Tr[rho n.J] with the standard spin-1 matrices (basis +, 0, -)."""
+        r2 = np.sqrt(2)
+        Jp = np.array([[0, r2, 0], [0, 0, r2], [0, 0, 0]], complex)
+        Jx, Jy, Jz = (Jp + Jp.conj().T) / 2, (Jp - Jp.conj().T) / 2j, np.diag([1.0, 0, -1]).astype(complex)
+        rng = np.random.default_rng(7)
+        for _ in range(5):
+            a = rng.normal(size=(3, 3)) + 1j * rng.normal(size=(3, 3))
+            rho = a @ a.conj().T
+            rho /= np.trace(rho).real
+            r = polar.thetaToParams(np.array([rho[1, 1].real, rho[0, 2].real, rho[0, 2].imag,
+                                              (rho[0, 1] - rho[1, 2]).real, (rho[0, 1] - rho[1, 2]).imag,
+                                              (rho[0, 0] - rho[2, 2]).real, (rho[0, 1] + rho[1, 2]).real,
+                                              (rho[0, 1] + rho[1, 2]).imag]))
+            t, p = rng.uniform(0, np.pi, 50), rng.uniform(-np.pi, np.pi, 50)
+            pMinus = rng.uniform(0, 1)
+            nJ = [np.sin(ti) * np.cos(pi) * Jx + np.sin(ti) * np.sin(pi) * Jy + np.cos(ti) * Jz for ti, pi in zip(t, p)]
+            ref = np.array([np.trace(rho @ m @ m).real - (2 * pMinus - 1) * np.trace(rho @ m).real for m in nJ])
+            np.testing.assert_allclose(8 * np.pi / 3 * polar.decayDensity(t, p, r, np.full(50, pMinus)), ref,
+                                       atol=1e-12)
 
 
 class TestClosure(unittest.TestCase):

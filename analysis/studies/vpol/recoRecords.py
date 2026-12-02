@@ -87,7 +87,11 @@ def process(ev):
              'sdEta': 'axisSoftDropEta', 'sdPhi': 'axisSoftDropPhi', 'sdMass': 'axisSoftDropMass',
              'wtaEta': 'axisWtaCAEta', 'wtaPhi': 'axisWtaCAPhi', 'nConst': 'nConstituents', 'msoftdrop': 'msoftdrop',
              'pnetW': 'particleNetWithMass_WvsQCD', 'pnetZ': 'particleNetWithMass_ZvsQCD', 'tau2': 'tau2',
-             'tau1': 'tau1'}
+             'tau1': 'tau1', 'pnetXqq': 'particleNet_XqqVsQCD', 'pnetXcc': 'particleNet_XccVsQCD',
+             'pnetXbb': 'particleNet_XbbVsQCD', 'pnetMassCorr': 'particleNet_massCorr', 'gptXqq': 'globalParT3_Xqq',
+             'gptXcs': 'globalParT3_Xcs', 'gptXcc': 'globalParT3_Xcc', 'gptXbb': 'globalParT3_Xbb',
+             'gptQCD': 'globalParT3_QCD', 'gptWvsQCD': 'globalParT3_WvsQCD',
+             'gptMassCorr': 'globalParT3_massCorrX2p'}
     for k, b in names.items():
         rows['jet_' + k] = at(ev['RecoJet_' + b], idx)
     rows['jet_tau21'] = np.divide(rows['jet_tau2'], rows['jet_tau1'], out=np.full(n, np.nan), where=rows['jet_tau1'] > 0)

@@ -54,16 +54,47 @@ def labCoordinates(axisPt, axisEta, axisPhi, px, py, pz):
     return np.arctan2(np.hypot(pxx, pyy), pa), np.arctan2(pyy, pxx)
 
 
+def etaPhiCoordinates(axisEta, axisPhi, eta, phi):
+    """Distance and azimuth of particles about their axis in the (eta, phi) plane, oriented as labCoordinates (x toward
+    the beam on the axis side, i.e. +delta eta for eta >= 0); at small angles theta = Delta R / cosh(eta_axis)."""
+    s = np.where(axisEta < 0, -1.0, 1.0)
+    x = s * (eta - axisEta)
+    y = -s * ((phi - axisPhi + np.pi) % (2 * np.pi) - np.pi)
+    return np.hypot(x, y), np.arctan2(y, x)
+
+
+def boostedPair(theta, phi, m, pt, eta, vphi):
+    """Lab (px, py, pz, E) of the massless fermion and antifermion of a V (mass m, lab pt/eta/phi) whose fermion has
+    helicity-frame angles (theta, phi) (frame of bvana.frames.axisKinematics)."""
+    a, x = axisKinematics(pt, eta, vphi)
+    y = np.cross(a, x, axis=0)
+    P = pt * np.cosh(eta)
+    E = np.sqrt(P * P + m * m)
+    gamma, bg = E / m, P / m
+    k = m / 2
+    out = []
+    for sgn in (1, -1):
+        n = sgn * (np.sin(theta) * np.cos(phi) * x + np.sin(theta) * np.sin(phi) * y + np.cos(theta) * a)
+        pPar = gamma * k * np.sum(n * a, axis=0) + bg * k
+        pPerp = k * (n - np.sum(n * a, axis=0) * a)
+        p = pPar * a + pPerp
+        out.append((p[0], p[1], p[2], gamma * k + bg * k * np.sum(n * a, axis=0)))
+    return out
+
+
 ESTIMATORS = ['P2', 'cos2phi', 'sin2phi', 'D_cos', 'D_sin', 'sDcos', 'sDsin']
 CHARGE_ESTIMATORS = ['Qz', 'Qdip_cos', 'Qdip_sin', 'sQdip_cos', 'sQdip_sin']
 
 
-def jetEstimators(z, theta, phi, charge=None, kappa=1.0, offsets=None):
+def jetEstimators(z, theta, phi, charge=None, kappa=1.0, offsets=None, mOverE=None, beta=None):
     """Per-jet estimators from flat particle arrays grouped by `offsets` (length nJets + 1; particle i of jet j has
     offsets[j] <= i < offsets[j+1]); z need not be normalised (it is, per jet). Returns {name: array[nJets]}:
     P2 = 1 - 1.5 M1^2/M2 (estimates P2(cos theta*)), cos2phi/sin2phi (alignment), D = sum z e^{i phi} (cos theta* e^{i
     phi*}), sD = D sqrt(M1^2/M2) (sin theta* cos theta* e^{i phi*}); with charges (units of e): Qz = sum Q z^kappa,
-    Qdip = sum Q z^kappa e^{i phi}, sQdip = Qdip sqrt(M1^2/M2)."""
+    Qdip = sum Q z^kappa e^{i phi}, sQdip = Qdip sqrt(M1^2/M2).
+    With the jet's m/E and beta = p/E (per jet) and z = energies, also the finite-boost forms, exact for a two-body
+    decay of massless partons about the V direction at any boost: sin^2 theta* = (sum z sin theta)^2 / (m/E)^2 (s2x,
+    P2x) and cos theta* e^{i phi*} = D / beta (Dx, sDx = Dx sqrt(s2x))."""
     if offsets is None:
         offsets = np.array([0, len(z)])
     idx = np.repeat(np.arange(len(offsets) - 1), np.diff(offsets))
@@ -82,6 +113,12 @@ def jetEstimators(z, theta, phi, charge=None, kappa=1.0, offsets=None):
     sD = D * np.sqrt(s2)
     out = {'P2': 1 - 1.5 * s2, 'cos2phi': Q2.real, 'sin2phi': Q2.imag, 'D_cos': D.real, 'D_sin': D.imag,
            'sDcos': sD.real, 'sDsin': sD.imag, 'M2': M2, 's2': s2}
+    if mOverE is not None:
+        s2x = s(zn * np.sin(theta)) ** 2 / mOverE ** 2
+        Dx = D / beta
+        sDx = Dx * np.sqrt(s2x)
+        out.update({'s2x': s2x, 'P2x': 1 - 1.5 * s2x, 'Dx_cos': Dx.real, 'Dx_sin': Dx.imag, 'sDx_cos': sDx.real,
+                    'sDx_sin': sDx.imag})
     if charge is not None:
         w = charge * zn ** kappa
         Qd = s(w * np.exp(1j * phi))

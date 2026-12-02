@@ -9,6 +9,7 @@ Newest entries last. Status and steps: `Vpol.md`.
 - [2026-12-02 Acceptance in the extraction; full simulation; FSR](#2026-12-02-acceptance-in-the-extraction-full-simulation-fsr)
 - [2026-12-02 Backgrounds, taggers, hadronisation model](#2026-12-02-backgrounds-taggers-hadronisation-model)
 - [2026-12-02 Independent review and fixes; joint fractions; tunes](#2026-12-02-independent-review-and-fixes-joint-fractions-tunes)
+- [2026-12-02 Review round 1](#2026-12-02-review-round-1)
 
 ## 2026-12-01 Setup
 - Branch `study/vpol`; Vpol is the current study (CLAUDE.md table).
@@ -108,3 +109,37 @@ Read directly (web), not through the extraction pipeline (its batches need the u
   CP5-CR2 Re ρ+− 0.015; CP5-CR1 within the floor; Herwig 7 (default tune): ρ00 0.003 (floor) but Re ρ+− 0.028 and
   Re D 0.052, so the hadronisation model enters through the azimuthal estimators. Herwig exits 1 at the end of an LHE
   file (after writing the full HepMC listing): the condor job tolerates it.
+
+## 2026-12-02 Review round 1
+User review `notes/Vpol_AN/human-review-1.md` (replies inline). User answers: plan fine; targeted literature only;
+no deletion of old productions yet; FSR ×2 is the standard, study constraints and mitigation; tt̄ full sim is the next
+step after the other items; other azimuth references in scope; explore existing MD taggers before a decorrelated one;
+study the neutrino for tt̄ ℓ+jets. Results (AN v2, 38 pages):
+- **Formalism:** D coefficient √2 (ours) vs 2 (2610.38688 Eq. 82): with standard spin-1 matrices ⟨{Jz,Jx}⟩ = √2 Re D;
+  new `TestOperatorForm` (Wigner form = tr[ρ(n·J)²] − A tr[ρ n·J]). Parameters = vector (odd) and tensor (even)
+  polarization, 1508.04592 Eq. 1. A_f table; hadronic-Z odd analysing power −0.047 vs +1/6 (W).
+- **Finite-boost estimators** (`polar.jetEstimators(mOverE, beta)`): Σ z sinθ = (m/E) sinθ*, D = β cosθ* e^{iφ*},
+  exact for two partons at any boost (`TestExactBoost`); same σ, FSR shift on ρ00 −25…35%.
+- **Variants** (`analysis/studies/vpol/make_variants.py` → `<sample>_variants.npz`; `make_estimators.py`): pT weights or
+  particle pT > 1 GeV remove most CR/Herwig shift of Re ρ+− (not Re D); pT > 2 GeV cuts FSR ~40% at 6–8%; (η,φ) with E
+  weights worse. Charge κ optimum channel dependent. Staged shower (new ZZ samples stageLO/FSR/Had): FSR costs ~10%,
+  hadronisation little. Pitfall: one-parton jets give s2 = 1 numerically (θ≈0/θ≈0), so stage comparisons use contained
+  decays. Same-size mutant restored within a second left a stale .pyc (delete __pycache__ after mutation tests).
+- **Validation** (`make_validation.py`): linearity flat (ratio model), 50 pseudo-experiments widths 0.77–1.19; fixed odd
+  parameters move even ones < 0.012. **Production model (new, critical):** with a mass window a 20% pT tilt across
+  200–450 GeV biases ρ00 by 0.064 (one bin) vs 0.009 (four bins); without window < 0.006.
+- **Taggers** (reco records now with PNet MD and GloParT3 scores): MD taggers sculpt cosθ* like the mass-correlated one,
+  even without a mass window; bb tag purity 0.42 but tiny yield; b veto no effect.
+- **Sidebands** (`make_sideband.py`): linear interpolation bias of ⟨P̂2⟩ 0.0135 (DY) → ρ00 shift 3.5 at B/S 23.
+- **FSR in situ** (`make_fsr.py`): tt̄ constrains ν statistically to < 1e-3 residual on ρ00, but observables also move
+  1–10 ν units under Herwig/CR2 → joint FSR+hadronisation fit needed; JMS at reco.
+- **CR/frames** (`make_frames.py`): random reference kills the Herwig shift (beam-correlated), recoil reference no help;
+  periphery azimuthal flow tracks all variations (monitor), corrects extremes only. tt̄ CP5-CR2: ρ00 0.018, Re ρ+− 0.015.
+- **Truth:** Re D → 0 at η = 0 (symmetry); MadSpin vs ME decay chain agree (max 2.2σ of 15); tt̄ semi/had differ by the
+  LHE top-pT cuts (200/300 GeV).
+- **t → W** (`make_top.py`, App. A): lab ρ = ⟨F0 + (F+−F−)/2 n·J + ((F++F−)/2 − F0)(n·J)²⟩ with n = −top direction in the
+  W rest frame; reproduces simulation (max 2.0σ); measured F gives ρ00 = 0.543 (200–300 GeV). **Neutrino** (App. B):
+  complex 6%, smaller |pz| right 63%, all methods −2…7% in σ.
+- **Joint:** decay-plane correlations 15σ in W(ℓν)+V (signal only).
+- Pending: Herwig tt̄ (30 condor jobs running at commit time).
+
