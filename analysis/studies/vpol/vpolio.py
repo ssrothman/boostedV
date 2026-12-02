@@ -161,3 +161,43 @@ def eventTruth(files):
     """Per event: the other (non-hadronic-V) truth objects, as awkward arrays (for generator-level selections)."""
     ev = uproot.concatenate([f + ':Events' for f in files], library='ak')
     return ev[[k for k in ev.fields if k.startswith('Truth_')] + ['weight']]
+
+
+TT_KEYS = ('pt', 'eta', 'phi', 'mass', 'id', 'd1Id', 'd1Pt', 'd1Eta', 'd1Phi', 'd1Mass', 'd2Id', 'd2Pt', 'd2Eta',
+           'd2Phi', 'd2Mass')
+
+
+def ttRecords(files):
+    """One row per tt l+jets event (exactly one hadronic and one leptonic W, two tops), no other selection: for the
+    hadronic W (Wh_), leptonic W (Wl_) and their tops (th_, tl_; d1 = b): kinematics and decay products (d1 = the
+    fermion, pdgId > 0), and the fermion helicity angles of both W: lab helicity frame (cosTheta, phiStar), z along the W
+in the tt rest frame (cosThetaTT, phiTT) and in its top's rest frame (cosThetaTop, phiTop). 'event' indexes the
+    same concatenation of `files` as records() and truthRecords()."""
+    ev = uproot.concatenate([f + ':Events' for f in files], filter_name=['weight', 'PSWeight', 'Truth_*'],
+                            library='ak')
+    k = ev.Truth_kind
+    ok = (ak.sum(k == 0, axis=1) == 1) & (ak.sum(k == 1, axis=1) == 1) & (ak.sum(k == 3, axis=1) == 2)
+    idx = np.flatnonzero(ak.to_numpy(ok))
+    ev = ev[ok]
+    k = ev.Truth_kind
+    sHad = ak.to_numpy(np.sign(ak.flatten(ev.Truth_id[k == 0])))
+    topSign = np.sign(ev.Truth_id)
+    pick = {'Wh': k == 0, 'Wl': k == 1, 'th': (k == 3) & (topSign == sHad[:, None]),
+            'tl': (k == 3) & (topSign == -sHad[:, None])}
+    rows = {'event': idx, 'weight': ak.to_numpy(ev.weight), 'PSWeight': ak.to_numpy(ev.PSWeight)}
+    for name, m in pick.items():
+        for key in TT_KEYS:
+            rows['%s_%s' % (name, key)] = ak.to_numpy(ak.flatten(ev['Truth_' + key][m])).astype(np.float64)
+    P = {name: spin.p4(*(rows['%s_%s' % (name, x)] for x in ('pt', 'eta', 'phi', 'mass')))
+         for name in ('Wh', 'Wl', 'th', 'tl')}
+    ttbar = P['th'] + P['tl']
+    for W, top in (('Wh', 'th'), ('Wl', 'tl')):
+        f = spin.p4(*(rows['%s_d1%s' % (W, x)] for x in ('Pt', 'Eta', 'Phi', 'Mass')))
+        th, ph = spin.helicityAnglesP4(P[W], f)
+        rows[W + '_cosTheta'], rows[W + '_phiStar'] = np.cos(th), ph
+        # helicity frames of MadGraph's polarized decays (tt rest frame) and of the top decay (top rest frame)
+        th, ph = spin.helicityAnglesP4(P[W], f, ttbar)
+        rows[W + '_cosThetaTT'], rows[W + '_phiTT'] = np.cos(th), ph
+        th, ph = spin.helicityAnglesP4(P[W], f, P[top])
+        rows[W + '_cosThetaTop'], rows[W + '_phiTop'] = np.cos(th), ph
+    return rows
