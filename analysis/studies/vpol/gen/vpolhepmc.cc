@@ -1,5 +1,5 @@
 // Converts HepMC2-ASCII events (e.g. Herwig 7 showering an LHE file) into the Vpol generator-level ntuple
-// (vpolntuple.h): truth W/Z (last copy, with its two decay products) and tops, and the jets of all visible final-state
+// (vpolntuple.h): truth W/Z (last copy, with its two decay products moved with it: followMother) and tops, and the jets of all visible final-state
 // particles. Hard photons and other hard partons are not identified (kind 2 and 4 are absent).
 // Environment: LCG_109 view (build.sh). Usage: vpolhepmc <in.hepmc> <out.root> <sigma_pb>
 #include <cmath>
@@ -35,6 +35,20 @@ bool hasSelfChild(const HepMC3::ConstGenParticlePtr &p) {
   return false;
 }
 
+// Herwig writes a boson's decay products with their hard-process momenta, also after shower recoil has moved the boson;
+// they are moved with it (pure boost to the rest frame of their sum, then pure boost with the boson), as for Pythia,
+// whose bottom-copy boson equals the sum of its daughters.
+void followMother(const vpol::P4 &mother, vpol::P4 &a, vpol::P4 &b) {
+  Pythia8::Vec4 va(a.px, a.py, a.pz, a.e), vb(b.px, b.py, b.pz, b.e), m(mother.px, mother.py, mother.pz, mother.e);
+  Pythia8::Vec4 sum = va + vb;
+  for (auto *v : {&va, &vb}) {
+    v->bstback(sum);
+    v->bst(m);
+  }
+  a = {va.px(), va.py(), va.pz(), va.e()};
+  b = {vb.px(), vb.py(), vb.pz(), vb.e()};
+}
+
 void fillTruth(const HepMC3::GenEvent &ev, vpol::Truth &t) {
   for (const auto &p : ev.particles()) {
     int a = std::abs(p->pid());
@@ -56,7 +70,9 @@ void fillTruth(const HepMC3::GenEvent &ev, vpol::Truth &t) {
     if (kids.size() != 2 || kids[0]->pid() * kids[1]->pid() >= 0) continue;
     const auto &f = kids[0]->pid() > 0 ? kids[0] : kids[1];
     const auto &fb = kids[0]->pid() > 0 ? kids[1] : kids[0];
-    t.add(p->pid(), isQuark(f->pid()) ? 0 : 1, p4(p), f->pid(), p4(f), fb->pid(), p4(fb));
+    vpol::P4 pf = p4(f), pfb = p4(fb);
+    followMother(p4(p), pf, pfb);
+    t.add(p->pid(), isQuark(f->pid()) ? 0 : 1, p4(p), f->pid(), pf, fb->pid(), pfb);
   }
 }
 

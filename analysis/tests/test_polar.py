@@ -237,6 +237,44 @@ class TestClosure(unittest.TestCase):
         self.assertTrue(biased(polar.fitTheta(gbar, cov, resp, polar.EVEN, dict(zip(polar.ODD, thMC[5:])))[0]))
 
 
+class TestTemplateNoise(unittest.TestCase):
+    """Precision from a response estimated with as many simulated events as data events: the naive projection gives
+    parameters a finite precision even from estimators without information about them; the debiased information does
+    not, and agrees with the precision of an almost exact response where there is information."""
+
+    @staticmethod
+    def estimators(rng, theta, phi, A):
+        c, s = np.cos(theta), np.sin(theta)
+        even = [(3 * c * c - 1) / 2, np.cos(2 * phi), np.sin(2 * phi), s * c * np.cos(phi), s * c * np.sin(phi)]
+        odd = [A * h + rng.normal(0, 1, len(c)) for h in (c, s * np.cos(phi), s * np.sin(phi))]
+        return np.array(even + odd)
+
+    def sigmas(self, A, nTempl, nboot=30):
+        rng = np.random.default_rng(11)
+        th = np.array([0.55, 0.02, 0.0, 0.08, 0.0, -0.25, 0.03, 0.0])
+        r = polar.thetaToParams(th)
+        tT, pT = sampleDecays(rng, r, 1.0, nTempl)
+        g = self.estimators(rng, tT, pT, A)
+        resp = polar.responseMatrix(g, tT, pT, 1.0, r)
+        tD, pD = sampleDecays(rng, r, 1.0, 20000)
+        cov = polar.meanAndCov(self.estimators(rng, tD, pD, A))[1]
+        naive = np.sqrt(np.diag(polar.projectedCov(resp, th, cov, polar.THETA)))
+        reps = polar.responseReplicas(g, tT, pT, 1.0, r, nboot=nboot, rng=rng)
+        info = polar.debiasedInformation(resp, reps, th, cov, polar.THETA)
+        return naive, polar.precisionFromInformation(info)
+
+    def test_noInformation(self):
+        naive, deb = self.sigmas(0.0, 20000)
+        self.assertTrue(np.all(np.isfinite(naive[5:])))             # the artefact: odd parameters look constrained
+        self.assertTrue(np.all((deb[5:] == np.inf) | (deb[5:] > 5 * naive[5:])), (naive, deb))
+        self.assertTrue(np.all(np.isfinite(deb[:5])))              # the even parameters keep their information
+
+    def test_information(self):
+        _, deb = self.sigmas(0.3, 20000)
+        exact, _ = self.sigmas(0.3, 400000, nboot=2)
+        np.testing.assert_allclose(deb, exact, rtol=0.25)
+
+
 class TestFitAlgebra(unittest.TestCase):
     def test_exactMeans(self):
         """Noise-free means of a synthetic response with large yield terms, including for fixed parameters: the fit

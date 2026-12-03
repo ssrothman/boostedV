@@ -198,6 +198,38 @@ def fitTheta(gbar, cov, resp, free, fixed=None):
     return val, (1 + resp.a @ t) ** 2 * V
 
 
+def responseReplicas(g, theta, phi, pMinus, rGen, weights=None, nboot=20, rng=None):
+    """Poisson-bootstrap replicas of responseMatrix: the statistical spread of a response estimated from a finite
+    simulated sample."""
+    rng = np.random.default_rng() if rng is None else rng
+    w = np.ones(len(theta)) if weights is None else np.asarray(weights, dtype=float)
+    return [responseMatrix(g, theta, phi, pMinus, rGen, w * rng.poisson(1.0, len(w))) for _ in range(nboot)]
+
+
+def debiasedInformation(resp, replicas, t, cov, free):
+    """Fisher information J^T C^-1 J of the parameters `free` (C = cov of the estimator means at the data yield), with
+    the bias from the noise of an estimated Jacobian removed: E[Jhat^T C^-1 Jhat] = J^T C^-1 J + E[dJ^T C^-1 dJ], the
+    second term from the replica spread. Without the correction, estimators that carry no information about a
+    parameter still give it a finite precision, of the size of the template noise."""
+    idx = [THETA.index(p) for p in free]
+    Ci = np.linalg.inv(cov)
+    J = resp.jacobian(t)[:, idx]
+    Js = np.array([r.jacobian(t)[:, idx] for r in replicas])
+    dJ = Js - Js.mean(axis=0)
+    noise = np.einsum('rka,kl,rlb->ab', dJ, Ci, dJ) / (len(replicas) - 1)
+    return J.T @ Ci @ J - noise
+
+
+def precisionFromInformation(info):
+    """Standard deviations from an information matrix that may have unconstrained directions: on the eigenvectors with
+    positive eigenvalue the inverse; a parameter with more than 1% of its weight on a non-positive direction is
+    unconstrained (inf)."""
+    lam, V = np.linalg.eigh((info + info.T) / 2)
+    pos = lam > 0
+    var = (V[:, pos] ** 2 / lam[pos]).sum(axis=1)
+    return np.where((V[:, ~pos] ** 2).sum(axis=1) > 0.01, np.inf, np.sqrt(var))
+
+
 def projectedCov(resp, t, cov, free):
     """Covariance of the THETA parameters `free` for estimator means with covariance cov, at the true values t (8,)."""
     J = resp.jacobian(t)[:, [THETA.index(p) for p in free]]

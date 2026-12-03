@@ -193,6 +193,11 @@ in the tt rest frame (cosThetaTT, phiTT) and in its top's rest frame (cosThetaTo
     ttbar = P['th'] + P['tl']
     for W, top in (('Wh', 'th'), ('Wl', 'tl')):
         f = spin.p4(*(rows['%s_d1%s' % (W, x)] for x in ('Pt', 'Eta', 'Phi', 'Mass')))
+        fb = spin.p4(*(rows['%s_d2%s' % (W, x)] for x in ('Pt', 'Eta', 'Phi', 'Mass')))
+        # helicity angles are meaningless unless the decay products sum to the boson (float32 storage)
+        bad = np.abs(P[W] - f - fb).max(axis=0) > 1e-3 * P[W][0]
+        if bad.any():
+            raise ValueError('%s: %d of %d events with W != d1 + d2' % (W, bad.sum(), bad.size))
         th, ph = spin.helicityAnglesP4(P[W], f)
         rows[W + '_cosTheta'], rows[W + '_phiStar'] = np.cos(th), ph
         # helicity frames of MadGraph's polarized decays (tt rest frame) and of the top decay (top rest frame)

@@ -16,8 +16,8 @@ DEFINES = ['define q = u c d s b u~ c~ d~ s~ b~', 'define l+ = e+ mu+', 'define 
 CUT_V = {'pt_min_pdg': '{23: 180, 24: 180}'}
 
 # Fortran body for dummy_cuts in SubProcesses/dummy_fct.f: pT of the sum of the light-jet partons (in the tt
-# l+jets decay chains exactly the two hadronic-W quarks) above 180 GeV; decay-chain resonances cannot carry a cut.
-WHAD_PT_CUT = '''      double precision pw(0:3)
+# l+jets decay chains exactly the two hadronic-W quarks) above a threshold; decay-chain resonances cannot carry a cut.
+WHAD_PT_CUT_TMPL = '''      double precision pw(0:3)
       integer i, k
       do k = 0, 3
         pw(k) = 0d0
@@ -29,8 +29,9 @@ WHAD_PT_CUT = '''      double precision pw(0:3)
           enddo
         endif
       enddo
-      dummy_cuts = dsqrt(pw(1)**2 + pw(2)**2) .gt. 180d0
+      dummy_cuts = dsqrt(pw(1)**2 + pw(2)**2) .gt. %s
 '''
+WHAD_PT_CUT = WHAD_PT_CUT_TMPL % '180d0'
 TT_CHAIN = '(t > w+%s b, w+ > wq wq), (t~ > w- b~, w- > l- vl~)'
 TT_CHAIN_CC = '(t > w+ b, w+ > l+ vl), (t~ > w-%s b~, w- > wq wq)'
 
@@ -77,6 +78,10 @@ SAMPLES = {
     'TTsemi_chain': (ttChain(''), None, {}, WHAD_PT_CUT),
     'TTsemi_W0': (ttChain('{0}'), None, {}, WHAD_PT_CUT),
     'TTsemi_WT': (ttChain('{T}'), None, {}, WHAD_PT_CUT),
+    # generation tests of the transverse sample's purity: phase-space strategy, W pT threshold
+    'TTsemi_WT_rep': (ttChain('{T}'), None, {}, WHAD_PT_CUT),
+    'TTsemi_WT_sde2': (ttChain('{T}'), None, {'sde_strategy': '2'}, WHAD_PT_CUT),
+    'TTsemi_WT_cut120': (ttChain('{T}'), None, {}, WHAD_PT_CUT_TMPL % '120d0'),
 }
 FILTER = {'ZllVqq_ZZ': (1, 1), 'WlnVqq_WW': (1, 1), 'TTsemi': (1, 1), 'TTsemi_ext1': (1, 1), 'TTsemi_pt450': (1, 1), 'VBS_ZllVqq_ZZ': (1, 1), 'VBS_WlnVqq_WW': (1, 1)}
 
