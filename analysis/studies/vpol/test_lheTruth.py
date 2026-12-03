@@ -29,6 +29,10 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(ev['th'][0], 6)               # hadronic top has the hadronic W's sign
         self.assertEqual(ev['tl'][0], -6)
         self.assertAlmostEqual(w, 7.8)
+        np.testing.assert_allclose(ev['Wh'][1], (360.0, 41.9, -241.3, 249.9))     # (E, px, py, pz) of the W+
+        np.testing.assert_allclose(ev['Wh_f'][1], (188.3, -16.7, -117.9, 145.9))  # the c quark
+        np.testing.assert_allclose(ev["th"][1], (384.5, 32.5, -221.7, 260.2))     # the top, not the antitop
+        np.testing.assert_allclose(ev['tl'][1], (412.4, -32.5, 221.7, -300.0))
 
     def test_all_hadronic_rejected(self):
         lines = [l.replace('11 1 4 4', '1 1 4 4').replace('-12 1 4 4', '-2 1 4 4') for l in EVENT]
@@ -50,6 +54,13 @@ class MatchTest(unittest.TestCase):
         iL, iT = L.match(lhe, tt)
         self.assertGreater(len(iL), 0.99 * n)
         np.testing.assert_array_equal(perm[iT], iL)   # each pair is the same event
+        # a record whose rounding moved it into the cell of another event whose own record is absent is not paired
+        def event(mh, ml):
+            return {'Wh_E': [mh], 'Wh_px': [0.0], 'Wh_py': [0.0], 'Wh_pz': [0.0],
+                    'Wl_E': [ml], 'Wl_px': [0.0], 'Wl_py': [0.0], 'Wl_pz': [0.0]}
+        two = {k: np.array(event(80.0, 80.0)[k] + event(80.0024, 80.0)[k]) for k in event(0, 0)}   # A, B
+        recA = {'Wh_mass': np.array([80.0021]), 'Wl_mass': np.array([80.0])}                      # A, in B's cell
+        self.assertEqual(len(L.match(two, recA)[0]), 0)
         tt['Wl_mass'] = tt['Wl_mass'] + 1.0           # no common events -> no pairs
         self.assertEqual(len(L.match(lhe, tt)[0]), 0)
 

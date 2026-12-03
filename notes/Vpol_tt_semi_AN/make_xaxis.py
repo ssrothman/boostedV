@@ -5,9 +5,10 @@ along the component of the b quark of the same top transverse to z in the W rest
 azimuth alpha of the b quark in the beam frame (bvana.spin.helicityAnglesP4), so the azimuthal estimators rotate
 exactly: e^{i m phi} -> e^{i m phi} e^{-i m alpha}.
 Per W charge, hadronic W with 200 <= pT < 450 GeV, |eta| < 2.4: the production density matrix in both frames (true decay
-angles), and the statistical precision of the five even parameters per 100 fb^-1 with the seven energy-flow estimators
-(response from the even event numbers, covariance from the odd ones, debiased information of bvana.polar with 40 template
-replicas); production rho_00 and Re D in three |eta_W| bins, and the precision of the |eta|-inclusive rho_00 from the three
+angles of all hadronic W in the window, before the jet selection), and the statistical precision of the five even
+parameters per 100 fb^-1 with the seven energy-flow estimators of the selected W jets (response from a random half of the
+jets with the production rho as reference, covariance from the other half, debiased information of bvana.polar with 40
+template replicas); production rho_00 and Re D in three |eta_W| bins, and the precision of the |eta|-inclusive rho_00 from the three
 bins combined against the inclusive fit.
 
 Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<this directory>). Inputs: vpolcommon.RECORDS/TTsemi_chain_
@@ -74,12 +75,18 @@ def main():
     ok = np.all(np.isfinite([d['jet_all_' + e] for e in EST]), axis=0)
     d = {k: v[ok] for k, v in d.items()}
     alpha = bAzimuth(d, 'tt_')
+    tt = tc.loadTT(SAMPLE)
+    alphaT = bAzimuth(tt, '')
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         k = np.sign(d['V_id']) == sgn
         th, w = d['thetaStar'][k], d['w'][k]
-        for frame, a in (('beam', np.zeros(k.sum())), ('b', alpha[k])):
+        # production: all hadronic W of the charge in the window, before the decay-dependent jet selection
+        kt = (np.sign(tt['Wh_id']) == sgn) & (tt['Wh_pt'] >= tc.PT_RANGE[0]) & (tt['Wh_pt'] < tc.PT_RANGE[1]) & \
+            (np.abs(tt['Wh_eta']) < 2.4)
+        for frame, a, aT in (('beam', np.zeros(k.sum()), np.zeros(kt.sum())), ('b', alpha[k], alphaT[kt])):
             ph = np.angle(np.exp(1j * (d['phiStar'][k] - a)))
-            val, err, r0 = truth(th, ph, w)
+            val, err, r0 = truth(np.arccos(tt['Wh_cosTheta'][kt]), np.angle(np.exp(1j * (tt['Wh_phiStar'][kt] - aT))),
+                                 tt['w'][kt])
             sig = precision(estimators({'jet_all_' + e: d['jet_all_' + e][k] for e in EST}, a), th, ph, w, r0, rng)
             rows.append('%s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if frame == 'beam' else '',
                                                {'beam': 'beam', 'b': '$b$ quark'}[frame], ' & '.join(
@@ -95,22 +102,19 @@ def main():
             numbers['xaxSigReD%s%s' % (key, ch)] = '%.4f' % sig[3]
         rows.append('\\addlinespace')
         # |eta| bins (beam frame): production rho_00 and Re D per bin, and the precision of rho_00 from the bins combined
-        tt = tc.loadTT(SAMPLE)
-        kt = (np.sign(tt['Wh_id']) == sgn) & (tt['Wh_pt'] >= tc.PT_RANGE[0]) & (tt['Wh_pt'] < tc.PT_RANGE[1])
         inv = 0.0
         for i, (lo, hi) in enumerate(ETA_BINS):
             ke = kt & (np.abs(tt['Wh_eta']) >= lo) & (np.abs(tt['Wh_eta']) < hi)
-            val, err, _ = truth(np.arccos(tt['Wh_cosTheta'][ke]), tt['Wh_phiStar'][ke], tt['w'][ke])
+            val, err, rBin = truth(np.arccos(tt['Wh_cosTheta'][ke]), tt['Wh_phiStar'][ke], tt['w'][ke])
             numbers['xaxEtaRhoZero%s%s' % ('ABC'[i], ch)] = '%.3f' % val[0]
             numbers['xaxEtaReD%s%s' % ('ABC'[i], ch)] = '%+.3f' % val[3]
             numbers['xaxEtaReDErr%s%s' % ('ABC'[i], ch)] = '%.3f' % err[3]
             kj = k & (np.abs(d['V_eta']) >= lo) & (np.abs(d['V_eta']) < hi)
             thj, phj, wj = d['thetaStar'][kj], d['phiStar'][kj], d['w'][kj]
-            r0 = spin.extract(thj, phj, 1.0, wj)[0]
-            s = precision(np.array([d['jet_all_' + e][kj] for e in EST]), thj, phj, wj, r0, rng)
+            s = precision(np.array([d['jet_all_' + e][kj] for e in EST]), thj, phj, wj, rBin, rng)
             inv += 1 / s[0] ** 2
-        incl = precision(np.array([d['jet_all_' + e][k] for e in EST]), th, d['phiStar'][k], w,
-                         spin.extract(th, d['phiStar'][k], 1.0, w)[0], rng)
+        rIncl = truth(np.arccos(tt['Wh_cosTheta'][kt]), tt['Wh_phiStar'][kt], tt['w'][kt])[2]
+        incl = precision(np.array([d['jet_all_' + e][k] for e in EST]), th, d['phiStar'][k], w, rIncl, rng)
         numbers['xaxEtaSigBinned' + ch] = '%.4f' % (1 / np.sqrt(inv))
         numbers['xaxEtaSigIncl' + ch] = '%.4f' % incl[0]
     with open('xaxis_table.tex', 'w') as f:

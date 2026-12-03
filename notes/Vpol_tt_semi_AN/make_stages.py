@@ -211,13 +211,14 @@ def distributions(stages, ext, numbers):
         rax.set_xlabel(lab + ' (hadron level)')
         rax.set_ylabel('Var. / nominal')
         cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'stages_fsr_' + est))
-        # (c) reweighted to a purely longitudinal and a purely transverse W (other parameters of the production)
+        # (c) reweighted to a purely longitudinal W (all other parameters 0) and a transverse one (rho_00 = 0 with the
+        # production Delta, all other parameters 0); reference: the production rho of the charge
         out = {}
         fig, ax, rax = cmsplot.figure(figsize=(10, 9))
         for sgn in (1, -1):
             ks = k & (np.sign(ext['V_id']) == sgn)
             th, ph = np.arccos(ext['c'][ks]), ext['phi'][ks]
-            r0 = spin.extract(th, ph, 1.0, ext['w'][ks])[0]
+            r0 = tc.productionRho('TTsemi_ext1', sgn)
             t0 = polar.paramsToTheta(r0)
             wGen = polar.decayDensity(th, ph, r0, np.ones(ks.sum()))
             for name, rho00 in (('longitudinal', 1.0), ('transverse', 0.0)):
@@ -265,8 +266,7 @@ def p2Cut(ext, numbers):
         for sgn in (1, -1):
             k = sel & (np.sign(d['V_id']) == sgn)
             th, ph, w = d['thetaStar'][k], d['phiStar'][k], d['w'][k]
-            kall = ok & (np.sign(d['V_id']) == sgn)
-            r0 = spin.extract(d['thetaStar'][kall], d['phiStar'][kall], 1.0, d['w'][kall])[0]
+            r0 = tc.productionRho('TTsemi_ext1', sgn)
             A = d['event'][k] % 2 == 0
             g = est[:, k]
             resp = polar.responseMatrix(g[:, A], th[A], ph[A], np.ones(A.sum()), r0, w[A])

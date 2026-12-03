@@ -36,15 +36,14 @@ bool hasSelfChild(const HepMC3::ConstGenParticlePtr &p) {
 }
 
 // Herwig writes a boson's decay products with their hard-process momenta, also after shower recoil has moved the boson;
-// they are moved with it (pure boost to the rest frame of their sum, then pure boost with the boson), as for Pythia,
-// whose bottom-copy boson equals the sum of its daughters.
+// they are moved with it by the single boost that takes their sum onto the boson, the convention of Pythia
+// (RotBstMatrix::bst(p_hard, p_recoiled) for resonance decay products) and of Herwig's own final state.
 void followMother(const vpol::P4 &mother, vpol::P4 &a, vpol::P4 &b) {
   Pythia8::Vec4 va(a.px, a.py, a.pz, a.e), vb(b.px, b.py, b.pz, b.e), m(mother.px, mother.py, mother.pz, mother.e);
-  Pythia8::Vec4 sum = va + vb;
-  for (auto *v : {&va, &vb}) {
-    v->bstback(sum);
-    v->bst(m);
-  }
+  Pythia8::RotBstMatrix M;
+  M.bst(va + vb, m);
+  va.rotbst(M);
+  vb.rotbst(M);
   a = {va.px(), va.py(), va.pz(), va.e()};
   b = {vb.px(), vb.py(), vb.pz(), vb.e()};
 }

@@ -89,3 +89,68 @@ def leptonicAngles(d, method, prefix='tt_'):
 def dual(theta, phi):
     """Dual functions f_a (9, n) of a W decay (pMinus = 1)."""
     return joint.dualFunctions(theta, phi, 1.0)
+
+
+MU_PT, EL_PT = 27.0, 33.0     # offline lepton thresholds of the detector-level selection (Wmunu, Wenu channels)
+WINDOW = (65.0, 105.0)        # soft-drop mass window
+
+
+def loadAllJets(sample, variants=True):
+    """All recorded jets (the two leading AK8 jets with pT > vpolio.PT_MIN) joined with the event-level truth (prefix
+    tt_) and, optionally, the estimator variants; events without tt truth are dropped."""
+    d = vc.loadSample(sample)
+    if variants:
+        v = vc.loadSample(sample, 'variants')
+        d.update({k: x for k, x in v.items() if k not in ('event', 'jetIdx', 'w')})
+    t = loadTT(sample)
+    pos = np.searchsorted(t['event'], d['event'])
+    ok = (pos < len(t['event'])) & (t['event'][np.minimum(pos, len(t['event']) - 1)] == d['event'])
+    d = {key: x[ok] for key, x in d.items()}
+    for key, x in t.items():
+        if key not in ('event', 'w'):
+            d['tt_' + key] = x[pos[ok]]
+    return d
+
+
+def genSelection(d, choice='leading', window=True):
+    """Generator-level selection mirroring the detector-level one (rows of loadAllJets): one charged lepton (muon
+    pT > MU_PT, |eta| < 2.4; electron pT > EL_PT, |eta| < 2.5 outside 1.4442-1.566); the candidate AK8 jet with
+    pT > 200 GeV, |eta| < 2.4, Delta R > 0.8 from the lepton: the leading such jet ('leading') or the leading one with no
+    top-decay b quark within Delta R 0.8 ('bveto'); a top-decay b quark with pT > 30 GeV, |eta| < 2.5 outside the jet
+    (the b tag, efficiency not modelled), and none inside; optionally the soft-drop mass WINDOW. Returns the row mask
+    (at most one row per event)."""
+    lep = leptonicSide(d)[0]
+    lpt = np.hypot(lep[1], lep[2])
+    leta = np.arcsinh(lep[3] / lpt)
+    lphi = np.arctan2(lep[2], lep[1])
+    lid = np.where(np.isin(np.abs(d['tt_Wl_d1Id']), (11, 13)), np.abs(d['tt_Wl_d1Id']), np.abs(d['tt_Wl_d2Id']))
+    aeta = np.abs(leta)
+    lepOk = np.where(lid == 13, (lpt > MU_PT) & (aeta < 2.4),
+                     (lpt > EL_PT) & (aeta < 2.5) & ((aeta < 1.4442) | (aeta > 1.566)))
+    dphi = np.angle(np.exp(1j * (d['jet_phi'] - lphi)))
+    jetOk = (d['jet_pt'] > 200) & (np.abs(d['jet_eta']) < 2.4) & (np.hypot(d['jet_eta'] - leta, dphi) > 0.8)
+    if choice == 'bveto':
+        jetOk &= d['dRb'] > 0.8
+    # the first qualifying jet of each event (rows are ordered by event, then jetIdx)
+    cand = np.zeros(len(jetOk), bool)
+    idx = np.flatnonzero(lepOk & jetOk)
+    first = np.unique(d['event'][idx], return_index=True)[1]
+    cand[idx[first]] = True
+    bOut = np.zeros(len(cand), bool)
+    for top in ('th', 'tl'):
+        bpt, beta, bphi = d['tt_%s_d1Pt' % top], d['tt_%s_d1Eta' % top], d['tt_%s_d1Phi' % top]
+        dr = np.hypot(beta - d['jet_eta'], np.angle(np.exp(1j * (bphi - d['jet_phi']))))
+        bOut |= (bpt > 30) & (np.abs(beta) < 2.5) & (dr > 0.8)
+    sel = cand & bOut & (d['dRb'] > 0.8)
+    if window:
+        sel &= (d['jet_sdMass'] > WINDOW[0]) & (d['jet_sdMass'] < WINDOW[1])
+    return sel
+
+
+def productionRho(sample, sgn):
+    """Spin params (9,) of the production density matrix of the hadronic W of charge sgn with pT in PT_RANGE and
+    |eta| < 2.4, from all events (before any decay-dependent selection): the reference of the response reweighting."""
+    t = loadTT(sample)
+    k = (np.sign(t['Wh_id']) == sgn) & (t['Wh_pt'] >= PT_RANGE[0]) & (t['Wh_pt'] < PT_RANGE[1]) & \
+        (np.abs(t['Wh_eta']) < 2.4)
+    return spin.extract(np.arccos(t['Wh_cosTheta'][k]), t['Wh_phiStar'][k], 1.0, t['w'][k])[0]

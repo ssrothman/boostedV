@@ -2,7 +2,7 @@
 
 Environment: system python3 on an LPC interactive node; the jobs run in the coffea container (analysis/condor.py
 IMAGE) and read the files over xrootd with the grid proxy. Usage:
-    python3 submit_ttreco.py <tag> <sample> [...] [--out DIR] [--dry-run]
+    python3 submit_ttreco.py <tag> <sample> [...] [--out DIR] [--bveto] [--dry-run]
 Inputs: /store/user/srothman/boostedV/<tag>/<sample>/nano_*.root (listed with xrdfs). Output: DIR/<tag>/<sample>.tar
 with one npz per file (DIR default /uscms_data/d3/srothman/vpolgen/reco); unpack with tar -xf into DIR/<tag>/<sample>/.
 """
@@ -20,14 +20,14 @@ from utilities.condor import condorSubmit, proxyPath  # noqa: E402
 
 EOS = 'root://cmseos.fnal.gov/'
 JOB = '''#!/bin/bash
-# args: sample files...
+# args: sample opt files...
 set -e
 tar -xzf code.tgz
 export PYTHONPATH=$PWD/analysis:$PWD/analysis/studies/vpol
-s=$1; shift
+s=$1; opt=$2; shift 2
 mkdir -p out
 i=0
-for f in "$@"; do python3 analysis/studies/vpol/ttRecoRecords.py "$f" out/$(basename "$f" .root).npz; i=$((i+1)); done
+for f in "$@"; do python3 analysis/studies/vpol/ttRecoRecords.py "$f" out/$(basename "$f" .root).npz $opt; i=$((i+1)); done
 tar -cf "$s".tar -C out .
 '''
 
@@ -37,9 +37,11 @@ def main():
     ap.add_argument('tag')
     ap.add_argument('samples', nargs='+')
     ap.add_argument('--out', default='/uscms_data/d3/srothman/vpolgen/reco')
+    ap.add_argument('--bveto', action='store_true', help='candidate: leading AK8 jet without a b tag (outputs <tag>_bveto)')
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
-    logs = os.path.join(a.out, a.tag, 'condor')
+    outTag = a.tag + ('_bveto' if a.bveto else '')
+    logs = os.path.join(a.out, outTag, 'condor')
     os.makedirs(logs, exist_ok=True)
     code = os.path.join(logs, 'code.tgz')
     subprocess.run(['tar', '-czf', code, '-C', os.path.join(ANALYSIS, '..'), '--exclude=__pycache__', 'analysis/bvana',
@@ -56,11 +58,11 @@ def main():
         jdl = os.path.join(logs, 'submit_%s.jdl' % s)
         with open(jdl, 'w') as f:
             f.write('\n'.join([
-                'universe = vanilla', 'executable = %s' % job, 'arguments = %s %s' % (s, ' '.join(files)),
+                'universe = vanilla', 'executable = %s' % job, 'arguments = %s %s %s' % (s, '--bveto' if a.bveto else '-', ' '.join(files)),
                 '+ApptainerImage = "%s"' % IMAGE, 'transfer_input_files = %s' % code,
                 'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT',
                 'transfer_output_files = %s.tar' % s,
-                'transfer_output_remaps = "%s.tar = %s/%s.tar"' % (s, os.path.join(a.out, a.tag), s),
+                'transfer_output_remaps = "%s.tar = %s/%s.tar"' % (s, os.path.join(a.out, outTag), s),
                 'x509userproxy = %s' % proxy, 'request_memory = 6000', 'request_cpus = 1',
                 'output = %s/%s.out' % (logs, s), 'error = %s/%s.err' % (logs, s), 'log = %s/condor.log' % logs,
                 'queue', '']))

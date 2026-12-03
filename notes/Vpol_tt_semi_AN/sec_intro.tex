@@ -1,0 +1,70 @@
+%=======================================================================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\paragraph{Physics motivation.} The $W$ boson is a massive spin-1 particle. When it is produced, its spin is in general
+neither in a definite helicity state nor completely random: it is described by a $3\times3$ spin-density matrix $\rho$,
+with eight real parameters (Section~\ref{sec:formalism}). The diagonal entries are the probabilities of the three helicity
+states; the off-diagonal entries record the quantum interference between them, and hence the relative phases of the
+production amplitudes. Measuring all of $\rho$ is quantum state tomography of the $W$ spin. It tests the structure of the
+production and decay amplitudes beyond what the helicity fractions alone can see, it gives access to naive-time-reversal-odd
+quantities (the imaginary parts of $\rho$) that probe absorptive phases and CP violation, and, for the two $W$ bosons of
+one event, it gives access to their spin correlation and to quantum-information properties of the pair such as
+entanglement.
+
+Top-quark decays are a natural laboratory. In the Standard Model the top decays almost always to $Wb$, and the $W$ is
+produced with a well-predicted polarization: in the top rest frame its helicity fractions are $F_0\approx0.7$,
+$F_-\approx0.3$ and $F_+\approx0$~\cite{Czarnecki:2010gb}, measured by CMS and ATLAS from the angle of the charged lepton
+in the top rest frame~\cite{CMS:2020ezf,ATLAS:2022rms}. These measurements determine the diagonal of $\rho$ in one frame.
+Spin correlations of the top quarks themselves have been measured with the two charged leptons of dilepton
+events~\cite{CMS:2019nrx,CMS:2024pts}. No measurement has yet determined the full density matrix of a $W$ from top decay,
+nor that of the hadronically decaying $W$, nor the joint density matrix of the two $W$ bosons of a $t\bar t$ event.
+
+\paragraph{Why the hadronic $W$ is hard and how energy correlators help.} For a leptonic decay the charged lepton gives the
+decay angles directly (after the neutrino is reconstructed), and it is a perfect analyser: it tells the fermion from the
+antifermion. For a hadronic decay the two quarks become a single jet when the $W$ is boosted, and which hadrons came from
+the quark and which from the antiquark is not observable. Ref.~\cite{Gao:2026hoj} showed that the energy flow of the
+decay products measures the five parameters of $\rho$ that do not require distinguishing the quark from the antiquark
+(the tensor polarization), and that the charge flow measures the other three (the vector polarization). Ref.~\cite{Gao:2026hoj}
+works in the $W$ rest frame. This note uses laboratory-frame one-point energy correlators of the jet constituents (E1C
+moments, Section~\ref{sec:est}), whose means are, at leading order, exactly the harmonics of the decay distribution, and
+which need neither the $W$ rest frame nor a jet-substructure clustering.
+
+\paragraph{The channel.} The predecessor study of this project (\code{Vpol}, \code{notes/Vpol\_AN/}) compared the
+processes with boosted hadronic $W$ bosons and found semileptonic $t\bar t$ to be the only one with a large and pure
+sample, with the further advantage that the other $W$ of the event decays leptonically and can be analysed in the same
+way with a perfect analyser. This note designs the measurement in semileptonic $t\bar t$ events,
+$t\bar t\to(bq\bar q')(b\ell\nu)$, with the CMS Run~3 data of 2022--2025. Its luminosity, for the certified data of the
+four years (golden JSON files; \code{brilcalc} with the \code{normtag\_PHYSICS} normalisation), is
+\lumiTwentyTwo{}, \lumiTwentyThree{}, \lumiTwentyFour{} and \lumiTwentyFive{}~$\fbinv$, in total \lumiTotal~$\fbinv$
+(Appendix~\ref{app:lumi}).
+
+\paragraph{Targets.} The measurement determines, separately for the two charge configurations of the event
+($W^+_{\mathrm{had}}W^-_{\mathrm{lep}}$ and $W^-_{\mathrm{had}}W^+_{\mathrm{lep}}$), and in bins of the transverse momentum
+and pseudorapidity of the hadronic $W$:
+\begin{enumerate}[label=(\alph*)]
+\item the eight parameters of the density matrix of the hadronic $W$;
+\item the eight parameters of the density matrix of the leptonic $W$;
+\item the 80 parameters of the joint density matrix of the two $W$ bosons, which contain (a) and (b) and 64 parameters
+describing their correlation (Section~\ref{sec:formalism:joint}),
+\end{enumerate}
+each with its full covariance matrix, including the imaginary parts, which the Standard Model predicts to be very small.
+
+\paragraph{Status and scope of this note.} The note is the design of the measurement up to the analysis of the data
+(``unblinding''), which is not done. Its foundation is a set of generator-level simulations, validated to the precision
+needed (Section~\ref{sec:sim}); the event selection is designed with a 2024 full-simulation pilot covering about 2\% of
+the relevant simulated samples (Section~\ref{sec:sel}). Projected uncertainties are quoted per $100\fbinv$ unless stated
+otherwise: statistical uncertainties scale as $1/\sqrt L$. The cross sections used to normalise the backgrounds are
+listed in Appendix~\ref{app:xsec}, where those still missing are identified.
+
+\paragraph{Structure.} Section~\ref{sec:formalism} introduces the spin-density matrix, its parameters and their
+interpretation, the decay distribution, the joint matrix of the two $W$ bosons and the CP relation between the $W^+$ and
+the $W^-$. Section~\ref{sec:sim} describes the simulation and the tests that establish it as a reliable foundation:
+polarized samples, the truth definition, the shower and hadronisation models. Section~\ref{sec:sel} defines the event
+selection, at generator and detector level, and the backgrounds. Section~\ref{sec:truthrho} gives the density matrices
+predicted in the selected phase space. Section~\ref{sec:method} explains the measurement method: what is measured, why its
+expectation is linear in $\rho$, how the response is obtained from the simulation by reweighting, and how it is validated.
+Section~\ref{sec:est} defines the observables of the hadronic $W$ and follows them through the simulation stages.
+Section~\ref{sec:methods} compares extraction methods. Section~\ref{sec:precision} gives the projected precision for the
+three targets. Section~\ref{sec:merged} discusses the fully merged top regime, Section~\ref{sec:syst} the systematic
+uncertainties, and Section~\ref{sec:plan} the measurement plan.

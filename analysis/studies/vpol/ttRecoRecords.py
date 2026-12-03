@@ -12,7 +12,9 @@ the top decays (GenPart: |pdgId| 5 with a top mother; nearest Delta R to the AK8
 normalisation (sigma / sum of genEventSumw) is applied when the records are combined.
 
 Environment: coffea container (analysis/condor.py IMAGE) or mambaforge dev, PYTHONPATH=analysis:analysis/studies/vpol.
-Usage: python ttRecoRecords.py <nano file or root:// URL> <output.npz>
+Usage: python ttRecoRecords.py <nano file or root:// URL> <output.npz> [--bveto]
+--bveto: the candidate is the leading AK8 jet without a medium b-tagged AK4 jet within Delta R 0.8 (instead of the leading
+AK8 jet). Also stored: the four-vectors of the two most b-like AK4 jets outside the AK8 jet (b1_, b2_).
 """
 import sys
 
@@ -24,6 +26,7 @@ from bvana import spin
 import recoRecords
 import vpolio
 
+BWP = 0.1272      # UParTAK4 medium working point, 2024 (BTV correctionlib 2026-10-20, UParTAK4_wp_values)
 TAGGERS = {'msoftdrop': 'msoftdrop', 'pnetW': 'particleNetWithMass_WvsQCD', 'pnetT': 'particleNetWithMass_TvsQCD',
            'pnetMDXqq': 'particleNetMD_Xqq', 'pnetMDQCD': 'particleNetMD_QCD', 'gptWvsQCD': 'globalParT3_WvsQCD',
            'gptXqq': 'globalParT3_Xqq', 'gptXcs': 'globalParT3_Xcs', 'gptQCD': 'globalParT3_QCD',
@@ -70,11 +73,19 @@ def leptonic(ev, mu, prefix, rows):
     rows[tag + 'Wl_phiStar'] = np.where(ok, ph, np.nan)
 
 
-def process(ev):
+def process(ev, bveto=False):
     mu = ak.to_numpy(ev.Selection_Wmunu)
     el = ak.to_numpy(ev.Selection_Wenu) & ~mu
     veto = ak.where(ak.from_numpy(mu), ev.RecoJet_vetoWmunu, ev.RecoJet_vetoWenu)
     good = (ev.RecoJet_pt > 200) & (abs(ev.RecoJet_eta) < 2.4) & ((ev.RecoJet_jetId & 2) > 0) & ~veto
+    a4 = (ev.AK4Jet_pt > 30) & (abs(ev.AK4Jet_eta) < 2.5) & ((ev.AK4Jet_jetId & 2) > 0)
+    if bveto:
+        # candidate = the leading AK8 jet without a medium b-tagged AK4 jet within Delta R 0.8
+        pairs = ak.cartesian([ak.zip({'eta': ev.RecoJet_eta, 'phi': ev.RecoJet_phi}),
+                              ak.zip({'eta': ev.AK4Jet_eta[a4], 'phi': ev.AK4Jet_phi[a4],
+                                      'b': ev.AK4Jet_btagUParTAK4B[a4]})], nested=True)
+        near = vpolio.deltaR(pairs['0'].eta, pairs['0'].phi, pairs['1'].eta, pairs['1'].phi) < 0.8
+        good = good & ~ak.any(near & (pairs['1'].b > BWP), axis=2)
     idx = ak.to_numpy(ak.fill_none(ak.firsts(ak.local_index(ev.RecoJet_pt)[good]), -1)).astype(int)
     sel = (mu | el) & (idx >= 0)
     ev, idx, mu = ev[sel], idx[sel], mu[sel]
@@ -98,6 +109,12 @@ def process(ev):
     rows['bScore1'] = ak.to_numpy(ak.fill_none(ak.pad_none(srt, 2)[:, 0], -1)).astype(float)
     rows['bScore2'] = ak.to_numpy(ak.fill_none(ak.pad_none(srt, 2)[:, 1], -1)).astype(float)
     rows['bScoreIn'] = ak.to_numpy(ak.fill_none(ak.max(sc[a4 & (d4 < 0.8)], axis=1), -1)).astype(float)
+    # four-vectors of the two most b-like AK4 jets outside the AK8 jet (top-mass reconstruction)
+    order = ak.argsort(sc[a4 & (d4 > 0.8)], ascending=False)
+    for k in ('pt', 'eta', 'phi', 'mass'):
+        v = ak.pad_none(ev['AK4Jet_' + k][a4 & (d4 > 0.8)][order], 2)
+        rows['b1_' + k] = ak.to_numpy(ak.fill_none(v[:, 0], np.nan)).astype(float)
+        rows['b2_' + k] = ak.to_numpy(ak.fill_none(v[:, 1], np.nan)).astype(float)
     # hadronic-W truth
     vf = {k: ak.to_numpy(ev['GenHadV_' + k]).astype(float) for k in (
         'found', 'pdgId', 'pt', 'eta', 'phi', 'mass', 'q1_pdgId', 'q1_pt', 'q1_eta', 'q1_phi', 'q2_pdgId', 'q2_pt',
@@ -142,7 +159,7 @@ def main():
     f = uproot.open(src)
     t = f['Events']
     keys = [k for k in t.keys() if any(k == p or (p.endswith('*') and k.startswith(p[:-1])) for p in FILTER)]
-    rows = process(t.arrays(keys, library='ak'))
+    rows = process(t.arrays(keys, library='ak'), bveto='--bveto' in sys.argv[3:])
     rows['fileSumw'] = np.array([float(np.sum(f['Runs']['genEventSumw'].array(library='np')))])
     np.savez_compressed(dst, **rows)
     print(src, len(rows['event']), 'rows')

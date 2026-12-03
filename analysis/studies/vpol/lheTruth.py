@@ -94,7 +94,11 @@ def match(lhe, tt, tol=2e-3):
     good = np.intersect1d(uL[cL == 1], uT[cT == 1])
     iL = np.flatnonzero(np.isin(kL, good))
     iT = np.flatnonzero(np.isin(kT, good))
-    return iL[np.argsort(kL[iL])], iT[np.argsort(kT[iT])]
+    iL, iT = iL[np.argsort(kL[iL])], iT[np.argsort(kT[iT])]
+    # a record whose own event fell across a rounding edge can land in the cell of another event: require agreement
+    same = (np.abs(mass(p4(lhe, 'Wh'))[iL] - tt['Wh_mass'][iT]) < 1e-4) & \
+        (np.abs(mass(p4(lhe, 'Wl'))[iL] - tt['Wl_mass'][iT]) < 1e-4)
+    return iL[same], iT[same]
 
 
 if __name__ == '__main__':

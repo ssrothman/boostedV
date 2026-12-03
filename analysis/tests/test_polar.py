@@ -269,6 +269,24 @@ class TestTemplateNoise(unittest.TestCase):
         self.assertTrue(np.all((deb[5:] == np.inf) | (deb[5:] > 5 * naive[5:])), (naive, deb))
         self.assertTrue(np.all(np.isfinite(deb[:5])))              # the even parameters keep their information
 
+    def test_noInformationScale(self):
+        """Without information the debiased diagonal of the odd parameters averages to zero over independent template
+        samples: the subtraction has the right size (half or twice the noise term fails)."""
+        th = np.array([0.55, 0.02, 0.0, 0.08, 0.0, -0.25, 0.03, 0.0])
+        r = polar.thetaToParams(th)
+        vals = []
+        for seed in range(8):
+            rng = np.random.default_rng(100 + seed)
+            tT, pT = sampleDecays(rng, r, 1.0, 20000)
+            g = self.estimators(rng, tT, pT, 0.0)
+            resp = polar.responseMatrix(g, tT, pT, 1.0, r)
+            tD, pD = sampleDecays(rng, r, 1.0, 20000)
+            cov = polar.meanAndCov(self.estimators(rng, tD, pD, 0.0))[1]
+            reps = polar.responseReplicas(g, tT, pT, 1.0, r, nboot=30, rng=rng)
+            vals.append(np.diag(polar.debiasedInformation(resp, reps, th, cov, polar.ODD)))
+        v = np.ravel(vals)
+        self.assertLess(abs(v.mean()) / (v.std() / np.sqrt(len(v))), 3.0, v)
+
     def test_information(self):
         _, deb = self.sigmas(0.3, 20000)
         exact, _ = self.sigmas(0.3, 400000, nboot=2)

@@ -1,0 +1,174 @@
+%=======================================================================================================================
+\section{Measurement method}
+\label{sec:method}
+
+This section explains how the density matrix is measured from the observed events, independently of which observables
+are used; the observables themselves are the subject of Section~\ref{sec:est}. The method has four ingredients: a precise
+definition of the measured quantity (Section~\ref{sec:method:target}); the fact that the expectation value of any
+observable is a known function of $\rho$, the ratio of two linear functions (Section~\ref{sec:method:linear}); a way to
+compute that function from the simulation, by reweighting the simulated decays (Section~\ref{sec:method:rw}); and a fit
+(Section~\ref{sec:method:fit}). Section~\ref{sec:method:stat} explains how the finite size of the simulated sample enters
+the projected precision, and Section~\ref{sec:method:validation} how the method is validated.
+
+\subsection{The measured quantity}
+\label{sec:method:target}
+The target is the production density matrix of the hadronic (or leptonic) $W$, in the laboratory helicity frame
+(Section~\ref{sec:formalism:frame}), for all $W$ bosons of a given charge in a bin of their transverse momentum and
+pseudorapidity, \emph{before} any requirement that depends on how the $W$ decayed. In the simulation it is computed from
+the decay angles of the hard process, the $W$ and its decay fermion as written by the matrix-element generator, before the
+parton shower (Section~\ref{sec:sim:truth}), by the method of moments (Section~\ref{sec:formalism:decay}). This
+definition depends only on the $W$ kinematics, which are measurable, and not on the event selection, the jet algorithm or
+the detector; it can be compared directly with any calculation of $W$ production. The event selection depends on the decay
+(for example, a jet whose mass is near the $W$ mass is more often found when both quarks are inside it, which depends on
+$\cos\theta$), and the method below corrects for it.
+
+\subsection{Why the mean of any observable is a known function of $\rho$}
+\label{sec:method:linear}
+Write an event as $(\Phi,\Omega,X)$: the production kinematics $\Phi$ (the $W$ momentum, the tops, everything that is
+fixed before the $W$ decays), the decay angles $\Omega=(\theta,\phi)$ of the $W$ fermion in the helicity frame, and
+everything that happens afterwards, $X$: the parton shower, hadronisation, the detector response, the reconstructed jets
+and leptons. The probability density of an event is
+\begin{equation}
+\label{eq:factor}
+p_\rho(\Phi,\Omega,X)=p(\Phi)\;W_{\rho(\Phi)}(\Omega)\;p(X\,|\,\Phi,\Omega),
+\end{equation}
+where $W_\rho$ is the decay distribution of Eq.~\eqref{eq:W}. Equation~\eqref{eq:factor} is the narrow-width
+factorisation of production and decay, and it contains one physical assumption, the \emph{factorisation assumption}:
+the evolution after the decay, $p(X\,|\,\Phi,\Omega)$, does not depend on $\rho$. This holds because the shower, the
+hadronisation and the detector act on the decay products, whose momenta are fixed by $\Phi$ and $\Omega$, and whose spin
+states are fixed too: for massless quarks the $V-A$ coupling makes the quark left-handed and the antiquark right-handed
+whatever the $W$ helicity was. The only information about $\rho$ that the decay products carry is therefore their
+directions. (Even a shower that propagates spin correlations has no further information to propagate; the charm-quark mass
+violates the helicity rule at order $m_c^2/m_W^2\approx4\times10^{-4}$.)
+
+Let $g(X)$ be any observable computed from the reconstructed event, and $s(X)\in\{0,1\}$ the event selection. Integrating
+Eq.~\eqref{eq:factor},
+\begin{equation}
+\label{eq:lin}
+E_\rho[g\,s]=\int d\Phi\,p(\Phi)\int d\Omega\,W_{\rho(\Phi)}(\Omega)\;G(\Phi,\Omega),\qquad
+G(\Phi,\Omega)=\int dX\,p(X\,|\,\Phi,\Omega)\,g(X)\,s(X).
+\end{equation}
+Since $W_\rho$ is linear in $\rho$ (Section~\ref{sec:formalism:decay}), $E_\rho[g\,s]$ is linear in $\rho$, and so is the
+selected fraction $E_\rho[s]$ (the case $g=1$). The mean of $g$ over the selected events is their ratio. In terms of the
+parameters $\theta$ of $\rho$,
+\begin{equation}
+\label{eq:response}
+\langle g_k\rangle_\theta=\frac{E_\theta[g_k\,s]}{E_\theta[s]}=\frac{c_k+\sum_aR_{ka}\theta_a}{1+\sum_a a_a\theta_a},
+\end{equation}
+with three sets of constants: $c_k$, the mean at $\theta=0$; $R_{ka}$, the \emph{response}, how much the numerator changes
+per unit of parameter $a$; and $a_a$, the relative change of the number of selected events per unit of parameter $a$
+(the decay-dependent acceptance). This is the central equation of the method. Three remarks:
+\begin{itemize}
+\item It holds for \emph{any} observable $g$: the observable does not need to be linear in the harmonic it is designed
+to estimate, or to have any particular distribution. All the non-linearities of $g$ as a function of the decay angles,
+the dilution by the shower and the detector, the correlations between observables and the cross-talk between parameters
+are inside the constants $(c,R,a)$. The linearity in $\rho$ comes from quantum mechanics (probabilities are linear in the
+density matrix) and from the factorisation assumption, not from the design of $g$. How well $g$ tracks its harmonic
+determines how \emph{precise} the measurement is (through the size of $R$ relative to the spread of $g$), not whether it
+is \emph{accurate}.
+\item The constants depend on the observables, the selection, the shower, the hadronisation and the detector, and must be
+computed from a simulation that describes them. How well they are known is the main systematic question of the
+measurement (Section~\ref{sec:syst}).
+\item Equation~\eqref{eq:response} is exact if $\rho$ does not depend on $\Phi$ within the bin, or if it depends on
+$\Phi$ in the same way in the data as in the simulation. Otherwise the mean of $g$ depends on the whole function
+$\rho(\Phi)$, not only on its average over the bin, unless $G$ does not depend on $\Phi$. This \emph{production-model
+dependence} is reduced by narrow bins in the variables on which $G$ depends most (the $W$ transverse momentum and
+pseudorapidity) and is quantified with samples of different production structure (Section~\ref{sec:sim:pol}).
+\end{itemize}
+
+\subsection{The response from the simulation: reweighting the decays}
+\label{sec:method:rw}
+The constants of Eq.~\eqref{eq:response} are computed from simulated events by reweighting. A simulated event was
+generated with the decay distribution of the simulation, $W_{\rho_{\mathrm{gen}}(\Phi)}(\Omega)$, and its true decay
+angles $\Omega$ are known. Had the $W$ had a density matrix $\rho$ instead, the same event would have been produced with a
+probability larger by the factor
+\begin{equation}
+\label{eq:rw}
+w_\rho(\Phi,\Omega)=\frac{W_\rho(\Omega)}{W_{\rho_{\mathrm{gen}}(\Phi)}(\Omega)},
+\end{equation}
+and nothing else would have changed, because the production $p(\Phi)$ and the evolution after the decay $p(X|\Phi,\Omega)$
+do not depend on $\rho$ (Eq.~\eqref{eq:factor}). The weighted simulated sample is therefore a sample of events with density
+matrix $\rho$: weighted averages of $g\,s$ and of $s$ estimate the numerator and the denominator of
+Eq.~\eqref{eq:response} for that $\rho$ (importance sampling). Evaluating them for $\theta=0$ and for each unit vector
+$\theta=e_a$ gives $c$, $R$ and $a$ (\code{bvana.polar.responseMatrix}; \code{bvana.joint.ratioTemplates} for the joint
+matrix of two $W$ bosons, with the product of the two decay distributions). The reweighting does not change the simulated
+events, it changes how much each counts; ``reweighting with the true decay angles'' means that the weight is a function of
+the generated decay angles of the event only.
+
+In practice a single density matrix $\rho_{\mathrm{gen}}$, the production matrix of the simulated sample in the bin, is
+used in the denominator of Eq.~\eqref{eq:rw}. This makes the reweighting exact for the decay distribution averaged over
+the bin, and leaves the variation of $\rho$ with $\Phi$ within the bin as in the simulation: the reweighted sample
+describes a world in which the density matrix moves by the same amount everywhere in the bin. This is the production-model
+dependence of the previous section; Section~\ref{sec:sim:pol} measures it with independently generated polarized samples
+and shows how it can be removed for $t\bar t$ with a local reweighting.
+
+The truth used in the weight must be the decay angles of the hard process, because the density matrix is defined by the
+hard process. After the shower the $W$ momentum can differ slightly from the hard process (the $W$ absorbs the recoil of
+gluons radiated by the $b$ quark), and decay angles computed from the showered record would mix a shower effect into the
+truth (Section~\ref{sec:sim:truth}).
+
+\subsection{The fit}
+\label{sec:method:fit}
+With the observed means $\bar g_k$ of $K$ observables and their covariance $C$, Eq.~\eqref{eq:response} multiplied by its
+denominator is linear in $\theta$:
+\begin{equation}
+\bar g_k\Big(1+\sum_aa_a\theta_a\Big)=c_k+\sum_aR_{ka}\theta_a
+\quad\Longleftrightarrow\quad
+\sum_a\left(R_{ka}-\bar g_ka_a\right)\theta_a=\bar g_k-c_k.
+\end{equation}
+The parameters follow by generalised least squares in one step, and the covariance of the observed means, scaled by the
+denominator, gives their covariance (\code{bvana.polar.fitTheta}; \code{bvana.joint.fitRatio} for the joint matrix). With
+$K\geq8$ observables all eight parameters are fitted at once; parameters that the observables cannot constrain must be
+fixed, and the dependence of the others on the fixed values is then a systematic uncertainty. The expected (projected)
+covariance at a given number of events is $(J^TC^{-1}J)^{-1}$, with $J$ the Jacobian of Eq.~\eqref{eq:response} at the
+true parameters and $C$ the covariance of the means at that number of events. Other methods (binned likelihoods, learned
+observables; Section~\ref{sec:methods}) use the same response and differ only in the observables.
+
+\subsection{The statistical precision and the size of the simulated sample}
+\label{sec:method:stat}
+The response is estimated from a finite simulated sample, and its statistical noise affects the measurement in two ways.
+First, the fitted parameters fluctuate with the simulated sample as well as with the data; this adds to the statistical
+uncertainty a term that scales with the ratio of data to simulated events, and it is evaluated by repeating the fit with
+bootstrap replicas of the simulated sample (Poisson weights). Second, and more subtly, noise in the estimated Jacobian
+\emph{biases the projected precision downward}: the Fisher information $\hat J^TC^{-1}\hat J$ computed with a noisy
+$\hat J=J+\delta J$ has the expectation $J^TC^{-1}J+E[\delta J^TC^{-1}\delta J]$, and the second term is positive. For a
+parameter that the observables do not measure at all ($J=0$), the noise alone gives a finite projected precision, of the
+size of the simulation noise. We remove this bias by estimating the second term from the bootstrap replicas of the
+response and subtracting it (\code{bvana.polar.debiasedInformation}); directions in parameter space with no remaining
+positive information are reported as unconstrained (\code{precisionFromInformation}). In toy studies with observables
+that carry no information on three of the parameters, the naive projection gives them a finite precision while the
+debiased information correctly reports them as unconstrained; with information, the debiased precision agrees with the one
+obtained from a twenty times larger simulated sample (\code{test\_polar.TestTemplateNoise}).
+
+As a control, every precision quoted for the parameters that are hard to measure (the odd parameters of the hadronic $W$
+and the correlations of the joint matrix) is compared with the same computation on observables from which the
+information has been removed (for example, the charges of the jet constituents randomly permuted between jets). A
+correct method must find no precision there.
+
+The simulated samples used for the response must be considerably larger than the data. For the even parameters a sample
+of the same size as the data increases the statistical uncertainty by about $\sqrt2$; for parameters whose response is
+small compared with the spread of the observables (the odd parameters with the jet charge) the requirement is much
+stronger, because the noise of the response must also be small compared with the response itself. The template sample of
+Section~\ref{sec:sim:samples} is sized accordingly.
+
+\subsection{Validation strategy}
+\label{sec:method:validation}
+Each element of the method is tested separately, with tests whose expected outcome is exact, at a precision well below the
+projected statistical precision of the measurement:
+\begin{enumerate}
+\item \emph{The algebra} (unit tests \code{analysis/tests/test\_polar.py}, \code{test\_joint.py}): toy decays of random
+single and joint density matrices, with decay-dependent acceptance and smeared observables, are fitted with responses
+from independent toys; the pulls must have zero mean and unit width, and negative controls (a wrong truth, a missing
+acceptance term) must fail.
+\item \emph{The decay distribution} of the simulation must be the spin-1 form with $l\leq2$ and nothing else, and polarized
+samples must be as polarized as they are defined to be (Section~\ref{sec:sim}).
+\item \emph{The factorisation assumption and the reweighting} are tested with independently generated polarized samples:
+the unpolarized sample reweighted to the polarized one must reproduce all of its distributions that depend on the decay
+only (Section~\ref{sec:sim:pol}).
+\item \emph{Closure}: pseudo-data from simulated events independent of those used for the response, reweighted to
+density matrices away from the simulated one, are fitted; the distribution of pulls over all parameters and many
+pseudo-experiments must have zero mean and unit width, and the residuals must not depend on the distance from the
+simulated density matrix (Section~\ref{sec:methods}).
+\item \emph{Production-model dependence}: polarized samples, which have a different production structure, fitted with the
+response of the unpolarized sample (Section~\ref{sec:sim:pol}).
+\end{enumerate}
