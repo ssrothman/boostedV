@@ -65,23 +65,26 @@ design of a Run~3 measurement (\code{Vpol\_tt\_semi})}
 \begin{abstract}
 \emph{Status: first draft of \code{Vpol\_tt\_semi} (\code{Vpol\_tt\_semi.md}), the $t\bar t$ ($\ell$+jets) continuation of
 the frozen \code{Vpol} study, after review round 2 (\code{notes/Vpol\_AN/human-review-2.md}, answered inline). Generator
-level throughout; the 2024 full-simulation pilot, the polarized-sample validation of the reweighting, the comparison of
-extraction methods on the tenfold larger generator sample, and the Run~3 luminosity are pending (marked in the text).
-Open questions: \code{Vpol\_tt\_semi\_QUESTIONS.md}.}
+level throughout; the 2024 full-simulation pilot is in production and the Run~3 luminosity is pending (marked in the
+text). Open questions: \code{Vpol\_tt\_semi\_QUESTIONS.md}.}
 
 This note designs a measurement of the spin-density matrices of the two $W$ bosons of semileptonic $t\bar t$ events
 with CMS Run~3 data: the eight parameters of the hadronically decaying $W$, from the energy flow and charge flow of its
 AK8 jet in the laboratory frame; the eight of the leptonically decaying $W$, from the charged lepton and the
 reconstructed neutrino; and the 64 correlations of the joint $WW$ density matrix, 80 parameters in all, each group with
 its full covariance, imaginary parts included. The two $W$ charge configurations are measured separately, because their
-density matrices differ and because a charge-pooled reweighting fakes sensitivity to the vector polarization. The
-parity-even parameters of the hadronic $W$ are measured at 70--95\% of the precision of an ideal flavour-blind
-polarimeter; the parity-odd ones need the charge flux, whose hadron-level analysing power is only a few per cent of the
-ideal, and would profit most from charm tagging of the decay subjets. The extraction uses a response built by
-reweighting the simulated decay angles, exact in the decay marginal; its dependence on the production model, on the
-final-state radiation, on colour reconnection and on the hadronisation model is quantified with reshowered samples, and
-mitigations are given. The fully merged regime, where the $b$ quark joins the $W$ in one jet, holds most of the tops
-above $450\GeV$; the $W$ is found inside the top jet from its subjets.
+density matrices differ and a charge-pooled reweighting fakes sensitivity to the vector polarization. The parity-even
+parameters of the hadronic $W$ are measured at 70--95\% of the precision of an ideal flavour-blind polarimeter, and the
+leptonic $W$ almost as well as with the true neutrino. The parity-odd parameters of the hadronic $W$ are not resolved with
+the jet charge in the simulation available; learned observables extract some of that information, and charm tagging of
+the decay subjets would extract much more. The response is built by reweighting the simulated decay angles. Polarized
+samples show that this reweighting is exact in the decay, that its production dependence is that of the top decay (a
+closed-form local reweighting reproduces a longitudinal sample in every distribution except the leptonic angle), and that
+it biases an extreme change of the production model by about a tenth of the change. Shower and hadronisation models
+move the hadronic $W$ by several times its statistical precision; the measurement design therefore calibrates the
+hadronic response in data with the leptonic $W$ of the other charge configuration, which measures the same $W$ with a
+perfect analyser. Of the 64 correlations only a few are significant per $100\fbinv$ with the hadronic estimators. The
+fully merged regime holds most of the tops above $450\GeV$; the $W$ is found inside the top jet from its subjets.
 \end{abstract}
 
 \tableofcontents
@@ -141,9 +144,9 @@ $7.817+5.680$ against $13.49\,\mathrm{pb}$), as they must since the interference
 and after the shower the longitudinal sample has $\rhoz=\rwRhoFLongplus\pm\rwRhoFErrLongplus$ ($W^+$) and
 $\rwRhoFLongminus\pm\rwRhoFErrLongminus$ ($W^-$) in the $t\bar t$ rest frame, all other parameters within
 \rwMaxOffFLongplus$\sigma$ of zero, against $\rhoz=\rwRhoFTransplus\pm\rwRhoFErrTransplus$ for the transverse one. The
-small departure from a pure state comes from evaluating the frame with the tops of the showered event (after radiation
-off the tops) instead of the incoming partons; it does not affect the tests below, which reweight to each sample's own
-measured frame-F matrix.
+frame is evaluated with the tops of the showered event rather than the incoming partons, which may explain the small
+departure from a pure state (not tested); the tests below reweight to each sample's own measured frame-F matrix, so it does
+not affect them.
 
 \subsection{Jets and records}
 Jets are clustered with the anti-$k_{\mathrm T}$ algorithm~\cite{Cacciari:2008gp} with $R=0.8$ from all visible
@@ -297,8 +300,7 @@ separately, tagged by the lepton charge. This is required, not only natural: the
 reweights the decay angles with the production $\rho$ of the sample, and with a charge-pooled $\rho$ the reweighting
 changes the $W^+/W^-$ composition of the sample with the odd parameters. Charge-flow estimators, whose mean depends on
 the $W$ charge (at $\kappa=0$ the jet charge measures the $W$ charge), then appear sensitive to $\Delta$ through the
-composition: pooled, the jet-charge analysing power of $\Delta$ comes out at more than three times its per-charge value
-(Table~\ref{tab:charge}), and the projected $\sigma(\Delta)$ of the earlier, pooled study was correspondingly too small. Under CP the two
+composition, so the projected $\sigma(\Delta)$ of the earlier, pooled study was too small. Under CP the two
 configurations are conjugate, so their comparison is a test of CP in top decay and production.
 
 \subsection{Analysing powers}
@@ -322,8 +324,11 @@ of all eight parameters at the same yield with the even energy-flow estimators i
 is the fraction of the odd information kept, the effective tagging power of flavour tagging. With the exact parton
 momenta and charges, the charge flux carries all the information on $\Delta$ ($A=\chargeAPartonDelta$, since $\sum_iQ_iz_i$
 is then linear in $\cos\theta$) and most on $S$ ($A=\chargeAPartonReS$). After hadronisation the jet-charge estimators
-keep $A\approx\chargeAJetDelta$ (average of the two charges at $\kappa=0.5$): an effective tagging power of order $10^{-3}$,
-for any $\kappa$ and particle threshold. Identifying the charm quark of $W\to cs$ decays (\chargeCSFraction{} of the hadronic
+give $A\approx\chargeAJetDelta$ (average of the two charges at $\kappa=0.5$) for any $\kappa$ and particle threshold, but
+this is not resolved: the same estimators permuted across jets, which carry no information, give $A$ up to
+\chargeAFloorMax{} (first row), because the response is estimated from a finite simulated sample and its noise mimics
+sensitivity. The jet charge keeps at most a few per cent of the odd information, and the simulation used here cannot say
+how much. Identifying the charm quark of $W\to cs$ decays (\chargeCSFraction{} of the hadronic
 decays), which tells the fermion from the antifermion, would reach $A\approx\chargeACharmDelta$ with ideal identification
 and true angles. Realistic charm tagging of the decay subjets would scale this by $\sqrt{\varepsilon_c}\,(1-2\omega)$ for
 efficiency $\varepsilon_c$ and mistag probability $\omega$; it exceeds the jet charge whenever
@@ -553,12 +558,10 @@ per $W$ charge for $\kappa=0$--$1.5$, particle thresholds and $\pt$ weights; at 
 \estOddSigDeltaPlus$ ($W^+$) and \estOddSigDeltaMinus{} ($W^-$) per $100\fbinv$. The differences between the charges and
 the irregular $\kappa$ dependence are within the MC statistical spread of these projections (Section~\ref{sec:extraction}).
 
-\paragraph{Products of estimators.} The information in the charge flow depends on the decay configuration: the charge of
-an asymmetric decay is carried by the harder parton's hadrons. Adding the products of the charge-flow and energy-flow
-estimators to the fitted moments, which acts as a configuration-dependent weighting, reduced $\sigma(\Delta)$ by about a
-factor two in a first test on the nominal sample; the same mechanism made the joint fit with the leptonic-$W$ products more
-precise for the hadronic odd parameters (Section~\ref{sec:joint}). Section~\ref{sec:extraction:methods} generalises this to
-quadratic moments and to learned optimal observables.
+\paragraph{Products of estimators.} The information in the charge flow depends on the decay configuration (the charge of
+an asymmetric decay is carried by the harder parton's hadrons), so products of the charge-flow and energy-flow estimators,
+or learned observables, could use it better. Section~\ref{sec:extraction:methods} tests this against the no-information
+reference: the products do not resolve more than the linear estimators; learned observables do.
 
 \begin{table}[htbp]
 \centering
@@ -644,14 +647,18 @@ other tops.
 \item \emph{The local reweighting closes it.} With the closed-form $\rho(\Phi)$ of the top decay, every distribution of
 the longitudinal sample is reproduced (top $\pt$: $\chi^2=\rwChiLongLocaltopPtplus$; top-frame angle:
 \rwChiLongLocalCostopplus; $m_{t\bar t}$: \rwChiLongLocalMttplus) except the leptonic-$W$ angle
-($\chi^2=\rwChiLongLocalCoslepplus$), which is the $t\bar t$ spin correlation the local weight neglects. So the full
-production--decay structure of the simulation is understood: the decay is reweighted exactly, the production dependence
-is that of the top decay, and the residual is the spin correlation between the tops.
-\item \emph{Statement 2 holds.} The classifier separating the longitudinal sample from the uniformly reweighted chain on
+($\chi^2=\rwChiLongLocalCoslepplus$), which we attribute to the $t\bar t$ spin correlation the local weight neglects (an
+inference, not tested here). So the
+production--decay structure of the simulation is understood up to that residual: the decay is reweighted exactly, and the
+production dependence is that of the top decay.
+\item \emph{Statement 2 is supported.} The classifier separating the longitudinal sample from the uniformly reweighted chain on
 the decay angles and the E1C estimators alone reaches an AUC of \rwAUCDecayLongplus{} ($W^+$) and
 \rwAUCDecayLongminus{} ($W^-$), i.e.\ it cannot tell them apart; with the production variables it reaches
 \rwAUCLongplus{}, from statement 3. For the transverse sample the decay-only AUC is \rwAUCDecayTransplus, a small
-difference.
+difference. The one-dimensional $\chi^2$ of the jet estimators (Table~\ref{tab:rwdist}) are less conclusive: $\hat P_2$
+differs at the level of $\chi^2\approx45$ for 19 degrees of freedom for both samples, which may come from the
+production differences of statement 3 (the jets are selected in $\ptW$), not from the shower; the classifier, which sees
+the decay angles too, does not separate them.
 \item \emph{Extraction bias.} Fitted with the chain response, the longitudinal sample ($\rhoz=\rwTruthRhoZeroLongplus$ in
 the laboratory frame, against $\rwChainRhoZeroplus$ for the chain) is recovered within \rwMaxPullInclLongplus$\sigma$
 ($W^+$) and \rwMaxPullInclLongminus$\sigma$ ($W^-$) for all eight parameters. The transverse sample
@@ -769,10 +776,9 @@ Table~\ref{tab:extreven} and Figure~\ref{fig:sigma} give the precision on the ev
 background, per $100\fbinv$): $\sigma(\rhoz)=\extrSigRhoZeroTwoHundredTTsemi$ at $200$--$300\GeV$ against
 \extrSigRhoZeroIdealTwoHundredTTsemi{} for an ideal flavour-blind polarimeter. Table~\ref{tab:extrodd} gives the odd
 parameters per charge: $\sigma(\Delta)=\extrSigDeltaPlus$ ($W^+$) against an ideal \extrSigDeltaIdealPlus{} that knows the
-quark. The precision of the odd parameters is limited by the MC statistics of the response: with about $10^4$ $W$ jets per
-charge in each half of the nominal sample, the fitted response of the charge flow to $\Delta$ is comparable to its MC
-noise (swapping the halves changes $\sigma(\Delta)$ between 0.05 and 0.06 and $\sigma(\Re S)$ between 0.04 and 0.09).
-The tenfold extension will settle these numbers.
+quark. These odd-parameter projections are not resolved: the fitted response of the charge flow to the odd parameters is
+comparable to its MC noise, and the same projection with charge-flow estimators that carry no information gives similar
+values (Tables~\ref{tab:charge} and~\ref{tab:methsig}).
 
 \begin{table}[htbp]
 \centering
@@ -825,28 +831,34 @@ sample, fitted with the nominal response, with the MC uncertainty of each shift 
 \item \emph{Even parameters.} All methods except the binned likelihood reach the same precision on $\Re\rho_{+-}$,
 $\Im\rho_{+-}$, $\Re D$ and $\Im D$; quadratic moments are best for $\rhoz$
 ($\methSigQuadraticMomentsRhoZeroplus$ against $\methSigLinearMomentsRhoZeroplus$ for $W^+$). The binned likelihood loses
-$\Re D$ and $\Im D$ by a factor 4.6--9 because its three binning variables do not include the dipole: a binned likelihood is
+$\Re D$ and $\Im D$ (Table~\ref{tab:methsig}) because its three binning variables do not include the dipole: a binned likelihood is
 only as good as its binning, which for eight parameters must be chosen per parameter (e.g.\ in the learned observables).
-\item \emph{Odd parameters.} Quadratic moments improve $\Delta$ by a factor 1.7--3.4 ($\methSigQuadraticMomentsDeltaminus$
-against $\methSigLinearMomentsDeltaminus$ for $W^-$): the charge information of a jet depends on its configuration.
-\item \emph{Learned optimal observables} do not beat the moments overall with the training statistics available (a
-quarter of the sample): they are the best method for $\Re S$ but the worst for $\Delta$ and $\rhoz$, which indicates
-undertrained regressions rather than a limit of the method.
+\item \emph{Odd parameters.} Every method is compared with the same method on charge-flow estimators permuted across jets
+(``no information''). Quadratic moments reach $\sigma(\Delta)=\methSigQuadraticMomentsDeltaplus$ ($W^+$), but their
+no-information reference reaches \methFloorQuadraticMomentsDeltaplus: the apparent gain is template noise. Linear moments
+and the binned likelihood are somewhat below their references; only the learned optimal observables are clearly below
+theirs ($\sigma(\Delta)=\methSigOptimalObservablesDeltaminus$ against \methFloorOptimalObservablesDeltaminus{} for $W^-$),
+so they extract real odd information.
+\item \emph{Learned optimal observables} are, with the training statistics available (a quarter of the sample),
+comparable to the moments on the even parameters and the only method whose odd-parameter precision is clearly resolved;
+their training is the limiting factor.
 \item \emph{Closure.} Linear moments, the binned likelihood and the optimal observables close within 3 standard deviations
-in all 16 tests per charge; quadratic moments within 4.3, a sign that 47 correlated observables already stress the
-covariance estimated from a quarter of the sample.
-\item \emph{Simulation dependence.} All methods are dominated by it. Herwig~7 shifts $\rhoz$ by
-$\methShiftRhoZeroHerwigplus\pm\methShiftRhoZeroErrHerwigplus$ ($W^+$, linear moments), 10--30 times its statistical
-precision; CP5-CR2 by $\methShiftRhoZeroCRTwoplus\pm\methShiftRhoZeroErrCRTwoplus$. The FSR-weight variations are within
-their (large) MC uncertainties. The odd parameters are the most fragile: CP5-CR2 and Herwig~7 move $\Delta$ or $\Re S$ by
-0.6--0.8 with linear moments, significant against their MC uncertainties. The jet-charge response is so small (effective
-analysing power of a few per cent, Table~\ref{tab:charge}) that a model change of the charge flow of the hadronisation
-moves the odd parameters by amounts of order one. They are usable only with a response calibrated in data
-(Section~\ref{sec:plan}).
+in all 16 tests per charge; quadratic moments do not quite (Table~\ref{tab:methrob}), a sign that 47 correlated
+observables already stress the covariance estimated from a quarter of the sample.
+\item \emph{Simulation dependence.} Each alternative simulation is fitted with the nominal response and compared with the
+nominal sample showered from the same LHE events (the Herwig~7 truth record does not follow the Pythia convention for the
+decay quarks, so its own truth is not used). With all eight parameters free, the shifts of $\rhoz$ are within their MC
+uncertainties (a few hundredths) for every method (Herwig~7: $\methShiftRhoZeroHerwigplus\pm\methShiftRhoZeroErrHerwigplus$,
+$W^+$, linear moments), and only a few odd-parameter shifts exceed three MC standard deviations: at the sample sizes
+available this comparison does not resolve the model dependence, which Section~\ref{sec:syst} measures with the
+even-parameter fit and the larger statistics of the reshowered samples (Herwig~7: $\delta\rhoz=\systHadTTHerwig$,
+$\delta\Re D=\systHadReDTTHerwig$).
 \end{itemize}
-The conclusion is that the method matters less than the model: linear moments are the robust baseline, quadratic
-products are worth their cost for the odd parameters, and a likelihood in learned observables is the natural final form
-once the response model is calibrated in data (Section~\ref{sec:plan}).
+The conclusions: linear moments are the robust baseline for the even parameters; for the odd parameters of the hadronic
+$W$ only learned observables extract information that is resolved from the template noise; a binned likelihood is the
+natural final form once its binning is in learned observables and the response model is calibrated in data
+(Section~\ref{sec:plan}). The comparison is limited by the size of the simulated samples, for the odd parameters and for
+the model dependence.
 
 \begin{table}[htbp]
 \centering
@@ -880,16 +892,18 @@ connected correlations in units of their precision.
 \item The leptonic $W$ is measured almost as precisely as with the true neutrino: $\sigma(\rhoz)=\jointTTSigRhoZeroLep$ and
 $\sigma(\Delta)=\jointTTSigDeltaLep$ ($W^-_{\mathrm{lep}}$ with $W^+_{\mathrm{had}}$), with the E1C estimators on the
 hadronic side. Its odd parameters are as precise as its even ones: the charged lepton analyses the full matrix.
-\item The hadronic $W$: $\sigma(\rhoz)=\jointTTSigRhoZeroHadE$, $\sigma(\Delta)=\jointTTSigDeltaHadE$. The joint fit is more
-precise for the hadronic odd parameters than the single-$W$ fit, through the products with the leptonic observables
-(Section~\ref{sec:axes:charge}).
-\item The correlations: median $\sigma$ of \jointTTMedianSigCorrEplus{} with E1C estimators and the reconstructed neutrino;
-\jointTTNThreeSigmaplus{} ($W^+_{\mathrm{had}}$) and \jointTTNThreeSigmaminus{} ($W^-_{\mathrm{had}}$) of the 64 connected
-correlations exceed $3\sigma$ per $100\fbinv$. With true angles three to four times more do; the loss is the hadronic estimators.
+\item The hadronic $W$: $\sigma(\rhoz)=\jointTTSigRhoZeroHadE$. Its odd parameters are not resolved:
+$\sigma(\Delta)=\jointTTSigDeltaHadE$ against \jointTTFloorDeltaplus{} for charge-flow estimators that carry no
+information (last row per configuration of Table~\ref{tab:jointtt}).
+\item The correlations: median $\sigma$ of \jointTTMedianSigCorrEplus{} with E1C estimators and the reconstructed neutrino.
+Counting significance against both the projected precision and the MC uncertainty of the truth, \jointTTNThreeSigmaplus{}
+($W^+_{\mathrm{had}}$) and \jointTTNThreeSigmaminus{} ($W^-_{\mathrm{had}}$) of the 64 connected correlations are above
+$3\sigma$ with the E1C estimators, against \jointTTNThreeSigmaTrueplus{} and \jointTTNThreeSigmaTrueminus{} with the true
+angles of both decays (none is expected from MC noise alone, Table~\ref{tab:jointsum}).
 \end{itemize}
-These projections assume a response known exactly. The simulated sample has about 20 times fewer $W$ jets than expected per
-$100\fbinv$ (\jointTTNplus{} against \jointTTYieldplus{} for $W^+_{\mathrm{had}}$), so the truth in Table~\ref{tab:jointtt}
-carries the MC uncertainty shown, and the 80-parameter response needs the larger samples.
+These projections assume a response known exactly. The simulated sample has fewer $W$ jets than expected per $100\fbinv$
+(\jointTTNplus{} against \jointTTYieldplus{} for $W^+_{\mathrm{had}}$), so the truth in Table~\ref{tab:jointtt} carries the
+MC uncertainty shown, which limits which correlations can be called non-zero.
 
 \begin{table}[htbp]
 \centering
@@ -1142,8 +1156,9 @@ choice between the moment fit and the binned likelihood follows the comparison o
 \item \emph{Constraints in situ.} FSR and hadronisation from the substructure of the same jets; the colour-reconnection effect
 on the alignment from the periphery flow; the non-$W$ fraction from the jet-mass and top-mass distributions.
 \item \emph{Calibration in data with the leptonic $W$.} The model dependence of the hadronic response (Herwig~7 shifts
-$\rhoz$ by about $0.07$--$0.15$, the odd parameters by amounts of order one, Section~\ref{sec:extraction:methods}) is far
-above the statistical precision and must be calibrated in data. $t\bar t$ provides the calibration itself: the $W^+$ of
+$\rhoz$ by \systHadTTHerwig{} and $\Re D$ by \systHadReDTTHerwig, CP5-CR2 $\rhoz$ by \systHadTTCPFiveCRtwo,
+Section~\ref{sec:syst}) is several times the statistical precision ($\sigma(\rhoz)=\systStatRhoZeroTTsemi$ per
+$100\fbinv$) and must be calibrated in data. $t\bar t$ provides the calibration itself: the $W^+$ of
 the top is measured hadronically in the configuration $W^+_{\mathrm{had}}W^-_{\mathrm{lep}}$ and leptonically, with the
 charged lepton as a perfect analyser, in $W^-_{\mathrm{had}}W^+_{\mathrm{lep}}$; the same holds for the $W^-$. In the same
 $(\ptW,|\eta_W|)$ bins both measure the $W^+$ of the top, whose density matrix does not depend on how the other top
@@ -1163,11 +1178,12 @@ same window, the hadronic and the leptonic $W$ of the same charge have compatibl
 comparisons and a largest deviation of \calibMaxPull$\sigma$ ($\Im S$ of the $W^+$). Since the $W$ of a top cannot know
 how the other top decays once that decay is integrated over, an exact agreement is expected; whether the marginal
 $\chi^2$ is a fluctuation or an effect of the samples is to be settled with larger samples.
-\item \emph{Precision.} Statistically, per $100\fbinv$ and per charge configuration, a few $10^{-3}$ on the even parameters of
-both $W$ and on the odd parameters of the leptonic $W$, a few $10^{-2}$ on the odd parameters of the hadronic $W$, and about
-$10^{-2}$ on the correlations. Systematically, before calibration, the hadronisation model dominates the hadronic $W$
-($\sim0.1$ on $\rhoz$ between Pythia and Herwig, order one on the odd parameters); after the calibration with the leptonic
-$W$ the residual is set by its statistical precision and by the transport between the two configurations.
+\item \emph{Precision.} Statistically, per $100\fbinv$ and per charge configuration (generator level): a few $10^{-3}$ on
+the even parameters of both $W$ and on the odd parameters of the leptonic $W$, about $10^{-2}$ on the correlations; the odd
+parameters of the hadronic $W$ are not resolved with jet charge in the simulation available, and learned observables or
+subjet charm tagging are needed. Systematically, before calibration, the shower and hadronisation model dominates the
+hadronic $W$ (Section~\ref{sec:syst}); after the calibration with the leptonic $W$ the residual is set by its statistical
+precision and by the transport between the two configurations.
 \end{enumerate}
 \begin{table}[htbp]
 \centering

@@ -103,9 +103,8 @@ def main():
         weta, wphi, wpt = etaPhi(W)
         out['%s_mass' % name] = mass(W)
         out['%s_pt' % name] = wpt
-        hit1 = np.minimum(q1[np.arange(n), i], q1[np.arange(n), j]) < 0.3
-        hit2 = np.minimum(q2[np.arange(n), i], q2[np.arange(n), j]) < 0.3
-        out['%s_correct' % name] = hit1 & hit2
+        r = np.arange(n)
+        out['%s_correct' % name] = ((q1[r, i] < 0.3) & (q2[r, j] < 0.3)) | ((q1[r, j] < 0.3) & (q2[r, i] < 0.3))
         inW = (label == i[c['owner']]) | (label == j[c['owner']])
         o = c['owner']
         th, ph = polar.labCoordinates(wpt[o], weta[o], wphi[o], c['px'], c['py'], c['pz'])

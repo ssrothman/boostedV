@@ -101,9 +101,6 @@ class TestToys(unittest.TestCase):
         self.assertGreater(np.max(np.abs(bad.ravel()[i] - new.ravel()[i])), 0.1)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
 
 class TestRatioFit(unittest.TestCase):
     """Acceptance depending on the decay angles and smeared observables: the fit to an independent pseudo-data sample
@@ -174,3 +171,5 @@ class TestRatioFit(unittest.TestCase):
         P = joint.projectedCov(G, Nn, joint.thetaFromRho12(self.rhoData), cov)
         r = np.sqrt(np.diag(V) / np.diag(P))
         self.assertLess(np.max(np.abs(r - 1)), 0.15)
+if __name__ == '__main__':
+    unittest.main()

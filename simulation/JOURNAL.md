@@ -494,4 +494,10 @@ validation and decisions: `simulation/jetFreeEEC_plan.md`, `analysis/SENSITIVITY
   ZX_careful productions with fsr dressing can carry another muon's detail columns in rare events (code finding, not
   fixed). Pilot config now `dressing: none` (dR 0.1 matching, selected muon = MiniAOD muon): the event then gives
   SF 1.027 for the 43 GeV muon; the TTtoLNu2Q 400-event validation passes unchanged. Resubmission under a new tag.
+- Resubmitted as `20261202_vpolttsemi-pilot2` (boostedV 1985bdd, JetSetup 5a2d1e4), 178 condor jobs on lpcschedd4
+  (clusters 5116802–5116821, one per sample; `work/20261202_vpolttsemi-pilot2/<sample>/condor.json`), outputs
+  `/store/user/srothman/boostedV/20261202_vpolttsemi-pilot2/<sample>/`. The killed tag `20261202_vpolttsemi-pilot` left
+  only its `cmssw.tgz` on EOS (2 MB; not deleted). First finished jobs (WWtoLNu2Q 4, 9–12, ~388k input events each):
+  CPU 43.7–45.0 min (6.8 ms per input event), wall 46–55 min (AAA reads), 3.0% written, 50 MB per job: 4.1 kB per
+  written event, 0.125 kB per input event. No failures in the first hour.
 

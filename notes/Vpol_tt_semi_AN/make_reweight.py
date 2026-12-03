@@ -170,7 +170,7 @@ def main():
             numbers['rwRhoF%s%s' % (MACRO[tag], charge)] = '%.4f' % tPth[0]
             numbers['rwRhoFErr%s%s' % (MACRO[tag], charge)] = '%.4f' % eP[0]
             numbers['rwMaxOffF%s%s' % (MACRO[tag], charge)] = '%.1f' % np.max(np.abs(tPth[1:] / eP[1:]))
-            target = rP if tag == 'WT' else polar.thetaToParams(np.eye(8)[0])
+            target = rP
             u = tC['w'] * polar.decayDensity(thF, phF, target, 1.0) / polar.decayDensity(thF, phF, rC, 1.0)
             weights = {'uniform': (u, np.ones(len(u), bool))}
             if tag == 'W0':
@@ -228,7 +228,7 @@ def main():
             tP = tc.loadTT(smp)
             tP = {k: v[np.sign(tP['Wh_id']) == sgn] for k, v in tP.items()}
             rPF = spin.extract(np.arccos(tP['Wh_cosThetaTT']), tP['Wh_phiTT'], 1.0, tP['w'])[0]
-            target = rPF if tag == 'WT' else polar.thetaToParams(np.eye(8)[0])
+            target = rPF
             u = dC['w'] * polar.decayDensity(thF_C, phF_C, target, 1.0) / polar.decayDensity(thF_C, phF_C, rCF, 1.0)
             phiJP, _ = jetPhi(dP)
             xP = np.concatenate([phiJP, [dP['cosTheta'], dP['phiStar']], gP])[:, okP]

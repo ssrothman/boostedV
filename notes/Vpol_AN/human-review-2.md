@@ -15,7 +15,8 @@ I think the next step is to move from a general study of V->qq polarimetery to a
 We would still like to measure the imaginary elements (even if we measure them to be zero). They should not be neglected. 
 > Claude: Kept everywhere: all fits have the eight parameters free (including Im ρ₊₋, Im D, Im S), and the joint fit
 > Claude: has all 80. Their projected precision is in AN Tables of Secs. 7.4 and 8 (e.g. Im ρ₊₋ ≈ 0.003 per 100 fb⁻¹ for the
-> Claude: hadronic W at generator level). Im S of the hadronic W shares the fragility of all odd parameters (next items).
+> Claude: hadronic W at generator level). Im S of the hadronic W, like all its odd parameters, is not resolved with jet charge
+> Claude: in the current simulation (next items).
 
 # AN review
 
@@ -43,8 +44,10 @@ Please check that the reweighting exactly reproduces the expected decay kinemati
 Please add a table of charge analyzing powers 
 > Claude: AN Sec. 3.4, Table "charge" (make_charge.py): effective analysing power A = σ(true angles)/σ(method) for Δ,
 > Claude: Re S, Im S, per W charge, for parton-level charge flux, jet charge with κ = 0, 0.3, 0.5, 1, a pT threshold, and
-> Claude: ideal charm identification. Parton level with known charges: A(Δ) = 1.00; hadron-level jet charge: A ≈ 0.03–0.05
-> Claude: (an effective tagging power of ~10⁻³); ideal charm ID in W→cs: A ≈ 0.7. So subjet charm (and strangeness)
+> Claude: ideal charm identification, plus a no-information reference (charge estimators permuted across jets). Parton
+> Claude: level with known charges: A(Δ) = 1.00; ideal charm ID in W→cs: A ≈ 0.7. Hadron-level jet charge: A ≈ 0.02–0.06, but
+> Claude: the no-information reference reaches 0.027 (the independent review found that template noise mimics sensitivity), so
+> Claude: jet charge keeps at most a few per cent and the simulation cannot say how much. Subjet charm (and strangeness)
 > Claude: tagging, not jet charge, is the way to the odd parameters of the hadronic W.
 
 ### 6.3
@@ -79,9 +82,9 @@ Please ask any needed follow-up questions, and then run a full feasibility study
 > Claude: Questions asked and answered on 2026-12-02 (EOS cleanup, MC scale, luminosity incl. 2025, 80 joint parameters,
 > Claude: plan changes: scale out slowly, private MC where possible, compare extraction methods). Status of each goal:
 > Claude: - Reproduce Vpol studies in tt̄: done at generator level (AN Secs. 4–11), per W charge where it matters.
-> Claude: - Full measurement plan: AN Sec. 12 (first version). Central conclusion: the hadronic response is dominated by the
-> Claude:   hadronisation model (Herwig vs Pythia: ρ₀₀ shifts 0.07–0.15, the odd parameters by O(1)), far above the
-> Claude:   statistical precision (≈0.005 per 100 fb⁻¹). tt̄ offers an in-situ calibration: the W⁺ of the top is measured
+> Claude: - Full measurement plan: AN Sec. 12 (first version). Central conclusion: the hadronic response depends on the
+> Claude:   shower/hadronisation model by several times the statistical precision (Herwig vs Pythia: ρ₀₀ 0.011, Re D 0.046;
+> Claude:   CR off/MPI off up to 0.09–0.11; statistical σ(ρ₀₀) ≈ 0.0023 per 100 fb⁻¹). tt̄ offers an in-situ calibration: the W⁺ of the top is measured
 > Claude:   hadronically in one charge configuration and leptonically (perfect analyser) in the other, in the same kinematic
 > Claude:   bins. The premise is checked at generator level (Table "calib": compatible, χ² 28/16, one 3.6σ outlier, to be
 > Claude:   settled with more statistics). This turns the single-W hadronic measurement into a calibration and leaves the joint
@@ -91,12 +94,16 @@ Please ask any needed follow-up questions, and then run a full feasibility study
 > Claude: - Backgrounds/selection: gen level in AN Sec. 10 (mass-window sidebands fail for the tt̄ non-W jets); the 2024
 > Claude:   full-simulation pilot (about 2% of nominal tt̄ plus small background fractions) is in production; detector-level
 > Claude:   results are the next draft.
-> Claude: - Likelihood: compared with moments, quadratic moments and learned optimal observables (AN Sec. 7.4). The method
-> Claude:   matters less than the model; quadratic products help the odd parameters 1.7–3.4×; a binned likelihood needs its binning in
-> Claude:   the right variables; learned observables are under-trained at the current sample size.
+> Claude: - Likelihood: compared with moments, quadratic moments and learned optimal observables (AN Sec. 7.4). Linear moments
+> Claude:   are the robust baseline for the even parameters; a binned likelihood is only as good as its binning; for the odd
+> Claude:   hadronic parameters only the learned observables are clearly better than a no-information reference (the apparent
+> Claude:   gain of quadratic moments was template noise). The model dependence is not resolved by these 8-parameter fits at the
+> Claude:   current sample sizes (shifts within MC errors of a few hundredths).
 > Claude: - (a)/(b)/(c): all 8 + 8 + 64 parameters with full covariance per charge configuration (AN Sec. 8, bvana.joint);
-> Claude:   per 100 fb⁻¹ at generator level: σ ≈ 0.005–0.010 for the even hadronic, 0.002–0.008 for the leptonic, 0.02–0.03 for
-> Claude:   the odd hadronic ones, median 0.012 for the correlations, of which 7–9 are above 3σ.
+> Claude:   per 100 fb⁻¹ at generator level: σ ≈ 0.005–0.010 for the even hadronic, 0.002–0.008 for the leptonic parameters; the
+> Claude:   odd hadronic ones are at the template-noise floor (not resolved); correlations median σ 0.012, of which only 1–2 are
+> Claude:   above 3σ with the hadronic estimators (8–10 with true angles) once the MC uncertainty of the truth is included.
 > Claude: - Merged regime: AN Sec. 9. For top pT > 450 GeV, 53% of hadronic tops are fully merged vs 16% resolved W jets; the
-> Claude:   W subjet pair is found 67% (mass choice) / 92% (ideal subjet b tag) of the time; merging sculpts the decay angles
+> Claude:   W subjet pair is found about 2/3 (mass choice) / 9/10 (ideal subjet b tag) of the time (being recomputed with a
+> Claude:   stricter matching after review); merging sculpts the decay angles
 > Claude:   strongly, and the E1C estimators lose a further factor ~5 against the true angles (MC-statistics limited).

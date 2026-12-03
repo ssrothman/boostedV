@@ -104,6 +104,10 @@ def main():
         dv = vc.loadSample(CH + '_' + tag)
         if dv is None:
             continue
+        # l+jets events only: the Herwig sample is not filtered at generation and also holds all-jets events
+        with np.load('%s/%s_%s_tt.npz' % (vc.RECORDS, CH, tag)) as f:
+            lj = np.isin(dv['event'], f['event'])
+        dv = {k: v[lj] for k, v in dv.items()}
         kv = selection(CH, dv)
         vv, _ = fitEven(dv, kv, dv['w'][kv], resp, r)
         sh = vv - val0

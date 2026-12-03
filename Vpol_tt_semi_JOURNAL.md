@@ -47,3 +47,23 @@ full covariances; merged-top regime; several extraction approaches. User answers
   hadronically and leptonically in the two configurations); premise checked at gen level (χ² 28/16, open).
 - **Merged (pT_t > 450):** 53% merged vs 16% resolved; W pair found 67%/92% (mass/ideal b tag); strong acceptance sculpting.
 - **Full sim:** 2024 pilot config committed; dressing off (muon SF matching issue, question 2).
+- Submitted 2026-12-02 as `20261202_vpolttsemi-pilot2` (178 condor jobs; the first tag was killed after a muon SF
+  matching failure with FSR dressing, now `dressing: none`). First jobs: 6.8 ms CPU per input event, 4.1 kB per
+  written event (WWtoLNu2Q). Projections: full nominal TTtoLNu2Q (484M events) ~0.9k CPU-h and ~250 GB; the pilot
+  ~60–75 GB.
+
+- **Independent review (reviewer agent) and fixes.** Math of bvana.joint/neutrino/spin and the local reweighting
+  confirmed. Confirmed problems, fixed: (1) projected σ of the odd hadronic parameters sits at the template-noise floor
+  (charge estimators permuted across jets give similar σ): jet charge, quadratic moments and the joint fit do not
+  resolve them; only learned optimal observables are clearly below their floor. No-information rows added to
+  make_charge (now on TTsemi_ext1), make_methods, make_joint_tt. (2) Joint correlation counts were MC noise of the
+  truth: significance now against √(σ² + σ_MC²) on TTsemi_ext1: 1–2 of 64 above 3σ with E1C (8–10 with true angles).
+  (3) Prose vs tables; typed numbers removed. (4) W0 reweighted to its measured frame-F ρ. Code: Fortran-order `start`
+  in fitRatio, vacuous neutrino 'small' test (now mutation-checked), test `__main__` guards, joint.weightedMeanCov reuses
+  polar.meanAndCov, make_merged correct-pair matching (records rerun), submit_records imports IMAGE.
+- **Herwig truth record is broken** (found while checking the Herwig shifts): on the same LHE events, TTsemi_Herwig truth
+  gives Δ = −0.028/+0.379 and ρ00 0.528/0.417 for W⁺/W⁻ against Pythia's ∓0.253 and 0.56: `vpolhepmc` does not follow
+  the Pythia decay-quark convention. Truth-based Herwig comparisons are invalid (make_methods used them: Herwig ρ00
+  "shift" 0.07–0.15 was this artefact); fit differences against the same-LHE Pythia sample are valid (make_systematics:
+  Herwig δρ00 0.011, δRe D 0.046; make_methods now uses fit differences: shifts within MC errors). TTsemi_Herwig is also
+  unfiltered (all-jets events; weights σL/N use the unfiltered N). To fix in vpolhepmc before Herwig truth is used.

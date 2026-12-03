@@ -51,10 +51,7 @@ def rho12(Theta):
 
 def weightedMeanCov(x, w):
     """Weighted mean (K,) of per-event rows x (K, n) and the covariance (K, K) of that mean."""
-    sw = w.sum()
-    m = (x * w).sum(axis=1) / sw
-    d = x - m[:, None]
-    return m, (d * w ** 2) @ d.T / sw ** 2
+    return polar.meanAndCov(x, w)
 
 
 def truthTheta(f1, f2, weights=None):
@@ -130,7 +127,7 @@ def fitRatio(gbar, cov, G, Nn, free=None, start=None):
     gbar (covariance cov). gbar (Nn . Theta) = G . Theta is linear in Theta; its residual covariance (Nn . Theta)^2 cov
     only rescales the weights, so one solve suffices. Returns (Theta (9, 9), covariance of the free entries)."""
     free = freeIndex() if free is None else np.asarray(free)
-    Theta = np.zeros((N, N)) if start is None else np.array(start, dtype=float)
+    Theta = np.zeros((N, N)) if start is None else np.array(start, dtype=float, order='C')
     if start is None:
         Theta[0, 0] = 1.0
     Gf, nf, fixed = _split(G, Nn, free)

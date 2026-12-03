@@ -186,9 +186,6 @@ class HelicityAngles(unittest.TestCase):
                 self.assertAlmostEqual(ph[0], phi, places=9)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
 
 class TestHelicityAnglesP4(unittest.TestCase):
     def setUp(self):
@@ -223,3 +220,5 @@ class TestHelicityAnglesP4(unittest.TestCase):
         # and it differs from the lab helicity angle (the frames are not equivalent)
         lab = spin.helicityAnglesP4(self.Vp, self.f)
         self.assertGreater(np.max(np.abs(np.cos(lab[0]) - np.cos(a[0]))), 0.1)
+if __name__ == '__main__':
+    unittest.main()

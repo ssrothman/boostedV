@@ -18,7 +18,8 @@ ANALYSIS = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, os.path.join(ANALYSIS, '..'))
 from utilities.condor import condorSubmit  # noqa: E402
 
-IMAGE = '/cvmfs/unpacked.cern.ch/registry.hub.docker.com/coffeateam/coffea-almalinux9:2026.11.0-py3.13'
+sys.path.insert(0, ANALYSIS)
+from condor import IMAGE  # noqa: E402
 
 JOB = '''#!/bin/bash
 # args: sample [merged]

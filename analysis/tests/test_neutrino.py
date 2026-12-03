@@ -50,7 +50,7 @@ class TestSolutions(unittest.TestCase):
         ok = ~cplx & (np.abs(pz1 - pz2) > 1)
         np.testing.assert_allclose(z[ok], nu[3][ok], rtol=1e-6, atol=1e-6)
         small = neutrino.choose(lep, nu[1], nu[2], 'small')
-        np.testing.assert_array_equal(np.abs(small) <= np.maximum(np.abs(pz1), np.abs(pz2)), True)
+        np.testing.assert_allclose(np.abs(small), np.minimum(np.abs(pz1), np.abs(pz2)))
 
 
 if __name__ == '__main__':

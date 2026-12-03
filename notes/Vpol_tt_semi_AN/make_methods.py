@@ -17,10 +17,12 @@ samples (CP5-CR2 reshowered from the same LHE events as the templates; Herwig 7 
   gradient-boosted trees trained on a separate quarter of the events; the fit uses their moments;
 - splits by event number: quarter 2 trains the regressions, quarters 0-1 give the response, quarter 3 the per-jet
   covariance and the closure pseudo-data;
-- precision: projected covariance at the expected yield per ttcommon.LUMI;
+- precision: projected covariance at the expected yield per ttcommon.LUMI; for the odd parameters also a no-information
+  reference (all charge-flow columns permuted across jets), whose finite sigma is the template-noise floor;
 - closure: quarter 3 reweighted to rho_gen + delta (each parameter shifted by 0.05 in turn), fit, pull with the
   pseudo-data covariance;
-- simulation dependence: the variation samples fitted with the nominal response, shift from their own truth; FSR:
+- simulation dependence: the variation samples fitted with the nominal response, shift from the fit of the nominal sample
+  showered from the same LHE events (bootstrap errors of both in quadrature: conservative, the samples share partons); FSR:
   quarter 3 weighted with the shower weight FSR x2 (and x1/2), shift from its unweighted fit; MC uncertainty of each
   shift from a Poisson bootstrap of the shifted sample (NBOOT replicas).
 Outputs: methods_table_sigma.tex, methods_table_robust.tex, numbers_methods.tex.
@@ -34,7 +36,9 @@ import vpolcommon as vc
 from bvana import joint, polar
 
 TEMPLATES = ['TTsemi_ext1']
-VARIATIONS = {'Herwig 7': 'TTsemi_Herwig', 'CP5-CR2': 'TTsemi_ext1_CP5CR2'}
+# variation: (sample, nominal sample showered from the same LHE events); shifts are fit differences, because the
+# Herwig truth record does not follow the Pythia decay-quark convention
+VARIATIONS = {'Herwig 7': ('TTsemi_Herwig', 'TTsemi'), 'CP5-CR2': ('TTsemi_ext1_CP5CR2', 'TTsemi_ext1')}
 FSR = {'FSR x2': 1, 'FSR x1/2': 0}          # PSWeight columns (fsr.murfac=2.0, 0.5)
 NBOOT = 20
 METHODS = ['linear moments', 'quadratic moments', 'binned likelihood', 'optimal observables']
@@ -95,7 +99,8 @@ def chargeData(sample, sgn):
     d = tc.loadJets(sample)
     d = {k: v[np.sign(d['V_id']) == sgn] for k, v in d.items()}
     t = vc.load(sample, 'truth')
-    t = {k: v[np.sign(t['V_id']) == sgn] for k, v in t.items()}
+    # l+jets events only: the Herwig sample is not filtered at generation and also holds all-jets events
+    t = {k: v[(np.sign(t['V_id']) == sgn) & np.isin(t['event'], tc.loadTT(sample)['event'])] for k, v in t.items()}
     return d, t
 
 
@@ -126,12 +131,16 @@ def main():
         obsFn = {'linear moments': linear, 'quadratic moments': lambda dd: quadratic(linear(dd)),
                  'binned likelihood': lambda dd: binning(linear(dd)), 'optimal observables': lambda dd: opt(features(dd))}
         tmpl, cv = q < 2, q == 3
+        perm = np.random.default_rng(2).permutation(len(th))
+        dPerm = {k: (v[perm] if k.startswith('Qk') else v) for k, v in d.items()}
         variations = {}
-        for name, smp in VARIATIONS.items():
-            dv, tv = chargeData(smp, sgn)
-            okv = np.all(np.isfinite(features(dv)), axis=0)
-            dv = {k: v[okv] for k, v in dv.items()}
-            variations[name] = (dv, polar.paramsToTheta(vc.productionRho('TTsemi', tv, lo, hi)[0]))
+        for name, (smp, ref) in VARIATIONS.items():
+            pair = []
+            for s_ in (smp, ref):
+                dv, _ = chargeData(s_, sgn)
+                okv = np.all(np.isfinite(features(dv)), axis=0)
+                pair.append({k: v[okv] for k, v in dv.items()})
+            variations[name] = pair
         for m in METHODS:
             g = obsFn[m](d)
             resp = polar.responseMatrix(g[:, tmpl], th[tmpl], ph[tmpl], pm[tmpl], rgen, d['w'][tmpl])
@@ -141,6 +150,17 @@ def main():
             sig = np.sqrt(np.diag(polar.projectedCov(resp, tgen, perJet / d['w'].sum(), polar.THETA)))
             sigRows.append('%s & %s & %s \\\\' % ('$W^+$' if sgn > 0 else '$W^-$', m,
                                                   ' & '.join('$%.4f$' % s for s in sig)))
+            # no-information reference for the odd parameters: all charge-flow columns permuted across jets (one
+            # permutation), same response pipeline; an odd sigma is resolved only if clearly below it
+            gP = obsFn[m](dPerm)
+            respP = polar.responseMatrix(gP[:, tmpl], th[tmpl], ph[tmpl], pm[tmpl], rgen, d['w'][tmpl])
+            gPC = gP[:, cv]
+            dgP = gPC - np.average(gPC, axis=1, weights=wC)[:, None]
+            covP = (dgP * wC) @ dgP.T / wC.sum() / d['w'].sum()
+            sigP = np.sqrt(np.diag(polar.projectedCov(respP, tgen, covP, polar.THETA)))
+            sigRows.append(' & \\quad no information & %s \\\\' % ' & '.join(
+                '--' if a < 5 else '$%.4f$' % sigP[a] for a in range(8)))
+            numbers['methFloor%sDelta%s' % (''.join(w.capitalize() for w in m.split()), charge)] = '%.4f' % sigP[5]
             # closure: quarter 3 reweighted to shifted rho, pulls with the pseudo-data covariance
             pulls = []
             for a in range(8):
@@ -158,11 +178,12 @@ def main():
                 return polar.fitTheta(gbar, cov, resp, polar.THETA)[0]
 
             shifts = {}
-            for name, (dv, tv) in variations.items():
-                gv = obsFn[m](dv)
-                val = fitW(gv, dv['w']) - tv
-                boot = np.array([fitW(gv, dv['w'] * rng.poisson(1.0, len(dv['w']))) for _ in range(NBOOT)])
-                shifts[name] = (val, boot.std(axis=0, ddof=1))
+            for name, (dv, dr) in variations.items():
+                gv, gr = obsFn[m](dv), obsFn[m](dr)
+                val = fitW(gv, dv['w']) - fitW(gr, dr['w'])
+                bv = np.array([fitW(gv, dv['w'] * rng.poisson(1.0, len(dv['w']))) for _ in range(NBOOT)])
+                br = np.array([fitW(gr, dr['w'] * rng.poisson(1.0, len(dr['w']))) for _ in range(NBOOT)])
+                shifts[name] = (val, np.hypot(bv.std(axis=0, ddof=1), br.std(axis=0, ddof=1)))
             for name, col in FSR.items():
                 fw = d['PSWeight'][cv, col]
                 val = fitW(gC, wC * fw) - fitW(gC, wC)
