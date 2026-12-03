@@ -79,6 +79,8 @@ SAMPLES = {
     'TTsemi_W0': (ttChain('{0}'), None, {}, WHAD_PT_CUT),
     'TTsemi_WT': (ttChain('{T}'), None, {}, WHAD_PT_CUT),
     # generation tests of the transverse sample's purity: phase-space strategy, W pT threshold
+    # template production: unpolarized decay chain in independent 400k-event runs (polarized by ME weights, me_weights.py)
+    **{'TTsemi_tmpl%d' % i: (ttChain(''), None, {}, WHAD_PT_CUT) for i in range(10)},
     'TTsemi_WT_rep': (ttChain('{T}'), None, {}, WHAD_PT_CUT),
     'TTsemi_WT_sde2': (ttChain('{T}'), None, {'sde_strategy': '2'}, WHAD_PT_CUT),
     'TTsemi_WT_cut120': (ttChain('{T}'), None, {}, WHAD_PT_CUT_TMPL % '120d0'),

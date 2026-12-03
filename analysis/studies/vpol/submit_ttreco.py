@@ -37,6 +37,7 @@ def main():
     ap.add_argument('tag')
     ap.add_argument('samples', nargs='+')
     ap.add_argument('--out', default='/uscms_data/d3/srothman/vpolgen/reco')
+    ap.add_argument('--memory', type=int, default=6000, help='request_memory in MB')
     ap.add_argument('--bveto', action='store_true', help='candidate: leading AK8 jet without a b tag (outputs <tag>_bveto)')
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
@@ -63,7 +64,7 @@ def main():
                 'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT',
                 'transfer_output_files = %s.tar' % s,
                 'transfer_output_remaps = "%s.tar = %s/%s.tar"' % (s, os.path.join(a.out, outTag), s),
-                'x509userproxy = %s' % proxy, 'request_memory = 6000', 'request_cpus = 1',
+                'x509userproxy = %s' % proxy, 'request_memory = %d' % a.memory, 'request_cpus = 1',
                 'output = %s/%s.out' % (logs, s), 'error = %s/%s.err' % (logs, s), 'log = %s/condor.log' % logs,
                 'queue', '']))
         print('%s: %d files, jdl %s' % (s, len(files), jdl))
