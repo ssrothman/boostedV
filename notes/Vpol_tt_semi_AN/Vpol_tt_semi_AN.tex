@@ -1,0 +1,1242 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper, margin=1in, headheight=13.6pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[backend=biber,style=numeric-comp,sorting=none,url=true,isbn=false]{biblatex}
+\addbibresource{references.bib}
+\graphicspath{{../../plots/Vpol_tt_semi_AN/}}   % figures: anPaths.FIGURES (git-ignored plots/)
+
+\newcommand{\pt}{p_{\mathrm{T}}}
+\newcommand{\GeV}{\ensuremath{\,\mathrm{GeV}}}
+\newcommand{\TeV}{\ensuremath{\,\mathrm{TeV}}}
+\newcommand{\fbinv}{\ensuremath{\,\mathrm{fb}^{-1}}}
+\newcommand{\ptV}{\pt^{V}}
+\newcommand{\ptW}{\pt^{W}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\rhoz}{\rho_{00}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\input{numbers_truth.tex}
+\input{numbers_axes.tex}
+\input{numbers_extraction.tex}
+\input{numbers_selection.tex}
+\input{numbers_syst.tex}
+\input{numbers_estimators.tex}
+\input{numbers_frames.tex}
+\input{numbers_top.tex}
+\input{numbers_validation.tex}
+\input{numbers_sideband.tex}
+\input{numbers_fsr.tex}
+\input{numbers_formalism.tex}
+\input{numbers_linearity.tex}
+\input{numbers_charge.tex}
+\input{numbers_jointtt.tex}
+\input{numbers_merged.tex}
+\input{numbers_reweight.tex}
+\input{numbers_methods.tex}
+\input{numbers_calib.tex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{CMS Analysis Note (draft, not for circulation)}
+\rhead{boostedV: \code{Vpol\_tt\_semi}}
+\cfoot{\thepage}
+
+\title{Spin-density matrices of the $W$ bosons in semileptonic $t\bar t$ events from lab-frame energy correlators:
+design of a Run~3 measurement (\code{Vpol\_tt\_semi})}
+\author{Simon Rothman}
+\date{Draft of \today}
+
+\begin{document}
+\sloppy
+\maketitle
+
+\begin{abstract}
+\emph{Status: first draft of \code{Vpol\_tt\_semi} (\code{Vpol\_tt\_semi.md}), the $t\bar t$ ($\ell$+jets) continuation of
+the frozen \code{Vpol} study, after review round 2 (\code{notes/Vpol\_AN/human-review-2.md}, answered inline). Generator
+level throughout; the 2024 full-simulation pilot, the polarized-sample validation of the reweighting, the comparison of
+extraction methods on the tenfold larger generator sample, and the Run~3 luminosity are pending (marked in the text).
+Open questions: \code{Vpol\_tt\_semi\_QUESTIONS.md}.}
+
+This note designs a measurement of the spin-density matrices of the two $W$ bosons of semileptonic $t\bar t$ events
+with CMS Run~3 data: the eight parameters of the hadronically decaying $W$, from the energy flow and charge flow of its
+AK8 jet in the laboratory frame; the eight of the leptonically decaying $W$, from the charged lepton and the
+reconstructed neutrino; and the 64 correlations of the joint $WW$ density matrix, 80 parameters in all, each group with
+its full covariance, imaginary parts included. The two $W$ charge configurations are measured separately, because their
+density matrices differ and because a charge-pooled reweighting fakes sensitivity to the vector polarization. The
+parity-even parameters of the hadronic $W$ are measured at 70--95\% of the precision of an ideal flavour-blind
+polarimeter; the parity-odd ones need the charge flux, whose hadron-level analysing power is only a few per cent of the
+ideal, and would profit most from charm tagging of the decay subjets. The extraction uses a response built by
+reweighting the simulated decay angles, exact in the decay marginal; its dependence on the production model, on the
+final-state radiation, on colour reconnection and on the hadronisation model is quantified with reshowered samples, and
+mitigations are given. The fully merged regime, where the $b$ quark joins the $W$ in one jet, holds most of the tops
+above $450\GeV$; the $W$ is found inside the top jet from its subjets.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=======================================================================================================================
+\section{Introduction and scope}
+\label{sec:intro}
+
+The polarization of a $W$ boson is described by its $3\times3$ spin-density matrix $\rho$, with eight real parameters.
+Measurements in top decays so far use the polar angle of the charged lepton or of a jet in the top rest frame, i.e.\ the
+helicity fractions~\cite{CMS:2020ezf,ATLAS:2022rms}; spin correlations of the top quarks have been measured with the two
+charged leptons of dilepton events~\cite{CMS:2019nrx,CMS:2024pts}. Ref.~\cite{Gao:2026hoj} shows that the energy flow
+and the charge flux of a hadronic decay probe complementary parts of $\rho$. The predecessor study (\code{Vpol},
+\code{notes/Vpol\_AN/}) found semileptonic $t\bar t$ to be the only final state with a pure and large sample of boosted
+hadronic $W$ bosons, and that their laboratory-frame density matrix is predicted from the measured top-decay helicity
+fractions (Appendix~\ref{app:top}). This note designs the measurement in that channel.
+
+\paragraph{Targets.} (a) The eight parameters of the hadronic $W$; (b) the eight of the leptonic $W$; (c) the 64
+correlations of the joint density matrix of the pair (80 parameters with (a) and (b), Section~\ref{sec:formalism:joint});
+each group with its full covariance. Imaginary parts are measured, even where the Standard Model predicts zero.
+
+\paragraph{Scope of this draft.} Generator-level studies of all ingredients: the estimators and their linearity, the
+charge analysing powers, the extraction and its validation, the joint matrix, the merged regime, the selection and the
+backgrounds at generator level, the systematic uncertainties of the response and their mitigation, and a first
+measurement plan. Projections are given per $100\fbinv$ with LO cross sections and without detector efficiencies: the
+statistical precision scales as $1/\sqrt L$, and the certified Run~3 luminosity for 2022--2025 is to be taken from the
+luminosity measurement once available here (\code{Vpol\_tt\_semi\_QUESTIONS.md}). The full-simulation pilot (2024 samples,
+Section~\ref{sec:samples:full}) is in production.
+
+%=======================================================================================================================
+\section{Simulated samples}
+\label{sec:samples}
+
+\subsection{Generator level}
+Semileptonic $t\bar t$ is generated at LO with MadGraph5\_aMC@NLO~3.6.4~\cite{Alwall:2014hca} at $\sqrt s=13.6\TeV$ with
+the \code{sm} model and the \code{nn23lo1} parton densities. In the nominal samples the tops are produced undecayed
+with $\pt>200\GeV$ (or $450\GeV$ for the merged regime) and decayed by MadSpin~\cite{Artoisenet:2012st} with full spin
+correlations, then filtered to exactly one leptonic ($e$, $\mu$) and one hadronic $W$. Events are showered and hadronised
+with Pythia~8.317~\cite{Bierlich:2022pfr} with the CP5 tune~\cite{CMS:2019csb} and the CMS common settings, with ISR and FSR
+scale variations ($\times2$, $\times\tfrac12$) stored as weights. The nominal sample is showered again from the same LHE
+events with the CP5 eigentunes, the CP5-CR1 and CP5-CR2 tunes, Herwig~7 (angular-ordered shower, cluster hadronisation),
+without colour reconnection or multiparton interactions (MPI), with other seeds, and in stages (partons without shower,
+with FSR only, with FSR and hadronisation). A tenfold larger extension (\code{TTsemi\_ext1}) is being showered, nominally
+and with CP5-CR2 and other seeds. $W$+jets (\code{Wj}) is the generator-level background.
+
+\paragraph{Polarized samples.} The validation of the reweighting (Section~\ref{sec:rw}) uses three samples with the
+decays in the matrix element (decay chains, no MadSpin): the hadronic $W$ unpolarized (\code{TTsemi\_chain}),
+longitudinal (\code{TTsemi\_W0}) and transverse (\code{TTsemi\_WT}), with MadGraph's polarized-boson
+syntax~\cite{BuarqueFranzosi:2019boy} (\code{t > w+\{0\} b, w+ > wq wq} and charge conjugate). MadGraph defines the
+helicity in the frame given by \code{me\_frame} (default: the rest frame of the two incoming partons, here the $t\bar t$
+rest frame), not in the laboratory. A cut on a decay-chain resonance is not applied, so the hadronic-$W$ $\pt$ is cut at
+$180\GeV$ from the vector sum of its two decay quarks in \code{dummy\_cuts} (\code{make\_lhe.py}); the default cuts do not
+act on decay products (\code{cut\_decays = False}). As checks, the cross sections of the longitudinal and transverse
+samples add up to the unpolarized one within the integration uncertainty (MadGraph logs \code{TTsemi\_\{W0,WT,chain\}.log}:
+$7.817+5.680$ against $13.49\,\mathrm{pb}$), as they must since the interference between helicities integrates to zero;
+and after the shower the longitudinal sample has $\rhoz=\rwRhoFLongplus\pm\rwRhoFErrLongplus$ ($W^+$) and
+$\rwRhoFLongminus\pm\rwRhoFErrLongminus$ ($W^-$) in the $t\bar t$ rest frame, all other parameters within
+\rwMaxOffFLongplus$\sigma$ of zero, against $\rhoz=\rwRhoFTransplus\pm\rwRhoFErrTransplus$ for the transverse one. The
+small departure from a pure state comes from evaluating the frame with the tops of the showered event (after radiation
+off the tops) instead of the incoming partons; it does not affect the tests below, which reweight to each sample's own
+measured frame-F matrix.
+
+\subsection{Jets and records}
+Jets are clustered with the anti-$k_{\mathrm T}$ algorithm~\cite{Cacciari:2008gp} with $R=0.8$ from all visible
+final-state particles (FastJet~\cite{Cacciari:2011ma}) and stored with their constituents, the soft-drop
+($\beta=0$, $z_{\mathrm{cut}}=0.1$~\cite{Larkoski:2014wba}) groomed momentum and the winner-take-all (WTA)
+axis~\cite{Bertolini:2013iqa,Larkoski:2014uqa}. A jet is a $W$ jet if it is within $\Delta R=0.6$ of the hadronic $W$ and
+farther than $\Delta R=0.8$ from the $b$ quark of its top. Per event, the truth record holds both $W$ bosons with their
+decay products, both tops and $b$ quarks, and the decay angles of both $W$ in the laboratory helicity frame, the $t\bar
+t$ rest frame and their top's rest frame (\code{vpolio.ttRecords}). The chain is in \code{analysis/studies/vpol/}
+(\code{gen/make\_lhe.py}, \code{gen/submit\_lhe.py}, \code{gen/submit\_vpolgen.py}, \code{submit\_records.py},
+\code{make\_records.py}, \code{make\_variants.py}, \code{make\_merged.py}), all on HTCondor.
+
+\begin{table}[htbp]
+\centering
+\caption{Generator-level samples with records: process, MadSpin decays, generator cut, LO cross section after decays and
+filter, events and equivalent luminosity (\code{make\_samples.py}). The variation, polarized and extension samples are
+listed in the text.}
+\label{tab:samples}
+\resizebox{\textwidth}{!}{\input{samples_table.tex}}
+\end{table}
+
+\subsection{Full-simulation pilot}
+\label{sec:samples:full}
+The full-simulation pilot (\code{simulation/configs/Vpol\_tt\_semi\_pilot.yaml}, manifest
+\code{simulation/production/samples\_Vpol\_tt\_semi\_pilot.yaml}) processes RunIII2024Summer24 MiniAODv6 into the boostedV
+NANO: one tight muon or electron (\code{Wmunu}, \code{Wenu} leptonMET channels with the 2024 single-lepton triggers and the
+$W$-mass neutrino solution), at least one AK8 PUPPI jet above $180\GeV$ with all PUPPI-weighted constituents, the
+ParticleNet and GloParT scores, AK4 jets with $b$-tagging scores, the generator $W$ bosons with their decay products, and
+the shower weights; 2024 corrections from the POG correctionlib files. Pilot fractions: about 2\% of the files of nominal
+$t\bar t$ ($\ell$+jets, dilepton, all-jets), the $m_{t\bar t}=700$--$1000\GeV$ slice for the merged regime, single top
+($tW$, $t$-channel) and $W$+jets in $\pt^{\ell\nu}$ bins. The leptons are not dressed with FSR photons in the pilot
+(\code{Vpol\_tt\_semi\_QUESTIONS.md}). No 2025 simulation exists; the 2024 samples stand in for 2024--2025.
+%% PENDING fullsim: size per event, yields, detector-level estimators, taggers, b tagging, MET resolution.
+
+%=======================================================================================================================
+\section{Formalism}
+\label{sec:formalism}
+
+\subsection{Helicity frame}
+\label{sec:formalism:frame}
+The helicity frame of a $W$ is its rest frame reached by a pure boost from the laboratory, with $z$ along the $W$ momentum
+in the laboratory and $x$ in the plane of $z$ and the beam axis, pointing toward the beam direction on the $W$'s side
+(toward $+z_{\mathrm{lab}}$ for $\eta_W\geq0$, $-z_{\mathrm{lab}}$ for $\eta_W<0$); $y = z\times x$
+(\code{bvana.frames.axisKinematics}). It is defined by measured laboratory quantities only, the same azimuth origin as in
+the CMS $WZ$ polarization measurement~\cite{CMS:2021icx}, so the measured $\rho$ is exactly what a generator predicts in
+the same frame. The top rest frame, where the Standard Model prediction is simplest, differs by an event-dependent
+rotation (Appendix~\ref{app:top}). Because $pp$ collisions are symmetric under $z_{\mathrm{lab}}\to-z_{\mathrm{lab}}$, the
+elements odd under $x\to-x$ ($\Re D$, $\Im D$, $\Re S$, $\Im S$) vanish at $\eta_W=0$ (Figure~\ref{fig:frameeta};
+$\Re D=\frameReDEtaZeroTTsemi\pm\frameReDEtaZeroErrTTsemi$ at $|\eta_W|<0.3$). A jet whose $\eta$ has the opposite sign to
+the $W$'s uses the flipped $x$ axis (\frameFlipFracTTsemi{} of the $W$ jets, all with $|\eta_W|<\frameFlipEtaMaxTTsemi$);
+the response contains it.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/frames_eta.pdf}
+\caption{Production $\Re D$ (left) and $\Re\rho_{+-}$ (right) of the hadronic $W$ against $|\eta_W|$ per $W$ charge,
+$200<\ptW<450\GeV$, generator level. Error bars: statistical uncertainty of the sample.}
+\label{fig:frameeta}
+\end{figure}
+
+\subsection{Density matrix and its parametrisation}
+\label{sec:formalism:rho}
+With massless fermions, the decay distribution of $W\to f\bar f'$ in the helicity frame
+is~\cite{Aguilar-Saavedra:2015yza}
+\begin{equation}
+W(\theta,\phi) = \frac{3}{4\pi}\sum_{\sigma=\pm1} P_\sigma \sum_{\lambda\lambda'} \rho_{\lambda\lambda'}
+D^{1*}_{\lambda\sigma}(\phi,\theta,0)\,D^{1}_{\lambda'\sigma}(\phi,\theta,0),
+\end{equation}
+where $(\theta,\phi)$ are the angles of the fermion ($u$ for $W^+\to u\bar d$, $d$ for $W^-\to d\bar u$, the neutrino for
+$W^+\to\ell^+\nu$, the charged lepton for $W^-\to\ell^-\bar\nu$), $\sigma$ the helicity difference of the fermion pair,
+$P_{-1}=(1+A_f)/2$ with $A_f=1$ for the $W$ (\code{bvana.spin}). Equivalently, with the spin-1 matrices $\boldsymbol J$ in
+the basis $(+,0,-)$ and $\hat n$ the fermion direction,
+\begin{equation}
+\label{eq:Wop}
+\tfrac{8\pi}{3}W = \operatorname{tr}\left[\rho\,(\hat n\cdot\boldsymbol J)^2\right] - A_f\operatorname{tr}\left[\rho\,\hat n\cdot\boldsymbol J\right]
+\end{equation}
+(\code{test\_polar.TestOperatorForm}). We parametrise $\rho$, with $\operatorname{tr}\rho=1$, by eight real numbers
+$\theta=(\rhoz,\Re\rho_{+-},\Im\rho_{+-},\Re D,\Im D,\Delta,\Re S,\Im S)$:
+\begin{equation}
+\label{eq:theta}
+\rho=\begin{pmatrix}
+\frac{1-\rhoz+\Delta}{2} & \frac{S+D}{2} & \Re\rho_{+-}+i\Im\rho_{+-}\\[2pt]
+\frac{S^*+D^*}{2} & \rhoz & \frac{S-D}{2}\\[2pt]
+\Re\rho_{+-}-i\Im\rho_{+-} & \frac{S^*-D^*}{2} & \frac{1-\rhoz-\Delta}{2}
+\end{pmatrix},
+\end{equation}
+with $D=\rho_{+0}-\rho_{0-}$, $S=\rho_{+0}+\rho_{0-}$ and $\Delta=\rho_{++}-\rho_{--}$ (Table~\ref{tab:params}). The three
+odd parameters $(\Delta,S)$ are the vector polarization $\langle\boldsymbol J\rangle$, the five even ones the tensor
+polarization~\cite{Aguilar-Saavedra:2015yza}; the former is odd under the exchange of the decay fermion and antifermion.
+Expanding Eq.~\eqref{eq:Wop},
+\begin{multline}
+\label{eq:W}
+\tfrac{8\pi}{3}W = \tfrac12(1+c^2) + \tfrac12\rhoz(1-3c^2) + s^2\left(\Re\rho_{+-}\cos2\phi - \Im\rho_{+-}\sin2\phi\right)\\
++ \sqrt2\,sc\left(\Re D\cos\phi - \Im D\sin\phi\right)
+- A_f\left[\Delta\,c + \sqrt2\,s\left(\Re S\cos\phi - \Im S\sin\phi\right)\right],
+\end{multline}
+with $c=\cos\theta$, $s=\sin\theta$. This is the split of Ref.~\cite{Gao:2026hoj}, App.~D, Eq.~(82), except for the
+coefficient of $sc\,\Re[De^{i\phi}]$, which is $\sqrt2$ with the standard spin-1 matrices (checked numerically) and 2 there.
+
+\begin{table}[htbp]
+\centering
+\caption{The eight real parameters: definition, inverse relations and meaning as expectation values of the spin-1
+operators in the helicity frame ($J_\pm = J_x\pm iJ_y$).}
+\label{tab:params}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Parameter & In terms of $\rho$ & Spin operator & Meaning \\
+\midrule
+$\rhoz$ & $\rho_{00}$ & $1-\langle J_z^2\rangle$ & longitudinal fraction \\
+$\Re\rho_{+-}$, $\Im\rho_{+-}$ & $\rho_{+-}$ & $\rho_{+-}=\tfrac12\langle J_-^2\rangle$ & transverse alignment \\
+$\Re D$, $\Im D$ & $\rho_{+0}-\rho_{0-}$ & $\langle\{J_z,J_x\}\rangle=\sqrt2\Re D$ & tilt of the alignment axis \\
+$\Delta$ & $\rho_{++}-\rho_{--}$ & $\langle J_z\rangle$ & helicity \\
+$\Re S$, $\Im S$ & $\rho_{+0}+\rho_{0-}$ & $\langle J_x\rangle=\sqrt2\Re S$, $\langle J_y\rangle=-\sqrt2\Im S$ & transverse vector polarization \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Imaginary parts.} $\Im\rho_{+-}$, $\Im D$ and $\Im S$ are odd under naive time reversal; at tree level and
+without CP violation they need an absorptive phase, which LO amplitudes with narrow-width bosons lack. They are measured
+like the others, as null tests and as probes of CP-violating or absorptive effects.
+
+\subsection{The two $W$ bosons of a $t\bar t$ event}
+\label{sec:formalism:joint}
+Each $W$ is analysed in its own laboratory helicity frame (Section~\ref{sec:formalism:frame}); the leptonic $W$ uses
+the reconstructed neutrino (Appendix~\ref{app:nu}). Its decay fermion is the neutrino for $W^+\to\ell^+\nu$ and the
+charged lepton for $W^-\to\ell^-\bar\nu$, both with $A_f=1$, so the charged lepton analyses all eight parameters of the
+leptonic $W$ without any flavour ambiguity.
+
+\paragraph{Joint density matrix.} The two decays are described by the $9\times9$ density matrix $\rho_{12}$ of the pair
+(Hermitian, unit trace: 80 real parameters). With $B_0=\rho(\theta=0)$ and $B_a=\rho(\theta=e_a)-B_0$ ($a=1\ldots8$ in
+the order of the parameters $\theta$ of Eq.~(\ref{eq:theta}), $\rho=B_0+\sum_a\theta_aB_a$),
+\begin{equation}
+\rho_{12}=\sum_{a,b=0}^{8}\Theta_{ab}\,B_a\otimes B_b,\qquad \Theta_{00}=1,\quad \Theta_{a0}=\theta_a^{\mathrm{had}},\quad
+\Theta_{0b}=\theta_b^{\mathrm{lep}},
+\end{equation}
+which is complete because the $B_a$ span the Hermitian $3\times3$ matrices; the 64 $\Theta_{ab}$ with $a,b\geq1$ are the
+correlations, and $\Theta_{ab}-\Theta_{a0}\Theta_{0b}$ their connected part, which vanishes for uncorrelated decays.
+The joint decay density is linear in $\Theta$,
+$W(\Omega_1,\Omega_2)=\sum_{ab}\Theta_{ab}\,w_a(\Omega_1)\,w_b(\Omega_2)$ with $w_a$ the decay density of $B_a$. Dual
+functions $f_a$ in the span of the nine spherical harmonics with $l\leq2$, defined by $\int f_aw_b\,d\Omega=\delta_{ab}$,
+give $\Theta_{ab}=\langle f_a(\Omega_1)f_b(\Omega_2)\rangle$ exactly for every $\rho_{12}$
+(\code{bvana.joint}; unit tests check the duality, the reconstruction of $\rho_{12}$ and its partial traces, the
+extraction from toy decays of random $\rho_{12}$, and the template fit below, each with a negative control).
+
+\paragraph{One measurement per $W$ charge.} In $t\bar t$ the $W^+$ comes from the top and the $W^-$ from the antitop,
+and their density matrices differ: in the top rest frame the $W^+$ has $F_-\approx0.3$, $F_+\approx0$ and the $W^-$ the
+reverse, so the lab-frame $\Delta=\rho_{++}-\rho_{--}$ has opposite signs (Table~\ref{tab:jointtt}). The two
+configurations ($W^+_{\mathrm{had}}W^-_{\mathrm{lep}}$ and $W^-_{\mathrm{had}}W^+_{\mathrm{lep}}$) are therefore measured
+separately, tagged by the lepton charge. This is required, not only natural: the response of Section~\ref{sec:extraction}
+reweights the decay angles with the production $\rho$ of the sample, and with a charge-pooled $\rho$ the reweighting
+changes the $W^+/W^-$ composition of the sample with the odd parameters. Charge-flow estimators, whose mean depends on
+the $W$ charge (at $\kappa=0$ the jet charge measures the $W$ charge), then appear sensitive to $\Delta$ through the
+composition: pooled, the jet-charge analysing power of $\Delta$ comes out at more than three times its per-charge value
+(Table~\ref{tab:charge}), and the projected $\sigma(\Delta)$ of the earlier, pooled study was correspondingly too small. Under CP the two
+configurations are conjugate, so their comparison is a test of CP in top decay and production.
+
+\subsection{Analysing powers}
+\label{sec:formalism:af}
+For the $W$, $A_f=1$ (Table~\ref{tab:af}). If quark and antiquark are not distinguished, the observed distribution is
+$W(\theta,\phi)+W(\pi-\theta,\phi+\pi)$, in which the $l=1$ harmonics cancel: the five even parameters are measurable
+from the energy flow alone, the three odd ones need a quark--antiquark discriminant. For the charge flux of the two
+decay partons the odd part is $\tfrac12(Q_f-Q_{\bar f'})$ times the odd harmonics, $+\afWhadOddPlus$ for both $W$
+charges.
+
+\begin{table}[htbp]
+\centering
+\caption{Tree-level analysing powers and the odd charge factor of the hadronic $W$ (\code{make\_formalism.py}).}
+\label{tab:af}
+\input{af_table.tex}
+\end{table}
+
+\paragraph{Charge analysing powers (review item 4.3).} Table~\ref{tab:charge} gives, per $W$ charge and per odd
+parameter, the effective analysing power $A=\sigma(\text{true fermion angles})/\sigma(\text{method})$, both from the fit
+of all eight parameters at the same yield with the even energy-flow estimators included (\code{make\_charge.py}); $A^2$
+is the fraction of the odd information kept, the effective tagging power of flavour tagging. With the exact parton
+momenta and charges, the charge flux carries all the information on $\Delta$ ($A=\chargeAPartonDelta$, since $\sum_iQ_iz_i$
+is then linear in $\cos\theta$) and most on $S$ ($A=\chargeAPartonReS$). After hadronisation the jet-charge estimators
+keep $A\approx\chargeAJetDelta$ (average of the two charges at $\kappa=0.5$): an effective tagging power of order $10^{-3}$,
+for any $\kappa$ and particle threshold. Identifying the charm quark of $W\to cs$ decays (\chargeCSFraction{} of the hadronic
+decays), which tells the fermion from the antifermion, would reach $A\approx\chargeACharmDelta$ with ideal identification
+and true angles. Realistic charm tagging of the decay subjets would scale this by $\sqrt{\varepsilon_c}\,(1-2\omega)$ for
+efficiency $\varepsilon_c$ and mistag probability $\omega$; it exceeds the jet charge whenever
+$\varepsilon_c(1-2\omega)^2$ is above a few $10^{-3}$, and by an order of magnitude for $\varepsilon_c\approx0.3$, $\omega\approx0.1$: subjet charm (and strangeness) tagging is the most promising route to the odd parameters of the
+hadronic $W$.
+
+\begin{table}[htbp]
+\centering
+\caption{Effective analysing power $A=\sigma_{\mathrm{ideal}}/\sigma$ of the odd parameters per $W$ charge (hadronic $W$
+jets, $200<\ptW<450\GeV$, generator level; all eight parameters fitted with the seven energy-flow estimators and the
+method's charge information). Parton level: the five charge-flow estimators of the two decay quarks about the true $W$;
+jet charge: about the jet axis, all particles or particles above $1\GeV$; ideal charm identification: true decay angles
+for $W\to cs$, no odd information from $W\to ud$. The jet-charge rows carry MC statistical uncertainties of tens of per cent
+(Section~\ref{sec:extraction}).}
+\label{tab:charge}
+\resizebox{\textwidth}{!}{\input{charge_table.tex}}
+\end{table}
+
+\subsection{Lab-frame E1C moments}
+\label{sec:formalism:moments}
+For each particle $i$ of a jet, let $z_i = E_i/\sum_j E_j$, $\theta_i$ its angle to the jet axis and $\phi_i$ its azimuth
+about the axis in the helicity frame. We use the moments of the lab-frame E1C
+\begin{equation}
+M_p = \sum_i z_i\theta_i^p,\qquad Q_2 = \frac{1}{M_2}\sum_i z_i\theta_i^2 e^{2i\phi_i},\qquad \mathcal D = \sum_i z_i e^{i\phi_i}.
+\end{equation}
+For a two-body decay of massless partons boosted along the axis, exactly,
+\begin{equation}
+\label{eq:exact}
+\sum_i z_i\sin\theta_i = \frac{m}{E}\sin\theta,\qquad Q_2 = e^{2i\phi},\qquad \mathcal D = \beta\cos\theta\,e^{i\phi},
+\end{equation}
+and at leading order in $1/\gamma$: $M_2 = m^2/E^2$, $M_1^2/M_2 = \sin^2\theta$, $\mathcal D = \cos\theta\,e^{i\phi}$.
+
+%=======================================================================================================================
+\section{Truth polarization}
+\label{sec:truth}
+The production density matrices are computed from the generator decay angles by the method of moments
+(\code{bvana.spin.extract}; \code{bvana.joint.truthTheta} for the joint matrix), with $|\eta_W|<2.4$ and a $\ptW$ bin of
+the hadronic $W$, nothing that depends on the decays. Table~\ref{tab:truth} and Figure~\ref{fig:truth} give the hadronic
+$W$ per charge. The $W^+$ and $W^-$ have the same $\rhoz$ (\truthRhoFirstBinPlus{} and \truthRhoFirstBinMinus{} at
+$200$--$300\GeV$) but opposite $\Delta$ (\truthDeltaFirstBinPlus{} and \truthDeltaFirstBinMinus) and $\Re S$: the $W^+$
+from $t\to W^+b$ is left-handed in the top rest frame ($F_-\approx0.3$, $F_+\approx0$) and the $W^-$ from the antitop
+right-handed. Pooled, $\Delta$ cancels (\truthDeltaFirstBinTTsemi). The laboratory $\rhoz$ differs from the top-frame
+$F_0\approx0.7$ through the rotation between the frames, which Appendix~\ref{app:top} computes: the laboratory matrix is
+predicted from $(F_0,F_-,F_+)$ and the top kinematics within \topMaxPull$\sigma$, $\Delta$ included. The leptonic $W$ and
+the joint matrix are in Table~\ref{tab:jointtt}. All imaginary parts are compatible with zero.
+
+\begin{table}[htbp]
+\centering
+\caption{Production density matrix of the hadronic $W$ per charge and $\ptW$ bin, $|\eta_W|<2.4$, generator level (LO),
+with the statistical uncertainties of the sample (\code{make\_truth.py}).}
+\label{tab:truth}
+\resizebox{\textwidth}{!}{\input{truth_table.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/truth_rho.pdf}
+\caption{Production $\rhoz$ (top, ratio $W^-/W^+$ below) and $\Delta$ (bottom, sum $W^++W^-$ below) of the hadronic $W$
+against $\ptW$ per charge (generator level, LO; error bars: statistical).}
+\label{fig:truth}
+\end{figure}
+
+%=======================================================================================================================
+\section{Estimators of the hadronic $W$}
+\label{sec:axes}
+
+\subsection{Direction and momentum}
+The jet axis is the direction estimate and the jet $\pt$ the momentum estimate. Table~\ref{tab:axeskin} and
+Figure~\ref{fig:axesres} compare the jet, soft-drop and WTA axes and the momenta. All direction residuals are centred at
+zero (means below \axesMaxMeanResid{} of the opening angle $m_W/\ptW$); the WTA axis follows the harder quark. The jet
+$\pt$ is the best momentum estimator at generator level; at detector level the jet energy resolution makes the $\ptW$
+binning part of the extraction (Section~\ref{sec:syst:model}).
+
+\begin{table}[htbp]
+\centering
+\caption{Direction and momentum estimators for $W$ jets (generator level, jet $\pt>200\GeV$, $|\eta|<2.4$): median and
+half the 16--84\% interval (momentum) or the 84\% quantile (direction).}
+\label{tab:axeskin}
+\input{axes_table_kin.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/axes_residuals.pdf}
+\caption{Signed residuals of the jet, soft-drop and WTA axes in $\eta$ and $\phi$ (units of $m_W/\ptW$) and momentum
+estimators relative to $\ptW$, $W$ jets at generator level (unit area; error bars: Poisson).}
+\label{fig:axesres}
+\end{figure}
+
+\subsection{Estimator design}
+\label{sec:axes:design}
+Each estimator's mean over jets is, at parton level, a harmonic of Eq.~\eqref{eq:W}:
+\begin{gather}
+\hat P_2 = 1-\tfrac32\frac{M_1^2}{M_2}\to P_2(\cos\theta),\qquad Q_2\to(\cos2\phi,\sin2\phi),\\
+\mathcal D\to c\,(\cos\phi,\sin\phi),\qquad \mathcal D\sqrt{M_1^2/M_2}\to sc\,(\cos\phi,\sin\phi).
+\end{gather}
+The ratios are boost invariant. The small-angle forms deviate from the harmonics as $1/\gamma^2$
+(Figure~\ref{fig:logamma}: mean $|\hat P_2-P_2|=\estLoDevPtwoTwoHalf$ at $\gamma=2.5$, \estLoDevPtwoFive{} at $\gamma=5$);
+the finite-boost forms of Eq.~\eqref{eq:exact}, $\sin^2\theta\to(\sum_iz_i\sin\theta_i)^2/(m_J/E_J)^2$ and
+$c\,e^{i\phi}\to\mathcal D/\beta_J$, are exact for two partons at any boost (\code{test\_polar.TestExactBoost}). The jet
+axis is the energy-weighted centroid of the decay; an uncontained decay (one quark outside $R=0.8$) gives a jet without
+angular information, which the response models.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/estimators_lo_gamma.pdf}
+\caption{Mean absolute deviation of the small-angle estimators $\hat P_2$ and $\mathcal D$ from the true harmonics against
+the boost, for exactly boosted two-parton decays ($m=80.4\GeV$, uniform decay angles, $|\eta|<2.4$). The finite-boost forms
+deviate by less than \estLoMaxExact.}
+\label{fig:logamma}
+\end{figure}
+
+\subsection{Axes and particle sets}
+Table~\ref{tab:axescorr} gives the correlation of each estimator with its true harmonic for four axes and three particle
+sets. With all constituents and the jet axis, $\hat P_2$ correlates at \axesCorrPTwoJetAll{} and the dipole $c\cos\phi$ at
+\axesCorrDcosJetAll. Grooming destroys $\hat P_2$ (soft drop removes the soft quark of asymmetric decays: \axesCorrPTwoSdSd{}
+with groomed constituents about the groomed axis); charged particles keep most of the information; about the WTA axis
+the dipole changes sign (\axesCorrDcosWtaAll). Figures~\ref{fig:p2} and~\ref{fig:corrpt} show $\hat P_2$ against the truth and
+the correlations against $\ptW$.
+
+\begin{table}[htbp]
+\centering
+\caption{Correlation of each estimator with its true harmonic ($c=\cos\theta$, $s=\sin\theta$) for $W$ jets at generator
+level (jet $\pt>200\GeV$, $|\eta|<2.4$, both charges), per axis and particle set (\code{make\_axes.py}).}
+\label{tab:axescorr}
+\input{axes_table_corr.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.48\textwidth]{figures/axes_p2_jet.pdf}
+\includegraphics[width=0.48\textwidth]{figures/axes_p2_sd.pdf}
+\caption{$\hat P_2$ about the jet axis (left) and the soft-drop axis (right), all constituents, against the true
+$P_2(\cos\theta)$, $W$ jets at generator level (unweighted, logarithmic colour scale).}
+\label{fig:p2}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/axes_corr_pt.pdf}
+\caption{Correlation of the estimators about the jet axis with their true harmonics against $\ptW$, $W$ jets at generator
+level. Error bars: $(1-r^2)/\sqrt N$.}
+\label{fig:corrpt}
+\end{figure}
+
+\subsection{Linearity (review item 6.3)}
+\label{sec:axes:linearity}
+Table~\ref{tab:linearity} and Figure~\ref{fig:linearity} quantify, for each estimator $g$ and the harmonic $h$ it
+estimates at leading order, (i) the correlation $r$; (ii) the correlation ratio $\eta$, with $\eta^2=\operatorname{Var}
+(E[g\,|\,h])/\operatorname{Var}(g)$ the fraction of the variance of $g$ explained by the best function of $h$ (40 quantile
+bins, bin-mean noise subtracted); (iii) the linearity $r^2/\eta^2$, which is 1 when $E[g\,|\,h]$ is a straight line;
+(iv) the least-squares slope and intercept of $g$ on $h$; and the $\chi^2$ of that line against the profile
+(\code{make\_linearity.py}, \linNJets{} jets). The azimuthal estimators of the alignment are linear (linearity
+\linCosTwoLin{} for $Q_2$), $\hat P_2$ nearly so (\linPTwoLin) but with a statistically significant curvature, and the
+dipoles $\mathcal D$ least (down to \linMinLinearity): at large $|\cos\theta|$ the soft quark leaves the jet and the dipole
+saturates. The slopes are well below 1 (\linPTwoSlope{} for $\hat P_2$, \linCosTwoSlope{} for $Q_2$, \linDcosSlope{} for
+$\mathcal D$): shower, hadronisation and the axis dilute the estimators.
+
+Neither the linearity nor the slope is an assumption of the extraction. What the extraction needs is that the mean of
+each estimator over the selected jets be linear in $\rho$ (Eq.~\eqref{eq:response}), and that holds exactly for any
+estimator, linear in its harmonic or not, because the decay density Eq.~\eqref{eq:W} is linear in $\rho$ and the jet given
+the decay angles does not depend on $\rho$ (Section~\ref{sec:rw}); the response contains the slopes, the offsets, the
+curvature and the cross-talk between parameters. A slope below 1 or a low linearity costs precision (through $r$, which
+enters $\sigma$), not accuracy. Nonlinearity matters indirectly: a curved response averages differently over different
+kinematics, which is part of the production-model dependence (Section~\ref{sec:syst:model}).
+
+\begin{table}[htbp]
+\centering
+\caption{Linearity of the estimators in their leading-order target harmonics ($W$ jets, $200<\ptW<450\GeV$, $|\eta_W|<2.4$,
+both charges, generator level): correlation $r$, correlation ratio $\eta$, linearity $r^2/\eta^2$, slope and intercept of
+the least-squares line, and the $\chi^2$ of the line against the 40-bin profile. Superscript $x$: finite-boost forms.}
+\label{tab:linearity}
+\resizebox{\textwidth}{!}{\input{linearity_table.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/linearity_profiles.pdf}
+\caption{Profiles $\langle g\,|\,h\rangle$ of each estimator in 40 quantile bins of its target harmonic, with the
+least-squares line and the line of slope 1 ($W$ jets, $200<\ptW<450\GeV$, generator level; error bars: standard error of
+the bin mean).}
+\label{fig:linearity}
+\end{figure}
+
+\subsection{Where the information is lost: shower and hadronisation}
+\label{sec:formalism:shower}
+Table~\ref{tab:stage} follows the precision through the simulation stages, for the $t\bar t$ sample showered in steps from
+the same LHE events (contained decays only). For two partons the energy-flow estimators are exact; FSR costs 4--13\% and
+hadronisation, ISR and MPI little more. The charge flow behaves differently: for two partons it is almost ideal (for the
+$W$ the charge factor $\tfrac12(Q_f-Q_{\bar f'})$ is the same for both quark pairs), FSR roughly triples
+$\sigma(\Delta)$, and hadronisation multiplies it by another order of magnitude: the charge flux is not infrared and
+collinear safe~\cite{Krohn:2012fg}, and the hadrons carry the parton charges only statistically. The odd ratios carry MC
+statistical uncertainties of tens of per cent (Section~\ref{sec:extraction}).
+
+\begin{table}[htbp]
+\centering
+\caption{Precision of the E1C estimators relative to the true decay angles at successive simulation stages ($t\bar t$,
+$200<\ptW<450\GeV$, $W$ jets with both quarks inside, energy and charge-weighted ($\kappa=0.5$) estimators about the jet
+axis; even parameters with both charges, odd per charge).}
+\label{tab:stage}
+\input{estimators_table_stage.tex}
+\end{table}
+
+\subsection{Variants of the energy-flow estimators}
+\label{sec:axes:variants}
+Table~\ref{tab:variants} compares variants by statistical precision, FSR sensitivity and shifts under the
+hadronisation-model variations of the $t\bar t$ sample (nominal response). The finite-boost form has the same precision and
+a smaller FSR shift of $\rhoz$; $\pt$ weights and particle thresholds of $1\GeV$ remove most of the colour-reconnection
+shift of $\Re\rho_{+-}$ but not the Herwig shift of $\Re D$; charged particles only are slightly less precise and more
+FSR-sensitive in $\Re D$. No variant removes all model sensitivity.
+
+\begin{table}[htbp]
+\centering
+\caption{Estimator variants ($t\bar t$ $W$ jets, $200<\ptW<450\GeV$, generator level): statistical precision relative to
+the nominal for $\rhoz$ / $\Re\rho_{+-}$; FSR shift ($\times2$ scale in the response) of $\rhoz$ / $\Re D$; shift of
+$\Re\rho_{+-}$ / $\Re D$ for the sample reshowered with other seeds, CP5-CR2 or Herwig~7 (nominal response of the same
+variant; \code{make\_estimators.py}).}
+\label{tab:variants}
+\resizebox{\textwidth}{!}{\input{estimators_table_even.tex}}
+\end{table}
+
+\subsection{Charge-flow estimators}
+\label{sec:axes:charge}
+With charges $Q_i$ and an exponent $\kappa$, the odd harmonics are estimated by $\sum_iQ_iz_i^\kappa$, $\sum_iQ_iz_i^\kappa
+e^{i\phi_i}$ and the latter times $\sqrt{M_1^2/M_2}$ (\code{test\_polar}). Table~\ref{tab:kappavar} gives the precision
+per $W$ charge for $\kappa=0$--$1.5$, particle thresholds and $\pt$ weights; at $\kappa=0.5$, $\sigma(\Delta)=
+\estOddSigDeltaPlus$ ($W^+$) and \estOddSigDeltaMinus{} ($W^-$) per $100\fbinv$. The differences between the charges and
+the irregular $\kappa$ dependence are within the MC statistical spread of these projections (Section~\ref{sec:extraction}).
+
+\paragraph{Products of estimators.} The information in the charge flow depends on the decay configuration: the charge of
+an asymmetric decay is carried by the harder parton's hadrons. Adding the products of the charge-flow and energy-flow
+estimators to the fitted moments, which acts as a configuration-dependent weighting, reduced $\sigma(\Delta)$ by about a
+factor two in a first test on the nominal sample; the same mechanism made the joint fit with the leptonic-$W$ products more
+precise for the hadronic odd parameters (Section~\ref{sec:joint}). Section~\ref{sec:extraction:methods} generalises this to
+quadratic moments and to learned optimal observables.
+
+\begin{table}[htbp]
+\centering
+\caption{Statistical precision on $\Delta$ / $\Re S$ per $100\fbinv$ per $W$ charge ($W$ jets only, generator level, all
+eight parameters fitted with the energy-flow and the charge-flow estimators) for charge-weight exponents $\kappa$, particle
+thresholds and $\pt$ weights (\code{make\_estimators.py}).}
+\label{tab:kappavar}
+\input{estimators_table_odd.tex}
+\end{table}
+
+%=======================================================================================================================
+\section{The reweighting and its validation (review item 2.1)}
+\label{sec:rw}
+
+\subsection{The reweighting identity}
+The response of every extraction method in this note is obtained by reweighting simulated events with their true decay
+angles: an event generated with the decay density $W_{\rho_{\mathrm{gen}}}(\Omega)$ receives the weight
+$W_\rho(\Omega)/W_{\rho_{\mathrm{gen}}}(\Omega)$ (and $W_\Theta/W_{\Theta_{\mathrm{gen}}}$ for the joint matrix). Its
+validity rests on three statements, which differ in strength:
+\begin{enumerate}[nosep]
+\item \emph{The decay marginal.} If the decay angles of the simulated events follow $W_{\rho_{\mathrm{gen}}}$, the
+reweighted sample has exactly the decay distribution $W_\rho$. This is an identity, independent of what else is in the
+event.
+\item \emph{The event given the decay.} Shower, hadronisation and detector act on the momenta of the decay products and
+the rest of the event; they do not know the helicity amplitudes once the momenta are fixed (Pythia uses no spin
+information of the $W$ decay products; MadSpin and the matrix element only set the momenta). Hence the distribution of any
+observable given the production kinematics $\Phi$ and the decay angles $\Omega$ is the same for every $\rho$, and the
+reweighting carries it along. This is what makes the response exact for the estimators, the selection and the detector.
+\item \emph{Production and decay.} In the narrow-width approximation the event density is $p(\Phi)\,W_{\rho(\Phi)}(\Omega)$
+with a density matrix $\rho(\Phi)$ that depends on the production kinematics. A reweighting with a single $\rho_{\mathrm{gen}}$
+(the average over the bin) changes the average density matrix but keeps the simulated correlation between $\Phi$ and
+$\rho$: it describes a world in which $\rho(\Phi)$ moves by the same amount everywhere. Data with another $\rho(\Phi)$
+structure, or another $p(\Phi)$, are described only to the extent that the response does not depend on $\Phi$ within the
+bin. This is not exact, and is the production-model dependence of the measurement.
+\end{enumerate}
+Two consequences are already established. First, the reweighting must be done separately for populations with different
+$\rho$ whose estimators differ, here the two $W$ charges (Section~\ref{sec:formalism:joint}). Second, a selection whose
+acceptance depends on the decay angles and on $\Phi$ (mass windows, taggers) amplifies statement 3:
+a 20\% tilt of the $\ptW$ spectrum biases $\rhoz$ by \valTiltPtCoarseTTsemiWin{} in one $200$--$450\GeV$ bin with a mass
+window and by \valTiltPtFineTTsemiWin{} in four bins (Table~\ref{tab:model}).
+
+\subsection{Tests with polarized samples}
+The polarized samples (Section~\ref{sec:samples}) are generated with the full matrix element, so their $\rho(\Phi)$ and
+$p(\Phi)$ are those of nature at LO for a longitudinal or transverse hadronic $W$, not a reweighting. The tests
+(\code{make\_reweight.py}), each per $W$ charge:
+\begin{enumerate}[nosep]
+\item \emph{Is the polarized sample what it claims?} Its density matrix in the $t\bar t$ rest frame (frame F of MadGraph)
+must be $\rhoz=1$ with all other parameters zero.
+\item \emph{Decay marginal.} The unpolarized chain sample reweighted uniformly to the polarized sample's frame-F density
+matrix must reproduce its decay-angle distributions in frame F exactly (statement 1). The same comparison in the
+laboratory and top frames, for the leptonic $W$ and for production variables ($\ptW$, top $\pt$, $m_{t\bar t}$, the $W$
+direction in the top frame) measures statement 3: the longitudinal fraction depends on the top kinematics, so these
+distributions are expected to differ.
+\item \emph{Local reweighting.} For the $W$ of an unpolarized top, $\rho(\Phi)$ is known in closed form: diagonal,
+$(F_+,F_0,F_-)$, about the $W$ direction in the top rest frame (Appendix~\ref{app:top}). The weight
+$\rho^F_{00}(\Phi)\,W_{00}(\Omega_F)/W_{\mathrm{top}}(\Omega)$, with $W_{\mathrm{top}}$ the decay density of
+$\mathrm{diag}(F_+,F_0,F_-)$ in the top-frame helicity angles and $\rho^F_{00}=F_0\cos^2\alpha+\tfrac12(F_++F_-)\sin^2\alpha$
+its longitudinal fraction about the frame-F axis ($\alpha$: the angle between the two axes in the $W$ rest frame), is then
+the ratio of the longitudinal to the full squared matrix element, with $F$ measured in the chain sample
+($F_0=\rwFzeroChainplus$ for $W^+$). It must reproduce the longitudinal sample in every distribution, production variables
+included: an end-to-end test of statements 1--3. It neglects the polarization of the hadronic top given the leptonic side
+($t\bar t$ spin correlations), which the leptonic-$W$ angle tests. (A local $\rho(\Phi)$ regressed with gradient-boosted
+trees on generic production features was tried first; it missed the top-frame orientation and failed for the top-frame
+angle.)
+\item \emph{Jets.} The same comparisons for the E1C estimators of the $W$ jets (statement 2), and a classifier two-sample
+test: the area under the ROC curve of a classifier separating the polarized sample from the reweighted chain, on
+production variables, decay angles and estimators, on held-out events; 0.5 if the reweighted sample is indistinguishable.
+\item \emph{Extraction bias.} The polarized samples are fitted as pseudo-data with the response of the chain sample, in
+the laboratory frame, with one inclusive $\ptW$ bin and with four bins; the bias against their own truth, in units of the
+statistical uncertainty of pseudo-data and templates (Poisson bootstrap of the chain), measures how much the
+production-model dependence of statement 3 matters for the measurement, and how much binning reduces it.
+\end{enumerate}
+\paragraph{Results.} Table~\ref{tab:rwdist} compares the distributions and Table~\ref{tab:rwfit} gives the fits and the
+classifier tests; Figure~\ref{fig:rw} shows four of the distributions for the longitudinal $W^+$.
+\begin{itemize}[nosep]
+\item \emph{Statement 1 holds.} The uniformly reweighted chain reproduces the frame-F decay angles of both polarized
+samples ($\chi^2=\rwChiLongUniformCosFplus$ and $\rwChiLongUniformPhiFplus$ for $\cos\theta_F$ and $\phi_F$ of the
+longitudinal $W^+$, 19 degrees of freedom), and also the laboratory decay angles of the hadronic $W$.
+\item \emph{Statement 3 is visible, as expected.} The production variables and the $W$ decay angle in the top frame are not
+reproduced by the uniform reweighting ($\chi^2=\rwChiLongUniformtopPtplus$ for the top $\pt$, \rwChiLongUniformCostopplus{}
+for $\cos\theta$ in the top frame): the longitudinal sample is not the unpolarized one with other decay angles, it has
+other tops.
+\item \emph{The local reweighting closes it.} With the closed-form $\rho(\Phi)$ of the top decay, every distribution of
+the longitudinal sample is reproduced (top $\pt$: $\chi^2=\rwChiLongLocaltopPtplus$; top-frame angle:
+\rwChiLongLocalCostopplus; $m_{t\bar t}$: \rwChiLongLocalMttplus) except the leptonic-$W$ angle
+($\chi^2=\rwChiLongLocalCoslepplus$), which is the $t\bar t$ spin correlation the local weight neglects. So the full
+production--decay structure of the simulation is understood: the decay is reweighted exactly, the production dependence
+is that of the top decay, and the residual is the spin correlation between the tops.
+\item \emph{Statement 2 holds.} The classifier separating the longitudinal sample from the uniformly reweighted chain on
+the decay angles and the E1C estimators alone reaches an AUC of \rwAUCDecayLongplus{} ($W^+$) and
+\rwAUCDecayLongminus{} ($W^-$), i.e.\ it cannot tell them apart; with the production variables it reaches
+\rwAUCLongplus{}, from statement 3. For the transverse sample the decay-only AUC is \rwAUCDecayTransplus, a small
+difference.
+\item \emph{Extraction bias.} Fitted with the chain response, the longitudinal sample ($\rhoz=\rwTruthRhoZeroLongplus$ in
+the laboratory frame, against $\rwChainRhoZeroplus$ for the chain) is recovered within \rwMaxPullInclLongplus$\sigma$
+($W^+$) and \rwMaxPullInclLongminus$\sigma$ ($W^-$) for all eight parameters. The transverse sample
+($\rhoz=\rwTruthRhoZeroTransplus$) is biased by $\rwBiasRhoZeroTransplus$ ($W^+$) and $\rwBiasRhoZeroTransminus$ ($W^-$) in
+$\rhoz$ (up to \rwMaxPullInclTransminus$\sigma$), 10--15\% of the change of $\rhoz$ it represents; four $\ptW$ bins do not
+reduce it (up to \rwMaxPullBinTransminus$\sigma$). The bias of the uniform reweighting is therefore small for a change of
+$\rho$ that follows the top-decay structure of the simulation, and of order 10\% of the change for an extreme change of the
+production model.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Reweighting of the unpolarized chain sample to the polarized samples (Section~\ref{sec:rw}): effective sample
+size of the weights (fraction of events) and $\chi^2$ of the unit-area distributions (20 quantile bins, 19 degrees of
+freedom, both samples' statistical errors), per $W$ charge; uniform and local reweighting; last rows: E1C estimators of
+the $W$ jets ($200<\ptW<450\GeV$, $|\eta_W|<2.4$). Generator level (\code{make\_reweight.py}).}
+\label{tab:rwdist}
+\resizebox{\textwidth}{!}{\input{reweight_table_dist.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Polarized samples fitted as pseudo-data with the response of the unpolarized chain (linear moments, all eight
+parameters, laboratory frame, per $W$ charge): pull of each parameter against the sample's own truth (uncertainty of
+pseudo-data and templates), inclusive and with four $\ptW$ bins; area under the ROC curve of a classifier separating the
+sample from the uniformly reweighted chain on all features and on decay angles and estimators only, with its
+statistical error.}
+\label{tab:rwfit}
+\input{reweight_table_fit.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.45\textwidth]{figures/reweight_W0_uniform_cos_F.pdf}
+\includegraphics[width=0.45\textwidth]{figures/reweight_W0_uniform_cosWtop.pdf}\\
+\includegraphics[width=0.45\textwidth]{figures/reweight_W0_local_cosWtop.pdf}
+\includegraphics[width=0.45\textwidth]{figures/reweight_W0_local_cos_lab.pdf}
+\caption{Longitudinal $W^+$ sample (points) and the unpolarized chain reweighted to it (open squares): uniform reweighting,
+$\cos\theta$ in frame F (top left) and the $W$ direction in the top frame (top right); local reweighting, the $W$ direction
+in the top frame (bottom left) and $\cos\theta$ in the laboratory frame (bottom right). Unit area; error bars: statistical
+uncertainty of the samples; lower pads: ratio to the polarized sample. Generator level.}
+\label{fig:rw}
+\end{figure}
+
+\paragraph{What is robust and what is not.} Statements 1 and 2 are exact by construction; their tests check the
+implementation. Statement 3 is a model dependence that cannot be removed by the reweighting itself; the measurement
+controls it by (i) narrow bins in $\ptW$ and $|\eta_W|$, within which $\rho(\Phi)$ and the response vary little; (ii)
+reweighting the template $\Phi$ distribution to data, which measure it; (iii) alternative templates (Herwig, polarized
+samples, NLO $t\bar t$) as systematic variations; (iv) for $t\bar t$, the closed-form local reweighting above, which makes
+the template follow the top-decay structure exactly and leaves the spin correlations as the only modelled input; it is
+the natural way to build templates for hypotheses about $F$ (anomalous $Wtb$ couplings) rather than about $\rho$ directly.
+
+%=======================================================================================================================
+\section{Extraction}
+\label{sec:extraction}
+
+\subsection{Strategy}
+\label{sec:formalism:extraction}
+The target is the production density matrix in a bin of $\ptW$ and $|\eta_W|<2.4$, per $W$ charge, before any requirement
+that depends on the decays. For selected events the mean of each observable $g_k$ is a ratio of two functions linear in
+the parameters,
+\begin{equation}
+\label{eq:response}
+\langle g_k\rangle_\rho = \frac{c_k + \sum_a R_{ka}\theta_a}{1+\sum_a a_a\theta_a},
+\end{equation}
+with $a$ the relative change of the selected yield per parameter. $(c,R,a)$ come from the reweighted simulation
+(\code{bvana.polar.responseMatrix}; \code{bvana.joint.ratioTemplates} for the joint matrix). Multiplied by its denominator
+Eq.~\eqref{eq:response} is linear, and the parameters follow by generalised least squares in one step
+(\code{bvana.polar.fitTheta}, \code{bvana.joint.fitRatio}); the projected covariance at a given yield is
+$(J^TC^{-1}J)^{-1}$ with $J$ the Jacobian of Eq.~\eqref{eq:response} and $C$ the covariance of the means.
+
+\subsection{Validation}
+\label{sec:extraction:validation}
+Fitting a sample as generated cannot test the method (all reweighting factors are then 1). The closure tests use
+pseudo-data of independent events reweighted to a $\rho$ away from the template's:
+\begin{itemize}[nosep]
+\item \emph{Unit tests} (\code{analysis/tests/test\_polar.py}, \code{test\_joint.py}): toy decays of random density
+matrices (single and joint), with decay-dependent acceptance and smeared observables; pulls of unit width, and negative
+controls (a wrong truth, the product of the marginals as generator density, or a missing acceptance term are rejected).
+\item \emph{Closure in $t\bar t$}: the \extrNPulls{} pulls of the even parameters have an RMS of \extrPullRms; 50
+pseudo-experiments give pull means below \valPullMeanMax{} and widths between \valPullWidthMin{} and \valPullWidthMax{}
+(Figure~\ref{fig:pulls}); the residuals are flat in the distance to the template (Figure~\ref{fig:linval}).
+\item \emph{Fixed parameters}: the even fit with the odd parameters fixed moves by at most a few $10^{-2}$ when the odd
+ones are off by 0.3 (Table~\ref{tab:fixed}); the full fit frees all eight.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/validation_linearity.pdf}
+\caption{Linearity of the extraction: (fit $-$ target)/$\sigma$ of $\rhoz$, $\Re\rho_{+-}$ and $\Re D$ for pseudo-data
+reweighted to targets $\rhoz+s$, $\Re\rho_{+-}+s/2$, $\Re D+s/2$; $t\bar t$ $W$ jets, $200<\ptW<450\GeV$, without
+and with a $65<m_{\mathrm{SD}}<105\GeV$ window; dotted: the linear model ($a=0$) with the window. Points of one curve share
+the pseudo-data.}
+\label{fig:linval}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/validation_pulls.pdf}
+\caption{Pulls of 50 pseudo-experiments (target $s=0.1$), same samples and selections as Figure~\ref{fig:linval} (error
+bars: Poisson).}
+\label{fig:pulls}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Shift of the even parameters per $W$ charge ($200<\ptW<450\GeV$, generator level) when the fixed odd parameters
+are moved from their true values.}
+\label{tab:fixed}
+\input{validation_table_fixed.tex}
+\end{table}
+
+\subsection{Statistical precision}
+Table~\ref{tab:extreven} and Figure~\ref{fig:sigma} give the precision on the even parameters ($W$ jets only, no
+background, per $100\fbinv$): $\sigma(\rhoz)=\extrSigRhoZeroTwoHundredTTsemi$ at $200$--$300\GeV$ against
+\extrSigRhoZeroIdealTwoHundredTTsemi{} for an ideal flavour-blind polarimeter. Table~\ref{tab:extrodd} gives the odd
+parameters per charge: $\sigma(\Delta)=\extrSigDeltaPlus$ ($W^+$) against an ideal \extrSigDeltaIdealPlus{} that knows the
+quark. The precision of the odd parameters is limited by the MC statistics of the response: with about $10^4$ $W$ jets per
+charge in each half of the nominal sample, the fitted response of the charge flow to $\Delta$ is comparable to its MC
+noise (swapping the halves changes $\sigma(\Delta)$ between 0.05 and 0.06 and $\sigma(\Re S)$ between 0.04 and 0.09).
+The tenfold extension will settle these numbers.
+
+\begin{table}[htbp]
+\centering
+\caption{Statistical precision on the even parameters per $100\fbinv$ ($W$ jets only, both charges, generator level, LO
+rates): E1C estimators about the jet axis and true decay angles (ideal, flavour blind).}
+\label{tab:extreven}
+\input{extraction_table_even.tex}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Statistical precision on the odd parameters per $100\fbinv$ per $W$ charge ($W$ jets only, generator level):
+full fit with energy and charge-weighted ($\kappa=0.5$) estimators, and the ideal that knows the quark.}
+\label{tab:extrodd}
+\input{extraction_table_odd.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/extraction_sigma.pdf}
+\caption{Statistical precision per $100\fbinv$ on $\rhoz$ and on $\Delta$ per $W$ charge ($W$ jets only), with the E1C
+estimators and with the true decay angles, against $\ptW$; lower pads: ratio E1C/ideal.}
+\label{fig:sigma}
+\end{figure}
+
+\subsection{Extraction methods}
+\label{sec:extraction:methods}
+All methods below use the same reweighted response and differ only in the observables whose means are fitted, which is
+what makes them comparable (\code{make\_methods.py}):
+\begin{enumerate}[nosep]
+\item \emph{Linear moments}: the seven energy-flow and five charge-flow estimators (the baseline).
+\item \emph{Quadratic moments}: the same and the products of each charge-flow with each energy-flow estimator. The fit
+is still linear in $\rho$; the products let the GLS weight the charge information by the configuration of the jet.
+(With all 78 pairwise products the covariance is nearly singular and the closure fails.)
+\item \emph{Binned likelihood}: a Poisson likelihood of the event counts in bins of the estimators, with templates linear in
+$\rho$ (the reweighted simulation for each basis matrix); its expected precision equals that of the moments of the bin
+indicators. It extends directly to backgrounds and nuisance parameters, but needs a binning in few variables, chosen for
+the parameters of interest.
+\item \emph{Optimal observables}: for a density linear in $\theta$, the most informative statistic for $\theta_a$ near a
+reference is the score $E[w_a(\Omega)/W_{\mathrm{gen}}(\Omega)\,|\,x]$ given the measured features $x$; it is learned by
+regression (gradient-boosted trees) on a separate part of the simulation, and its moments are fitted with the response.
+The machine learning only affects the optimality, never the accuracy: the response of the learned observables is computed
+by the same exact reweighting.
+\end{enumerate}
+They are compared on the large sample \code{TTsemi\_ext1} (response from half of it) by precision
+(Table~\ref{tab:methsig}), by closure, and by their dependence on the simulation (Table~\ref{tab:methrob}): pseudo-data
+reshowered with Herwig~7 (the independent nominal sample) and CP5-CR2 (the same LHE events), and the FSR-weighted
+sample, fitted with the nominal response, with the MC uncertainty of each shift from a bootstrap.
+\begin{itemize}[nosep]
+\item \emph{Even parameters.} All methods except the binned likelihood reach the same precision on $\Re\rho_{+-}$,
+$\Im\rho_{+-}$, $\Re D$ and $\Im D$; quadratic moments are best for $\rhoz$
+($\methSigQuadraticMomentsRhoZeroplus$ against $\methSigLinearMomentsRhoZeroplus$ for $W^+$). The binned likelihood loses
+$\Re D$ and $\Im D$ by a factor 4.6--9 because its three binning variables do not include the dipole: a binned likelihood is
+only as good as its binning, which for eight parameters must be chosen per parameter (e.g.\ in the learned observables).
+\item \emph{Odd parameters.} Quadratic moments improve $\Delta$ by a factor 1.7--3.4 ($\methSigQuadraticMomentsDeltaminus$
+against $\methSigLinearMomentsDeltaminus$ for $W^-$): the charge information of a jet depends on its configuration.
+\item \emph{Learned optimal observables} do not beat the moments overall with the training statistics available (a
+quarter of the sample): they are the best method for $\Re S$ but the worst for $\Delta$ and $\rhoz$, which indicates
+undertrained regressions rather than a limit of the method.
+\item \emph{Closure.} Linear moments, the binned likelihood and the optimal observables close within 3 standard deviations
+in all 16 tests per charge; quadratic moments within 4.3, a sign that 47 correlated observables already stress the
+covariance estimated from a quarter of the sample.
+\item \emph{Simulation dependence.} All methods are dominated by it. Herwig~7 shifts $\rhoz$ by
+$\methShiftRhoZeroHerwigplus\pm\methShiftRhoZeroErrHerwigplus$ ($W^+$, linear moments), 10--30 times its statistical
+precision; CP5-CR2 by $\methShiftRhoZeroCRTwoplus\pm\methShiftRhoZeroErrCRTwoplus$. The FSR-weight variations are within
+their (large) MC uncertainties. The odd parameters are the most fragile: CP5-CR2 and Herwig~7 move $\Delta$ or $\Re S$ by
+0.6--0.8 with linear moments, significant against their MC uncertainties. The jet-charge response is so small (effective
+analysing power of a few per cent, Table~\ref{tab:charge}) that a model change of the charge flow of the hadronisation
+moves the odd parameters by amounts of order one. They are usable only with a response calibrated in data
+(Section~\ref{sec:plan}).
+\end{itemize}
+The conclusion is that the method matters less than the model: linear moments are the robust baseline, quadratic
+products are worth their cost for the odd parameters, and a likelihood in learned observables is the natural final form
+once the response model is calibrated in data (Section~\ref{sec:plan}).
+
+\begin{table}[htbp]
+\centering
+\caption{Statistical precision per $100\fbinv$ of the eight parameters of the hadronic $W$ per extraction method and
+$W$ charge (generator level, $200<\ptW<450\GeV$, $|\eta_W|<2.4$, all eight parameters fitted; LO cross section, no
+efficiencies; \code{make\_methods.py}).}
+\label{tab:methsig}
+\resizebox{\textwidth}{!}{\input{methods_table_sigma.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Closure and simulation dependence of the extraction methods: largest closure pull over the 8 parameters and
+the 8 shifted states; for each alternative simulation, the shift of $\rhoz$ with its MC uncertainty, and the number of
+parameters shifted by more than three MC standard deviations with the largest such shift.}
+\label{tab:methrob}
+\resizebox{\textwidth}{!}{\input{methods_table_robust.tex}}
+\end{table}
+
+%=======================================================================================================================
+\section{Joint density matrix of the two $W$ bosons}
+\label{sec:joint}
+The 80 parameters of Section~\ref{sec:formalism:joint} are extracted from the hadronic observables (the dual functions of
+the true angles, or the twelve E1C estimators), the leptonic observables (the dual functions of the true angles, or of the
+angles with the neutrino from the $W$-mass constraint and the top-mass choice of solution, with the true neutrino $\pt$),
+and all their products; the lepton is required to have $\pt>30\GeV$ and $|\eta|<2.4$, which the acceptance term of the
+fit handles (\code{make\_joint\_tt.py}). Table~\ref{tab:jointtt} gives the single-$W$ parameters of both bosons with their
+truth and precision per $100\fbinv$, Table~\ref{tab:jointsum} the 64 correlations, and Figure~\ref{fig:jointconn} the
+connected correlations in units of their precision.
+\begin{itemize}[nosep]
+\item The leptonic $W$ is measured almost as precisely as with the true neutrino: $\sigma(\rhoz)=\jointTTSigRhoZeroLep$ and
+$\sigma(\Delta)=\jointTTSigDeltaLep$ ($W^-_{\mathrm{lep}}$ with $W^+_{\mathrm{had}}$), with the E1C estimators on the
+hadronic side. Its odd parameters are as precise as its even ones: the charged lepton analyses the full matrix.
+\item The hadronic $W$: $\sigma(\rhoz)=\jointTTSigRhoZeroHadE$, $\sigma(\Delta)=\jointTTSigDeltaHadE$. The joint fit is more
+precise for the hadronic odd parameters than the single-$W$ fit, through the products with the leptonic observables
+(Section~\ref{sec:axes:charge}).
+\item The correlations: median $\sigma$ of \jointTTMedianSigCorrEplus{} with E1C estimators and the reconstructed neutrino;
+\jointTTNThreeSigmaplus{} ($W^+_{\mathrm{had}}$) and \jointTTNThreeSigmaminus{} ($W^-_{\mathrm{had}}$) of the 64 connected
+correlations exceed $3\sigma$ per $100\fbinv$. With true angles three to four times more do; the loss is the hadronic estimators.
+\end{itemize}
+These projections assume a response known exactly. The simulated sample has about 20 times fewer $W$ jets than expected per
+$100\fbinv$ (\jointTTNplus{} against \jointTTYieldplus{} for $W^+_{\mathrm{had}}$), so the truth in Table~\ref{tab:jointtt}
+carries the MC uncertainty shown, and the 80-parameter response needs the larger samples.
+
+\begin{table}[htbp]
+\centering
+\caption{Single-$W$ parameters of the hadronic and leptonic $W$ per charge configuration ($200<\ptW<450\GeV$ of the
+hadronic $W$, $|\eta_W|<2.4$, lepton $\pt>30\GeV$, $|\eta|<2.4$; generator level): truth with its MC uncertainty, and the
+statistical precision per $100\fbinv$ of the 80-parameter fit for true or estimated observables (hadronic: true angles or
+E1C; leptonic: true or reconstructed neutrino).}
+\label{tab:jointtt}
+\resizebox{\textwidth}{!}{\input{joint_tt_table_single.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{The 64 correlations of the joint matrix: median and largest statistical uncertainty per $100\fbinv$, and the
+number of connected correlations $\Theta_{ab}-\Theta_{a0}\Theta_{0b}$ of the simulation exceeding 3 and 5 times that
+uncertainty, per configuration and set of observables.}
+\label{tab:jointsum}
+\input{joint_tt_table_summary.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.48\textwidth]{figures/joint_tt_connected_true_plus.pdf}
+\includegraphics[width=0.48\textwidth]{figures/joint_tt_connected_E1C_plus.pdf}
+\caption{Connected correlations of the hadronic (rows) and leptonic (columns) $W$ parameters for $W^+_{\mathrm{had}}$, in
+units of their statistical uncertainty per $100\fbinv$: true angles (left), E1C estimators and the reconstructed neutrino
+(right); $200<\ptW<450\GeV$, generator level.}
+\label{fig:jointconn}
+\end{figure}
+
+%=======================================================================================================================
+\section{The fully merged regime}
+\label{sec:merged}
+Above a top $\pt$ of about $450\GeV$ the $b$ quark joins the $W$ decay products in one AK8 jet. In the sample with top
+$\pt>450\GeV$, \mergedFracAll{} of the hadronic tops with $|\eta_W|<2.4$ give a fully merged jet and only
+\mergedFracResolved{} a resolved $W$ jet with the $b$ outside (Figure~\ref{fig:mergedfrac}). In a merged jet the $W$ is a
+pair of its three exclusive $k_{\mathrm T}$ subjets: chosen by the pair mass closest to $M_W$ the pair is right in
+\mergedMassPurityplus{} of the jets, with an ideal subjet $b$ tag in \mergedBtagPurityplus. The E1C estimators are then
+computed from the constituents of the two subjets about their summed axis (\code{make\_merged.py}); $\hat P_2$ correlates with
+the truth at \mergedMassCorrPTwoplus{} (mass choice) and \mergedBtagCorrPTwoplus{} (ideal $b$ tag), against
+\mergedResolvedCorrPTwoplus{} for resolved $W$ jets.
+
+Table~\ref{tab:merged} gives the statistical precision per $100\fbinv$. The merged selection itself costs information:
+requiring both $W$ quarks inside the top jet keeps mostly symmetric decays, so even with the true angles
+$\sigma(\rhoz)=\mergedMergedTrueSigRhoZeroplus$ for merged against \mergedResolvedTrueSigRhoZeroplus{} for resolved jets at three
+times fewer events. The E1C estimators lose a further factor of about five ($\mergedMassSigRhoZeroplus$ with the mass choice).
+The resolved rows have few simulated jets and erratic projections (e.g.\ $\Re D$ of $W^+$); the merged regime will be
+reassessed with the full-simulation $m_{t\bar t}$ slice. The merged regime extends the reach to high $\ptW$, where the
+resolved $W$ jets disappear, at a precision per event below that of resolved $W$ jets at lower $\pt$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/merged_fraction.pdf}
+\caption{Fraction of hadronic tops (top $\pt>450\GeV$ sample, $|\eta_W|<2.4$, generator level) with a fully merged top jet
+or a resolved $W$ jet against the top $\pt$ (error bars: binomial).}
+\label{fig:mergedfrac}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Merged and resolved hadronic $W$ in $t\bar t$ with top $\pt>450\GeV$ (generator level, $|\eta_W|<2.4$): number of
+simulated jets, purity of the $W$ subjet pair, correlation of $\hat P_2$ with the truth, and statistical precision per
+$100\fbinv$ of the eight parameters (linear moments; response from all $W$ of the charge in the sample); ``true angles'':
+the true decay angles of the same selected events.}
+\label{tab:merged}
+\input{merged_table.tex}
+\end{table}
+
+%=======================================================================================================================
+\section{Selection, purity and backgrounds}
+\label{sec:selection}
+
+\subsection{Generator level}
+Table~\ref{tab:sel} gives the leading-jet yields per $100\fbinv$ for $W$ jets ($S$), non-$W$ jets of $t\bar t$
+($B_{\mathrm{non}}$) and $W$+jets ($B_{\mathrm{bkg}}$), without and with a jet-mass window. Without a window the $W$ jets are
+\selPurityNoneTTsemi{} of the leading jets; a soft-drop mass window raises the purity to \selPuritySdTTsemi, with the rest
+mostly the $b$ and top jets of the same events, and $\sigma_{S+B}(\rhoz)=\selSigmaSBTTsemi$ with a perfectly known background.
+The window sculpts the decay angles (apparent $\delta\rho_{00}$ of the selected $W$ jets), which the response corrects, at
+the cost of the $\ptW$ dependence of Section~\ref{sec:syst:model}. The full-simulation selection adds the lepton, the missing
+momentum, two $b$-tagged jets and requirements on the leptonic and hadronic top masses (Appendix~\ref{app:ttsel}), and the
+taggers of Section~\ref{sec:plan}.
+%% PENDING fullsim: detector-level purity with b tags, taggers and top-mass requirements.
+
+\begin{table}[htbp]
+\centering
+\caption{Leading-jet selection at generator level (LO, $100\fbinv$): yields, purity, apparent $\rhoz$ shift of the selected
+$W$ jets, precision on $\rhoz$ without and with background subtraction, the background's pseudo-$\rhoz$ and its shift from
+the background FSR scale ($\pm$ MC statistical error). Mass windows in GeV.}
+\label{tab:sel}
+\resizebox{\textwidth}{!}{\input{selection_table.tex}}
+\end{table}
+
+\subsection{Backgrounds and sidebands}
+\label{sec:bkg}
+Non-$W$ jets enter the extraction through their estimator means times $B/S$, their modelling, and their statistical
+fluctuations. A sideband method interpolates the background means from the jet-mass sidebands (40--65 and
+105--$140\GeV$) into the window. Table~\ref{tab:sideband} and Figure~\ref{fig:sideband} show that this fails: the background
+estimators vary strongly with the mass, and the interpolated $\langle\hat P_2\rangle$ misses the window by
+\sbBiasPTwoTTnon{} for the non-$W$ jets of $t\bar t$ and \sbBiasPTwoWj{} for $W$+jets, which with $B/S$ of order one moves
+$\rhoz$ by \sbRhoShiftTTnon{} and \sbRhoShiftWj. The non-$W$ jets of $t\bar t$ must instead be modelled: they are $b$ and
+top-fragment jets of the same events, whose fraction and estimators can be constrained in data with the top-mass
+reconstruction (the hadronic top from the $W$ jet and a $b$ jet, sidebands in $m_{jb}$), by fitting the jet-mass
+distribution with $W$-jet and non-$W$ templates simultaneously with $\rho$, and by the $b$-tag multiplicity.
+
+\begin{table}[htbp]
+\centering
+\caption{Linear interpolation of the background estimator means from the jet-mass sidebands into the window:
+interpolated minus true mean (statistical error of the true mean), $B/S$ in the window and the resulting shift of $\rhoz$
+($t\bar t$ $\ell$+jets selection, generator level, \code{make\_sideband.py}).}
+\label{tab:sideband}
+\resizebox{\textwidth}{!}{\input{sideband_table.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/sideband_means.pdf}
+\caption{Mean estimators against the soft-drop mass for $W$ jets, non-$W$ jets of $t\bar t$ and $W$+jets jets (generator
+level, $200<\pt<450\GeV$). Shaded: sidebands and window. Error bars: standard error of the weighted mean.}
+\label{fig:sideband}
+\end{figure}
+
+%=======================================================================================================================
+\section{Systematic uncertainties}
+\label{sec:syst}
+Table~\ref{tab:syst} summarises the response variations at generator level for the even parameters ($200<\ptW<450\GeV$,
+$W$ jets; the same events refitted, so without statistical fluctuation of the pseudo-data). All realistic variations exceed
+the statistical precision per $100\fbinv$ (\systStatRhoZeroTTsemi{} on $\rhoz$): the measurement is systematics limited,
+and the mitigations below are part of its design.
+
+\subsection{Parton shower}
+\label{sec:syst:fsr}
+The FSR scale variation by a factor 2 shifts $\rhoz$ by \systFsrRhoZeroTTsemi{} (ISR: \systIsrRhoZeroTTsemi).
+\emph{Mitigation:} the finite-boost estimators and particle thresholds (Table~\ref{tab:variants}), and an in-situ constraint:
+Table~\ref{tab:fsr} gives, for substructure observables of the same $W$ jets, the slope with the FSR nuisance $\nu$, their
+precision per $100\fbinv$, their response to $\rhoz$ and the residual uncertainty on $\rhoz$ after constraining $\nu$ with
+each alone (\fsrResidMassTTsemi{} with the jet mass). The observables also move under the hadronisation model by up to a few
+units of $\nu$ (last columns), so FSR and hadronisation must be constrained together, and at detector level the jet-mass scale
+with them. The $W$ jets of $t\bar t$, whose density matrix the top decay predicts (Appendix~\ref{app:top}), are the natural
+calibration sample.
+
+\begin{table}[htbp]
+\centering
+\caption{FSR-sensitive observables of the $W$ jets ($200<\ptW<450\GeV$, generator level): mean, slope with the FSR nuisance
+$\nu$ ($\mu_R\times2^{-\nu}$), statistical precision per $100\fbinv$, response to $\rhoz$, residual $\sigma(\rhoz)$ after
+constraining $\nu$ with that observable, and the shift of the observable under Herwig~7 and CP5-CR2 in units of the slope
+(\code{make\_fsr.py}).}
+\label{tab:fsr}
+\resizebox{\textwidth}{!}{\input{fsr_table.tex}}
+\end{table}
+
+\subsection{Hadronisation, underlying event and colour reconnection}
+\label{sec:syst:had}
+The $t\bar t$ sample is showered again from the same LHE events with varied models and the nominal response is applied
+(Table~\ref{tab:systhad}; statistical floor from other seeds: \systHadTTreseed{} on $\rhoz$). The CP5 eigentunes and CP5-CR1
+shift $\rhoz$ by at most \systHadTTCPFivedown; CP5-CR2 by \systHadTTCPFiveCRtwo{} and $\Re\rho_{+-}$ by
+\systHadRePMTTCPFiveCRtwo; Herwig~7 shifts $\rhoz$ by only \systHadTTHerwig{} but $\Re D$ by \systHadReDTTHerwig. The
+extremes (no colour reconnection, no MPI) shift everything by 0.05--0.1 and bound the models.
+
+\paragraph{Azimuth reference.} Table~\ref{tab:frameref} changes the reference of the azimuth: the leptonic $W$ instead of the
+beam does not remove the shifts; a random reference (a control that also removes the physics) changes them, confirming that
+they are correlated with the beam direction.
+
+\paragraph{Periphery flow.} The azimuthal energy flow of the jet periphery ($\theta>2\sqrt{M_2}$, \frameHaloFrac{} of the
+jet energy) moves with every variation that moves the core estimators (Table~\ref{tab:halo}) and responds three times
+less to $\Re\rho_{+-}$ (slopes \frameHaloRespRePM{} and \frameCoreRespRePM). Used as a correction, it reduces the shift of
+$\Re\rho_{+-}$ to at most 0.01 for every variation, the extremes included, but not that of $\Re D$. It is the in-situ
+control of the colour-reconnection effect on the alignment; $\Re D$ remains model-limited, with Herwig~7 the largest
+realistic shift.
+
+\begin{table}[htbp]
+\centering
+\caption{Shifts of the even parameters ($200<\ptW<450\GeV$, $W$ jets, generator level) when the same LHE events are showered
+with a varied model and the nominal response is applied; statistical precision of the samples: \systHadStatTT{} on $\rhoz$.}
+\label{tab:systhad}
+\input{syst_table_had.tex}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Azimuth reference of the helicity frame ($t\bar t$, $200<\ptW<450\GeV$, generator level): production
+$\Re\rho_{+-}$ and $\Re D$ in that frame, statistical precision per $100\fbinv$, and the shifts of the fit (nominal response)
+under the reshowered variations (\code{make\_frames.py}).}
+\label{tab:frameref}
+\resizebox{\textwidth}{!}{\input{frames_table_ref.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Azimuthal energy flow of the jet periphery and the core fit under the reshowered variations: shift of the periphery
+moment (statistical error of both samples), shift of the fitted parameter, and the parameter after the periphery correction
+with the ratio from the other variations.}
+\label{tab:halo}
+\resizebox{\textwidth}{!}{\input{frames_table_halo.tex}}
+\end{table}
+
+\subsection{Production model}
+\label{sec:syst:model}
+The response averages over the simulated kinematics within a bin. Table~\ref{tab:model} tilts the $\ptW$ or $|\eta_W|$
+spectrum by 20\% across the bin: without a mass window the bias is below 0.01; with it, \valTiltPtCoarseTTsemiWin{} on $\rhoz$
+in one bin and \valTiltPtFineTTsemiWin{} in four. The response of a different process ($W$+jet $W$ bosons, column ``model''
+of Table~\ref{tab:syst}) shifts $\rhoz$ by \systModelRhoZeroTTsemi, a deliberately extreme variation. \emph{Mitigation:} narrow
+$\ptW$ and $|\eta_W|$ bins, the template kinematics reweighted to data, NLO $t\bar t$ and polarized samples as variations
+(Section~\ref{sec:rw}).
+
+\begin{table}[htbp]
+\centering
+\caption{Bias of $\rhoz$ / $\Re D$ when the kinematics are tilted by 20\% across the bin in $\ptW$ or $|\eta_W|$ with the
+nominal response: one $200$--$450\GeV$ bin or four (largest bias), without and with the $65<m_{\mathrm{SD}}<105\GeV$ window
+(generator level, \code{make\_validation.py}).}
+\label{tab:model}
+\input{validation_table_model.tex}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Shifts of the even parameters at generator level ($200<\ptW<450\GeV$, $W$ jets): ISR and FSR scale variations
+(factor 2) and the response of $W$+jet $W$ bosons (``model''), with the statistical precision per $100\fbinv$.}
+\label{tab:syst}
+\resizebox{\textwidth}{!}{\input{syst_table.tex}}
+\end{table}
+
+\subsection{Detector, selection, background and theory inputs}
+\paragraph{Detector.} Constituent energy scales cancel in the ratios of moments; the jet energy scale and resolution enter
+through the $\ptW$ binning, the missing-momentum resolution through the leptonic $W$, and the track efficiency and charge
+misassignment through the charge flow. To be evaluated on the full-simulation pilot.
+\paragraph{Selection.} Taggers and mass windows make the acceptance depend on the decay angles; the inclusive tagger scale
+factors do not constrain that dependence. It is calibrated in data with the $W$ jets of $t\bar t$, whose density matrix
+is predicted (Appendix~\ref{app:top}).
+\paragraph{Top modelling.} The published $W$-helicity measurements in top decays list, besides radiation and the generator
+choice, the top-quark mass and the top $\pt$ spectrum~\cite{CMS:2020ezf,ATLAS:2022rms}; both enter here through the rotation of
+Appendix~\ref{app:top} and the kinematic dependence of Section~\ref{sec:syst:model}.
+
+%=======================================================================================================================
+\section{Measurement plan}
+\label{sec:plan}
+A first version of the measurement design, to be refined with the full-simulation pilot:
+\begin{enumerate}[nosep]
+\item \emph{Events.} One isolated muon or electron (single-lepton triggers), missing transverse momentum, the leptonic $W$
+reconstructed with the $W$-mass constraint and the top-mass choice of the neutrino solution (Appendix~\ref{app:nu}), two
+$b$-tagged AK4 jets, and the hadronic $W$ as an AK8 jet away from the $b$ jets (resolved $W$) or as the subjet pair of a
+merged top jet (merged regime). Requirements on the reconstructed top masses suppress the non-$W$ jets; taggers are used with
+the response (they sculpt the decay angles).
+\item \emph{Categories.} Lepton charge (the two $W$ configurations), lepton flavour, $\ptW$ bins of about $50\GeV$ and
+$|\eta_W|$ bins; resolved and merged.
+\item \emph{Observables.} Hadronic: the energy-flow and charge-flow E1C estimators (finite-boost forms) and their products,
+or learned optimal observables; leptonic: the dual functions of the reconstructed angles; joint: their products.
+\item \emph{Fit.} Templates linear in the 80 parameters per configuration and bin, from the reweighted simulation, with the
+non-$W$ jet and non-$t\bar t$ backgrounds as additional templates and the nuisance parameters of Section~\ref{sec:syst}; the
+choice between the moment fit and the binned likelihood follows the comparison of Section~\ref{sec:extraction:methods}.
+\item \emph{Constraints in situ.} FSR and hadronisation from the substructure of the same jets; the colour-reconnection effect
+on the alignment from the periphery flow; the non-$W$ fraction from the jet-mass and top-mass distributions.
+\item \emph{Calibration in data with the leptonic $W$.} The model dependence of the hadronic response (Herwig~7 shifts
+$\rhoz$ by about $0.07$--$0.15$, the odd parameters by amounts of order one, Section~\ref{sec:extraction:methods}) is far
+above the statistical precision and must be calibrated in data. $t\bar t$ provides the calibration itself: the $W^+$ of
+the top is measured hadronically in the configuration $W^+_{\mathrm{had}}W^-_{\mathrm{lep}}$ and leptonically, with the
+charged lepton as a perfect analyser, in $W^-_{\mathrm{had}}W^+_{\mathrm{lep}}$; the same holds for the $W^-$. In the same
+$(\ptW,|\eta_W|)$ bins both measure the $W^+$ of the top, whose density matrix does not depend on how the other top
+decays; the two configurations differ only through the selection of the other side, which acts on the $W$ through the
+$t\bar t$ spin correlations and is modelled. So the leptonic measurement predicts the true $\rho$ of the hadronic $W$ bin
+by bin, and the hadronic response (a scale and an offset per estimator, or the nuisance parameters of
+the shower and hadronisation model) is fitted to it. The leptonic $W$ selection has its own acceptance and the neutrino
+resolution, both much better understood than jet substructure. The closed-form local reweighting of Section~\ref{sec:rw}
+transports the leptonic measurement to the hadronic acceptance. The laboratory density matrix predicted from the measured
+top-decay helicity fractions (Appendix~\ref{app:top}) is a further, independent check. What remains measured
+\emph{independently} by the hadronic $W$ are the joint correlations and the comparison of the two configurations; the
+single hadronic $W$ matrix becomes a calibration of the method for channels without such a reference (dibosons, VBS).
+This is the central design choice of the measurement, and its precision (statistical precision of the leptonic reference,
+its kinematic transport) is the next study. Its premise is supported at generator level, but not yet established: in the
+same window, the hadronic and the leptonic $W$ of the same charge have compatible density matrices for most parameters
+(Table~\ref{tab:calib}; \calibNWithinTwo{} of 16 comparisons within $2\sigma$), with $\chi^2=\calibChiTwo$ for 16
+comparisons and a largest deviation of \calibMaxPull$\sigma$ ($\Im S$ of the $W^+$). Since the $W$ of a top cannot know
+how the other top decays once that decay is integrated over, an exact agreement is expected; whether the marginal
+$\chi^2$ is a fluctuation or an effect of the samples is to be settled with larger samples.
+\item \emph{Precision.} Statistically, per $100\fbinv$ and per charge configuration, a few $10^{-3}$ on the even parameters of
+both $W$ and on the odd parameters of the leptonic $W$, a few $10^{-2}$ on the odd parameters of the hadronic $W$, and about
+$10^{-2}$ on the correlations. Systematically, before calibration, the hadronisation model dominates the hadronic $W$
+($\sim0.1$ on $\rhoz$ between Pythia and Herwig, order one on the odd parameters); after the calibration with the leptonic
+$W$ the residual is set by its statistical precision and by the transport between the two configurations.
+\end{enumerate}
+\begin{table}[htbp]
+\centering
+\caption{Laboratory-frame density matrix of the hadronic and the leptonic $W$ of the same charge (true decay angles,
+$200\leq\ptW<450\GeV$, $|\eta_W|<2.4$, generator level, \code{TTsemi\_ext1}; statistical uncertainties of the sample;
+\code{make\_calib.py}), and their difference in standard deviations.}
+\label{tab:calib}
+\resizebox{\textwidth}{!}{\input{calib_table.tex}}
+\end{table}
+
+\emph{What remains}: the detector-level study (pilot), the reweighting validation and the method comparison on the larger
+sample, the background templates and their control regions, subjet charm tagging for the odd parameters of the hadronic $W$,
+NLO $t\bar t$ for the production model, and the Run~3 luminosity.
+
+%=======================================================================================================================
+\appendix
+\section{$W$ bosons from top decays: the laboratory density matrix}
+\label{app:top}
+In the rest frame of an unpolarized top quark, the $W$ density matrix with the quantisation axis $z'$ along the $W$ is
+$\operatorname{diag}(F_+,F_0,F_-)$ in the basis $(+,0,-)$, with $(F_-,F_+)$ exchanged for $\bar t\to W^-\bar b$. The
+laboratory helicity frame is reached by a pure boost; the frame reached through the top rest frame differs by a rotation, under
+which $z'$ is the direction opposite to the top in the $W$ rest frame reached from the laboratory. A diagonal matrix about $z'$
+equals $F_0+\tfrac12(F_+-F_-)\,\hat n\cdot\boldsymbol J+[\tfrac12(F_++F_-)-F_0](\hat n\cdot\boldsymbol J)^2$ with $\hat n=z'$, so
+the laboratory density matrix in a bin is the average of this expression over the $W$ bosons (\code{make\_top.py}).
+Table~\ref{tab:top} compares the prediction with the simulation per $W$ charge: with the simulation's own $F$ (inclusive
+$F_0=\topFzeroMC$) the largest deviation is \topMaxPull$\sigma$ over $\rhoz$, $\Re D$ and $\Delta$. With the NNLO
+prediction~\cite{Czarnecki:2010gb} or the ATLAS and CMS combination~\cite{CMS:2020ezf} the predicted $\rhoz$ for
+$200<\ptW<300\GeV$ is \topPredMeasRhoZeroPlus{} ($W^+$, measured $F$) against \topTruthRhoZeroPlus{} $\pm$
+\topTruthRhoZeroErrPlus{} in the LO simulation, and $\Delta=\topPredMeasDeltaPlus$ against \topTruthDeltaPlus. The laboratory
+density matrix of the $W$ in $t\bar t$ is therefore predicted from published top measurements and the top kinematics.
+
+\begin{table}[htbp]
+\centering
+\caption{Laboratory helicity-frame $\rhoz$, $\Re D$ and $\Delta$ of hadronic $W$ bosons in $t\bar t$ per charge ($|\eta_W|<2.4$,
+generator level): simulation, top-rest-frame $F_0$ in the bin, and the prediction from $(F_0,F_-,F_+)$ of the simulation, of the
+NNLO calculation and of the ATLAS and CMS combination.}
+\label{tab:top}
+\resizebox{\textwidth}{!}{\input{top_table.tex}}
+\end{table}
+
+\section{The neutrino of $W\to\ell\nu$}
+\label{app:nu}
+The decay angles of the leptonic $W$ need the neutrino longitudinal momentum; the $W$ mass constraint gives two solutions
+(\code{bvana.neutrino}, unit-tested). Published treatments: the smaller $|p_z|$, with the real part when the solutions are
+complex~\cite{ATLAS:2019bsc}; a random choice~\cite{ATLAS:2025mlt}; and the lepton projection $L_P$, which avoids $p_z$
+but gives no azimuth~\cite{CMS:2011kaj,CMS:2021icx}. In $t\bar t$ the top-mass constraint with the $b$ jet chooses the solution.
+Table~\ref{tab:nu} compares them for the leptonic $W$ with $200<\pt^W<450\GeV$ at generator level (true neutrino $\vec
+p_{\mathrm T}$ as missing momentum, true $b$): the solutions are complex in \nuComplexPlus{} of the events ($W^+$), the smaller
+$|p_z|$ is the better one in \nuSmallRightPlus, and the precision on $\rhoz$ and $\Delta$ is a few per cent worse than with the
+true neutrino for all methods. At detector level the missing-momentum resolution will dominate.
+
+\begin{table}[htbp]
+\centering
+\caption{Leptonic $W$ in semileptonic $t\bar t$ ($200<\pt^W<450\GeV$, generator level) per charge: fraction of events with
+complex solutions, fraction in which the smaller $|p_z|$ is closer to the truth, and the statistical precision on $\rhoz$ and
+$\Delta$ relative to the true neutrino, for the smaller $|p_z|$, the top-mass constraint and $L_P$.}
+\label{tab:nu}
+\input{nu_table.tex}
+\end{table}
+
+\section{Selecting $t\bar t$ for $W$ jets}
+\label{app:ttsel}
+Resolved $W$ jets are required to be away from both $b$ quarks, which at high top $\pt$ removes the merged tops. The merged
+regime (Section~\ref{sec:merged}) selects the top jet and identifies the $W$ inside; top taggers such as the
+HEPTopTagger~\cite{Plehn:2010st} cluster three subjets and require one pair at the $W$ mass ($R_{\min}<m_{23}/m_{123}<R_{\max}$
+with $R_{\min,\max}=(0.85,1.15)\,m_W/m_t$). The subjet requirements cut on the $W$ decay (an asymmetric decay can fail the
+subjet finding) and must be part of the response. For semileptonic $t\bar t$ the lepton, the missing momentum and two $b$
+tags give high purity; the reconstructed top masses on both sides reject the non-$W$ jets.
+
+\printbibliography
+
+\end{document}
