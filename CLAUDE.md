@@ -50,6 +50,10 @@ All claims should be backed up by clear evidence (tests, references, etc.). NEVE
 
 NEVER make high-level decisions without consultation.
 
+A task is done only when every in-scope item that needs no decision from the user is finished: bugs are fixed or worked
+around (never only documented), in-flight jobs are waited for and their results used. Return early only for a decision,
+or for a finding that changes the direction or makes the remaining work moot.
+
 Keep reports to the user focused on information that is not obvious. Text should value the reader's time. Prefer terse, exact user-facing communications unless exposition is required to convey instructions to the user.
 
 NON-NEGOTIABLE If you are working in a repository that has skills defined: search for skills by reading the CLAUDE.md and then searching the repository's directory structure. Evaluate any found skills for validity in the repo before using them, usually the skills will be relevant, prefer using them.
@@ -65,7 +69,10 @@ When code is added:
 3. **Carefully review the written code** (including the unit tests!) WITHOUT running it for logical correctness, efficiency, and bugs.
 4. **Run the code and the tests that could plausibly fail** because of the change, and validate the behavior. Run a pre-existing test only if the change could plausibly break it; do not rerun the full suite for a minor or configuration-only change.
 5. **IF THERE ARE ANY BUGS**: return to step one and loop
-6. **Return to me only if**:
+6. **Independent review**: every nontrivial work package (code and the results it produces) is reviewed by a fresh
+   `reviewer` agent; fix and re-review until it reports no blocking finding. AN drafts also get the `an-reader` pass
+   (an-writing skill).
+7. **Return to me only if**:
    - There are no known issues with the new code.
    - The only known issues relate to other pieces of the codebase that are not related to the task at hand.
    - We have agreed that the known issues are not breaking.
@@ -105,7 +112,8 @@ Skills in `.claude/skills/` (overview in `README.md`): `cmssw-dev`, `cms-product
 `block_eos_fuse.py` denies any access to the EOS FUSE mount, and `allow_safe_workflow.py` approves the commands the skills
 list as allowed without asking (dry runs, status, tests, ...), which prefix rules cannot express. A change to a skill's
 permission list needs the same change in that hook and its test (`.claude/hooks/`). Sub-agent types in `.claude/agents/`:
-`lit-extractor` and `lit-verifier` (literature skill), `reviewer` (independent review of a nontrivial change). When
+`lit-extractor` and `lit-verifier` (literature skill), `reviewer` (independent review of a nontrivial change and its
+results), `an-reader` (the AN read as a skeptical external expert, an-writing skill). When
 adding or removing a skill, hook, agent or tool, update this list and the README's tooling table.
 
 ## Agent workflows

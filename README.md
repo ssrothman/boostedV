@@ -39,5 +39,5 @@ Procedures live in Claude Code skills (`.claude/skills/<name>/SKILL.md`), readab
 Also in `.claude/`: `settings.json` (the generic `dataviz` skill turned off, read-only command allowlist, hooks) and
 two hooks: `hooks/block_eos_fuse.py` blocks any access to the EOS FUSE mount (EOS is read via xrootd only), and
 `hooks/allow_safe_workflow.py` approves the commands the skills allow without asking (dry runs, status, tests). Sub-agent
-definitions in `.claude/agents/`: `lit-extractor`, `lit-verifier` (literature pipeline) and `reviewer` (adversarial
-review of a change). LaTeX builds use `.vscode/latexmkrc` (intermediates in `.latex-build/`).
+definitions in `.claude/agents/`: `lit-extractor`, `lit-verifier` (literature pipeline), `reviewer` (adversarial
+review of a change and its results) and `an-reader` (reader review of the analysis note). LaTeX builds use `.vscode/latexmkrc` (intermediates in `.latex-build/`).
