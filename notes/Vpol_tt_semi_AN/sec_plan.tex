@@ -1,0 +1,60 @@
+%=======================================================================================================================
+\section{Measurement plan}
+\label{sec:plan}
+
+This section assembles the results of the note into the design of the measurement. Items that depend on studies still to
+be done are marked as such.
+
+\paragraph{Events and categories.} One isolated muon or electron with the single-lepton triggers; the leading AK8 jet with
+$\pt>200\GeV$ as the hadronic-$W$ candidate, with at least one medium $b$-tagged AK4 jet outside it and none inside; the
+soft-drop mass window $65$--$105\GeV$ (Section~\ref{sec:sel:det}). The leptonic $W$ is reconstructed with the $W$-mass
+constraint for the neutrino (Appendix~\ref{app:nu}). The data are split by the lepton charge (the two charge configurations,
+measured separately; Section~\ref{sec:formalism:cp}), by lepton flavour, and in bins of the hadronic-$W$ $\pt$ and $|\eta|$
+(Section~\ref{sec:truthrho}). Above a top $\pt$ of about $450\GeV$ the fully merged regime adds the $W$ found inside the top
+jet (Section~\ref{sec:merged}).
+
+\paragraph{Observables and fit.} Hadronic $W$: the seven energy-flow E1C observables (energy weights, particles above
+$1\GeV$, three-dimensional angles; Section~\ref{sec:est:variants}), and for the odd parameters the charge-flow observables
+and, when available, subjet charm tags. Leptonic $W$: the eight dual functions of its decay angles. Joint matrix: their
+products. The parameters follow from the fit of Section~\ref{sec:method} with the response from the simulation reweighted to
+the hypothesis, per category and bin, with the backgrounds as additional categories with fitted normalisations
+(Section~\ref{sec:sel:bkg}) and the nuisance parameters of Section~\ref{sec:syst}. The choice between the fit of means and a
+binned fit of the observables' distributions follows Section~\ref{sec:methods}.
+
+\paragraph{Three measurements.} The targets of Section~\ref{sec:intro} are measured as follows.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{The hadronic $W$} is measured in its own right, with the simulated response and the systematic uncertainties
+of Section~\ref{sec:syst} (shower, hadronisation, the mass-window acceptance, the uncontained category, the production
+model). Its precision is limited by the modelling of the parton shower and hadronisation, which must be constrained in situ
+with the distributions of the same jets (the jet mass and substructure observables that respond to the FSR scale, and the
+periphery flow that responds to colour reconnection).
+\item \emph{The leptonic $W$} is measured with the charged lepton, a perfect analyser, and the reconstructed neutrino; its
+systematic uncertainties are those of the lepton and missing-momentum reconstruction and the production model.
+\item \emph{The joint matrix} with its 64 correlations is measured with the products of the hadronic and leptonic
+observables; the single-$W$ parameters (a) and (b) are among its 80 parameters, and are also quoted from their own fits.
+\end{enumerate}
+
+\paragraph{The leptonic $W$ as a test of the hadronic response.} In the same $(\ptW,|\eta_W|)$ bin, the $W^+$ of the top is
+hadronic in one charge configuration and leptonic in the other, and both have the same density matrix
+(Section~\ref{sec:truthrho}, Table~\ref{tab:calib}). The comparison of (a) and (b) for the same $W$ charge is therefore a
+data-driven test of the hadronic response that does not involve the hadronic modelling on the leptonic side. It is
+reported as a test, and in a second, separately reported fit, the equality of the two density matrices is imposed to
+constrain the nuisance parameters of the hadronic response. The hadronic measurement (a) is quoted without this
+constraint. Its use requires the two configurations to have the same selection on the $W$ in question; the lepton and jet
+requirements differ, which the response handles, and the selection of the \emph{other} $W$ acts on this one only through
+the $t\bar t$ spin correlation, which is part of the simulation and tested by the joint matrix.
+
+\paragraph{CP.} The two charge configurations are related by CP (Section~\ref{sec:formalism:cp}). They are measured
+separately; the CP-averaged parameters and the CP-odd combinations are derived from the two measurements with their
+covariance.
+
+\paragraph{Expected precision.} Section~\ref{sec:precision} gives the statistical precision for the three targets. In short,
+at generator level per $100\fbinv$ and per charge configuration: a few $10^{-3}$ for the even parameters of the hadronic
+$W$, close to an ideal flavour-blind analyser; the same order for all parameters of the leptonic $W$ except the imaginary
+parts, which the neutrino reconstruction degrades; the odd parameters of the hadronic $W$ are not measurable with the jet
+charge and need charm tagging; most of the 64 correlations are not constrained at this luminosity.
+
+\paragraph{What remains before unblinding.} The production of the full simulation beyond the pilot, with the cross sections
+of Appendix~\ref{app:xsec}; the background normalisation and its control regions; the in-situ constraints of the shower
+model and their validation on the simulation; subjet charm tagging; NLO $t\bar t$ for the production model; the detector
+systematic uncertainties; and the 2025 luminosity when its certification is final.

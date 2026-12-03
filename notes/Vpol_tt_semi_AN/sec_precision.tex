@@ -1,0 +1,53 @@
+%=======================================================================================================================
+\section{Expected precision}
+\label{sec:precision}
+
+This section gives the statistical precision expected for the three targets of the measurement, per charge
+configuration and per $100\fbinv$, at generator level, with the selection of Section~\ref{sec:sel:gen} (the mass window
+included), for the hadronic $W$ with $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$ (\code{make\_precision.py}). The expected yield
+is \precYieldplus{} ($W^+_{\mathrm{had}}$) selected events per $100\fbinv$ at LO without detector efficiencies; the
+templates are \precNTempl{} simulated events. Every precision is computed from the debiased Fisher information
+(Section~\ref{sec:method:stat}), and every parameter that the observables do not constrain is reported as unconstrained.
+Statistical uncertainties scale as $1/\sqrt L$: for the \lumiTotal$\fbinv$ of Run~3 they are smaller by a factor of about
+$\sqrt{\lumiTotal/100}$.
+
+\paragraph{Single $W$.} Table~\ref{tab:precsingle} gives the eight parameters of the hadronic $W$ with the energy-flow
+observables alone (the odd parameters fixed) and with the charge-flow observables added (all eight free), the same with the
+charge-flow observables permuted across jets as a no-information control, and the ideal references with the true decay
+angles. For the even parameters the E1C observables reach most of the precision of an ideal flavour-blind analyser:
+$\sigma(\rhoz)=\precEvenRhoZeroplus$ against \precIdealEvenRhoZeroplus{} for the $W^+$. With the charge flow added, the
+odd parameters remain unconstrained or are constrained only at the level of 0.1, consistent with the analysing powers of
+Section~\ref{sec:est:charge}; the control is unconstrained, as it must be. The leptonic $W$, with the reconstructed
+neutrino, measures all eight parameters with a precision close to that of the true neutrino, except the imaginary parts
+$\Im\rho_{+-}$ and $\Im D$, which are degraded by an order of magnitude. These are components normal to the plane of the
+$W$ and the beam; that the choice between the two solutions for the neutrino longitudinal momentum is responsible is an
+inference, to be tested by repeating the projection with the solution closer to the truth.
+
+\begin{table}[htbp]
+\centering
+\caption{Statistical precision per $100\fbinv$ of the eight parameters of the hadronic and the leptonic $W$, per charge
+configuration (generator level, selection with the mass window, $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$, debiased
+information): hadronic $W$ with the E1C energy-flow observables (odd parameters fixed), with the charge-flow observables
+added, with the charge flow permuted across jets (control), and the ideal references with the true angles; leptonic $W$
+with the reconstructed neutrino and with the true neutrino.}
+\label{tab:precsingle}
+\resizebox{\textwidth}{!}{\input{precision_table_single.tex}}
+\end{table}
+
+\paragraph{Joint matrix.} Table~\ref{tab:precjoint} summarises the precision of the 80 parameters of the joint matrix: the
+ranges of the uncertainties of the hadronic and leptonic parameters (as rows and columns of the joint matrix) and of the
+64 correlations, the number of correlations the observables leave unconstrained, and the number of connected correlations
+of the simulation that the measurement would establish at more than three standard deviations. The control, in which
+the hadronic and leptonic observables of different events are paired, leaves all correlations unconstrained. At
+$100\fbinv$ the measurement constrains a part of the correlations, none of them significantly away from the product of the
+single-$W$ matrices: the spin correlation of the two $W$ bosons of $t\bar t$ is a small effect in this observable basis.
+
+\begin{table}[htbp]
+\centering
+\caption{Joint density matrix of the two $W$ bosons per charge configuration: range of the statistical uncertainties per
+$100\fbinv$ of the hadronic parameters $\Theta_{a0}$ (even ones), the leptonic parameters $\Theta_{0b}$ and the
+correlations $\Theta_{ab}$; number of correlations left unconstrained; number of connected correlations of the
+simulation above three standard deviations. Control: hadronic and leptonic observables of different events.}
+\label{tab:precjoint}
+\resizebox{\textwidth}{!}{\input{precision_table_joint.tex}}
+\end{table}

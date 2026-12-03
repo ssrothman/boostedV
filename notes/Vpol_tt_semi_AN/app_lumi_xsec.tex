@@ -1,0 +1,34 @@
+\section{Luminosity}
+\label{app:lumi}
+The integrated luminosity of the certified Run~3 data is computed with \code{brilcalc} (brilws~3.9.4, the BRIL recipe of
+the \code{cms-datasets} skill) with the \code{normtag\_PHYSICS} normalisation, for the golden JSON files of the CMS data
+certification (\code{/cvmfs/cms-griddata.cern.ch/cat/metadata/DC/}, dated directories pinned in \code{make\_lumi.py}):
+\begin{center}
+\begin{tabular}{llr}
+\toprule
+Year & golden JSON & recorded [$\fbinv$] \\
+\midrule
+2022 & \code{\lumiJsonTwentyTwo} & \lumiTwentyTwo \\
+2023 & \code{\lumiJsonTwentyThree} & \lumiTwentyThree \\
+2024 & \code{\lumiJsonTwentyFour} & \lumiTwentyFour \\
+2025 & \code{\lumiJsonTwentyFive} & \lumiTwentyFive \\
+\midrule
+total & & \lumiTotal \\
+\bottomrule
+\end{tabular}
+\end{center}
+The 2025 certification file is the latest available at the time of writing and may change.
+
+\section{Cross sections}
+\label{app:xsec}
+Table~\ref{tab:xsec} lists the full-simulation samples of the measurement with the cross sections used to normalise them
+(\code{analysis/xsec.yaml}, which cites the source of each value). \xsecMissing{} of the samples have no cross section yet:
+the $m_{t\bar t}$ slice of semileptonic $t\bar t$, and the $W$+jets and Drell--Yan samples in bins of the boson $\pt$; their
+cross sections are to be taken from the CMS generator group (\code{make\_xsec.py}).
+
+\begin{table}[htbp]
+\centering
+\caption{Full-simulation samples (RunIII2024Summer24 MiniAODv6) and their cross sections; ``missing'': not yet available.}
+\label{tab:xsec}
+\resizebox{\textwidth}{!}{\input{xsec_table.tex}}
+\end{table}

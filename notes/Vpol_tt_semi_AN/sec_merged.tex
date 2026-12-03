@@ -1,0 +1,37 @@
+\section{The fully merged regime}
+\label{sec:merged}
+Above a top $\pt$ of about $450\GeV$ the $b$ quark joins the $W$ decay products in one AK8 jet. In the sample with top
+$\pt>450\GeV$, \mergedFracAll{} of the hadronic tops with $|\eta_W|<2.4$ give a fully merged jet and only
+\mergedFracResolved{} a resolved $W$ jet with the $b$ outside (Figure~\ref{fig:mergedfrac}). In a merged jet the $W$ is a
+pair of its three exclusive $k_{\mathrm T}$ subjets: chosen by the pair mass closest to $M_W$ the pair is right in
+\mergedMassPurityplus{} of the jets, with an ideal subjet $b$ tag in \mergedBtagPurityplus. The E1C estimators are then
+computed from the constituents of the two subjets about their summed axis (\code{make\_merged.py}); $\hat P_2$ correlates with
+the truth at \mergedMassCorrPTwoplus{} (mass choice) and \mergedBtagCorrPTwoplus{} (ideal $b$ tag), against
+\mergedResolvedCorrPTwoplus{} for resolved $W$ jets.
+
+Table~\ref{tab:merged} gives the statistical precision per $100\fbinv$. The merged selection itself costs information:
+requiring both $W$ quarks inside the top jet keeps mostly symmetric decays, so even with the true angles
+$\sigma(\rhoz)=\mergedMergedTrueSigRhoZeroplus$ for merged against \mergedResolvedTrueSigRhoZeroplus{} for resolved jets at three
+times fewer events. The E1C estimators lose a further factor of about five ($\mergedMassSigRhoZeroplus$ with the mass choice).
+The resolved rows have few simulated jets and erratic projections (e.g.\ $\Re D$ of $W^+$); the merged regime will be
+reassessed with the full-simulation $m_{t\bar t}$ slice. The merged regime extends the reach to high $\ptW$, where the
+resolved $W$ jets disappear, at a precision per event below that of resolved $W$ jets at lower $\pt$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/merged_fraction.pdf}
+\caption{Fraction of hadronic tops (top $\pt>450\GeV$ sample, $|\eta_W|<2.4$, generator level) with a fully merged top jet
+or a resolved $W$ jet against the top $\pt$ (error bars: binomial).}
+\label{fig:mergedfrac}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Merged and resolved hadronic $W$ in $t\bar t$ with top $\pt>450\GeV$ (generator level, $|\eta_W|<2.4$): number of
+simulated jets, purity of the $W$ subjet pair, correlation of $\hat P_2$ with the truth, and statistical precision per
+$100\fbinv$ of the eight parameters (linear moments; response from all $W$ of the charge in the sample); ``true angles'':
+the true decay angles of the same selected events.}
+\label{tab:merged}
+\input{merged_table.tex}
+\end{table}
+
