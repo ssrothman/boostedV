@@ -1,0 +1,82 @@
+%=======================================================================================================================
+\section{The density matrices to be measured}
+\label{sec:truthrho}
+
+This section gives the density matrices that the measurement targets, as predicted by the LO simulation, and uses them to
+fix the remaining choices of the definition: the binning and the $x$ axis.
+
+\paragraph{Hadronic $W$.} Table~\ref{tab:truth} and Figure~\ref{fig:truth} give the production density matrix of the
+hadronic $W$ per charge and $\ptW$ bin (laboratory helicity frame, $|\eta_W|<2.4$, hard-process truth, no requirement on
+the decays; \code{make\_truth.py}). The $W^+$ and the $W^-$ have the same $\rhoz$ (\truthRhoFirstBinPlus{} and
+\truthRhoFirstBinMinus{} at $200$--$300\GeV$) and opposite $\Delta$ (\truthDeltaFirstBinPlus{} and
+\truthDeltaFirstBinMinus) and $\Re S$, as the CP relation of Section~\ref{sec:formalism:cp} requires; pooled, $\Delta$ would
+cancel (\truthDeltaFirstBinTTsemi). The laboratory $\rhoz$ differs from the top-frame longitudinal fraction
+$F_0\approx0.7$ because the two frames differ by an event-dependent rotation; Appendix~\ref{app:top} shows that the
+laboratory density matrix is predicted from $(F_0,F_-,F_+)$ and the top kinematics. All imaginary parts are compatible
+with zero, as expected at LO.
+
+\begin{table}[htbp]
+\centering
+\caption{Production density matrix of the hadronic $W$ per charge and $\ptW$ bin, $|\eta_W|<2.4$ (generator level, LO,
+hard-process truth, \code{TTsemi\_ext1}), with the statistical uncertainties of the sample (\code{make\_truth.py}).}
+\label{tab:truth}
+\resizebox{\textwidth}{!}{\input{truth_table.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/truth_rho.pdf}
+\caption{Production $\rhoz$ (left, ratio $W^-/W^+$ below) and $\Delta$ (right, sum $W^++W^-$ below) of the hadronic $W$
+against $\ptW$ per charge (generator level, LO, hard-process truth; error bars: statistical).}
+\label{fig:truth}
+\end{figure}
+
+\paragraph{Binning in $|\eta_W|$.} The parameters odd under $x\to-x$ depend on $|\eta_W|$: $\Re D$ of the $W^+$ is
+$\xaxEtaReDAplus\pm\xaxEtaReDErrAplus$ for $|\eta_W|<0.8$ and $\xaxEtaReDCplus\pm\xaxEtaReDErrCplus$ for $1.6\leq|\eta_W|<2.4$,
+while $\rhoz$ varies little (\xaxEtaRhoZeroAplus{} to \xaxEtaRhoZeroCplus; \code{make\_xaxis.py}). Measuring in three
+$|\eta_W|$ bins costs no statistical precision for the $|\eta|$-inclusive parameters (combining the bins gives
+$\sigma(\rhoz)=\xaxEtaSigBinnedplus$ per charge per $100\fbinv$ at generator level, as the inclusive fit,
+\xaxEtaSigInclplus), it adds the $|\eta|$ dependence as physics content, and it reduces the production-model dependence
+(Section~\ref{sec:method:rwtest}). The measurement is binned in $\ptW$ and $|\eta_W|$.
+
+\paragraph{The $x$ axis.} The laboratory frame takes $x$ toward the beam on the $W$'s side. For a $W$ from a top decay a
+natural alternative is the direction of the $b$ quark of the same top: $x$ along the component of the $b$ momentum
+transverse to $z$ in the $W$ rest frame. The two frames share $z$ and differ by a rotation about it by the azimuth
+$\alpha$ of the $b$ quark, so the diagonal parameters are the same and the off-diagonal ones are rotated; the azimuthal
+observables rotate exactly ($e^{im\phi}\to e^{im\phi}e^{-im\alpha}$), so the measurement in the $b$ frame needs no other
+observables. Table~\ref{tab:xaxis} compares the two (\code{make\_xaxis.py}). In the $b$ frame the off-diagonal structure is
+much larger: $\Re D=\xaxReDBplus$ against $\xaxReDBeamplus$ and $\Re\rho_{+-}=\xaxRePMBplus$ against $\xaxRePMBeamplus$
+($W^+$), because the axis follows the plane of the top decay, in which the interference between the $W$ helicity amplitudes
+of the top decay is coherent, while the beam frame averages it over the orientation of that plane. The statistical
+precision is the same in both frames ($\sigma(\Re D)=\xaxSigReDBplus$ and $\xaxSigReDBeamplus$). The $b$ frame
+therefore measures the top-decay interference directly and is a natural frame for the measurement of anomalous $Wtb$
+couplings; it requires identifying the $b$ jet of the hadronic top at detector level (the top-mass assignment of
+Section~\ref{sec:sel:det}), which adds an assignment uncertainty. Both frames are measured; the beam frame is the primary
+one because it needs no assignment.
+
+\begin{table}[htbp]
+\centering
+\caption{Production density matrix of the hadronic $W$ ($200\leq\ptW<450\GeV$, $|\eta_W|<2.4$, hard-process truth,
+\code{TTsemi\_chain}) with the $x$ axis toward the beam on the $W$'s side and toward the $b$ quark of the same top, per
+charge, and the statistical precision of the five even parameters per $100\fbinv$ from the energy-flow observables of the
+$W$ jets (debiased information, \code{make\_xaxis.py}).}
+\label{tab:xaxis}
+\resizebox{\textwidth}{!}{\input{xaxis_table.tex}}
+\end{table}
+
+\paragraph{Leptonic $W$ and the joint matrix.} The leptonic $W$ of the same charge has the same density matrix as the
+hadronic one in the same kinematic bin (both are the $W$ of a top, and the density matrix of one top's $W$ does not
+depend on how the other top's $W$ decays once that decay is integrated over): in \code{TTsemi\_ext1}, which is generated
+with a requirement on both tops rather than on one $W$, the 16 comparisons agree with $\chi^2=\calibChiTwo$ and a largest
+deviation of \calibMaxPull$\sigma$ (Table~\ref{tab:calib}, \code{make\_calib.py}). This identity is used in
+Section~\ref{sec:plan}. The joint matrix and its connected correlations are given with the precision of the measurement
+in Section~\ref{sec:precision}.
+
+\begin{table}[htbp]
+\centering
+\caption{Laboratory-frame density matrix of the hadronic and the leptonic $W$ of the same charge ($200\leq\ptW<450\GeV$,
+$|\eta_W|<2.4$, hard-process truth, \code{TTsemi\_ext1}; statistical uncertainties of the sample; \code{make\_calib.py}),
+and their difference in standard deviations.}
+\label{tab:calib}
+\resizebox{\textwidth}{!}{\input{calib_table.tex}}
+\end{table}

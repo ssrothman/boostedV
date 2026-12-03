@@ -107,6 +107,70 @@ hard process. After the shower the $W$ momentum can differ slightly from the har
 gluons radiated by the $b$ quark), and decay angles computed from the showered record would mix a shower effect into the
 truth (Section~\ref{sec:sim:truth}).
 
+\subsection{Tests of the reweighting with polarized samples}
+\label{sec:method:rwtest}
+The exactly polarized samples of Section~\ref{sec:sim:pol} are the unpolarized events with the weights
+$|M_\lambda|^2/|M|^2$: they have the decay distribution \emph{and} the production kinematics of a $W$ in a pure helicity
+state. Reweighting the unpolarized events with the decay-angle weights of Eq.~\eqref{eq:rw} instead gives a sample with the
+correct average density matrix but the production kinematics of the unpolarized sample. Comparing the two on the same
+events isolates the effect of the production, with almost no statistical noise (both are weightings of the same events;
+the uncertainties of the differences come from a bootstrap of the events, 200 replicas). Three weightings are compared
+with the exact one (Table~\ref{tab:rwdist}, \code{make\_polsim.py}):
+\begin{itemize}
+\item \emph{Uniform decay-angle weights} to the polarized density matrix in frame F. By construction they must reproduce
+the frame-F decay angles exactly, and they do ($\chi^2=\psChiLongUniformcosFplus$ and $\psChiLongUniformphiFplus$ for
+$\cos\theta$ and $\phi$ of the longitudinal $W^+$, 19 degrees of freedom; Table~\ref{tab:rwdist}). They do not reproduce
+the production: the top transverse momentum ($\chi^2=\psChiLongUniformtopptplus$), $m_{t\bar t}$, the $W$ direction in
+the top rest frame and the $W$ transverse momentum differ strongly, as do, as a consequence, the jet observables of the
+selected $W$ jets ($\hat P_2$: $\chi^2=\psChiLongUniformjetPTwoplus$), which depend on the $W$ kinematics.
+\item \emph{Local weights} for the longitudinal state: for a $W$ from an unpolarized top, the narrow-width approximation
+gives the density matrix event by event, diagonal in the top rest frame with the helicity fractions $(F_+,F_0,F_-)$; the
+weight $\rho^F_{00}(\Phi)W_{00}(\Omega_F)/W_{\mathrm{top}}(\Omega)$ (Appendix~\ref{app:top}) changes the decay
+\emph{and} the production as a longitudinal $W$ would. It reproduces every distribution of the exact weighting
+(top $\pt$: $\chi^2=\psChiLongLocaltopptplus$; $W$ direction in the top frame: \psChiLongLocalcostopplus; $\hat P_2$:
+\psChiLongLocaljetPTwoplus) except one: the decay angle of the \emph{leptonic} $W$ ($\chi^2=\psChiLongLocalcoslepplus$).
+The local weight treats the top as unpolarized, while the matrix element contains the spin correlation of the $t\bar t$
+pair, through which the hadronic $W$ helicity changes the polarization of the other top and hence the leptonic decay.
+The residual is therefore the $t\bar t$ spin correlation, now measured rather than inferred.
+\end{itemize}
+These comparisons establish the factorisation assumption of Section~\ref{sec:method:linear} in the simulation: once the
+decay angles and the production kinematics are those of the polarized state, every observable of the jet follows.
+
+\paragraph{Extraction bias from the production model.} The polarized samples fitted as pseudo-data with the response of
+the unpolarized sample (all eight parameters, energy-flow and charge-flow observables of the $W$ jets, laboratory frame,
+$200\leq\ptW<450\GeV$) measure how much the production dependence matters (Table~\ref{tab:rwfit}). For the transverse
+state ($\rhoz=\psTruthRhoZeroTransplus$ in the laboratory frame against $\psTruthRhoZeroChainplus$ for the unpolarized
+sample, a change over almost the whole range) the fitted $\rhoz$ is biased by $\psBiasRhoZeroTransInclplus$ ($W^+$) and $\psBiasRhoZeroTransInclminus$
+($W^-$), about a tenth of the change; with the response in four $\ptW$ bins the bias is reduced to
+$\psBiasRhoZeroTransPtplus$ and $\psBiasRhoZeroTransPtminus$, with three $|\eta_W|$ bins to $\psBiasRhoZeroTransEtaplus$
+and $\psBiasRhoZeroTransEtaminus$. For the longitudinal state ($\rhoz=\psTruthRhoZeroLongplus$) the bias is
+$\psBiasRhoZeroLongInclplus$ and $\psBiasRhoZeroLongInclminus$. The other parameters are biased by less than
+$\psMaxBiasTransInclplus$ statistical standard deviations (per $100\fbinv$). The bias scales with the difference between
+the production structure of the data and that of the simulation; for data close to the Standard Model it is a small
+fraction of the difference between the measured and the simulated density matrices. Section~\ref{sec:syst} turns it into
+a systematic uncertainty, and the measurement reduces it by binning in $\ptW$ and $|\eta_W|$ and by iterating the
+templates to the measured density matrices.
+
+\begin{table}[htbp]
+\centering
+\caption{The unpolarized sample reweighted with decay-angle weights to the polarized density matrices (uniform: frame-F
+density matrix of the polarized state; local: the top-decay weight, longitudinal state only) compared with the exact
+matrix-element weighting of the same events: $\chi^2$ of the unit-area histograms (20 quantile bins, 19 degrees of
+freedom; uncertainties of the differences from 200 bootstrap replicas of the events). Hard-process truth; jet observables
+of $W$ jets with $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$.}
+\label{tab:rwdist}
+\resizebox{\textwidth}{!}{\input{polsim_table_dist.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Bias (fit $-$ truth) of the eight parameters of the hadronic $W$ for the exactly polarized samples fitted with
+the response of the unpolarized sample, in units of the statistical uncertainty of the measurement per $100\fbinv$, per
+charge: response inclusive in $200\leq\ptW<450\GeV$, in four $\ptW$ bins and in three $|\eta_W|$ bins.}
+\label{tab:rwfit}
+\resizebox{\textwidth}{!}{\input{polsim_table_fit.tex}}
+\end{table}
+
 \subsection{The fit}
 \label{sec:method:fit}
 With the observed means $\bar g_k$ of $K$ observables and their covariance $C$, Eq.~\eqref{eq:response} multiplied by its

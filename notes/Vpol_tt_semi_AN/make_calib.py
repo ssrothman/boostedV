@@ -1,15 +1,21 @@
 """Premise of the calibration with the leptonic W (Section "Measurement plan"): the W of the top (or antitop) has the same
 density matrix whether it decays hadronically or leptonically, in the same W kinematic window.
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis). Inputs: vpolcommon.RECORDS/TTsemi_ext1_tt.npz. Per W charge,
-the lab-frame density matrix (true decay angles, bvana.spin.extract) of the hadronic W and of the leptonic W of the same
-charge, both with 200 <= pT < 450 GeV and |eta| < 2.4, from different events of the same sample.
+Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol). Inputs:
+vpolcommon.RECORDS/TTsemi_ext1_lhe.npz (hard-process truth; TTsemi_ext1 is generated with a requirement on both tops'
+pT, symmetric between the two W, not on one W). Per W charge, the lab-frame density matrix (bvana.spin.extract) of the
+hadronic W and of the leptonic W of the same charge, both with 200 <= pT < 450 GeV and |eta| < 2.4, from different
+events of the same sample.
 Outputs: calib_table.tex, numbers_calib.tex.
 """
+import os
+
 import numpy as np
 
 import anNumbers
+import lheTruth as L
 import ttcommon as tc
+import vpolcommon as vc
 from bvana import polar, spin
 
 SAMPLE = 'TTsemi_ext1'
@@ -18,15 +24,18 @@ NAMES = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\
 
 
 def main():
-    t = tc.loadTT(SAMPLE)
+    t = dict(np.load(os.path.join(vc.RECORDS, SAMPLE + '_lhe.npz')))
     J = np.stack([polar.paramsToTheta(np.eye(9)[a]) for a in range(9)], axis=1)
     rows, pulls = [], []
     for sgn, lab in ((1, '$W^+$'), (-1, '$W^-$')):
         res = {}
         for W in ('Wh', 'Wl'):
-            k = (np.sign(t[W + '_id']) == sgn) & (t[W + '_pt'] >= tc.PT_RANGE[0]) & (t[W + '_pt'] < tc.PT_RANGE[1]) & \
-                (np.abs(t[W + '_eta']) < 2.4)
-            r, c = spin.extract(np.arccos(t[W + '_cosTheta'][k]), t[W + '_phiStar'][k], 1.0, t['w'][k])
+            P = L.p4(t, W)
+            pt = np.hypot(P[1], P[2])
+            k = (np.sign(t[W + '_id']) == sgn) & (pt >= tc.PT_RANGE[0]) & (pt < tc.PT_RANGE[1]) & \
+                (np.abs(np.arcsinh(P[3] / pt)) < 2.4)
+            th, ph = spin.helicityAnglesP4(P[:, k], L.p4(t, W + '_f')[:, k])
+            r, c = spin.extract(th, ph, 1.0)
             res[W] = (J @ r, np.sqrt(np.diag(J @ c @ J.T)))
         p = (res['Wh'][0] - res['Wl'][0]) / np.hypot(res['Wh'][1], res['Wl'][1])
         pulls.append(p)
@@ -43,7 +52,7 @@ def main():
     anNumbers.writeNumbers('numbers_calib.tex', {
         'calibMaxPull': '%.1f' % np.max(np.abs(pulls)),
         'calibNWithinTwo': '%d' % np.sum(np.abs(pulls) < 2),
-        'calibChiTwo': '%.0f' % np.sum(pulls ** 2)}, __file__)
+        'calibChiTwo': '%.0f' % np.sum(pulls ** 2), 'calibN': '%d' % len(t['weight'])}, __file__)
 
 
 if __name__ == '__main__':

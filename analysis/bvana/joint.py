@@ -145,3 +145,20 @@ def projectedCov(G, Nn, Theta, cov, free=None):
     """Covariance of Theta.ravel()[free] expected for means with covariance cov at the true Theta."""
     J = ratioJacobian(G, Nn, Theta, free)
     return np.linalg.inv(J.T @ np.linalg.solve(cov, J))
+
+
+def ratioTemplateReplicas(obs, w1, w2, wGen, weights=None, nboot=20, rng=None):
+    """Poisson-bootstrap replicas [(G, Nn)] of ratioTemplates (the statistical spread of templates from a finite
+    simulated sample)."""
+    rng = np.random.default_rng() if rng is None else rng
+    w = np.ones(obs.shape[1]) if weights is None else np.asarray(weights, dtype=float)
+    return [ratioTemplates(obs, w1, w2, wGen, w * rng.poisson(1.0, len(w))) for _ in range(nboot)]
+
+
+def debiasedInformation(G, Nn, replicas, Theta, cov, free=None):
+    """Fisher information of Theta.ravel()[free] with the bias from the template noise removed (polar.fisherDebiased),
+    from the replicas of ratioTemplateReplicas."""
+    from .polar import fisherDebiased
+    return fisherDebiased(ratioJacobian(G, Nn, Theta, free), [ratioJacobian(g, n, Theta, free) for g, n in replicas],
+                          cov)
+

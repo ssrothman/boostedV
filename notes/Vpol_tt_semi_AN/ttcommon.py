@@ -154,3 +154,84 @@ def productionRho(sample, sgn):
     k = (np.sign(t['Wh_id']) == sgn) & (t['Wh_pt'] >= PT_RANGE[0]) & (t['Wh_pt'] < PT_RANGE[1]) & \
         (np.abs(t['Wh_eta']) < 2.4)
     return spin.extract(np.arccos(t['Wh_cosTheta'][k]), t['Wh_phiStar'][k], 1.0, t['w'][k])[0]
+
+
+def loadHP(sample, variants=True, selection=('leading', True)):
+    """Candidate jets (genSelection with `selection` = (choice, window); None: all jets) joined with the hard-process
+    truth: thetaStar, phiStar, cosTheta of the hadronic W and hp_Wl_theta, hp_Wl_phi of the leptonic W are the
+    laboratory helicity angles of the LHE W and fermion (lheTruth; the shower-level values are kept with suffix
+    _shower); hp_Wh_pt, hp_Wh_eta the LHE W kinematics; me_T, me_L the ME weights when <sample>_me.npz exists. Events
+    whose LHE record cannot be matched (W masses at rounding edges, independent of the decay angles) are dropped."""
+    import lheTruth
+    d = loadAllJets(sample, variants)
+    if selection is not None:
+        k = genSelection(d, *selection)
+        d = {key: x[k] for key, x in d.items()}
+    lhe = dict(np.load(os.path.join(vc.RECORDS, sample + '_lhe.npz')))
+    me = os.path.join(vc.RECORDS, sample + '_me.npz')
+    if os.path.exists(me):
+        m = dict(np.load(me))
+        lhe['me_T'], lhe['me_L'] = m['T'] / m['all'], m['L'] / m['all']
+    tt = loadTT(sample)
+    iL, iT = lheTruth.match(lhe, tt)
+    rowOf = np.full(len(tt['event']), -1)
+    rowOf[iT] = iL
+    pos = np.searchsorted(tt['event'], d['event'])
+    li = rowOf[pos]
+    d = {key: x[li >= 0] for key, x in d.items()}
+    li = li[li >= 0]
+    for key in ('thetaStar', 'phiStar', 'cosTheta'):
+        d[key + '_shower'] = d[key]
+    th, ph = spin.helicityAnglesP4(lheTruth.p4(lhe, 'Wh')[:, li], lheTruth.p4(lhe, 'Wh_f')[:, li])
+    d['thetaStar'], d['phiStar'], d['cosTheta'] = th, ph, np.cos(th)
+    th, ph = spin.helicityAnglesP4(lheTruth.p4(lhe, 'Wl')[:, li], lheTruth.p4(lhe, 'Wl_f')[:, li])
+    d['hp_Wl_theta'], d['hp_Wl_phi'] = th, ph
+    W = lheTruth.p4(lhe, 'Wh')[:, li]
+    d['hp_Wh_pt'] = np.hypot(W[1], W[2])
+    d['hp_Wh_eta'] = np.arcsinh(W[3] / d['hp_Wh_pt'])
+    for key in ('me_T', 'me_L'):
+        if key in lhe:
+            d[key] = lhe[key][li]
+    d['lheRow'] = li
+    return d
+
+
+def productionRhoHP(sample, sgn, ptRange=PT_RANGE, etaRange=(0.0, 2.4), weights=None):
+    """Spin params (9,) of the production density matrix of the hadronic W of charge sgn from the hard-process truth
+    of all events of the sample (lab helicity frame), in a pT and |eta| range; weights: per-LHE-event weights (e.g. the
+    ME weights of a polarized hypothesis)."""
+    import lheTruth
+    lhe = dict(np.load(os.path.join(vc.RECORDS, sample + '_lhe.npz')))
+    W, f = lheTruth.p4(lhe, 'Wh'), lheTruth.p4(lhe, 'Wh_f')
+    pt = np.hypot(W[1], W[2])
+    aeta = np.abs(np.arcsinh(W[3] / pt))
+    k = (np.sign(lhe['Wh_id']) == sgn) & (pt >= ptRange[0]) & (pt < ptRange[1]) & (aeta >= etaRange[0]) & \
+        (aeta < etaRange[1])
+    th, ph = spin.helicityAnglesP4(W[:, k], f[:, k])
+    w = lhe['weight'][k] if weights is None else weights[k]
+    return spin.extract(th, ph, 1.0, w)[0]
+
+
+def _hpAngles(sample, sgn, ptRange=PT_RANGE):
+    """Hard-process lab helicity angles of the hadronic and the leptonic W, for all events with the hadronic W of charge
+    sgn in ptRange and |eta| < 2.4 (before any selection on the decays)."""
+    import lheTruth
+    lhe = dict(np.load(os.path.join(vc.RECORDS, sample + '_lhe.npz')))
+    W = lheTruth.p4(lhe, 'Wh')
+    pt = np.hypot(W[1], W[2])
+    k = (np.sign(lhe['Wh_id']) == sgn) & (pt >= ptRange[0]) & (pt < ptRange[1]) & (np.abs(np.arcsinh(W[3] / pt)) < 2.4)
+    th, ph = spin.helicityAnglesP4(W[:, k], lheTruth.p4(lhe, 'Wh_f')[:, k])
+    tl, pl = spin.helicityAnglesP4(lheTruth.p4(lhe, 'Wl')[:, k], lheTruth.p4(lhe, 'Wl_f')[:, k])
+    return th, ph, tl, pl
+
+
+def productionRhoLepHP(sample, sgn):
+    """Spin params (9,) of the production density matrix of the leptonic W in the events of productionRhoHP."""
+    _, _, tl, pl = _hpAngles(sample, sgn)
+    return spin.extract(tl, pl, 1.0)[0]
+
+
+def productionJointHP(sample, sgn):
+    """Theta (9, 9) of the production joint density matrix (hadronic x leptonic W) in the events of productionRhoHP."""
+    th, ph, tl, pl = _hpAngles(sample, sgn)
+    return joint.truthTheta(dual(th, ph), dual(tl, pl))[0]

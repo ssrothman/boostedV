@@ -1,34 +1,34 @@
-"""Charge analysing powers of the hadronic W (review item 4.3), tt l+jets at generator level.
+"""Charge analysing powers of the hadronic W, tt l+jets at generator level.
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis). Inputs: vpolcommon.RECORDS/TTsemi_ext1_jets.npz, _variants.npz,
-_tt.npz, _truth.npz (ttcommon.loadJets: hadronic-W jets, true W pT 200-450 GeV, |eta| < 2.4).
-Definition: for each q/qbar-odd parameter (Delta, Re S, Im S), the effective analysing power of a method is
-A = sigma(true fermion angles) / sigma(method), both from the fit of all eight parameters at the expected yield
-(make_estimators.stat: response from even events, covariance from odd ones), with the even energy-flow estimators in
-every fit. A^2 is the fraction of the events' odd information kept (the effective tagging power of flavour tagging).
-Methods: parton-level charge flux of the two decay quarks about the true W (kappa = 1); hadron-level jet-charge
-estimators about the jet axis for several kappa and a particle pT threshold; ideal identification of the charm quark
-in W -> cs with the true angles (an upper bound for charm tagging; no information from ud decays).
-A value is resolved only if it is clearly above the no-information reference (the charge-flow estimators permuted across
-jets, NPERM permutations, largest A): template noise gives that reference a finite A.
+Definition: the analysing power of a charge-flow observable g for an odd parameter is its correlation r(g, h) with the
+true odd harmonic h that it targets (h = cos theta for Delta, sin theta cos phi for Re S, sin theta sin phi for Im S of
+the fermion, hard-process truth): r = 1 for a perfect analyser (h itself), and r^2 is, for small polarizations, the
+fraction of the information on the parameter that the observable keeps (the effective tagging power of a flavour tag).
+Its statistical uncertainty is (1 - r^2)/sqrt(N). Observables: the charge flux of the two decay quarks about the true W
+(Q z^kappa summed, kappa = 1); the jet charge (charge-weighted E1C estimators about the jet axis, all particles, kappa =
+0, 0.3, 0.5, 1; kappa = 0.5 with particles above 1 GeV); control: the kappa = 0.5 observables permuted across jets (no
+information: r compatible with 0); ideal identification of the charm quark of W -> cs (h itself for cs decays, 0 for ud:
+r^2 = the cs fraction).
+Pairs (g, h): Qz with cos theta, Qdip_cos with sin theta cos phi, Qdip_sin with sin theta sin phi.
+
+Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this directory>).
+Inputs: vpolcommon.RECORDS/TTsemi_ext1_{jets,variants,tt,lhe}.npz (ttcommon.loadHP: generator-level selection with the
+mass window; W jets with 200 <= pT_W < 450 GeV, |eta_W| < 2.4).
 Outputs: charge_table.tex, numbers_charge.tex.
 """
 import numpy as np
 
 import anNumbers
-import make_estimators as me
 import ttcommon as tc
-import vpolcommon as vc
 from bvana import polar
 
-ODD = ('Delta', 'Re_S', 'Im_S')
 SAMPLE = 'TTsemi_ext1'
-NPERM = 3
 UP = (2, 4)
+PAIRS = (('Qz', 'c'), ('Qdip_cos', 'scos'), ('Qdip_sin', 'ssin'))
 
 
 def partonCharge(d):
-    """Charge-flux estimators of the two decay quarks about the true W direction (kappa = 1)."""
+    """Charge-flux observables of the two decay quarks about the true W direction (kappa = 1)."""
     n = len(d['V_pt'])
     f = (d['V_d1Pt'], d['V_d1Eta'], d['V_d1Phi'])
     fb = (d['V_d2Pt'], d['V_d2Eta'], d['V_d2Phi'])
@@ -42,74 +42,58 @@ def partonCharge(d):
                                   pts * np.sin(phis), pts * np.sinh(etas))
     g = polar.jetEstimators(pts * np.cosh(etas), th, ph, charge=np.stack([qf, qfb], 1).ravel(), kappa=1.0,
                             offsets=2 * np.arange(n + 1))
-    return np.array([g[e] for e in polar.CHARGE_ESTIMATORS])
+    return {e: g[e] for e in polar.CHARGE_ESTIMATORS}
+
+
+def corr(g, h):
+    ok = np.isfinite(g) & np.isfinite(h)
+    r = np.corrcoef(g[ok], h[ok])[0, 1]
+    return r, (1 - r * r) / np.sqrt(ok.sum())
 
 
 def main():
-    d0 = tc.loadJets(SAMPLE)
-    truth0 = vc.load(SAMPLE, 'truth')
-    lo, hi = tc.PT_RANGE
-    rows, numbers = [], {}
-    res = {}
+    d0 = tc.loadHP(SAMPLE)
+    k0 = d0['matched'] & (d0['dRb'] > 0.8) & (d0['hp_Wh_pt'] >= tc.PT_RANGE[0]) & (d0['hp_Wh_pt'] < tc.PT_RANGE[1]) & \
+        (np.abs(d0['hp_Wh_eta']) < 2.4)
+    d0 = {k: v[k0] for k, v in d0.items()}
+    numbers, res = {}, {}
+    rng = np.random.default_rng(1)
     for charge, sgn in (('plus', 1), ('minus', -1)):
-        # per W charge: in tt the two charges have different rho (Delta of opposite sign), so a common generator rho
-        # in the reweighting would change the W+/W- mixture with the parameters
         d = {key: x[np.sign(d0['V_id']) == sgn] for key, x in d0.items()}
-        t = {key: x[np.sign(truth0['V_id']) == sgn] for key, x in truth0.items()}
-        rA, rB = (vc.productionRho('TTsemi', t, lo, hi, par)[0] for par in (0, 1))
-        even = me.cols(d, 'E3d', me.EVEN_EST, slice(None))
-        c, sn, p = d['cosTheta'], np.sin(d['thetaStar']), d['phiStar']
-        ideal = np.array([(3 * c * c - 1) / 2, np.cos(2 * p), np.sin(2 * p), sn * c * np.cos(p), sn * c * np.sin(p),
-                          c, sn * np.cos(p), sn * np.sin(p)])
+        c, s, p = d['cosTheta'], np.sin(d['thetaStar']), d['phiStar']
+        h = {'c': c, 'scos': s * np.cos(p), 'ssin': s * np.sin(p)}
         isCS = np.isin(np.abs(d['V_d1Id']), (3, 4))
-        k0 = np.ones(len(c), bool)
-
-        def sig(g):
-            k = k0 & np.all(np.isfinite(g), axis=0)
-            s_ = me.stat(d, k, g[:, k], rA, rB, polar.THETA, None)
-            return np.array([s_[polar.THETA.index(q)] for q in ODD])
-
-        base = sig(ideal)
-        methods = [('parton level, charge flux ($\\kappa=1$)', np.concatenate([even, partonCharge(d)]))]
+        part = partonCharge(d)
+        methods = [('parton level, charge flux ($\\kappa=1$)', part)]
         for kap in (0.0, 0.3, 0.5, 1.0):
-            methods.append(('jet charge, $\\kappa=%g$' % kap,
-                            np.concatenate([even, me.cols(d, 'Qk%g' % kap, polar.CHARGE_ESTIMATORS, slice(None))])))
-        methods += [
-            ('jet charge, $\\kappa=0.5$, particles $\\pt>1\\GeV$',
-             np.concatenate([even, me.cols(d, 'Qk0.5pt1', polar.CHARGE_ESTIMATORS, slice(None))])),
-            ('ideal charm identification ($W\\to cs$), true angles',
-             np.where(isCS | (np.arange(8)[:, None] < 5), ideal, 0.0)),
-        ]
-        # no-information reference: the charge-flow estimators permuted across jets keep their distribution but carry no
-        # information; template noise still gives a finite projected sigma, the floor against which A is resolved
-        q5 = me.cols(d, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))
-        rng = np.random.default_rng(1)
-        floor = np.max([base / sig(np.concatenate([even, q5[:, rng.permutation(q5.shape[1])]])) for _ in range(NPERM)],
-                       axis=0)
-        res.setdefault('no information: jet charge ($\\kappa=0.5$) permuted across jets (largest of %d)' % NPERM,
-                       {})[charge] = floor
+            methods.append(('jet charge, $\\kappa=%g$' % kap, {e: d['Qk%g__%s' % (kap, e)] for e, _ in PAIRS}))
+        methods.append(('jet charge, $\\kappa=0.5$, particles $\\pt>1\\GeV$',
+                        {e: d['Qk0.5pt1__%s' % e] for e, _ in PAIRS}))
+        perm = rng.permutation(len(c))
+        methods.append(('control: jet charge ($\\kappa=0.5$) permuted across jets',
+                        {e: d['Qk0.5__%s' % e][perm] for e, _ in PAIRS}))
+        methods.append(('ideal charm identification ($W\\to cs$), true angles',
+                        {e: np.where(isCS, h[t], 0.0) for e, t in PAIRS}))
         for lab, g in methods:
-            res.setdefault(lab, {})[charge] = base / sig(g)
-        numbers['chargeCSFraction'] = '%.2f' % isCS.mean()
+            res.setdefault(lab, {})[charge] = [corr(g[e].astype(float), h[t]) for e, t in PAIRS]
+        numbers['chargeCSFraction' + charge] = '%.0f' % (100 * isCS.mean())
+        numbers['chargeNJets' + charge] = '%d' % len(c)
+    rows = []
     for lab, r in res.items():
-        rows.append('%s & %s & %s \\\\' % (lab, ' & '.join('$%.3f$' % a for a in r['plus']),
-                                             ' & '.join('$%.3f$' % a for a in r['minus'])))
-    jet = res['jet charge, $\\kappa=0.5$']
-    numbers['chargeAJetDelta'] = '%.3f' % ((jet['plus'][0] + jet['minus'][0]) / 2)
-    numbers['chargeAJetReS'] = '%.3f' % ((jet['plus'][1] + jet['minus'][1]) / 2)
-    par = res['parton level, charge flux ($\\kappa=1$)']
-    numbers['chargeAPartonDelta'] = '%.2f' % ((par['plus'][0] + par['minus'][0]) / 2)
-    numbers['chargeAPartonReS'] = '%.2f' % ((par['plus'][1] + par['minus'][1]) / 2)
-    ch = res['ideal charm identification ($W\\to cs$), true angles']
-    numbers['chargeACharmDelta'] = '%.2f' % ((ch['plus'][0] + ch['minus'][0]) / 2)
-    fl = [v for k, v in res.items() if k.startswith('no information')][0]
-    numbers['chargeAFloorDelta'] = '%.3f' % ((fl['plus'][0] + fl['minus'][0]) / 2)
-    numbers['chargeAFloorMax'] = '%.3f' % max(fl['plus'].max(), fl['minus'].max())
+        cells = ['$%+.3f\\pm%.3f$' % x for ch in ('plus', 'minus') for x in r[ch]]
+        rows.append('%s & %s \\\\' % (lab, ' & '.join(cells)))
+    tag = {'parton level, charge flux ($\\kappa=1$)': 'Parton', 'jet charge, $\\kappa=0.5$': 'Jet',
+           'control: jet charge ($\\kappa=0.5$) permuted across jets': 'Ctrl',
+           'ideal charm identification ($W\\to cs$), true angles': 'Charm'}
+    for lab, key in tag.items():
+        for i, pn in enumerate(('Delta', 'ReS', 'ImS')):
+            for ch in ('plus', 'minus'):
+                numbers['chargeA%s%s%s' % (key, pn, ch)] = '%.3f' % abs(res[lab][ch][i][0])
+                numbers['chargeAErr%s%s%s' % (key, pn, ch)] = '%.3f' % res[lab][ch][i][1]
     with open('charge_table.tex', 'w') as f:
         f.write('%% Generated by make_charge.py; do not edit.\n\\begin{tabular}{lcccccc}\n\\toprule\n')
         f.write(' & \\multicolumn{3}{c}{$W^+$} & \\multicolumn{3}{c}{$W^-$} \\\\\n')
-        f.write('Method & $A(\\Delta)$ & $A(\\Re S)$ & $A(\\Im S)$ & $A(\\Delta)$ & $A(\\Re S)$ & $A(\\Im S)$ '
-                '\\\\\n\\midrule\n')
+        f.write('Observable & $\\Delta$ & $\\Re S$ & $\\Im S$ & $\\Delta$ & $\\Re S$ & $\\Im S$ \\\\\n\\midrule\n')
         f.write('\n'.join(rows) + '\n\\bottomrule\n\\end{tabular}\n')
     anNumbers.writeNumbers('numbers_charge.tex', numbers, __file__)
 

@@ -139,6 +139,8 @@ def main():
                 numbers['psChi' + key] = '%.1f' % np.sum(pull ** 2)
                 numbers['psNdf' + key] = '%d' % len(idx)
         rows.append('\\addlinespace')
+    numbers['psMeanWT'] = '%.3f' % d['wT'].mean()
+    numbers['psMeanWL'] = '%.3f' % d['wL'].mean()
     for pol in ('L', 'T'):
         w = d['w' + pol]
         numbers['psEss' + {'L': 'Long', 'T': 'Trans'}[pol]] = '%.0f' % (100 * w.sum() ** 2 / (w ** 2).sum() / len(w))
@@ -312,6 +314,7 @@ def fits(d, jets, okj, jl, thL, phL, ptW, etaW):
                 numbers['psBiasRhoZeroSig' + key] = '%+.1f' % b[0]
                 numbers['psMaxBias' + key] = '%.1f' % np.max(np.abs(b))
             numbers['psTruthRhoZero%s%s' % ({'L': 'Long', 'T': 'Trans'}[pol], ch)] = '%.3f' % truth[0]
+            numbers['psTruthRhoZeroChain' + ch] = '%.3f' % polar.paramsToTheta(r0)[0]
             numbers['psSigRhoZero%s%s' % ({'L': 'Long', 'T': 'Trans'}[pol], ch)] = '%.4f' % sig[0]
         rows.append('\\addlinespace')
     with open('polsim_table_fit.tex', 'w') as f:

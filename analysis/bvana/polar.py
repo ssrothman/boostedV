@@ -212,11 +212,16 @@ def debiasedInformation(resp, replicas, t, cov, free):
     second term from the replica spread. Without the correction, estimators that carry no information about a
     parameter still give it a finite precision, of the size of the template noise."""
     idx = [THETA.index(p) for p in free]
+    return fisherDebiased(resp.jacobian(t)[:, idx], [r.jacobian(t)[:, idx] for r in replicas], cov)
+
+
+def fisherDebiased(J, replicas, cov):
+    """J^T C^-1 J minus the replica estimate of E[dJ^T C^-1 dJ] (J: (K, P) estimated Jacobian, replicas: its bootstrap
+    replicas, cov: (K, K) covariance of the means at the data yield)."""
     Ci = np.linalg.inv(cov)
-    J = resp.jacobian(t)[:, idx]
-    Js = np.array([r.jacobian(t)[:, idx] for r in replicas])
+    Js = np.asarray(replicas)
     dJ = Js - Js.mean(axis=0)
-    noise = np.einsum('rka,kl,rlb->ab', dJ, Ci, dJ) / (len(replicas) - 1)
+    noise = np.einsum('rka,kl,rlb->ab', dJ, Ci, dJ) / (len(Js) - 1)
     return J.T @ Ci @ J - noise
 
 

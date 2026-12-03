@@ -3,11 +3,12 @@ boost (toy decays), and a comparison of estimator variants (particle weights, an
 finite-boost forms, charge-weight exponents) by statistical precision and by sensitivity to the FSR scale and the
 hadronisation model.
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis). Inputs: vpolcommon.RECORDS/TTsemi*_jets.npz, _variants.npz
-(analysis/studies/vpol/make_variants.py), _truth.npz. Method: hadronic-W jets (vpolcommon.bosonJets) with the channel
-selection, 200 < pT_W < 450 GeV; statistical precision projected to the expected yield per vpolcommon.LUMI = 100 fb^-1
-(LO cross section, generator level) as make_extraction.py (response from even events, projected covariance of the odd
-ones).
+Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this directory>). Inputs:
+vpolcommon.RECORDS/TTsemi*_jets.npz, _variants.npz (analysis/studies/vpol/make_variants.py), _tt.npz, TTsemi_lhe.npz.
+Method: W jets among the candidates of the generator-level selection (ttcommon.genSelection: leading jet, soft-drop mass
+window), 200 < pT_W < 450 GeV; nominal sample with the hard-process truth (ttcommon.loadHP), response reference = the
+production rho (ttcommon.productionRhoHP); statistical precision at the expected yield per vpolcommon.LUMI = 100 fb^-1
+(LO cross section, generator level) from the debiased information (bvana.polar, 20 template replicas).
 - Even (energy-flow) variants: both W charges pooled (the energy flow does not distinguish q from qbar, so the pooled
   reweighting is exact for these estimators). FSR: response recomputed with the shower weights (x2, x1/2), largest shift
   of the nominal fit; hadronisation: TTsemi reshowered (reseeded nominal, CP5-CR2, Herwig 7), nominal response.
@@ -26,6 +27,7 @@ import numpy as np
 import anNumbers
 import anPaths
 import cmsplot
+import ttcommon as tc
 import vpolcommon as vc
 from bvana import polar
 
@@ -58,53 +60,59 @@ PT = (200, 450)
 HAD = (('reseed', 'reseed'), ('CP5CR2', 'CP5-CR2'), ('Herwig', 'Herwig 7'))
 
 
-def withVariants(sample):
-    d = vc.loadSample(sample)
-    v = vc.loadSample(sample, 'variants')
-    if d is None or v is None:
+def withVariants(sample, hp=False):
+    """Candidate jets of the generator-level selection (ttcommon.genSelection: leading jet, mass window) with the
+    estimator variants; hp: joined with the hard-process truth (ttcommon.loadHP), else with the shower-level angles
+    (enough for samples that only provide observables, e.g. variations showered from the nominal LHE events)."""
+    import os
+    if not os.path.exists(os.path.join(vc.RECORDS, sample + '_variants.npz')):
         return None
-    d.update({k: x for k, x in v.items() if k not in ('event', 'jetIdx', 'w')})
-    return d
-
-
-def channelData(ch):
-    parts = [withVariants(s) for s in vc.CHANNELS[ch][2]]
-    if any(p is None for p in parts):
-        return None
-    keys = set.intersection(*(set(p) for p in parts))
-    return {k: np.concatenate([p[k] for p in parts]) for k in keys}
+    if hp:
+        d = tc.loadHP(sample)
+        d['V_pt'], d['V_eta'] = d['hp_Wh_pt'], d['hp_Wh_eta']
+        return d
+    d = tc.loadAllJets(sample)
+    k = tc.genSelection(d)
+    return {key: x[k] for key, x in d.items()}
 
 
 def selection(d, prefix, names, charge=None):
-    """Hadronic-W jets of one charge (None: both) in PT with finite estimators."""
-    k = vc.channelSelection(CH, d) & vc.bosonJets(CH, d, charge) & (d['V_pt'] >= PT[0]) & (d['V_pt'] < PT[1])
+    """Contained-or-not W jets of one charge (None: both) in PT with finite estimators (the candidates are already
+    selected; non-W candidates are excluded here: this table compares observables, not backgrounds)."""
+    k = d['matched'] & (d['dRb'] > 0.8) & vc.chargeMask(d, charge) & (d['V_pt'] >= PT[0]) & (d['V_pt'] < PT[1]) & \
+        (np.abs(d['V_eta']) < 2.4)
     return k & np.all(np.isfinite(cols(d, prefix, names, slice(None))), axis=0)
 
 
 def halves(t, charge=None):
-    """Production rho of the even- and odd-numbered events (response and pseudo-data of stat())."""
-    return [vc.productionRho(CH, t, *PT, par, charge=charge)[0] for par in (0, 1)]
+    """Production rho of the hadronic W (hard process, all events in PT; charge None: both pooled), twice (the response
+    reference and the truth of stat(), which are the same production)."""
+    if charge is None:
+        rs = [tc.productionRhoHP(CH, c, PT) for c in (1, -1)]
+        r = 0.5 * (rs[0] + rs[1])
+    else:
+        r = tc.productionRhoHP(CH, charge, PT)
+    return r, r
 
 
 def cols(d, prefix, names, k):
     return np.array([d['%s__%s' % (prefix, e)][k] for e in names], dtype=float)
 
 
-def stat(d, k, g, rA, rB, free, fixed):
-    """Projected sigma at the expected yield: response from even events, per-jet covariance of the odd ones."""
-    A, B = k & (d['event'] % 2 == 0), k & (d['event'] % 2 == 1)
-    gA, gB = g[:, A[k]], g[:, B[k]]
-    resp = polar.responseMatrix(gA, d['thetaStar'][A], d['phiStar'][A], d['pMinus'][A], rA, d['w'][A])
-    wB = d['w'][B]
-    dg = gB - np.average(gB, axis=1, weights=wB)[:, None]
-    perJet = (dg * wB) @ dg.T / wB.sum()
-    t = polar.paramsToTheta(rB)
-    return np.sqrt(np.diag(polar.projectedCov(resp, t, perJet / d['w'][k].sum(), free)))
+def stat(d, k, g, rA, rB, free, fixed, rng=np.random.default_rng(17)):
+    """Projected sigma at the expected yield (debiased information; response and covariance from all selected jets)."""
+    th, ph, pm, w = d['thetaStar'][k], d['phiStar'][k], d['pMinus'][k] if 'pMinus' in d else np.ones(k.sum()), d['w'][k]
+    resp = polar.responseMatrix(g, th, ph, pm, rA, w)
+    reps = polar.responseReplicas(g, th, ph, pm, rA, w, nboot=20, rng=rng)
+    dg = g - np.average(g, axis=1, weights=w)[:, None]
+    cov = (dg * w) @ dg.T / w.sum() / w.sum()
+    return polar.precisionFromInformation(polar.debiasedInformation(resp, reps, polar.paramsToTheta(rB), cov, free))
 
 
 def fitShift(d, k, g, w, wResp, r, dv=None, kv=None, gv=None):
     """Fit of the even parameters with the response from weights wResp; pseudo-data: (dv, kv, gv) or the nominal."""
-    resp = polar.responseMatrix(g, d['thetaStar'][k], d['phiStar'][k], d['pMinus'][k], r, wResp)
+    pm = np.ones(k.sum())
+    resp = polar.responseMatrix(g, d['thetaStar'][k], d['phiStar'][k], pm, r, wResp)
     if dv is None:
         gbar, cov = polar.meanAndCov(g, w)
     else:
@@ -167,10 +175,10 @@ def main():
     numbers['estLoMaxExact'] = '%.0e' % max(dev['P2x'].max(), dev['Dx'].max(), 1e-12)
 
     # even-parameter variants (charges pooled)
-    d = withVariants(CH)
-    t = vc.load(CH, 'truth')
+    d = withVariants(CH, hp=True)
+    t = None
     rA, rB = halves(t)
-    r = vc.productionRho(CH, t, *PT)[0]
+    r = rA
     had = {tag: withVariants(CH + '_' + tag) for tag, _ in HAD}
     psNames = vc.meta(CH)['psWeightNames']
     rows, sigNom = [], None
@@ -214,8 +222,7 @@ def main():
         for c, *_ in vc.CHARGES:
             g = np.concatenate([cols(d, 'E3d', EVEN_EST, slice(None)), cols(d, prefix, polar.CHARGE_ESTIMATORS,
                                                                                slice(None))])
-            k = vc.channelSelection(CH, d) & vc.bosonJets(CH, d, c) & (d['V_pt'] >= PT[0]) & (d['V_pt'] < PT[1])
-            k &= np.all(np.isfinite(g), axis=0)
+            k = selection(d, 'E3d', EVEN_EST, c) & np.all(np.isfinite(g), axis=0)
             s = stat(d, k, g[:, k], *halvesQ[c], polar.THETA, None)
             cells.append('%.3f / %.3f' % (s[polar.THETA.index('Delta')], s[polar.THETA.index('Re_S')]))
             if prefix == 'Qk0.5':
@@ -233,7 +240,9 @@ def main():
     srows = []
     for tag, lab in (('stageLO', 'partons, no shower'), ('stageFSR', '+ FSR (partons)'),
                      ('stageHad', '+ hadronisation'), ('', '+ ISR and MPI (nominal)')):
-        ds = withVariants(CH + ('_' + tag if tag else ''))
+        ds = withVariants(CH + ('_' + tag if tag else ''), hp=True)
+        if ds is not None:
+            ds['pMinus'] = np.ones(len(ds['w']))
         if ds is None:
             continue
         g = np.concatenate([cols(ds, 'E3d', EVEN_EST, slice(None)), cols(ds, 'Qk0.5', polar.CHARGE_ESTIMATORS,
@@ -242,8 +251,7 @@ def main():
         for charge in (None,) + tuple(c for c, *_ in vc.CHARGES):
             # contained decays only: at parton level an uncontained decay leaves a one-parton jet, whose estimators
             # are 0/0 (no angular information)
-            k = vc.channelSelection(CH, ds) & vc.bosonJets(CH, ds, charge) & (ds['V_pt'] >= PT[0]) & \
-                (ds['V_pt'] < PT[1]) & ds['contained'].astype(bool) & np.all(np.isfinite(g), axis=0)
+            k = selection(ds, 'E3d', EVEN_EST, charge) & ds['contained'].astype(bool) & np.all(np.isfinite(g), axis=0)
             hA, hB = halves(t, charge)
             c, sn, p_ = ds['cosTheta'][k], np.sin(ds['thetaStar'][k]), ds['phiStar'][k]
             ideal = np.array([(3 * c * c - 1) / 2, np.cos(2 * p_), np.sin(2 * p_), sn * c * np.cos(p_),

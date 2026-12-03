@@ -1,8 +1,9 @@
 """Truth (production) spin-density matrix of the hadronic W in tt l+jets, per W charge and W pT bin, from the generator
-decay angles (vpolcommon.productionRho: |eta_W| < 2.4, nothing that depends on the hadronic decay). Rows 'both' pool
+hard-process decay angles (vpolcommon.productionRho: |eta_W| < 2.4, nothing that depends on the decays). Rows 'both' pool
 the two charges; their q/qbar-odd parameters (Delta, Re S) average opposite-sign values (W+ from t, W- from tbar).
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis). Inputs: vpolcommon.RECORDS/TTsemi_truth.npz.
+Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol). Inputs:
+vpolcommon.RECORDS/TTsemi_ext1_lhe.npz (hard-process truth) and _meta.json.
 Outputs: truth_table.tex, numbers_truth.tex, <figures>/truth_rho.pdf/png (rho_00 per charge with the ratio W-/W+, and
 Delta per charge with the sum W+ + W-, zero under CP; error bars: statistical, from the sample size).
 """
@@ -15,15 +16,30 @@ import anNumbers
 import anPaths
 import cmsplot
 import vpolcommon as vc
-from bvana import polar
+from bvana import polar, spin
 
 FMT = '%.3f'
 CH = 'TTsemi'
+SAMPLE = 'TTsemi_ext1'
 EDGES = vc.PT_BINS + [np.inf]
 XMAX = 1300                      # plotted upper edge of the overflow bin (not drawn while it has < 200 W)
 COLS = ['rho_00', 'Re_rho_pm', 'Re_D', 'Delta', 'Re_S']
 COLTEX = [r'$\rho_{00}$', r'$\Re\rho_{+-}$', r'$\Re D$', r'$\Delta$', r'$\Re S$']
 J9 = np.stack([polar.paramsToTheta(np.eye(9)[a]) for a in range(9)], axis=1)
+
+
+def hardProcess(sample):
+    """Truth rows of the hadronic W from the hard process (lheTruth): laboratory helicity angles of the fermion, W pT,
+    eta and charge, in the layout vpolcommon.productionRho reads."""
+    import lheTruth as L
+    t = dict(np.load(os.path.join(vc.RECORDS, sample + '_lhe.npz')))
+    W, f = L.p4(t, 'Wh'), L.p4(t, 'Wh_f')
+    th, ph = spin.helicityAnglesP4(W, f)
+    pt = np.hypot(W[1], W[2])
+    n = len(pt)
+    m = vc.meta(sample)
+    return {'V_pt': pt, 'V_eta': np.arcsinh(W[3] / pt), 'V_id': t['Wh_id'], 'thetaStar': th, 'phiStar': ph,
+            'pMinus': np.ones(n), 'rec_kind': np.zeros(n), 'w': np.full(n, m['sigma_pb'] * 1e3 * vc.LUMI / m['nEvents'])}
 
 
 def truthTheta(d, lo, hi, charge):
@@ -33,7 +49,7 @@ def truthTheta(d, lo, hi, charge):
 
 def main():
     cmsplot.style()
-    d = vc.loadChannel(CH, 'truth')
+    d = hardProcess(SAMPLE)
     base = np.abs(d['V_eta']) < 2.4
     rows, numbers, vals = [], {}, {}
     for charge, lab, key in [(c[0], c[1], c[2]) for c in vc.CHARGES] + [(None, 'both', '')]:
