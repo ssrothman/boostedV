@@ -46,6 +46,7 @@
 \input{numbers_reweight.tex}
 \input{numbers_methods.tex}
 \input{numbers_calib.tex}
+\input{numbers_fullsim.tex}
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -65,8 +66,7 @@ design of a Run~3 measurement (\code{Vpol\_tt\_semi})}
 \begin{abstract}
 \emph{Status: first draft of \code{Vpol\_tt\_semi} (\code{Vpol\_tt\_semi.md}), the $t\bar t$ ($\ell$+jets) continuation of
 the frozen \code{Vpol} study, after review round 2 (\code{notes/Vpol\_AN/human-review-2.md}, answered inline). Generator
-level throughout; the 2024 full-simulation pilot is in production and the Run~3 luminosity is pending (marked in the
-text). Open questions: \code{Vpol\_tt\_semi\_QUESTIONS.md}.}
+level, with first detector-level results from a 2024 full-simulation pilot; the Run~3 luminosity is pending. Open questions: \code{Vpol\_tt\_semi\_QUESTIONS.md}.}
 
 This note designs a measurement of the spin-density matrices of the two $W$ bosons of semileptonic $t\bar t$ events
 with CMS Run~3 data: the eight parameters of the hadronically decaying $W$, from the energy flow and charge flow of its
@@ -179,7 +179,10 @@ the shower weights; 2024 corrections from the POG correctionlib files. Pilot fra
 $t\bar t$ ($\ell$+jets, dilepton, all-jets), the $m_{t\bar t}=700$--$1000\GeV$ slice for the merged regime, single top
 ($tW$, $t$-channel) and $W$+jets in $\pt^{\ell\nu}$ bins. The leptons are not dressed with FSR photons in the pilot
 (\code{Vpol\_tt\_semi\_QUESTIONS.md}). No 2025 simulation exists; the 2024 samples stand in for 2024--2025.
-%% PENDING fullsim: size per event, yields, detector-level estimators, taggers, b tagging, MET resolution.
+The pilot (tag \code{20261202\_vpolttsemi-pilot2}, 178 condor jobs over about $7\times10^7$ input events) writes about
+$4$--$8$\,kB per selected event; per-event records with the estimators of the leading AK8 jet, the leptonic $W$ and the
+truth are made by \code{analysis/studies/vpol/ttRecoRecords.py} (Section~\ref{sec:fullsim}). The pilot's $W$+jets and
+Drell--Yan $\pt$-binned samples have no cross section in \code{analysis/xsec.yaml} yet and are shown unnormalised.
 
 %=======================================================================================================================
 \section{Formalism}
@@ -984,8 +987,48 @@ mostly the $b$ and top jets of the same events, and $\sigma_{S+B}(\rhoz)=\selSig
 The window sculpts the decay angles (apparent $\delta\rho_{00}$ of the selected $W$ jets), which the response corrects, at
 the cost of the $\ptW$ dependence of Section~\ref{sec:syst:model}. The full-simulation selection adds the lepton, the missing
 momentum, two $b$-tagged jets and requirements on the leptonic and hadronic top masses (Appendix~\ref{app:ttsel}), and the
-taggers of Section~\ref{sec:plan}.
-%% PENDING fullsim: detector-level purity with b tags, taggers and top-mass requirements.
+taggers of Section~\ref{sec:plan}; Section~\ref{sec:fullsim} gives the first detector-level numbers.
+
+\subsection{Detector level: the 2024 pilot}
+\label{sec:fullsim}
+Table~\ref{tab:fscut} gives the yields per $100\fbinv$ after a baseline selection (one muon or electron and the leading
+AK8 jet with $\pt>200\GeV$), a $b$ tag outside the AK8 jet (UParT medium working point of 2024) with none inside, a
+soft-drop mass window $65$--$105\GeV$ and an illustrative GloParT $W$ tag (\code{make\_fullsim.py}). The signal $W$ jets
+(matched to the hadronic $W$, both quarks inside, the top-decay $b$ quarks outside) make \fsPurityBase{} of the
+normalised baseline, \fsPurityB{} with the $b$ tag, \fsPurityM{} with the mass window and \fsPurityTag{} with the tagger.
+The remaining background is dominated by the non-$W$ jets of $t\bar t$ itself and by dilepton $t\bar t$; $W$+jets cannot
+be normalised yet, and its unnormalised counts fall by more than an order of magnitude with the $b$ tag. These purities are
+therefore upper bounds until $W$+jets and Drell--Yan are normalised.
+
+At detector level the estimators of the signal $W$ jets keep their information (Table~\ref{tab:fscorr}): $\hat P_2$
+correlates with the true $P_2$ at \fsCorrPTwoMass{} after the mass window, and the leptonic-$W$ $\cos\theta$ with the
+reconstructed neutrino correlates with the generator-level leptonic $\cos\theta$ at \fsCorrLepMass. The projected
+statistical precision of the even parameters of the hadronic $W$ after the $b$ tag and the mass window, signal jets only, is
+$\sigma(\rhoz)=\fsSigRhoZeroplus$, $\sigma(\Re\rho_{+-})=\fsSigRePMplus$ and $\sigma(\Re D)=\fsSigReDplus$ per
+$100\fbinv$ for $W^+_{\mathrm{had}}$ (\fsYieldplus{} jets expected), larger than at generator level without selection because
+the mass window removes the decays with the most information on $\rhoz$. The production density matrix of the response is
+taken from all recorded events with the hadronic $W$ in the window, which were skimmed on an AK8 jet (a weak
+decay dependence, to be removed with an unskimmed truth record).
+
+\begin{table}[htbp]
+\centering
+\caption{Detector-level yields per $100\fbinv$ of the 2024 pilot after cumulative selections (first column of numbers: one
+lepton and the leading AK8 jet; then a $b$ tag, the soft-drop mass window, a GloParT $W$ tag); in brackets for
+$t\bar t$ ($\ell$+jets) the fraction of signal $W$ jets, and for $W$+jets the unnormalised simulated counts (no cross
+section yet). Last row: signal $W$ jets over all normalised processes. About 2\% of the nominal samples; weights:
+generator, pileup, $\sigma L/\sum w$ (\code{make\_fullsim.py}).}
+\label{tab:fscut}
+\resizebox{\textwidth}{!}{\input{fullsim_table_cutflow.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Detector level, signal $W$ jets of $t\bar t$ ($\ell$+jets) with $200<\ptW<450\GeV$: correlation of the E1C
+estimators about the reconstructed jet axis (all PUPPI-weighted constituents) with their true harmonics, and of the
+leptonic-$W$ $\cos\theta$ with the reconstructed neutrino with its generator-level value.}
+\label{tab:fscorr}
+\input{fullsim_table_corr.tex}
+\end{table}
 
 \begin{table}[htbp]
 \centering

@@ -44,4 +44,5 @@ Set by the user in `notes/Vpol_AN/human-review-2.md` and the answers of 2026-12-
 ## Steps
 | Step | Content | Status | Production | Results |
 |---|---|---|---|---|
-| 0 | Setup: study files, AN copied from Vpol_AN (tt̄ ℓ+jets only), pointers | in progress | — | — |
+| 0 | Setup: study files, AN copied from Vpol_AN (tt̄ ℓ+jets only), pointers | done | — | — |
+| 1 | Review round 2: tt̄-only per W charge; reweighting validation (polarized samples), charge analysing powers, linearity, joint 80, extraction methods, merged regime, leptonic-W calibration, 2024 full-sim pilot | done (draft v1) | gen (TTsemi*, polarized chain, pt450, ext1 + reshowers); `20261202_vpolttsemi-pilot2` | AN v1 |

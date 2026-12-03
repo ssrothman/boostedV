@@ -1,0 +1,73 @@
+"""Runs ttRecoRecords.py over the NANO files of a Vpol_tt_semi production on LPC HTCondor (one job per sample).
+
+Environment: system python3 on an LPC interactive node; the jobs run in the coffea container (analysis/condor.py
+IMAGE) and read the files over xrootd with the grid proxy. Usage:
+    python3 submit_ttreco.py <tag> <sample> [...] [--out DIR] [--dry-run]
+Inputs: /store/user/srothman/boostedV/<tag>/<sample>/nano_*.root (listed with xrdfs). Output: DIR/<tag>/<sample>.tar
+with one npz per file (DIR default /uscms_data/d3/srothman/vpolgen/reco); unpack with tar -xf into DIR/<tag>/<sample>/.
+"""
+import argparse
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ANALYSIS = os.path.normpath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, os.path.join(ANALYSIS, '..'))
+sys.path.insert(0, ANALYSIS)
+from condor import IMAGE  # noqa: E402
+from utilities.condor import condorSubmit, proxyPath  # noqa: E402
+
+EOS = 'root://cmseos.fnal.gov/'
+JOB = '''#!/bin/bash
+# args: sample files...
+set -e
+tar -xzf code.tgz
+export PYTHONPATH=$PWD/analysis:$PWD/analysis/studies/vpol
+s=$1; shift
+mkdir -p out
+i=0
+for f in "$@"; do python3 analysis/studies/vpol/ttRecoRecords.py "$f" out/$(basename "$f" .root).npz; i=$((i+1)); done
+tar -cf "$s".tar -C out .
+'''
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('tag')
+    ap.add_argument('samples', nargs='+')
+    ap.add_argument('--out', default='/uscms_data/d3/srothman/vpolgen/reco')
+    ap.add_argument('--dry-run', action='store_true')
+    a = ap.parse_args()
+    logs = os.path.join(a.out, a.tag, 'condor')
+    os.makedirs(logs, exist_ok=True)
+    code = os.path.join(logs, 'code.tgz')
+    subprocess.run(['tar', '-czf', code, '-C', os.path.join(ANALYSIS, '..'), '--exclude=__pycache__', 'analysis/bvana',
+                    'analysis/studies/vpol/ttRecoRecords.py', 'analysis/studies/vpol/recoRecords.py',
+                    'analysis/studies/vpol/vpolio.py'], check=True)
+    job = os.path.join(logs, 'job.sh')
+    with open(job, 'w') as f:
+        f.write(JOB)
+    proxy = proxyPath(6)
+    for s in a.samples:
+        d = '/store/user/srothman/boostedV/%s/%s' % (a.tag, s)
+        ls = subprocess.run(['xrdfs', EOS, 'ls', d], check=True, capture_output=True, text=True).stdout.split()
+        files = [EOS + x for x in ls if os.path.basename(x).startswith('nano_') and x.endswith('.root')]
+        jdl = os.path.join(logs, 'submit_%s.jdl' % s)
+        with open(jdl, 'w') as f:
+            f.write('\n'.join([
+                'universe = vanilla', 'executable = %s' % job, 'arguments = %s %s' % (s, ' '.join(files)),
+                '+ApptainerImage = "%s"' % IMAGE, 'transfer_input_files = %s' % code,
+                'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT',
+                'transfer_output_files = %s.tar' % s,
+                'transfer_output_remaps = "%s.tar = %s/%s.tar"' % (s, os.path.join(a.out, a.tag), s),
+                'x509userproxy = %s' % proxy, 'request_memory = 6000', 'request_cpus = 1',
+                'output = %s/%s.out' % (logs, s), 'error = %s/%s.err' % (logs, s), 'log = %s/condor.log' % logs,
+                'queue', '']))
+        print('%s: %d files, jdl %s' % (s, len(files), jdl))
+        if not a.dry_run:
+            print(condorSubmit(jdl))
+
+
+if __name__ == '__main__':
+    main()

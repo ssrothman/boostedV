@@ -91,9 +91,12 @@ Please ask any needed follow-up questions, and then run a full feasibility study
 > Claude:   correlations as the independent hadronic result — please tell me if you agree with this framing.
 > Claude: - Systematics and mitigations: AN Sec. 11 (FSR, CR/tunes/Herwig from tt̄ reshowers, periphery-flow correction fixes
 > Claude:   Re ρ₊₋ but not Re D, production model).
-> Claude: - Backgrounds/selection: gen level in AN Sec. 10 (mass-window sidebands fail for the tt̄ non-W jets); the 2024
-> Claude:   full-simulation pilot (about 2% of nominal tt̄ plus small background fractions) is in production; detector-level
-> Claude:   results are the next draft.
+> Claude: - Backgrounds/selection: gen level in AN Sec. 10 (mass-window sidebands fail for the tt̄ non-W jets). The 2024
+> Claude:   full-simulation pilot ran (about 2% of nominal tt̄ plus small background fractions; 4–8 kB per written event): with
+> Claude:   1ℓ + AK8 + b tag + soft-drop mass window the W-jet purity is 0.67 (0.89 with a GloParT W tag), the rest mostly
+> Claude:   non-W jets of tt̄; detector-level P̂₂ still correlates at 0.86 with the truth, the leptonic cosθ with the
+> Claude:   reconstructed ν at 0.88 with the generator one; σ(ρ₀₀) ≈ 0.013 per 100 fb⁻¹ per charge after the mass window (AN Sec.
+> Claude:   10.3). W+jets/DY cannot be normalised yet (cross sections missing, question 5), so purities are upper bounds.
 > Claude: - Likelihood: compared with moments, quadratic moments and learned optimal observables (AN Sec. 7.4). Linear moments
 > Claude:   are the robust baseline for the even parameters; a binned likelihood is only as good as its binning; for the odd
 > Claude:   hadronic parameters only the learned observables are clearly better than a no-information reference (the apparent

@@ -46,7 +46,7 @@ full covariances; merged-top regime; several extraction approaches. User answers
   odd parameters by O(1): the hadronic response must be calibrated in data → leptonic-W calibration (W⁺ of the top seen
   hadronically and leptonically in the two configurations); premise checked at gen level (χ² 28/16, open).
 - **Merged (pT_t > 450):** 53% merged vs 16% resolved; W pair found 67%/92% (mass/ideal b tag); strong acceptance sculpting.
-- **Full sim:** 2024 pilot config committed; dressing off (muon SF matching issue, question 2).
+- **Full sim:** 2024 pilot config committed; dressing off (muon SF matching issue, question 4).
 - Submitted 2026-12-02 as `20261202_vpolttsemi-pilot2` (178 condor jobs; the first tag was killed after a muon SF
   matching failure with FSR dressing, now `dressing: none`). First jobs: 6.8 ms CPU per input event, 4.1 kB per
   written event (WWtoLNu2Q). Projections: full nominal TTtoLNu2Q (484M events) ~0.9k CPU-h and ~250 GB; the pilot
@@ -67,3 +67,8 @@ full covariances; merged-top regime; several extraction approaches. User answers
   "shift" 0.07–0.15 was this artefact); fit differences against the same-LHE Pythia sample are valid (make_systematics:
   Herwig δρ00 0.011, δRe D 0.046; make_methods now uses fit differences: shifts within MC errors). TTsemi_Herwig is also
   unfiltered (all-jets events; weights σL/N use the unfiltered N). To fix in vpolhepmc before Herwig truth is used.
+- **Full-sim pilot (`20261202_vpolttsemi-pilot2`, 2024 MC, ~2% of files):** detector-level records with
+  `analysis/studies/vpol/ttRecoRecords.py` on condor (`submit_ttreco.py`, ~6 s per NANO file). 1ℓ + AK8 + b tag (UParT M,
+  outside) + m_SD 65–105: W-jet purity 0.67 among normalised processes (0.89 with GloParT W > 0.5); detector-level P̂₂ vs
+  truth 0.86, leptonic cosθ reco vs gen 0.88; σ(ρ00) ≈ 0.013 per 100 fb⁻¹ per charge after the window. W+jets/DY
+  cross sections missing (question 5). Added TTtoLNu2Q/TTto4Q cross sections to analysis/xsec.yaml.
