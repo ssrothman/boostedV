@@ -5,6 +5,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 ## Contents
 - [2026-12-02 Setup and review round 2](#2026-12-02-setup-and-review-round-2)
 - [2026-12-02 WP4 full-sim pilot prepared](#2026-12-02-wp4-full-sim-pilot-prepared)
+- [2026-12-03 Review round 3](#2026-12-03-review-round-3)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -72,3 +73,38 @@ full covariances; merged-top regime; several extraction approaches. User answers
   outside) + m_SD 65–105: W-jet purity 0.67 among normalised processes (0.89 with GloParT W > 0.5); detector-level P̂₂ vs
   truth 0.86, leptonic cosθ reco vs gen 0.88; σ(ρ00) ≈ 0.013 per 100 fb⁻¹ per charge after the window. W+jets/DY
   cross sections missing (question 5). Added TTtoLNu2Q/TTto4Q cross sections to analysis/xsec.yaml.
+
+## 2026-12-03 Review round 3
+User review `notes/Vpol_tt_semi_AN/human-review-3.md`. Decisions: two-agent review flow (substance `reviewer` + reader
+`an-reader`, committed a096f87); finish the pilot (no larger production), DY 400–600 merged without the 3 failed jobs;
+AN restructured (method before/with the observables). brilcalc installed (brilws 3.9.4, ~/.local): 2022 34.8, 2023 28.3,
+2024 109.9 fb⁻¹ (normtag_PHYSICS, golden JSONs pinned in notes/.../make_lumi.py).
+- **Herwig truth fixed** (`vpolhepmc.cc` followMother): Herwig writes boson decay products with hard-process momenta
+  after shower recoil; they are now moved with the boson by Pythia's single-boost convention (RotBstMatrix::bst; a first
+  version used boost∘boost⁻¹ = boost + Wigner rotation, caught by the reviewer). vpolio.ttRecords refuses W ≠ d1+d2.
+- **Truth = hard process** (`lheTruth.py`, matched to records by the two W masses; loadHP). Pythia's recoil shifts the
+  lab ρ00 by −0.0008 ± 0.0002 (unpolarized), −0.0020 (W0), +0.0009 (WT).
+- **Polarized samples**: MG5's direct `{T}` sample has ρ00 = 0.021 ± 0.0025 in its own frame (8σ); `{0}` is fine. The
+  polarized ME is exact (standalone scan, gen/me_purity.py: sin² admixture < 1e-12); the unpolarized chain weighted by
+  |M_T|²/|M|² (gen/me_weights.py) is exactly transverse (χ² 5.4/5, 3.4/5) and longitudinal: MG's event generation of a
+  polarized decay-chain resonance is biased (seed, sde_strategy 2, W-pT threshold do not remove it; mechanism unknown).
+  Polarized samples are now ME-weighted unpolarized samples. Pitfall: shell `sort` (locale) and Python `sorted` order
+  chunk files differently — align by explicit order and check W masses.
+- **Template noise**: the old "no-information floor" (finite σ for permuted charges) was the positive bias of the Fisher
+  information from a noisy Jacobian. bvana.polar.debiasedInformation subtracts it (replicas); joint version in bvana.joint.
+  With it: jet-charge odd parameters unconstrained; controls unconstrained.
+- **Charge analysing power** (correlation definition): jet charge r(Qz, cosθ) ≈ 0 (no Δ info), r ≈ 0.03–0.06 for S;
+  parton charge flux 0.998 (Δ); ideal charm ID 0.70.
+- **CP**: CP × R_y(π) acts as p_y → −p_y; (θ, φ) → (π−θ, π−φ); ρ00, Re ρ+-, Re D, Im S equal, the others flip; LHE test
+  χ² 11.4/8. qq̄ initial states break it slightly (valence).
+- **Containment**: without the mass window 23% of W jets are uncontained and drive the ρ00 information (σ 0.0028 vs
+  0.0074 contained-only); 20% rate mismodelling → 32σ. With the window 3% uncontained, 4.6σ per 20%. Window = baseline,
+  uncontained = background-like category. With the window the response is FSR-sensitive (ρ00 shift ~0.1 on the small
+  TTsemi variation sample, MC error ~0.05): to quantify on templates.
+- **Calibration premise** with HP truth (ext1): χ² 18/16 (was 28/16 with shower-level truth).
+- **Detector level**: b-veto-first candidate choice ≈ leading after the b tag; top-mass windows halve the signal
+  (purity 63% → 73%, σ(ρ00) 0.013 → 0.020): control variables, not cuts.
+- **x axis** toward the b quark: Re D 0.26 vs 0.08 (beam), same precision. |η| binning costs nothing.
+- **Template production** (gen/submit_templates.py: shower + slim records on the worker; tmpl0..5 400k each; CP5-CR2 and
+  Herwig on tmpl0).
+

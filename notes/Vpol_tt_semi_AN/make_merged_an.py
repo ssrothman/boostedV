@@ -8,8 +8,8 @@ pair of its three exclusive kT subjets, chosen by the pair mass closest to M_W, 
 true b: an ideal subjet b tag) and 'resolved' (an AK8 W jet with the b outside, vpolcommon.bosonJets).
 Per category and W charge: the fraction of tops, the purity of the W candidate (both subjets on the W quarks), the
 correlation of the estimators with their true harmonics, and the statistical precision of the eight parameters
-(linear moments, response by reweighting the true decay angles to the charge's production rho, all W of that charge in
-the sample) per ttcommon.LUMI.
+(linear moments, response by reweighting the hard-process decay angles (ttcommon.hpByEvent) with the charge's production
+rho of all hadronic W with |eta| < 2.4 as reference; debiased information of bvana.polar) per ttcommon.LUMI.
 Outputs: merged_table.tex, numbers_merged.tex, <figures>/merged_fraction.pdf/png (fraction of hadronic tops per
 category against the top pT; binomial errors).
 """
@@ -41,22 +41,23 @@ def loadMerged():
     return d
 
 
-def precision(g, th, ph, w, rgen, event):
-    ok = np.all(np.isfinite(g), axis=0)
-    g, th, ph, w, event = g[:, ok], th[ok], ph[ok], w[ok], event[ok]
-    A = event % 2 == 0
-    resp = polar.responseMatrix(g[:, A], th[A], ph[A], np.ones(A.sum()), rgen, w[A])
-    gB, wB = g[:, ~A], w[~A]
-    dg = gB - np.average(gB, axis=1, weights=wB)[:, None]
-    cov = (dg * wB) @ dg.T / wB.sum() / w.sum()
-    return np.sqrt(np.diag(polar.projectedCov(resp, polar.paramsToTheta(rgen), cov, polar.THETA)))
+def precision(g, th, ph, w, rgen, event, rng=np.random.default_rng(31)):
+    """Debiased projected precision (bvana.polar) at the yield per ttcommon.LUMI; response from all candidates."""
+    ok = np.all(np.isfinite(g), axis=0) & np.isfinite(th) & np.isfinite(ph)
+    g, th, ph, w = g[:, ok], th[ok], ph[ok], w[ok]
+    one = np.ones(len(w))
+    resp = polar.responseMatrix(g, th, ph, one, rgen, w)
+    reps = polar.responseReplicas(g, th, ph, one, rgen, w, nboot=30, rng=rng)
+    dg = g - np.average(g, axis=1, weights=w)[:, None]
+    cov = (dg * w) @ dg.T / w.sum() / w.sum()
+    return polar.precisionFromInformation(polar.debiasedInformation(resp, reps, polar.paramsToTheta(rgen), cov,
+                                                                     polar.THETA))
 
 
 def main():
     cmsplot.style()
     m = loadMerged()
     tt = tc.loadTT(SAMPLE)
-    truth = vc.load(SAMPLE, 'truth')
     jets = vc.loadSample(SAMPLE)
     v = vc.loadSample(SAMPLE, 'variants')
     jets.update({k: x for k, x in v.items() if k not in ('event', 'jetIdx', 'w')})
@@ -82,30 +83,30 @@ def main():
     cmsplot.label(ax)
     cmsplot.legend(ax)
     cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'merged_fraction'))
-    numbers['mergedFracAll'] = '%.2f' % mergedEv[inAcc].mean()
-    numbers['mergedFracResolved'] = '%.2f' % resolvedEv[inAcc].mean()
+    numbers['mergedFracAll'] = '%.0f' % (100 * mergedEv[inAcc].mean())
+    numbers['mergedFracResolved'] = '%.0f' % (100 * resolvedEv[inAcc].mean())
     for charge, sgn in (('plus', 1), ('minus', -1)):
         lab = '$W^+$' if sgn > 0 else '$W^-$'
-        t = {k: x[np.sign(truth['V_id']) == sgn] for k, x in truth.items()}
-        k = (np.abs(t['V_eta']) < 2.4)
-        from bvana import spin
-        rgen = spin.extract(t['thetaStar'][k], t['phiStar'][k], t['pMinus'][k], weights=t['w'][k])[0]
+        rgen = tc._hpRho(SAMPLE, sgn)
         cats = []
         km = (np.sign(m['tt_Wh_id']) == sgn) & (np.abs(m['tt_Wh_eta']) < 2.4)
-        thM, phM = np.arccos(m['tt_Wh_cosTheta'][km]), m['tt_Wh_phiStar'][km]
+        thM, phM = tc.hpByEvent(SAMPLE, m['event'][km])
         for choice, name in (('mass', 'merged, $m_{jj}$ closest to $M_W$'), ('bTruth', 'merged, ideal subjet $b$ tag')):
             g = np.concatenate([np.array([m['%s__%s' % (choice, e)][km] for e in EVEN]),
                                 np.array([m['%s__Q_%s' % (choice, e)][km] for e in polar.CHARGE_ESTIMATORS])])
-            c = m['tt_Wh_cosTheta'][km]
-            r = np.corrcoef((3 * c * c - 1) / 2, np.nan_to_num(g[0]))[0, 1]
+            c = np.cos(thM)
+            okc = np.isfinite(c) & np.isfinite(g[0])
+            r = np.corrcoef((3 * c[okc] ** 2 - 1) / 2, g[0][okc])[0, 1]
             cats.append((name, g, thM, phM, m['w'][km], m['event'][km], m['%s_correct' % choice][km].mean(), r,
                          km.sum()))
         kr = res & (np.sign(jets['V_id']) == sgn) & ~np.isin(jets['event'], m['event'])
         gR = np.concatenate([me.cols(jets, 'E3d', me.EVEN_EST, kr), me.cols(jets, 'Qk0.5', polar.CHARGE_ESTIMATORS,
                                                                             kr)])
-        c = jets['cosTheta'][kr]
-        rR = np.corrcoef((3 * c * c - 1) / 2, np.nan_to_num(gR[0]))[0, 1]
-        cats.append(('resolved $W$ jet', gR, jets['thetaStar'][kr], jets['phiStar'][kr], jets['w'][kr],
+        thR, phR = tc.hpByEvent(SAMPLE, jets['event'][kr])
+        c = np.cos(thR)
+        okc = np.isfinite(c) & np.isfinite(gR[0])
+        rR = np.corrcoef((3 * c[okc] ** 2 - 1) / 2, gR[0][okc])[0, 1]
+        cats.append(('resolved $W$ jet', gR, thR, phR, jets['w'][kr],
                      jets['event'][kr], np.nan, rR, kr.sum()))
         ideal = []
         for name, g, th, ph, w, ev, pur, r, n in cats[1:]:
@@ -118,15 +119,16 @@ def main():
         cats = cats + ideal
         for name, g, th, ph, w, ev, pur, r, n in cats:
             s = precision(g, th, ph, w, rgen, ev)
-            rows.append('%s & %s & %d & %s & %.2f & %s \\\\' % (lab, name, n, '--' if np.isnan(pur) else '%.2f' % pur,
-                                                               r, ' & '.join('$%.3f$' % x for x in s)))
+            rows.append('%s & %s & %d & %s & %.2f & %s \\\\' % (lab, name, n, '--' if np.isnan(pur) else
+                                                               '%.0f\\%%' % (100 * pur), r, ' & '.join(
+                                                                   '$%.3f$' % x if np.isfinite(x) else 'unconstr.' for x in s)))
             key = {'merged, $m_{jj}$ closest to $M_W$': 'Mass', 'merged, ideal subjet $b$ tag': 'Btag',
                    'resolved $W$ jet': 'Resolved', 'merged: true angles': 'MergedTrue',
                    'resolved: true angles': 'ResolvedTrue'}[name]
             numbers['merged%sSigRhoZero%s' % (key, charge)] = '%.3f' % s[0]
             numbers['merged%sSigReD%s' % (key, charge)] = '%.3f' % s[3]
             if not np.isnan(pur):
-                numbers['merged%sPurity%s' % (key, charge)] = '%.2f' % pur
+                numbers['merged%sPurity%s' % (key, charge)] = '%.0f' % (100 * pur)
             numbers['merged%sCorrPTwo%s' % (key, charge)] = '%.2f' % r
         rows.append('\\addlinespace')
     with open('merged_table.tex', 'w') as f:

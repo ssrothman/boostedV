@@ -1,1 +1,104 @@
-% to be written
+%=======================================================================================================================
+\section{Extraction methods compared}
+\label{sec:methods}
+
+All methods use the response of Section~\ref{sec:method}; they differ in which functions of the jet are averaged. This
+section compares four choices by their statistical precision, by controls in which the information is removed, and by
+their closure, with independent simulated samples for the response, the pseudo-data and the training
+(\code{make\_methods.py}: response from \code{TTsemi\_tmpl}$k$ samples, \methNTempl{} selected candidates; pseudo-data from
+an independent sample, \methNPseudo{} candidates; generator-level selection with the mass window; all candidates, $W$ jets
+and others, so that the response describes the composition of the selected sample).
+
+\paragraph{Methods.}
+\begin{enumerate}
+\item \emph{Linear moments}: the means of the seven energy-flow and five charge-flow E1C observables
+(Section~\ref{sec:est}).
+\item \emph{Quadratic moments}: in addition, the products of each charge-flow with each energy-flow observable. The idea is
+that the charge information depends on the configuration of the decay (in an asymmetric decay the charge of the harder
+quark dominates), so weighting the charge flow by the energy flow could use it better. The fit stays linear in $\rho$,
+because the mean of any function of the jet is (Section~\ref{sec:method:linear}).
+\item \emph{Binned fit of the observables' distributions}: the means of the indicators of bins in the space of the
+observables ($\hat P_2$ in five quantile bins, the azimuth of $Q_2$ in six bins, the azimuth of $\mathcal D$ in four bins;
+119 independent bins). The mean of a bin indicator is the fraction of jets in the bin, so this is a template fit of the
+three-dimensional distribution of the observables, with templates linear in $\rho$; its expected precision equals that of
+a Poisson likelihood of the bin counts. It uses the shapes of the distributions (Figure~\ref{fig:stagespol}), not only
+their means.
+\item \emph{Learned observables}: for a density linear in the parameters, the most informative function of the jet for
+the parameter $a$ near a reference is the expected \emph{score} $E[w_a(\Omega)/W_{\mathrm{gen}}(\Omega)\,|\,x]$ given the
+jet's features $x$, with $w_a$ the decay density of the basis matrix $B_a$ (Section~\ref{sec:formalism:joint}). We learn it
+by regression (gradient-boosted trees, \code{scikit-learn}) of the per-jet score on the features (all the observables
+above, charge flows with $\kappa=0.3$ and 1, the jet momentum, pseudorapidity, mass, groomed mass and $M_2$), trained on a
+separate sample, and fit the means of the eight learned functions. The machine learning affects only how much information
+is used, never the accuracy: the response of the learned observables is computed by the same reweighting.
+\end{enumerate}
+
+\paragraph{Precision and controls.} Table~\ref{tab:methsig} gives the precision of each method per $100\fbinv$ with two
+controls: the charge observables permuted across jets, which removes the information on the odd parameters, and all
+observables of a jet paired with the decay angles of another jet, which removes all information. For every method the
+second control leaves all parameters unconstrained, and the first the odd ones: none of the methods finds information
+where there is none. For the even parameters the four methods are close: the binned fit and the learned observables
+gain a little over the moments ($\sigma(\rhoz)=\methSigBinnedEnergyFlowRhoZeroplus$ and
+$\methSigLearnedObservablesRhoZeroplus$ against \methSigLinearMomentsRhoZeroplus{} for the $W^+$), the quadratic moments
+nothing. For the odd parameters the jet charge, linear or quadratic, constrains little or nothing, as expected from its
+analysing power (Section~\ref{sec:est:charge}); the learned observables extract some odd information, and since they were
+trained on a different sample than the one that provides the response, and the response is exact for any function, this
+information is real.
+
+\begin{table}[htbp]
+\centering
+\caption{Statistical precision per $100\fbinv$ of the eight parameters of the hadronic $W$ for four extraction methods, per
+charge configuration (generator level, selection with the mass window, $200\leq\ptW<450\GeV$, debiased information), with
+the controls in which the charge information (permuted across jets) or all information (the decay angles of another jet)
+is removed; ``unconstr.'': no information.}
+\label{tab:methsig}
+\resizebox{\textwidth}{!}{\input{methods_table_sigma.tex}}
+\end{table}
+
+\paragraph{Closure.} Each method is tested on \methPullAllNLinearMoments{} independent pseudo-experiments (disjoint
+subsamples of the pseudo-data sample, each reweighted to a target with every even parameter shifted from the simulated
+values by a random amount up to $\pm0.05$), fitted with the response of the template samples; the pull of each parameter
+uses the total uncertainty of the fit, including the spread over template replicas. Table~\ref{tab:methclosure} gives the
+mean and width of the pulls per parameter and Figure~\ref{fig:methpulls} the distributions for the linear moments. Over all
+parameters and both charges the pulls of the linear moments have a mean of $\methPullAllMeanLinearMoments\pm
+\methPullAllMeanErrLinearMoments$ and a width of $\methPullAllWidthLinearMoments$; the binned fit
+$\methPullAllMeanBinnedEnergyFlow\pm\methPullAllMeanErrBinnedEnergyFlow$ and $\methPullAllWidthBinnedEnergyFlow$; the
+learned observables $\methPullAllMeanLearnedObservables\pm\methPullAllMeanErrLearnedObservables$ and
+$\methPullAllWidthLearnedObservables$; the quadratic moments $\methPullAllMeanQuadraticMoments\pm
+\methPullAllMeanErrQuadraticMoments$ and $\methPullAllWidthQuadraticMoments$.
+
+Figure~\ref{fig:methresid} repeats the test of the previous draft that showed structure: the residual of the fit as a
+function of the distance of the target from the simulated density matrix, now with the template statistics shown as a
+band. A response estimated from a finite sample has a relative error, and a relative error of the response biases the
+fit proportionally to the distance from the template point; this is the slope that the residuals showed before, and it is
+consistent with the band.
+
+\begin{table}[htbp]
+\centering
+\caption{Closure of the extraction methods: mean / width of the pulls of the five even parameters over independent
+pseudo-experiments, per charge configuration (total uncertainty including the template statistics).}
+\label{tab:methclosure}
+\resizebox{\textwidth}{!}{\input{methods_table_closure.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/methods_pulls.pdf}
+\caption{Pulls of the five even parameters for the linear moments over independent pseudo-experiments, per charge
+configuration, with the unit Gaussian expected for a correct method and correct uncertainties.}
+\label{fig:methpulls}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/methods_residuals.pdf}
+\caption{(fit $-$ target)$/\sigma$ for the linear moments when the pseudo-data are reweighted to $\rhoz$, $\Re\rho_{+-}$ and
+$\Re D$ shifted from the simulated values by the amount on the horizontal axis; band: the spread over template replicas
+(the statistical uncertainty of the response), in the same units. Points of one curve share the pseudo-data.}
+\label{fig:methresid}
+\end{figure}
+
+\paragraph{Choice.} The linear moments are the baseline: they are simple, close in precision to the best method for the
+even parameters, and their response is the easiest to understand and to vary. The binned fit is the natural extension
+when backgrounds are fitted with their own templates and when the distributions of the observables are used for in-situ
+constraints of the shower model; the learned observables are the most promising route to the odd parameters before charm
+tagging is available, and their dependence on the simulation used for the training affects only their optimality.

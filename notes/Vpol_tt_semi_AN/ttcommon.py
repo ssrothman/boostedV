@@ -171,6 +171,9 @@ def loadHP(sample, variants=True, selection=('leading', True)):
     me = os.path.join(vc.RECORDS, sample + '_me.npz')
     if os.path.exists(me):
         m = dict(np.load(me))
+        mass = lambda P: np.sqrt(np.maximum(P[0] ** 2 - (P[1:] ** 2).sum(axis=0), 0))
+        if len(m['all']) != len(lhe['weight']) or not np.allclose(m['Wh_mass'], mass(lheTruth.p4(lhe, 'Wh')), atol=1e-6):
+            raise ValueError(sample + ': ME weights not aligned with the LHE truth')
         lhe['me_T'], lhe['me_L'] = m['T'] / m['all'], m['L'] / m['all']
     tt = loadTT(sample)
     iL, iT = lheTruth.match(lhe, tt)
@@ -235,3 +238,25 @@ def productionJointHP(sample, sgn):
     """Theta (9, 9) of the production joint density matrix (hadronic x leptonic W) in the events of productionRhoHP."""
     th, ph, tl, pl = _hpAngles(sample, sgn)
     return joint.truthTheta(dual(th, ph), dual(tl, pl))[0]
+
+
+def hpByEvent(sample, events):
+    """Hard-process lab helicity angles (theta, phi) of the hadronic W for the record events `events` (vpolio event
+    index), via lheTruth.match; nan where the event is not matched."""
+    import lheTruth
+    lhe = dict(np.load(os.path.join(vc.RECORDS, sample + '_lhe.npz')))
+    tt = loadTT(sample)
+    iL, iT = lheTruth.match(lhe, tt)
+    th, ph = spin.helicityAnglesP4(lheTruth.p4(lhe, 'Wh')[:, iL], lheTruth.p4(lhe, 'Wh_f')[:, iL])
+    ev = tt['event'][iT]
+    order = np.argsort(ev)
+    ev, th, ph = ev[order], th[order], ph[order]
+    pos = np.clip(np.searchsorted(ev, events), 0, len(ev) - 1)
+    ok = ev[pos] == events
+    return np.where(ok, th[pos], np.nan), np.where(ok, ph[pos], np.nan)
+
+
+def _hpRho(sample, sgn):
+    """Production spin params of the hadronic W of charge sgn, all pT, |eta| < 2.4, hard process."""
+    th, ph, _, _ = _hpAngles(sample, sgn, (0.0, np.inf))
+    return spin.extract(th, ph, 1.0)[0]

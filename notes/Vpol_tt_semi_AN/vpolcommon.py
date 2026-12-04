@@ -9,7 +9,7 @@ import os
 
 import numpy as np
 
-RECORDS = '/uscms_data/d3/srothman/vpolgen/records'
+RECORDS = os.environ.get('VPOL_RECORDS', '/uscms_data/d3/srothman/vpolgen/records')   # env: condor jobs
 LUMI = 100.0                      # fb^-1, the luminosity of the projections
 PT_BINS = [200, 300, 450, 700, 1000]
 # channel: (LaTeX label, matplotlib label, samples, Petroff-10 colour)

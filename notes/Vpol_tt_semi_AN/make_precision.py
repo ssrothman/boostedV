@@ -5,8 +5,9 @@ the detector-level one (ttcommon.genSelection: leading candidate jet, soft-drop 
     eight with the energy-flow and the five charge-flow (kappa = 0.5) estimators; no-information control: the
     charge-flow estimators permuted across jets; ideal references: the even harmonics of the true decay angles
     (flavour-blind) and all eight harmonics (the quark known);
-(b) the leptonic W: the eight dual functions of its decay angles with the neutrino p_z from the W-mass constraint (the
-    smaller |p_z|, true neutrino p_T: ttcommon.leptonicAngles 'small'); ideal: the true angles;
+(b) the leptonic W: the eight dual functions of its decay angles with the neutrino p_z from the W-mass constraint (true
+    neutrino p_T): the smaller |p_z| (ttcommon.leptonicAngles 'small'), the top-mass choice ('top'), the solution closer
+    to the true p_z (an ideal choice); ideal: the true angles;
 (c) the 80 parameters of the joint matrix: the products of the hadronic observables (energy and charge flow, and 1)
     with the leptonic dual functions (and 1), bvana.joint ratio templates; no-information control for the correlations:
     the hadronic and leptonic observables of different events paired (the leptonic rows permuted).
@@ -76,6 +77,7 @@ def main():
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         k = np.sign(d['V_id']) == sgn
         th, ph, w = d['thetaStar'][k], d['phiStar'][k], d['w'][k]
+        dk = {key: x[k] for key, x in d.items()}
         r0 = tc.productionRhoHP(TEMPLATES[0], sgn)
         numbers['precYield' + ch] = '%.0f' % w.sum()
         Qp = Q[:, k][:, rng.permutation(k.sum())]
@@ -90,6 +92,13 @@ def main():
         r0l = tc.productionRhoLepHP(TEMPLATES[0], sgn)     # before the lepton requirements, which depend on its decay
         res['leptonic $W$, reconstructed $\\nu$'] = single(tc.dual(thl[k], phl[k])[1:], thL, phL, w, r0l, polar.THETA,
                                                            rng)
+        thT, phT = tc.leptonicAngles(dk, 'top')
+        okT = np.isfinite(thT) & np.isfinite(phT)
+        res['leptonic $W$, top-mass choice of $p_z^\\nu$'] = single(tc.dual(thT[okT], phT[okT])[1:], thL[okT], phL[okT],
+                                                                      w[okT], r0l, polar.THETA, rng)
+        thC, phC = closerAngles(dk)
+        res['leptonic $W$, solution closer to the truth'] = single(tc.dual(thC, phC)[1:], thL, phL, w, r0l, polar.THETA,
+                                                                   rng)
         res['leptonic $W$, ideal (true $\\nu$)'] = single(tc.dual(thL, phL)[1:], thL, phL, w, r0l, polar.THETA, rng)
         for name, s in res.items():
             cells = ['$%.4f$' % x if np.isfinite(x) else 'unconstr.' for x in s]
@@ -99,9 +108,10 @@ def main():
         tag = {'E1C energy flow (odd fixed)': 'Even', 'E1C energy + charge flow': 'All',
                '\\quad control: charge flow permuted': 'Perm', 'ideal, quark not known (even harmonics)': 'IdealEven',
                'ideal, quark known (all harmonics)': 'IdealAll', 'leptonic $W$, reconstructed $\\nu$': 'Lep',
+               'leptonic $W$, top-mass choice of $p_z^\\nu$': 'LepTop', 'leptonic $W$, solution closer to the truth': 'LepBest',
                'leptonic $W$, ideal (true $\\nu$)': 'LepIdeal'}
         for name, s in res.items():
-            for a, pn in ((0, 'RhoZero'), (1, 'RePM'), (3, 'ReD'), (5, 'Delta'), (6, 'ReS')):
+            for a, pn in ((0, 'RhoZero'), (1, 'RePM'), (2, 'ImPM'), (3, 'ReD'), (4, 'ImD'), (5, 'Delta'), (6, 'ReS')):
                 if a < len(s):
                     numbers['prec%s%s%s' % (tag[name], pn, ch)] = '%.4f' % s[a] if np.isfinite(s[a]) else '--'
         rows.append('\\addlinespace')
@@ -140,6 +150,15 @@ def main():
                 '$\\sigma(\\Theta_{ab})$, $a,b\\geq1$ & unconstrained & connected $>3\\sigma$ \\\\\n\\midrule\n')
         f.write('\n'.join(jrows) + '\n\\bottomrule\n\\end{tabular}\n')
     anNumbers.writeNumbers('numbers_precision.tex', numbers, __file__)
+
+
+def closerAngles(d):
+    """Leptonic-W helicity angles with the neutrino p_z solution closer to the true one (an ideal choice)."""
+    from bvana import neutrino
+    lep, nu, _, nuIsF = tc.leptonicSide(d)
+    pz1, pz2, _ = neutrino.solutions(lep, nu[1], nu[2], tc.MW)
+    nr = neutrino.p4(nu[1], nu[2], np.where(np.abs(pz1 - nu[3]) < np.abs(pz2 - nu[3]), pz1, pz2))
+    return tc.anglesOf(lep + nr, np.where(nuIsF, nr, lep))
 
 
 def fmtRange(x):

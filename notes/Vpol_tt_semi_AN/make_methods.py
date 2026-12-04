@@ -1,55 +1,80 @@
-"""Comparison of extraction methods for the hadronic-W density matrix in tt l+jets at generator level: precision,
-closure, and dependence on the simulation (hadronisation model, colour reconnection, FSR scale).
+"""Comparison of extraction methods for the hadronic-W density matrix and their closure (Section "Extraction methods"),
+tt l+jets at generator level, per W charge.
 
-Environment: coffea container (analysis/condor.py IMAGE; scikit-learn), PYTHONPATH=<repo>/analysis:
-<repo>/.claude/skills/cms-plotting:<this directory>. Run with apptainer on an interactive node (minutes) or on condor.
-Inputs: vpolcommon.RECORDS/<sample>_jets.npz, _variants.npz, _tt.npz, _truth.npz of TEMPLATES and the variation
-samples (CP5-CR2 reshowered from the same LHE events as the templates; Herwig 7 from the independent TTsemi sample) (ttcommon.loadJets: hadronic-W jets, true W pT 200-450 GeV, |eta| < 2.4). Per W charge:
-- methods (all eight parameters free, ratio model of bvana.polar, response by reweighting the true decay angles to
-  W_rho / W_rho_gen with rho_gen the production rho of the charge):
-  'linear moments': the 7 energy-flow and 5 charge-flow (kappa = 0.5) E1C estimators;
-  'quadratic moments': the same plus the products of each charge-flow with each energy-flow estimator;
-  'binned likelihood': indicators of 48 bins (P2 hat: 4 quantiles x azimuth of (cos 2phi, sin 2phi) hat: 4 x Q_z:
-  3 quantiles); a Poisson likelihood with templates linear in theta has the same expected precision as the moments
-  of the bin indicators;
-  'optimal observables': regressions t_a(x) of the per-jet score w_a(Omega) / W_gen(Omega) (bvana.joint basis) on
-  the jet features x (all estimators above, kappa = 0.3, 1 charge flows, jet pT, eta, mass, groomed mass, M2), by
-  gradient-boosted trees trained on a separate quarter of the events; the fit uses their moments;
-- splits by event number: quarter 2 trains the regressions, quarters 0-1 give the response, quarter 3 the per-jet
-  covariance and the closure pseudo-data;
-- precision: projected covariance at the expected yield per ttcommon.LUMI; for the odd parameters also a no-information
-  reference (all charge-flow columns permuted across jets), whose finite sigma is the template-noise floor;
-- closure: quarter 3 reweighted to rho_gen + delta (each parameter shifted by 0.05 in turn), fit, pull with the
-  pseudo-data covariance;
-- simulation dependence: the variation samples fitted with the nominal response, shift from the fit of the nominal sample
-  showered from the same LHE events (bootstrap errors of both in quadrature: conservative, the samples share partons); FSR:
-  quarter 3 weighted with the shower weight FSR x2 (and x1/2), shift from its unweighted fit; MC uncertainty of each
-  shift from a Poisson bootstrap of the shifted sample (NBOOT replicas).
-Outputs: methods_table_sigma.tex, methods_table_robust.tex, numbers_methods.tex.
+Samples (independent MadGraph runs of the same unpolarized decay chain): TEMPLATES give the response, PSEUDO the
+pseudo-data, TRAIN the training of the learned observables. Selection: ttcommon.genSelection (leading jet, mass window)
+through ttcommon.loadHP (hard-process truth), W pT 200-450 GeV, |eta_W| < 2.4, all candidates of the selection (W jets
+and others: the response contains them, the pseudo-data have the same composition).
+Methods (all with the response of bvana.polar from the TEMPLATES reweighted with the hard-process decay angles, reference
+= the production rho; all eight parameters free when charge observables are used, else the odd ones fixed):
+  'linear moments': the seven energy-flow (E3d) and five charge-flow (kappa = 0.5) E1C observables;
+  'quadratic moments': the same and the products of each charge-flow with each energy-flow observable;
+  'binned (energy flow)': indicators of NBIN_P2 quantile bins of P2 hat x NBIN_Q2 bins of the azimuth of Q2 x NBIN_D bins
+      of the azimuth of D (one bin left out); the moments of bin indicators have the expected precision of a Poisson
+      likelihood of the bin counts with templates linear in rho;
+  'learned observables': gradient-boosted regressions t_a(x) of the per-jet score w_a(Omega)/W_gen(Omega) (bvana.joint
+      basis densities) on the jet features x (the observables above, kappa = 0.3 and 1 charge flows, jet pT, eta, mass,
+      soft-drop mass, M2), trained on TRAIN; their moments are fitted.
+Precision: debiased Fisher information at the expected yield per ttcommon.LUMI (30 template replicas); no-information
+controls: the charge observables permuted across jets (odd parameters) and all observables of a jet paired with the decay
+angles of another jet (all parameters).
+Closure: NPSEUDO independent pseudo-experiments (disjoint subsamples of PSEUDO by event number), each reweighted to a
+density matrix with every even parameter shifted from the production by a random amount in [-0.05, 0.05] (odd parameters
+at the production values), fitted with the TEMPLATES response; pulls with the total uncertainty (fit plus the
+template-replica spread); mean, width and chi^2 probability per parameter (the template noise is common to the
+pseudo-experiments, a small correlation for templates much larger than a subsample). Residual against the distance from the template: the
+pseudo-data reweighted to rho_00, Re rho_+-, Re D shifted by s in [-0.15, 0.25], with the template-replica band.
+Generalisation of the learned observables: trained on TRAIN, the precision with the response from TEMPLATES (independent
+events) and the closure on PSEUDO (independent events).
+
+Environment: coffea container (analysis/condor.py IMAGE; scikit-learn) or mambaforge dev with scikit-learn,
+PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<repo>/.claude/skills/cms-plotting:<this directory>.
+Inputs: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz of TEMPLATES, PSEUDO, TRAIN.
+Outputs: methods_table_sigma.tex, methods_table_closure.tex, numbers_methods.tex, <figures>/methods_residuals.pdf/png,
+methods_pulls.pdf/png.
 """
+import os
+
+import matplotlib.pyplot as plt
 import numpy as np
 
 import anNumbers
+import anPaths
+import cmsplot
 import make_estimators as me
 import ttcommon as tc
-import vpolcommon as vc
-from bvana import joint, polar
+from bvana import joint, polar, spin
 
-TEMPLATES = ['TTsemi_ext1']
-# variation: (sample, nominal sample showered from the same LHE events); shifts are fit differences, because the
-# Herwig truth record does not follow the Pythia decay-quark convention
-VARIATIONS = {'Herwig 7': ('TTsemi_Herwig', 'TTsemi'), 'CP5-CR2': ('TTsemi_ext1_CP5CR2', 'TTsemi_ext1')}
-FSR = {'FSR x2': 1, 'FSR x1/2': 0}          # PSWeight columns (fsr.murfac=2.0, 0.5)
-NBOOT = 20
-METHODS = ['linear moments', 'quadratic moments', 'binned likelihood', 'optimal observables']
-SHOW = ['rho_00', 'Re_rho_pm', 'Im_rho_pm', 'Re_D', 'Im_D', 'Delta', 'Re_S', 'Im_S']
-LATEX = {'rho_00': '$\\rho_{00}$', 'Re_rho_pm': '$\\Re\\rho_{+-}$', 'Im_rho_pm': '$\\Im\\rho_{+-}$',
-         'Re_D': '$\\Re D$', 'Im_D': '$\\Im D$', 'Delta': '$\\Delta$', 'Re_S': '$\\Re S$', 'Im_S': '$\\Im S$'}
+TEMPLATES = ['TTsemi_tmpl1', 'TTsemi_tmpl2']
+PSEUDO = 'TTsemi_tmpl0'
+TRAIN = 'TTsemi_chain'
+NBOOT = 30
+NPSEUDO = 20
+NBIN_P2, NBIN_Q2, NBIN_D = 5, 6, 4
+METHODS = ['linear moments', 'quadratic moments', 'binned (energy flow)', 'learned observables']
+NAMES = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\\Im D$', '$\\Delta$', '$\\Re S$',
+         '$\\Im S$']
+
+
+def load(samples):
+    parts = [tc.loadHP(s) for s in samples]
+    for p in parts:
+        p['w'] = p['w'] / len(parts)
+    keys = set.intersection(*(set(p) for p in parts))
+    d = {k: np.concatenate([p[k] for p in parts]) for k in keys}
+    k = (d['hp_Wh_pt'] >= tc.PT_RANGE[0]) & (d['hp_Wh_pt'] < tc.PT_RANGE[1]) & (np.abs(d['hp_Wh_eta']) < 2.4)
+    k &= np.all(np.isfinite(features(d)), axis=0)
+    return {key: x[k] for key, x in d.items()}
 
 
 def linear(d):
     return np.concatenate([me.cols(d, 'E3d', me.EVEN_EST, slice(None)),
                            me.cols(d, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))])
+
+
+def quadratic(g):
+    e, q = g[:7], g[7:12]
+    return np.concatenate([g, (q[:, None] * e[None]).reshape(-1, g.shape[1])])
 
 
 def features(d):
@@ -58,28 +83,20 @@ def features(d):
     return np.concatenate([linear(d)] + extra + [kin])
 
 
-def quadratic(g):
-    """The linear estimators and the products of each charge-flow estimator with each energy-flow one (rows 0-6
-    energy flow, 7-11 charge flow): the charge information depends on the decay configuration. All pairwise products
-    make the covariance nearly singular and the fit unstable."""
-    e, q = g[:7], g[7:12]
-    return np.concatenate([g, (q[:, None] * e[None]).reshape(-1, g.shape[1])])
-
-
 class Binning:
     def __init__(self, g):
-        self.p2 = np.quantile(g[0], [0.25, 0.5, 0.75])
-        self.qz = np.quantile(g[7], [1 / 3, 2 / 3])
+        self.p2 = np.quantile(g[0], np.linspace(0, 1, NBIN_P2 + 1)[1:-1])
 
     def __call__(self, g):
         a = np.digitize(g[0], self.p2)
-        b = np.clip(((np.arctan2(g[2], g[1]) + np.pi) / (np.pi / 2)).astype(int), 0, 3)
-        c = np.digitize(g[7], self.qz)
-        idx = (a * 4 + b) * 3 + c
-        return (idx[None, :] == np.arange(1, 48)[:, None]).astype(float)       # 47: one bin is implied
+        b = np.clip(((np.arctan2(g[2], g[1]) + np.pi) / (2 * np.pi / NBIN_Q2)).astype(int), 0, NBIN_Q2 - 1)
+        c = np.clip(((np.arctan2(g[6], g[5]) + np.pi) / (2 * np.pi / NBIN_D)).astype(int), 0, NBIN_D - 1)
+        idx = (a * NBIN_Q2 + b) * NBIN_D + c
+        n = NBIN_P2 * NBIN_Q2 * NBIN_D
+        return (idx[None, :] == np.arange(1, n)[:, None]).astype(float)
 
 
-class Optimal:
+class Learned:
     """Gradient-boosted regressions of the eight scores on the jet features."""
 
     def __init__(self, x, score, w):
@@ -95,132 +112,177 @@ class Optimal:
         return np.array([m.predict(x.T) for m in self.models])
 
 
-def chargeData(sample, sgn):
-    d = tc.loadJets(sample)
-    d = {k: v[np.sign(d['V_id']) == sgn] for k, v in d.items()}
-    t = vc.load(sample, 'truth')
-    # l+jets events only: the Herwig sample is not filtered at generation and also holds all-jets events
-    t = {k: v[(np.sign(t['V_id']) == sgn) & np.isin(t['event'], tc.loadTT(sample)['event'])] for k, v in t.items()}
-    return d, t
+def covOfMeans(g, w):
+    dg = g - np.average(g, axis=1, weights=w)[:, None]
+    return (dg * w) @ dg.T / w.sum() / w.sum()
 
 
-def concat(parts):
-    keys = set.intersection(*(set(p) for p in parts))
-    return {k: np.concatenate([p[k] for p in parts]) for k in keys}
+def precision(g, d, r0, free, rng):
+    th, ph, w = d['thetaStar'], d['phiStar'], d['w']
+    one = np.ones(len(w))
+    resp = polar.responseMatrix(g, th, ph, one, r0, w)
+    reps = polar.responseReplicas(g, th, ph, one, r0, w, nboot=NBOOT, rng=rng)
+    return polar.precisionFromInformation(polar.debiasedInformation(resp, reps, polar.paramsToTheta(r0), covOfMeans(g, w),
+                                                                     free)), resp, reps
+
+
+def fitTotal(gP, wP, resp, reps, free, fixed):
+    """Fit and its total variance: the fit covariance plus the spread over the template replicas."""
+    gbar, cov = polar.meanAndCov(gP, wP)
+    val, V = polar.fitTheta(gbar, cov, resp, free, fixed)
+    alt = np.array([polar.fitTheta(gbar, cov, r, free, fixed)[0] for r in reps])
+    return val, np.diag(V) + alt.var(axis=0, ddof=1)
 
 
 def main():
-    lo, hi = tc.PT_RANGE
-    sigRows, robRows, numbers = [], [], {}
-    for charge, sgn in (('plus', 1), ('minus', -1)):
-        parts = [chargeData(s, sgn) for s in TEMPLATES]
-        d, t = concat([p[0] for p in parts]), concat([p[1] for p in parts])
-        g0 = linear(d)
-        ok = np.all(np.isfinite(features(d)), axis=0)
-        d = {k: v[ok] for k, v in d.items()}
-        rgen = vc.productionRho('TTsemi', t, lo, hi)[0]
-        tgen = polar.paramsToTheta(rgen)
-        q = d['event'] % 4
-        th, ph = d['thetaStar'], d['phiStar']
-        pm = np.ones(len(th))
-        wGen = polar.decayDensity(th, ph, rgen, pm)
-        score = joint.basisDensities(th, ph, 1.0)[1:] / wGen
-        x = features(d)
-        opt = Optimal(x[:, q == 2], score[:, q == 2], d['w'][q == 2])
-        binning = Binning(linear(d)[:, q < 2])
-        obsFn = {'linear moments': linear, 'quadratic moments': lambda dd: quadratic(linear(dd)),
-                 'binned likelihood': lambda dd: binning(linear(dd)), 'optimal observables': lambda dd: opt(features(dd))}
-        tmpl, cv = q < 2, q == 3
-        perm = np.random.default_rng(2).permutation(len(th))
-        dPerm = {k: (v[perm] if k.startswith('Qk') else v) for k, v in d.items()}
-        variations = {}
-        for name, (smp, ref) in VARIATIONS.items():
-            pair = []
-            for s_ in (smp, ref):
-                dv, _ = chargeData(s_, sgn)
-                okv = np.all(np.isfinite(features(dv)), axis=0)
-                pair.append({k: v[okv] for k, v in dv.items()})
-            variations[name] = pair
+    cmsplot.style()
+    rng = np.random.default_rng(5)
+    numbers, srows, crows = {}, [], []
+    T, P, R = load(TEMPLATES), load([PSEUDO]), load([TRAIN])
+    numbers['methNTempl'] = '%d' % len(T['w'])
+    numbers['methNPseudo'] = '%d' % len(P['w'])
+    resid, allPulls = {}, {}
+    for sgn, ch in ((1, 'plus'), (-1, 'minus')):
+        sel = lambda d: {k: v[np.sign(d['V_id']) == sgn] for k, v in d.items()}
+        t, p, r = sel(T), sel(P), sel(R)
+        r0 = tc.productionRhoHP(TEMPLATES[0], sgn)
+        t0 = polar.paramsToTheta(r0)
+        scoreR = joint.basisDensities(r['thetaStar'], r['phiStar'], 1.0)[1:] / \
+            polar.decayDensity(r['thetaStar'], r['phiStar'], r0, np.ones(len(r['w'])))
+        learned = Learned(features(r), scoreR, r['w'])
+        binning = Binning(linear(t))
+        obs = {'linear moments': (linear, polar.THETA), 'quadratic moments': (lambda d: quadratic(linear(d)), polar.THETA),
+               'binned (energy flow)': (lambda d: binning(linear(d)), polar.EVEN),
+               'learned observables': (lambda d: learned(features(d)), polar.THETA)}
+        permQ = rng.permutation(len(t['w']))
+        tq = dict(t)
+        for e in polar.CHARGE_ESTIMATORS:
+            tq['Qk0.5__' + e] = t['Qk0.5__' + e][permQ]
+        permA = rng.permutation(len(t['w']))
+        ta = dict(t)
+        ta['thetaStar'], ta['phiStar'] = t['thetaStar'][permA], t['phiStar'][permA]
         for m in METHODS:
-            g = obsFn[m](d)
-            resp = polar.responseMatrix(g[:, tmpl], th[tmpl], ph[tmpl], pm[tmpl], rgen, d['w'][tmpl])
-            gC, wC = g[:, cv], d['w'][cv]
-            dg = gC - np.average(gC, axis=1, weights=wC)[:, None]
-            perJet = (dg * wC) @ dg.T / wC.sum()
-            sig = np.sqrt(np.diag(polar.projectedCov(resp, tgen, perJet / d['w'].sum(), polar.THETA)))
-            sigRows.append('%s & %s & %s \\\\' % ('$W^+$' if sgn > 0 else '$W^-$', m,
-                                                  ' & '.join('$%.4f$' % s for s in sig)))
-            # no-information reference for the odd parameters: all charge-flow columns permuted across jets (one
-            # permutation), same response pipeline; an odd sigma is resolved only if clearly below it
-            gP = obsFn[m](dPerm)
-            respP = polar.responseMatrix(gP[:, tmpl], th[tmpl], ph[tmpl], pm[tmpl], rgen, d['w'][tmpl])
-            gPC = gP[:, cv]
-            dgP = gPC - np.average(gPC, axis=1, weights=wC)[:, None]
-            covP = (dgP * wC) @ dgP.T / wC.sum() / d['w'].sum()
-            sigP = np.sqrt(np.diag(polar.projectedCov(respP, tgen, covP, polar.THETA)))
-            sigRows.append(' & \\quad no information & %s \\\\' % ' & '.join(
-                '--' if a < 5 else '$%.4f$' % sigP[a] for a in range(8)))
-            numbers['methFloor%sDelta%s' % (''.join(w.capitalize() for w in m.split()), charge)] = '%.4f' % sigP[5]
-            # closure: quarter 3 reweighted to shifted rho, pulls with the pseudo-data covariance
+            fn, free = obs[m]
+            fixed = None if free is polar.THETA else dict(zip(polar.ODD, t0[5:]))
+            gT = fn(t)
+            s, resp, reps = precision(gT, t, r0, free, rng)
+            sQ = precision(fn(tq), t, r0, free, rng)[0] if free is polar.THETA and m != 'learned observables' else None
+            sA = precision(gT, ta, r0, free, rng)[0]
+            fmt = lambda x: '$%.4f$' % x if np.isfinite(x) else 'unconstr.'
+            full = lambda v: list(v) + [np.nan] * (8 - len(v))
+            srows.append('%s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if m == METHODS[0] else '', m,
+                                                 ' & '.join(fmt(x) if not np.isnan(x) or x == np.inf else '--'
+                                                            for x in full(s))))
+            if sQ is not None:
+                srows.append(' & \\quad control: charge permuted & %s \\\\' % ' & '.join(
+                    fmt(x) if not np.isnan(x) else '--' for x in full(sQ)))
+            srows.append(' & \\quad control: angles of another jet & %s \\\\' % ' & '.join(
+                fmt(x) if not np.isnan(x) else '--' for x in full(sA)))
+            key = ''.join(w_.capitalize() for w_ in m.replace('(', '').replace(')', '').split())
+            numbers['methSig%sRhoZero%s' % (key, ch)] = '%.4f' % s[0]
+            numbers['methSig%sReD%s' % (key, ch)] = '%.4f' % s[3]
+            numbers['methCtrlUnc%s%s' % (key, ch)] = '%d' % int(np.sum(~np.isfinite(sA)))
+            # closure: NPSEUDO independent pseudo-experiments (disjoint subsamples of PSEUDO by event number), each
+            # reweighted to a target with every even parameter shifted by a random amount in [-0.05, 0.05]
+            gP = fn(p)
             pulls = []
-            for a in range(8):
-                tt_ = tgen.copy()
-                tt_[a] += 0.05
-                rw = polar.decayDensity(th[cv], ph[cv], polar.thetaToParams(tt_), pm[cv]) / wGen[cv]
-                gbar, cov = polar.meanAndCov(gC, wC * rw)
-                val, vcov = polar.fitTheta(gbar, cov, resp, polar.THETA)
-                pulls.append((val[a] - tt_[a]) / np.sqrt(vcov[a, a]))
-            # simulation dependence: shifts with their MC uncertainty (Poisson bootstrap of the shifted sample)
-            rng = np.random.default_rng(5)
-
-            def fitW(gv, w):
-                gbar, cov = polar.meanAndCov(gv, w)
-                return polar.fitTheta(gbar, cov, resp, polar.THETA)[0]
-
-            shifts = {}
-            for name, (dv, dr) in variations.items():
-                gv, gr = obsFn[m](dv), obsFn[m](dr)
-                val = fitW(gv, dv['w']) - fitW(gr, dr['w'])
-                bv = np.array([fitW(gv, dv['w'] * rng.poisson(1.0, len(dv['w']))) for _ in range(NBOOT)])
-                br = np.array([fitW(gr, dr['w'] * rng.poisson(1.0, len(dr['w']))) for _ in range(NBOOT)])
-                shifts[name] = (val, np.hypot(bv.std(axis=0, ddof=1), br.std(axis=0, ddof=1)))
-            for name, col in FSR.items():
-                fw = d['PSWeight'][cv, col]
-                val = fitW(gC, wC * fw) - fitW(gC, wC)
-                boot = []
-                for _ in range(NBOOT):
-                    pw = rng.poisson(1.0, len(wC))
-                    boot.append(fitW(gC, wC * fw * pw) - fitW(gC, wC * pw))
-                shifts[name] = (val, np.std(boot, axis=0, ddof=1))
-            cells = ['$%.1f$' % np.max(np.abs(pulls))]
-            for name in list(VARIATIONS) + list(FSR):
-                val, err = shifts[name]
-                signif = np.abs(val) > 3 * err
-                big = int(np.argmax(np.where(signif, np.abs(val), -1))) if signif.any() else None
-                cells.append('$%+.3f \\pm %.3f$; %d%s' % (val[0], err[0], signif.sum(), '' if big is None else
-                                                          ' (%s $%+.3f$)' % (LATEX[SHOW[big]], val[big])))
-                if m == 'linear moments':
-                    key = {'Herwig 7': 'Herwig', 'CP5-CR2': 'CRTwo', 'FSR x2': 'FSRup', 'FSR x1/2': 'FSRdown'}[name]
-                    numbers['methShiftRhoZero%s%s' % (key, charge)] = '%+.3f' % val[0]
-                    numbers['methShiftRhoZeroErr%s%s' % (key, charge)] = '%.3f' % err[0]
-            robRows.append('%s & %s & %s \\\\' % ('$W^+$' if sgn > 0 else '$W^-$', m, ' & '.join(cells)))
-            key = ''.join(w.capitalize() for w in m.split())
-            numbers['methSig%sRhoZero%s' % (key, charge)] = '%.4f' % sig[0]
-            numbers['methSig%sDelta%s' % (key, charge)] = '%.4f' % sig[5]
-            numbers['methSig%sReD%s' % (key, charge)] = '%.4f' % sig[3]
-        sigRows.append('\\addlinespace')
-        robRows.append('\\addlinespace')
+            idx = [polar.THETA.index(q) for q in polar.EVEN]
+            dens0 = polar.decayDensity(p['thetaStar'], p['phiStar'], r0, np.ones(len(p['w'])))
+            part = p['event'] % NPSEUDO
+            for i in range(NPSEUDO):
+                ki = part == i
+                target = t0.copy()
+                target[:5] += rng.uniform(-0.05, 0.05, 5)
+                rw = polar.decayDensity(p['thetaStar'][ki], p['phiStar'][ki], polar.thetaToParams(target),
+                                        np.ones(ki.sum())) / dens0[ki]
+                val, var = fitTotal(gP[:, ki], p['w'][ki] * rw, resp, reps, free, fixed)
+                full_ = np.zeros(8)
+                full_[[polar.THETA.index(q) for q in free]] = val
+                vv = np.full(8, np.nan)
+                vv[[polar.THETA.index(q) for q in free]] = var
+                pulls.append([(full_[a] - target[a]) / np.sqrt(vv[a]) for a in idx])
+            pulls = np.array(pulls)
+            mu, sd = pulls.mean(axis=0), pulls.std(axis=0, ddof=1)
+            from scipy.stats import chi2
+            c2 = np.sum(pulls ** 2, axis=0)
+            prob = chi2.sf(c2, len(pulls))
+            crows.append('%s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if m == METHODS[0] else '', m, ' & '.join(
+                '$%+.2f$ / $%.2f$' % (a, b) for a, b in zip(mu, sd))))
+            numbers['methPullMaxMean%s%s' % (key, ch)] = '%.2f' % np.max(np.abs(mu))
+            numbers['methPullMinWidth%s%s' % (key, ch)] = '%.2f' % sd.min()
+            numbers['methPullMaxWidth%s%s' % (key, ch)] = '%.2f' % sd.max()
+            numbers['methPullMinProb%s%s' % (key, ch)] = '%.2f' % prob.min()
+            allPulls.setdefault(key, []).append(pulls.ravel())
+            if m == 'linear moments':
+                resid[ch] = residuals(gP, p, resp, reps, free, t0, dens0)
+                resid[ch + 'pulls'] = pulls
+    for key, v in allPulls.items():
+        v = np.concatenate(v)
+        numbers['methPullAllMean' + key] = '%+.2f' % v.mean()
+        numbers['methPullAllMeanErr' + key] = '%.2f' % (v.std(ddof=1) / np.sqrt(len(v)))
+        numbers['methPullAllWidth' + key] = '%.2f' % v.std(ddof=1)
+        numbers['methPullAllN' + key] = '%d' % len(v)
     with open('methods_table_sigma.tex', 'w') as f:
         f.write('%% Generated by make_methods.py; do not edit.\n\\begin{tabular}{ll' + 'c' * 8 + '}\n\\toprule\n')
-        f.write('$W$ & Method & %s \\\\\n\\midrule\n' % ' & '.join(LATEX[p] for p in SHOW))
-        f.write('\n'.join(sigRows[:-1]) + '\n\\bottomrule\n\\end{tabular}\n')
-    with open('methods_table_robust.tex', 'w') as f:
-        f.write('%% Generated by make_methods.py; do not edit.\n\\begin{tabular}{llccccc}\n\\toprule\n')
-        f.write('$W$ & Method & closure: max $|$pull$|$ & \\multicolumn{4}{c}{shift of $\\rho_{00}$; number of '
-                'parameters shifted by $>3$ MC s.d. (largest)} \\\\\n & & & %s \\\\\n\\midrule\n' %
-                ' & '.join(list(VARIATIONS) + list(FSR)))
-        f.write('\n'.join(robRows[:-1]) + '\n\\bottomrule\n\\end{tabular}\n')
+        f.write('$W$ & method & %s \\\\\n\\midrule\n' % ' & '.join(NAMES))
+        f.write('\n'.join(srows) + '\n\\bottomrule\n\\end{tabular}\n')
+    with open('methods_table_closure.tex', 'w') as f:
+        f.write('%% Generated by make_methods.py; do not edit.\n\\begin{tabular}{ll' + 'c' * 5 + '}\n\\toprule\n')
+        f.write('$W$ & method & %s \\\\\n\\midrule\n' % ' & '.join(NAMES[:5]))
+        f.write('\n'.join(crows) + '\n\\bottomrule\n\\end{tabular}\n')
+    plotResiduals(resid)
     anNumbers.writeNumbers('numbers_methods.tex', numbers, __file__)
+
+
+def residuals(gP, p, resp, reps, free, t0, dens0):
+    """(fit - target)/sigma against the shift s of rho_00, Re rho_+- (s/2), Re D (s/2), and the template-replica band."""
+    out = {}
+    shifts = np.linspace(-0.15, 0.25, 9)
+    for a, scale in ((0, 1.0), (1, 0.5), (3, 0.5)):
+        rows = []
+        for s in shifts:
+            target = t0.copy()
+            target[a] += scale * s
+            rw = polar.decayDensity(p['thetaStar'], p['phiStar'], polar.thetaToParams(target),
+                                    np.ones(len(p['w']))) / dens0
+            gbar, cov = polar.meanAndCov(gP, p['w'] * rw)
+            val, V = polar.fitTheta(gbar, cov, resp, polar.THETA)
+            alt = np.array([polar.fitTheta(gbar, cov, r, polar.THETA)[0][a] for r in reps])
+            sig = np.sqrt(V[a, a])
+            rows.append(((val[a] - target[a]) / sig, alt.std(ddof=1) / sig))
+        out[a] = (shifts * scale, np.array(rows))
+    return out
+
+
+def plotResiduals(resid):
+    fig, axes = plt.subplots(1, 3, figsize=(24, 7))
+    for j, (a, lab) in enumerate(((0, r'$\rho_{00}$'), (1, r'$\Re\rho_{+-}$'), (3, r'$\Re D$'))):
+        ax = axes[j]
+        for ch, color, name in (('plus', 'C0', r'$W^+$'), ('minus', 'C1', r'$W^-$')):
+            s, r = resid[ch][a]
+            ax.fill_between(s, r[:, 0] - r[:, 1], r[:, 0] + r[:, 1], color=color, alpha=0.25)
+            ax.plot(s, r[:, 0], 'o-', color=color, label=name + ' (band: template statistics)')
+        ax.axhline(0, color='gray', lw=1)
+        ax.set_xlabel('shift of ' + lab + ' from the template')
+        ax.set_ylabel('(fit $-$ target) / $\\sigma$, ' + lab)
+        if j == 0:
+            cmsplot.label(ax)
+        ax.legend(loc='upper right', fontsize=13)
+    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'methods_residuals'))
+    fig, axes = plt.subplots(1, 5, figsize=(30, 6))
+    for a in range(5):
+        ax = axes[a]
+        for ch, color in (('plus', 'C0'), ('minus', 'C1')):
+            ax.hist(resid[ch + 'pulls'][:, a], bins=np.linspace(-4, 4, 21), histtype='step', color=color, lw=2,
+                    label=r'$W^%s$' % ('+' if ch == 'plus' else '-'))
+        x = np.linspace(-4, 4, 200)
+        ax.plot(x, NPSEUDO * 0.4 * np.exp(-x * x / 2) / np.sqrt(2 * np.pi), 'k--', lw=1, label='unit Gaussian')
+        ax.set_xlabel('pull, ' + NAMES[a])
+        ax.set_ylabel('Pseudo-experiments / 0.4')
+        if a == 0:
+            cmsplot.label(ax)
+        ax.legend(fontsize=12)
+    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'methods_pulls'))
 
 
 if __name__ == '__main__':
