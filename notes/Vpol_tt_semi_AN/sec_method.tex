@@ -50,12 +50,12 @@ G(\Phi,\Omega)=\int dX\,p(X\,|\,\Phi,\Omega)\,g(X)\,s(X).
 \end{equation}
 Since $W_\rho$ is linear in $\rho$ (Section~\ref{sec:formalism:decay}), $E_\rho[g\,s]$ is linear in $\rho$, and so is the
 selected fraction $E_\rho[s]$ (the case $g=1$). The mean of $g$ over the selected events is their ratio. In terms of the
-parameters $\theta$ of $\rho$,
+parameters $\xi$ of $\rho$,
 \begin{equation}
 \label{eq:response}
-\langle g_k\rangle_\theta=\frac{E_\theta[g_k\,s]}{E_\theta[s]}=\frac{c_k+\sum_aR_{ka}\theta_a}{1+\sum_a a_a\theta_a},
+\langle g_k\rangle_\xi=\frac{E_\xi[g_k\,s]}{E_\xi[s]}=\frac{c_k+\sum_aR_{ka}\xi_a}{1+\sum_a a_a\xi_a},
 \end{equation}
-with three sets of constants: $c_k$, the mean at $\theta=0$; $R_{ka}$, the \emph{response}, how much the numerator changes
+with three sets of constants: $c_k$, the mean at $\xi=0$; $R_{ka}$, the \emph{response}, how much the numerator changes
 per unit of parameter $a$; and $a_a$, the relative change of the number of selected events per unit of parameter $a$
 (the decay-dependent acceptance). This is the central equation of the method. Three remarks:
 \begin{itemize}
@@ -89,18 +89,20 @@ w_\rho(\Phi,\Omega)=\frac{W_\rho(\Omega)}{W_{\rho_{\mathrm{gen}}(\Phi)}(\Omega)}
 and nothing else would have changed, because the production $p(\Phi)$ and the evolution after the decay $p(X|\Phi,\Omega)$
 do not depend on $\rho$ (Eq.~\eqref{eq:factor}). The weighted simulated sample is therefore a sample of events with density
 matrix $\rho$: weighted averages of $g\,s$ and of $s$ estimate the numerator and the denominator of
-Eq.~\eqref{eq:response} for that $\rho$ (importance sampling). Evaluating them for $\theta=0$ and for each unit vector
-$\theta=e_a$ gives $c$, $R$ and $a$ (\code{bvana.polar.responseMatrix}; \code{bvana.joint.ratioTemplates} for the joint
+Eq.~\eqref{eq:response} for that $\rho$ (importance sampling). Evaluating them for $\xi=0$ and for each unit vector
+$\xi=e_a$ gives $c$, $R$ and $a$ (\code{bvana.polar.responseMatrix}; \code{bvana.joint.ratioTemplates} for the joint
 matrix of two $W$ bosons, with the product of the two decay distributions). The reweighting does not change the simulated
 events, it changes how much each counts; ``reweighting with the true decay angles'' means that the weight is a function of
 the generated decay angles of the event only.
 
 In practice a single density matrix $\rho_{\mathrm{gen}}$, the production matrix of the simulated sample in the bin, is
 used in the denominator of Eq.~\eqref{eq:rw}. This makes the reweighting exact for the decay distribution averaged over
-the bin, and leaves the variation of $\rho$ with $\Phi$ within the bin as in the simulation: the reweighted sample
-describes a world in which the density matrix moves by the same amount everywhere in the bin. This is the production-model
-dependence of the previous section; Section~\ref{sec:sim:pol} measures it with independently generated polarized samples
-and shows how it can be removed for $t\bar t$ with a local reweighting.
+the bin, but not locally: every event's decay density is multiplied by the same ratio
+$W(\Omega;\rho)/W(\Omega;\rho_{\mathrm{gen}})$, whatever its own density matrix $\rho(\Phi)$, so the reweighted local decay
+density $W(\Omega;\rho(\Phi))\,W(\Omega;\rho)/W(\Omega;\rho_{\mathrm{gen}})$ is in general not that of any density matrix,
+and the dependence of the decay on the production within the bin stays that of the simulation. This is the production-model
+dependence of the previous section; Section~\ref{sec:method:rwtest} measures it with the exactly polarized
+(matrix-element-weighted) samples and compares the decay-angle weights with a local reweighting for $t\bar t$.
 
 The truth used in the weight must be the decay angles of the hard process, because the density matrix is defined by the
 hard process. After the shower the $W$ momentum can differ slightly from the hard process (the $W$ absorbs the recoil of
@@ -114,49 +116,97 @@ $|M_\lambda|^2/|M|^2$: they have the decay distribution \emph{and} the productio
 state. Reweighting the unpolarized events with the decay-angle weights of Eq.~\eqref{eq:rw} instead gives a sample with the
 correct average density matrix but the production kinematics of the unpolarized sample. Comparing the two on the same
 events isolates the effect of the production, with almost no statistical noise (both are weightings of the same events;
-the uncertainties of the differences come from a bootstrap of the events, 200 replicas). Three weightings are compared
-with the exact one (Table~\ref{tab:rwdist}, \code{make\_polsim.py}):
+the uncertainties of the differences come from a bootstrap of the events, 200 replicas). Two decay-angle weightings are
+compared with the exact one (Table~\ref{tab:rwdist}, \code{make\_polsim.py}); each comparison is the $\chi^2$ of the
+unit-area histograms in 20 quantile bins, whose expectation is 20 if the two weightings give the same distribution.
 \begin{itemize}
 \item \emph{Uniform decay-angle weights} to the polarized density matrix in frame F. By construction they must reproduce
-the frame-F decay angles exactly, and they do ($\chi^2=\psChiLongUniformcosFplus$ and $\psChiLongUniformphiFplus$ for
-$\cos\theta$ and $\phi$ of the longitudinal $W^+$, 19 degrees of freedom; Table~\ref{tab:rwdist}). They do not reproduce
-the production: the top transverse momentum ($\chi^2=\psChiLongUniformtopptplus$), $m_{t\bar t}$, the $W$ direction in
-the top rest frame and the $W$ transverse momentum differ strongly, as do, as a consequence, the jet observables of the
-selected $W$ jets ($\hat P_2$: $\chi^2=\psChiLongUniformjetPTwoplus$), which depend on the $W$ kinematics.
+the frame-F decay angles, and they do ($\chi^2=\psChiLongUniformcosFplus$ and $\psChiLongUniformphiFplus$ for
+$\cos\theta$ and $\phi$ of the longitudinal $W^+$). They do not reproduce the production: the top transverse momentum
+($\chi^2=\psChiLongUniformtopptplus$), $m_{t\bar t}$, the $W$ direction in the top rest frame and the $W$ transverse
+momentum differ strongly, as do, as a consequence, the jet observables of the selected $W$ jets ($\hat P_2$:
+$\chi^2=\psChiLongUniformjetPTwoplus$), which depend on the $W$ kinematics.
 \item \emph{Local weights} for the longitudinal state: for a $W$ from an unpolarized top, the narrow-width approximation
 gives the density matrix event by event, diagonal in the top rest frame with the helicity fractions $(F_+,F_0,F_-)$; the
-weight $\rho^F_{00}(\Phi)W_{00}(\Omega_F)/W_{\mathrm{top}}(\Omega)$ (Appendix~\ref{app:top}) changes the decay
-\emph{and} the production as a longitudinal $W$ would. It reproduces every distribution of the exact weighting
-(top $\pt$: $\chi^2=\psChiLongLocaltopptplus$; $W$ direction in the top frame: \psChiLongLocalcostopplus; $\hat P_2$:
-\psChiLongLocaljetPTwoplus) except one: the decay angle of the \emph{leptonic} $W$ ($\chi^2=\psChiLongLocalcoslepplus$).
-The local weight treats the top as unpolarized, while the matrix element contains the spin correlation of the $t\bar t$
-pair, through which the hadronic $W$ helicity changes the polarization of the other top and hence the leptonic decay.
-The residual is therefore the $t\bar t$ spin correlation, now measured rather than inferred.
+weight $\rho^F_{00}(\Phi)\,W_{00}(\Omega_F)/W_{\mathrm{top}}(\Omega)$ (Appendix~\ref{app:top}) changes the decay
+\emph{and} the production as a longitudinal $W$ would. Here $\Phi$ are the production kinematics of the event (the top,
+$t\bar t$ and $W$ momenta); $\rho^F_{00}(\Phi)$ is the longitudinal fraction in frame F of the narrow-width density matrix
+$\mathrm{diag}(F_+,F_0,F_-)$, rotated from the top-frame axis to the frame-F axis of this event; $\Omega_F$ are the decay
+angles in frame F and $W_{00}$ the decay density of a purely longitudinal $W$; $\Omega$ are the decay angles about the $W$
+direction in the top rest frame and $W_{\mathrm{top}}$ the decay density of $\mathrm{diag}(F_+,F_0,F_-)$ in them. The
+helicity fractions are measured from the sample itself, and fractions measured below $10^{-3}$ (zero at LO up to
+$m_b^2/m_t^2$) are set to $10^{-3}$ and the three renormalised to unit sum. It removes the large differences of the production: top $\pt$
+$\chi^2=\psChiLongLocaltopptplus$ ($W^+$) and $\psChiLongLocaltopptminus$ ($W^-$) against several thousand for the
+uniform weights; $\hat P_2$ \psChiLongLocaljetPTwoplus{} and \psChiLongLocaljetPTwominus. It does not reproduce every
+distribution within the statistics:
+\begin{itemize}
+\item the decay angles of the \emph{leptonic} $W$ differ strongly ($\cos\theta$: $\chi^2=\psChiLongLocalcoslepplus$,
+$\phi$: \psChiLongLocalphilepplus). The local weight treats the top as unpolarized, while the matrix element contains the
+spin correlation of the $t\bar t$ pair, through which the hadronic $W$ helicity changes the polarization of the other top
+and hence the leptonic decay;
+\item several distributions of the hadronic side show moderate excesses: the laboratory $\cos\theta$
+($\chi^2=\psChiLongLocalcoslabplus$ and \psChiLongLocalcoslabminus), the $W$ direction in the top frame
+(\psChiLongLocalcostopplus{} and \psChiLongLocalcostopminus), and most $W^-$ distributions between 25 and 35. The local
+weight is an approximation (narrow width, unpolarized top, helicity fractions measured from the sample), and these
+residuals are its size; they are not resolved further here.
 \end{itemize}
-These comparisons establish the factorisation assumption of Section~\ref{sec:method:linear} in the simulation: once the
-decay angles and the production kinematics are those of the polarized state, every observable of the jet follows.
+\end{itemize}
+The uniform weights show that the jet observables follow the production kinematics; the local weights show that once the
+production kinematics are approximately those of the polarized state, the jet observables follow to the same
+approximation. A test that does not rely on any reweighting, with independently showered events, follows.
+
+\paragraph{Factorisation with independent showers.} The weighting of the same events tests the decay-angle and production
+weights, but not that the shower of a polarized $W$ is the shower of an unpolarized $W$ with the same decay angles, because
+both share one shower per event. The directly generated longitudinal sample (\code{TTsemi\_W0}, MadGraph's \{0\} decay
+chain, showered independently) is compared with the unpolarized sample weighted with $|M_0|^2/|M|^2$
+(Table~\ref{tab:rwfact}); the direct longitudinal sample is consistent with its definition (Section~\ref{sec:sim:pol}).
+The $\chi^2$ values range from \psFactMin{} to \psFactMax{} for an expectation of about 19: within the statistics of these
+samples (\psFactNDirect{} $W$ jets in the direct sample) the jet observables of a polarized $W$ are those of the reweighted
+unpolarized $W$.
+
+\begin{table}[htbp]
+\centering
+\caption{Independently showered longitudinal sample (\code{TTsemi\_W0}) against the unpolarized sample weighted with
+$|M_0|^2/|M|^2$: $\chi^2$ of the unit-area histograms (20 quantile bins, uncertainties of both samples; expectation
+about 19, one degree of freedom being used by the normalisation),
+$W$ jets with hard-process $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$, no further selection.}
+\label{tab:rwfact}
+\input{polsim_table_fact.tex}
+\end{table}
 
 \paragraph{Extraction bias from the production model.} The polarized samples fitted as pseudo-data with the response of
 the unpolarized sample (all eight parameters, energy-flow and charge-flow observables of the $W$ jets, laboratory frame,
-$200\leq\ptW<450\GeV$) measure how much the production dependence matters (Table~\ref{tab:rwfit}). For the transverse
-state ($\rhoz=\psTruthRhoZeroTransplus$ in the laboratory frame against $\psTruthRhoZeroChainplus$ for the unpolarized
-sample, a change over almost the whole range) the fitted $\rhoz$ is biased by $\psBiasRhoZeroTransInclplus$ ($W^+$) and $\psBiasRhoZeroTransInclminus$
-($W^-$), about a tenth of the change; with the response in four $\ptW$ bins the bias is reduced to
-$\psBiasRhoZeroTransPtplus$ and $\psBiasRhoZeroTransPtminus$, with three $|\eta_W|$ bins to $\psBiasRhoZeroTransEtaplus$
-and $\psBiasRhoZeroTransEtaminus$. For the longitudinal state ($\rhoz=\psTruthRhoZeroLongplus$) the bias is
-$\psBiasRhoZeroLongInclplus$ and $\psBiasRhoZeroLongInclminus$. The other parameters are biased by less than
-$\psMaxBiasTransInclplus$ statistical standard deviations (per $100\fbinv$). The bias scales with the difference between
-the production structure of the data and that of the simulation; for data close to the Standard Model it is a small
-fraction of the difference between the measured and the simulated density matrices. Section~\ref{sec:syst} turns it into
-a systematic uncertainty, and the measurement reduces it by binning in $\ptW$ and $|\eta_W|$ and by iterating the
-templates to the measured density matrices.
+$200\leq\ptW<450\GeV$) measure how much the production dependence matters (Table~\ref{tab:rwfit}). The Monte Carlo (MC) uncertainty of
+each bias comes from 40 Poisson replicas of the LHE events, applied to the templates, the pseudo-data and the truth
+together.
+\begin{itemize}
+\item \emph{Transverse state} ($\rhoz=\psTruthRhoZeroTransplus$ in the laboratory frame against
+$\psTruthRhoZeroChainplus$ for the unpolarized sample, a change over almost the whole range): the fitted $\rhoz$ is biased
+by $\psBiasRhoZeroTransInclplus\pm\psBiasRhoZeroMcTransInclplus$ ($W^+$) and
+$\psBiasRhoZeroTransInclminus\pm\psBiasRhoZeroMcTransInclminus$ ($W^-$), about a tenth of the change. With the response in
+four $\ptW$ bins the bias is $\psBiasRhoZeroTransPtplus\pm\psBiasRhoZeroMcTransPtplus$ and
+$\psBiasRhoZeroTransPtminus\pm\psBiasRhoZeroMcTransPtminus$, with three $|\eta_W|$ bins
+$\psBiasRhoZeroTransEtaplus\pm\psBiasRhoZeroMcTransEtaplus$ and
+$\psBiasRhoZeroTransEtaminus\pm\psBiasRhoZeroMcTransEtaminus$; the reductions by binning are within about two MC standard
+deviations and are not established.
+\item \emph{Longitudinal state} ($\rhoz=\psTruthRhoZeroLongplus$): the bias is
+$\psBiasRhoZeroLongInclplus\pm\psBiasRhoZeroMcLongInclplus$ and $\psBiasRhoZeroLongInclminus\pm\psBiasRhoZeroMcLongInclminus$.
+\item The other parameters are biased by less than about three statistical standard deviations per $100\fbinv$
+(Table~\ref{tab:rwfit}); measured in MC standard deviations, the largest bias of any parameter is
+\psMaxBiasSignifTransInclplus{} ($W^+$) and \psMaxBiasSignifTransInclminus{} ($W^-$) for the transverse state with the
+inclusive response.
+\end{itemize}
+The bias is expected to scale with the difference between the production structure of the data and that of the
+simulation (the reweighting is exact where the density matrix does not vary within the bin). This scaling is not tested
+here with intermediate states; Section~\ref{sec:syst} treats the bias as a systematic uncertainty, and the measurement
+reduces it by iterating the templates to the measured density matrices.
 
 \begin{table}[htbp]
 \centering
 \caption{The unpolarized sample reweighted with decay-angle weights to the polarized density matrices (uniform: frame-F
 density matrix of the polarized state; local: the top-decay weight, longitudinal state only) compared with the exact
-matrix-element weighting of the same events: $\chi^2$ of the unit-area histograms (20 quantile bins, 19 degrees of
-freedom; uncertainties of the differences from 200 bootstrap replicas of the events). Hard-process truth; jet observables
+matrix-element weighting of the same events: $\chi^2$ of the unit-area histograms (20 quantile bins, expectation 20;
+uncertainties of the differences from 200 bootstrap replicas of the events). Hard-process truth; jet observables
 of $W$ jets with $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$.}
 \label{tab:rwdist}
 \resizebox{\textwidth}{!}{\input{polsim_table_dist.tex}}
@@ -165,8 +215,10 @@ of $W$ jets with $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$.}
 \begin{table}[htbp]
 \centering
 \caption{Bias (fit $-$ truth) of the eight parameters of the hadronic $W$ for the exactly polarized samples fitted with
-the response of the unpolarized sample, in units of the statistical uncertainty of the measurement per $100\fbinv$, per
-charge: response inclusive in $200\leq\ptW<450\GeV$, in four $\ptW$ bins and in three $|\eta_W|$ bins.}
+the response of the unpolarized sample, in units of the statistical uncertainty per $100\fbinv$ of the polarized sample
+itself ($\sigma(\rhoz)=\psSigRhoZeroLongplus$ and \psSigRhoZeroTransplus{} for the longitudinal and transverse $W^+$;
+$W$ jets, data statistics only), with its MC uncertainty in the same units, per charge: response inclusive in $200\leq\ptW<450\GeV$, in four $\ptW$ bins and in
+three $|\eta_W|$ bins.}
 \label{tab:rwfit}
 \resizebox{\textwidth}{!}{\input{polsim_table_fit.tex}}
 \end{table}
@@ -174,14 +226,18 @@ charge: response inclusive in $200\leq\ptW<450\GeV$, in four $\ptW$ bins and in 
 \subsection{The fit}
 \label{sec:method:fit}
 With the observed means $\bar g_k$ of $K$ observables and their covariance $C$, Eq.~\eqref{eq:response} multiplied by its
-denominator is linear in $\theta$:
+denominator is linear in $\xi$:
 \begin{equation}
-\bar g_k\Big(1+\sum_aa_a\theta_a\Big)=c_k+\sum_aR_{ka}\theta_a
+\bar g_k\Big(1+\sum_aa_a\xi_a\Big)=c_k+\sum_aR_{ka}\xi_a
 \quad\Longleftrightarrow\quad
-\sum_a\left(R_{ka}-\bar g_ka_a\right)\theta_a=\bar g_k-c_k.
+\sum_a\left(R_{ka}-\bar g_ka_a\right)\xi_a=\bar g_k-c_k.
 \end{equation}
-The parameters follow by generalised least squares in one step, and the covariance of the observed means, scaled by the
-denominator, gives their covariance (\code{bvana.polar.fitTheta}; \code{bvana.joint.fitRatio} for the joint matrix). With
+This linear form gives a starting point by generalised least squares, but not the fit: the measured means
+$\bar g_k$ appear on the left, so their noise enters the design matrix and biases the solution by an amount that grows
+with the number of observables (Section~\ref{sec:methods}). The fit is the least-squares fit of the ratio model
+Eq.~\eqref{eq:response} itself, $\min_\xi\,(\bar g-\langle g\rangle_\xi)^TC^{-1}(\bar g-\langle g\rangle_\xi)$, by
+Gauss--Newton iterations from the linear solution, with the covariance $(J^TC^{-1}J)^{-1}$ at the minimum
+(\code{bvana.polar.fitTheta}; \code{bvana.joint.fitRatio} for the joint matrix). With
 $K\geq8$ observables all eight parameters are fitted at once; parameters that the observables cannot constrain must be
 fixed, and the dependence of the others on the fixed values is then a systematic uncertainty. The expected (projected)
 covariance at a given number of events is $(J^TC^{-1}J)^{-1}$, with $J$ the Jacobian of Eq.~\eqref{eq:response} at the
@@ -198,8 +254,14 @@ bootstrap replicas of the simulated sample (Poisson weights). Second, and more s
 $\hat J=J+\delta J$ has the expectation $J^TC^{-1}J+E[\delta J^TC^{-1}\delta J]$, and the second term is positive. For a
 parameter that the observables do not measure at all ($J=0$), the noise alone gives a finite projected precision, of the
 size of the simulation noise. We remove this bias by estimating the second term from the bootstrap replicas of the
-response and subtracting it (\code{bvana.polar.debiasedInformation}); directions in parameter space with no remaining
-positive information are reported as unconstrained (\code{precisionFromInformation}). In toy studies with observables
+response and subtracting it (\code{bvana.polar.debiasedInformation}). The subtracted term also sets the scale of the
+noise: a direction in parameter space counts as constrained only if its debiased information exceeds the noise
+information it was corrected for; otherwise the parameters along it are reported as unconstrained, one at a time, and the
+others are quoted with them fixed (\code{precisionFromInformation}). This is a test at about two standard deviations of
+the noise, not calibrated further: in toys with no information it declares a parameter constrained in a few per cent of
+cases for 8 to 12 observables and almost never for many more, and a parameter whose information is close to the noise
+term passes only sometimes. The no-information controls of Section~\ref{sec:methods} show one such false positive, at
+the expected rate; results near the threshold are labelled as such. In toy studies with observables
 that carry no information on three of the parameters, the naive projection gives them a finite precision while the
 debiased information correctly reports them as unconstrained; with information, the debiased precision agrees with the one
 obtained from a twenty times larger simulated sample (\code{test\_polar.TestTemplateNoise}).
@@ -209,30 +271,34 @@ and the correlations of the joint matrix) is compared with the same computation 
 information has been removed (for example, the charges of the jet constituents randomly permuted between jets). A
 correct method must find no precision there.
 
-The simulated samples used for the response must be considerably larger than the data. For the even parameters a sample
+The simulated samples used for the response should be much larger than the data. For the even parameters a sample
 of the same size as the data increases the statistical uncertainty by about $\sqrt2$; for parameters whose response is
 small compared with the spread of the observables (the odd parameters with the jet charge) the requirement is much
-stronger, because the noise of the response must also be small compared with the response itself. The template sample of
-Section~\ref{sec:sim:samples} is sized accordingly.
+stronger, because the noise of the response must also be small compared with the response itself. The template samples of
+Section~\ref{sec:sim:samples} are only \precTemplRatioplus{} times the expected yield per $100\fbinv$, and the template
+term is \precTemplFracRhoZeroplus\% of the variance of $\rhoz$ (Section~\ref{sec:precision}); for the full Run~3 data set
+larger samples are needed.
 
 \subsection{Validation strategy}
 \label{sec:method:validation}
-Each element of the method is tested separately, with tests whose expected outcome is exact, at a precision well below the
-projected statistical precision of the measurement:
+Each element of the method is tested separately, with tests whose expected outcome is exact. Their own statistical
+precision is stated with each result; most are comparable to the statistical precision of the measurement per
+$100\fbinv$ rather than well below it, which limits what they can exclude.
 \begin{enumerate}
 \item \emph{The algebra} (unit tests \code{analysis/tests/test\_polar.py}, \code{test\_joint.py}): toy decays of random
 single and joint density matrices, with decay-dependent acceptance and smeared observables, are fitted with responses
 from independent toys; the pulls must have zero mean and unit width, and negative controls (a wrong truth, a missing
 acceptance term) must fail.
-\item \emph{The decay distribution} of the simulation must be the spin-1 form with $l\leq2$ and nothing else, and polarized
-samples must be as polarized as they are defined to be (Section~\ref{sec:sim}).
-\item \emph{The factorisation assumption and the reweighting} are tested with independently generated polarized samples:
-the unpolarized sample reweighted to the polarized one must reproduce all of its distributions that depend on the decay
-only (Section~\ref{sec:sim:pol}).
+\item \emph{The decay distribution} of the simulation must be the spin-1 form with $l\leq2$ and nothing else, and the
+polarized samples must be as polarized as they are defined to be (Section~\ref{sec:sim}).
+\item \emph{The reweighting and the factorisation assumption} (Section~\ref{sec:method:rwtest}): the decay-angle weights
+must reproduce the decay distributions of the exactly polarized samples (they do, and they do not reproduce the production,
+which is the production-model dependence); the jet observables of an independently showered polarized sample must agree
+with those of the weighted unpolarized one.
 \item \emph{Closure}: pseudo-data from simulated events independent of those used for the response, reweighted to
 density matrices away from the simulated one, are fitted; the distribution of pulls over all parameters and many
 pseudo-experiments must have zero mean and unit width, and the residuals must not depend on the distance from the
 simulated density matrix (Section~\ref{sec:methods}).
-\item \emph{Production-model dependence}: polarized samples, which have a different production structure, fitted with the
-response of the unpolarized sample (Section~\ref{sec:sim:pol}).
+\item \emph{Production-model dependence}: the exactly polarized samples, which have a different production structure,
+fitted with the response of the unpolarized sample (Section~\ref{sec:method:rwtest}).
 \end{enumerate}

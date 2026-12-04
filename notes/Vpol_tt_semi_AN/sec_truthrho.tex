@@ -36,8 +36,10 @@ $\xaxEtaReDAplus\pm\xaxEtaReDErrAplus$ for $|\eta_W|<0.8$ and $\xaxEtaReDCplus\p
 while $\rhoz$ varies little (\xaxEtaRhoZeroAplus{} to \xaxEtaRhoZeroCplus; \code{make\_xaxis.py}). Measuring in three
 $|\eta_W|$ bins costs no statistical precision for the $|\eta|$-inclusive parameters (combining the bins gives
 $\sigma(\rhoz)=\xaxEtaSigBinnedplus$ per charge per $100\fbinv$ at generator level, as the inclusive fit,
-\xaxEtaSigInclplus), it adds the $|\eta|$ dependence as physics content, and it reduces the production-model dependence
-(Section~\ref{sec:method:rwtest}). The measurement is binned in $\ptW$ and $|\eta_W|$.
+\xaxEtaSigInclplus), and it adds the $|\eta|$ dependence as physics content (its effect on the production-model bias
+is not established within the MC uncertainties, Section~\ref{sec:method:rwtest}). These precisions are for all $W$ jets
+without the mass window and without the event selection; they compare binnings, not the expected measurement
+(Table~\ref{tab:precconv}). The measurement is binned in $\ptW$ and $|\eta_W|$.
 
 \paragraph{The $x$ axis.} The laboratory frame takes $x$ toward the beam on the $W$'s side. For a $W$ from a top decay a
 natural alternative is the direction of the $b$ quark of the same top: $x$ along the component of the $b$ momentum
@@ -68,8 +70,17 @@ $W$ jets (debiased information, \code{make\_xaxis.py}).}
 hadronic one in the same kinematic bin (both are the $W$ of a top, and the density matrix of one top's $W$ does not
 depend on how the other top's $W$ decays once that decay is integrated over): in \code{TTsemi\_ext1}, which is generated
 with a requirement on both tops rather than on one $W$, the 16 comparisons agree with $\chi^2=\calibChiTwo$ and a largest
-deviation of \calibMaxPull$\sigma$ (Table~\ref{tab:calib}, \code{make\_calib.py}). This identity is used in
-Section~\ref{sec:plan}. The joint matrix and its connected correlations are given with the precision of the measurement
+deviation of \calibMaxPull$\sigma$ (Table~\ref{tab:calib}, \code{make\_calib.py}).
+
+The identity does not survive the selection of the \emph{other} $W$. The measurement of the hadronic $W$ requires a
+charged lepton from the other top, and that of the leptonic $W$ requires a hadronic $W$ jet from the other top; those
+requirements do not act on the measured $W$'s decay, but they select its production kinematics through the correlation of
+the two tops (and its spin through the $t\bar t$ spin correlation). At hard-process level (lepton $\pt>27\GeV$,
+$|\eta|<2.4$; other $W$ with $\pt>200\GeV$, $|\eta|<2.4$, both quarks within $\Delta R=0.8$ and its $b$ quark outside),
+the lepton requirement moves $\rhoz$ of the hadronic $W^+$ by $\calibSelShiftHadplus$ and the jet requirement moves $\rhoz$
+of the leptonic $W^+$ by $\calibSelShiftLepplus$, and the two density matrices then differ: $\chi^2=\calibSelChiTwo$ for 16
+comparisons, largest deviation \calibSelMaxPull$\sigma$ (Table~\ref{tab:calibsel}). The consequence for the use of the
+leptonic $W$ is discussed in Section~\ref{sec:plan}. The joint matrix and its connected correlations are given with the precision of the measurement
 in Section~\ref{sec:precision}.
 
 \begin{table}[htbp]
@@ -79,4 +90,14 @@ $|\eta_W|<2.4$, hard-process truth, \code{TTsemi\_ext1}; statistical uncertainti
 and their difference in standard deviations.}
 \label{tab:calib}
 \resizebox{\textwidth}{!}{\input{calib_table.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{As Table~\ref{tab:calib}, with the selection of the other $W$ applied at hard-process level: the hadronic $W$ in
+events whose charged lepton has $\pt>27\GeV$, $|\eta|<2.4$; the leptonic $W$ in events whose hadronic $W$ (opposite
+charge) has $\pt>200\GeV$, $|\eta|<2.4$, both quarks within $\Delta R=0.8$ of it and its $b$ quark outside. The requirements
+on the measured $W$'s own decay are not applied (the response accounts for them).}
+\label{tab:calibsel}
+\resizebox{\textwidth}{!}{\input{calib_table_sel.tex}}
 \end{table}

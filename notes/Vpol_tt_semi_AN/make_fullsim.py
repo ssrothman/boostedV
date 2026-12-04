@@ -32,7 +32,7 @@ import vpolcommon as vc
 from bvana import polar, spin
 
 TAG = '20261202_vpolttsemi-pilot2'
-RECO = '/uscms_data/d3/srothman/vpolgen/reco'
+RECO = os.environ.get('VPOL_RECO', '/uscms_data/d3/srothman/vpolgen/reco')
 XSEC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'analysis', 'xsec.yaml')
 BWP = 0.1272
 SAMPLES = [('TTtoLNu2Q', 'TTtoLNu2Q_powheg', r'$t\bar t$ ($\ell$+jets)'),
@@ -47,13 +47,13 @@ SAMPLES = [('TTtoLNu2Q', 'TTtoLNu2Q_powheg', r'$t\bar t$ ($\ell$+jets)'),
            ('WWtoLNu2Q', 'WWtoLNu2Q_powheg', r'$WW\to\ell\nu qq$'),
            ('WZtoLNu2Q', 'WZtoLNu2Q_powheg', r'$WZ\to\ell\nu qq$'),
            ('WZto2L2Q', 'WZto2L2Q_powheg', r'$WZ\to\ell\ell qq$'),
-           ('WtoLNu-2Jets_PTLNu-100', None, r'$W$+jets, $\pt^W$ 100--200'),
-           ('WtoLNu-2Jets_PTLNu-200', None, r'$W$+jets, $\pt^W$ 200--400'),
-           ('WtoLNu-2Jets_PTLNu-400', None, r'$W$+jets, $\pt^W$ 400--600'),
-           ('WtoLNu-2Jets_PTLNu-600', None, r'$W$+jets, $\pt^W>600$'),
-           ('DYto2L-2Jets_PTLL-200', None, r'DY, $\pt^{\ell\ell}$ 200--400'),
-           ('DYto2L-2Jets_PTLL-400', None, r'DY, $\pt^{\ell\ell}$ 400--600'),
-           ('DYto2L-2Jets_PTLL-600', None, r'DY, $\pt^{\ell\ell}>600$')]
+           ('WtoLNu-2Jets_PTLNu-100', 'WtoLNu-2Jets_Bin-PTLNu-100_amcatnloFXFX', r'$W$+jets, $\pt^W$ 100--200'),
+           ('WtoLNu-2Jets_PTLNu-200', 'WtoLNu-2Jets_Bin-PTLNu-200_amcatnloFXFX', r'$W$+jets, $\pt^W$ 200--400'),
+           ('WtoLNu-2Jets_PTLNu-400', 'WtoLNu-2Jets_Bin-PTLNu-400_amcatnloFXFX', r'$W$+jets, $\pt^W$ 400--600'),
+           ('WtoLNu-2Jets_PTLNu-600', 'WtoLNu-2Jets_Bin-PTLNu-600_amcatnloFXFX', r'$W$+jets, $\pt^W>600$'),
+           ('DYto2L-2Jets_PTLL-200', 'DYto2L-2Jets_Bin-MLL-50-PTLL-200_amcatnloFXFX', r'DY, $\pt^{\ell\ell}$ 200--400'),
+           ('DYto2L-2Jets_PTLL-400', 'DYto2L-2Jets_Bin-MLL-50-PTLL-400_amcatnloFXFX', r'DY, $\pt^{\ell\ell}$ 400--600'),
+           ('DYto2L-2Jets_PTLL-600', 'DYto2L-2Jets_Bin-MLL-50-PTLL-600_amcatnloFXFX', r'DY, $\pt^{\ell\ell}>600$')]
 CUTS = ['base', '+b', '+m', '+top', '+tag']
 TOP_HAD, TOP_LEP = (120.0, 250.0), (110.0, 250.0)     # reconstructed top-mass windows, GeV
 EST = [('P2', r'$\hat P_2$', 'P2'), ('cos2phi', r'$\widehat{\cos2\phi}$', 'cos2'), ('D_cos', r'$\hat D_{\cos}$', 'cc')]

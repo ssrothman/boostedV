@@ -1,18 +1,23 @@
 This note designs a measurement of the spin-density matrices of the two $W$ bosons of semileptonic $t\bar t$ events with
-the CMS Run~3 data: the eight parameters of the hadronically decaying $W$, from the energy and charge flow of its AK8 jet
+the CMS Run~3 data: the eight parameters of the hadronically decaying $W$, from the energy and charge flow of its AK8 jet (anti-$k_{\mathrm T}$, $R=0.8$)
 in the laboratory frame; the eight of the leptonically decaying $W$, from the charged lepton and the reconstructed
 neutrino; and the 80 parameters of their joint density matrix, each set with its full covariance, separately for the two
 charge configurations, which are related by CP. The note establishes the foundations first: the polarized samples are
 made exact by matrix-element reweighting (MadGraph's direct generation of a polarized decay-chain resonance departs from
-its own matrix element by about 2\% in $\rho_{00}$), the truth is the hard process, and the simulated decays contain exactly
+its own matrix element: $\rho_{00}=\psRhoZeroTransDirectplus$ instead of 0 for a transverse $W$), the truth is the hard process, and the simulated decays contain exactly
 the spin-1 harmonics. The measurement fits the means of observables with a response obtained by reweighting the simulated
 decays; the mean of any observable is the ratio of two functions linear in the density matrix, and the precision accounts
 for the finite size of the simulated sample through a debiased Fisher information, without which parameters that the
 observables cannot measure appear measurable. At generator level, with a selection that mirrors the detector-level one,
-the even parameters of the hadronic $W$ are measured at about 80\% of the precision of an ideal flavour-blind analyser; the
+the even parameters of the hadronic $W$ are measured with $\sigma(\rho_{00})=\precEvenRhoZeroplus$ per $100\fbinv$
+for the $W^+$ (an ideal flavour-blind analyser: \precIdealEvenRhoZeroplus; both including the statistics of the simulated
+templates), provided the rate of jets with an uncontained $W$ decay is known to about \contRateReqWindowplus\%; the
 jet charge carries no measurable information on the net helicity, and charm tagging of the decay subjets is the route to
-the odd parameters; the leptonic $W$ is measured almost as well as with the true neutrino, provided the neutrino solution
-is chosen well. Jets in which the $W$ decay is not contained must be suppressed by a jet-mass window, which in turn makes
-the response sensitive to the final-state radiation model; this is the central modelling issue, to be constrained in situ.
-The density matrices of the hadronic and leptonic $W$ of the same charge are equal in the simulation, which makes the
-leptonic $W$ a data-driven test of the hadronic response.
+the odd parameters; the leptonic $W$ is measured almost as well as with the true neutrino when the neutrino solution is
+chosen with the top mass (generator-level missing momentum and $b$ quarks). Jets in which the $W$ decay is not contained must be suppressed by a jet-mass window, which in turn makes
+the response sensitive to the final-state radiation model; together with the sensitivity of the energy flow to the soft activity overlapping the jet (realistic shower and
+hadronisation models differ by five to ten statistical standard deviations in $\rho_{00}$, and switching off multiparton
+interactions by far more), this is the central modelling issue; its in-situ constraint remains to be demonstrated.
+The density matrices of the hadronic and leptonic $W$ of the same charge are equal in the simulation without a
+selection on the other top, but the selection of the other $W$ that each measurement needs breaks this equality by several
+statistical standard deviations, so the use of the leptonic $W$ as a test of the hadronic response is still open.

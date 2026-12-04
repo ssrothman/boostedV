@@ -24,7 +24,8 @@ Set by the user in `notes/Vpol_AN/human-review-2.md` and the answers of 2026-12-
   - extraction (several approaches, compared on precision, robustness, systematics and MC dependence; a likelihood fit
     if it adds no large systematic).
 - Include the fully merged regime (b inside the W jet's top jet).
-- Luminosity target: Run 3 2022–2025. RunIII2024Summer24 MC is the pilot, because no 2025 MC exists.
+- Luminosity target: Run 3 2022–2026 (2026 added 2026-12-04; 2025 and 2026 online luminosity per PPD). RunIII2024Summer24
+  MC is the pilot; PPD recommends Summer24 MC for 2025 and 2026.
 - Resources:
   - productions scale out gradually, starting with a dry run and a few per cent of a sample;
   - private generator-level MC wherever detector simulation is not needed;
@@ -46,3 +47,4 @@ Set by the user in `notes/Vpol_AN/human-review-2.md` and the answers of 2026-12-
 |---|---|---|---|---|
 | 0 | Setup: study files, AN copied from Vpol_AN (tt̄ ℓ+jets only), pointers | done | — | — |
 | 1 | Review round 2: tt̄-only per W charge; reweighting validation (polarized samples), charge analysing powers, linearity, joint 80, extraction methods, merged regime, leptonic-W calibration, 2024 full-sim pilot | done (draft v1) | gen (TTsemi*, polarized chain, pt450, ext1 + reshowers); `20261202_vpolttsemi-pilot2` | AN v1 |
+| 2 | Review round 3: Herwig truth, hard-process truth, exact (ME-weighted) polarized samples, debiased information with template statistics, containment (mass window, uncontained rate), selection section, CP, x axis and \|η\| bins, methods comparison with closure, systematics on templates, two-sided leptonic test, luminosity, cross sections | in review (open: binned-fit closure, W± shower asymmetry, 2025 lumi, use of the leptonic W) | gen templates tmpl0–5 (+ CP5-CR2, Herwig on tmpl0); pilot normalised | AN v2 |

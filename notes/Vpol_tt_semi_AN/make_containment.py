@@ -2,13 +2,16 @@
 generator level: their fraction against the true W pT, with and without the soft-drop mass window; their decay-angle
 distribution; the precision of the even parameters with all W jets and with contained ones only; and the bias of the
 extraction when the rate of uncontained jets in the pseudo-data differs from the simulation by +-20% (a proxy for a
-mismodelling of this category), in units of the statistical uncertainty.
+mismodelling of this category), in units of the statistical uncertainty; and the precision with the rate of the
+uncontained jets floating (a nuisance parameter marginalised, function floating).
 
 Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/.claude/skills/cms-plotting:<this directory>).
 Inputs: vpolcommon.RECORDS/TTsemi_chain_{jets,tt}.npz (ttcommon.loadJets; W jets = matched to the hadronic W, b quark
 outside the jet, true W pT 200-450 GeV, |eta_W| < 2.4). Response from even event numbers, pseudo-data from odd ones
 (debiased information of bvana.polar for the precision).
-Outputs: containment_table.tex, numbers_containment.tex, <figures>/containment_fraction, containment_costheta (.pdf/.png).
+The degeneracy of the uncontained rate with rho_00 in the means of the energy flow, and with the jet masses and M2 pT^2
+added as observables (window, all W jets): containment_table_mass.tex.
+Outputs: containment_table.tex, containment_table_mass.tex, numbers_containment.tex, <figures>/containment_fraction, containment_costheta (.pdf/.png).
 """
 import os
 
@@ -34,9 +37,30 @@ def frac(k, sub, w):
     return f, np.sqrt(f * (1 - f) * (w[k] ** 2).sum()) / n
 
 
+def floating(g, th, ph, w, u, r0, t0, cov, rng, nboot=30):
+    """Precision of the even parameters with the rate of the uncontained jets (u) floating: a nuisance nu scales their
+    weights by (1 + nu); its Jacobian column d<g>/dnu = sum w u (g - <g>) / sum w is appended to the response Jacobian,
+    the debiased information (bvana.polar.fisherDebiased) of the joint parameters is inverted and nu marginalised."""
+    idx = [polar.THETA.index(p) for p in polar.EVEN]
+    one = np.ones(len(w))
+
+    def jac(wt):
+        resp = polar.responseMatrix(g, th, ph, one, r0, wt)
+        gbar = np.average(g, axis=1, weights=wt)
+        jn = ((g - gbar[:, None]) * wt * u).sum(axis=1) / wt.sum()
+        return np.column_stack([resp.jacobian(t0)[:, idx], jn])
+
+    J = jac(w)
+    reps = [jac(w * rng.poisson(1.0, len(w))) for _ in range(nboot)]
+    info = polar.fisherDebiased(J, reps, cov)
+    sig = polar.precisionFromInformation(info)
+    # an unconstrained rate is not a floating rate: the parameters degenerate with it are then unconstrained too
+    return sig[:len(idx)] if np.isfinite(sig[-1]) else np.full(len(idx), np.inf)
+
+
 def main():
     cmsplot.style()
-    numbers, rows = {}, []
+    numbers, rows, flowWin = {}, [], {}
     d = tc.loadJets(SAMPLE, variants=False)
     g = np.array([d['jet_all_' + e] for e in EST], dtype=float)
     ok = np.all(np.isfinite(g), axis=0)
@@ -105,6 +129,14 @@ def main():
                 reps = polar.responseReplicas(gk[:, A], th[A], ph[A], np.ones(A.sum()), r0, wt[A], nboot=30, rng=rng)
                 sig = polar.precisionFromInformation(polar.debiasedInformation(resp, reps, t0, cov, polar.EVEN))
                 cells = ['$%.4f$' % sig[0], '$%.4f$' % sig[3]]
+                floatCell = '--'
+                if subName == 'all':
+                    sigF = floating(gk[:, A], th[A], ph[A], wt[A], unc[k][A], r0, t0, cov, rng)
+                    if selName == 'window':
+                        flowWin[ch] = (sig[0], sigF[0])
+                    floatCell = '$%.4f$' % sigF[0] if np.isfinite(sigF[0]) else 'unconstr.'
+                    numbers['contSigFloat%s%s' % (selName.capitalize(), ch)] = (
+                        '%.4f' % sigF[0] if np.isfinite(sigF[0]) else 'unconstrained')
                 if subName == 'all':
                     uB = unc[k][~A]
                     base = polar.fitTheta(*polar.meanAndCov(gB, wB), resp, polar.EVEN,
@@ -116,8 +148,12 @@ def main():
                         if scale == 1.2:
                             numbers['contBiasRhoZero%s%s' % (selName.capitalize(), ch)] = '%+.1f' % (
                                 (val[0] - base[0]) / sig[0])
+                            # rate knowledge (per cent) that keeps the shift below half a standard deviation
+                            numbers['contRateReq%s%s' % (selName.capitalize(), ch)] = '%.0f' % (
+                                0.5 * 20 / abs((val[0] - base[0]) / sig[0]))
                 else:
                     cells += ['--', '--']
+                cells.append(floatCell)
                 numbers['contSigRhoZero%s%s%s' % (selName.capitalize(), subName.capitalize(), ch)] = '%.4f' % sig[0]
                 rows.append('%s & %s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if selName == 'all' and
                                                        subName == 'all' else '',
@@ -125,10 +161,46 @@ def main():
                                                        {'all': 'all', 'contained': 'contained only'}[subName],
                                                        ' & '.join(cells)))
         rows.append('\\addlinespace')
+    # the degeneracy of the rate of uncontained jets with rho_00 in the means of the energy flow, and its removal by
+    # observables that see the containment (jet masses, M2 pT^2): window, all W jets, rate fixed and floating
+    mrows = []
+    extra = np.array([d['jet_sdMass'], d['jet_mass'], d['jet_all_M2'] * d['jet_pt'] ** 2], dtype=float)
+    for sgn, ch in ((1, 'plus'), (-1, 'minus')):
+        k = win & (np.sign(d['V_id']) == sgn)
+        kp = np.sign(d['V_id']) == sgn
+        r0 = spin.extract(d['thetaStar'][kp], d['phiStar'][kp], 1.0, d['w'][kp])[0]
+        t0 = polar.paramsToTheta(r0)
+        A = d['event'][k] % 2 == 0
+        th, ph, wt = d['thetaStar'][k], d['phiStar'][k], d['w'][k]
+        cells = []
+        for name, G in (('energy flow', g[:, k]), ('energy flow and jet masses', np.vstack([g[:, k], extra[:, k]]))):
+            if name == 'energy flow':          # the same configuration as the window row of the main table
+                fix, flo = flowWin[ch]
+                cells += ['$%.4f$' % fix, '$%.4f$' % flo if np.isfinite(flo) else 'unconstr.']
+                numbers['contDegFlowFixed' + ch] = '%.4f' % fix
+                numbers['contDegFlowFloat' + ch] = '%.4f' % flo if np.isfinite(flo) else 'unconstrained'
+                continue
+            gB, wB = G[:, ~A], wt[~A]
+            dg = gB - np.average(gB, axis=1, weights=wB)[:, None]
+            cov = (dg * wB) @ dg.T / wB.sum() / wt.sum()
+            resp = polar.responseMatrix(G[:, A], th[A], ph[A], np.ones(A.sum()), r0, wt[A])
+            reps = polar.responseReplicas(G[:, A], th[A], ph[A], np.ones(A.sum()), r0, wt[A], nboot=30, rng=rng)
+            fix = polar.precisionFromInformation(polar.debiasedInformation(resp, reps, t0, cov, polar.EVEN))[0]
+            flo = floating(G[:, A], th[A], ph[A], wt[A], unc[k][A], r0, t0, cov, rng)[0]
+            cells += ['$%.4f$' % fix, '$%.4f$' % flo if np.isfinite(flo) else 'unconstr.']
+            key = 'Mass' if 'masses' in name else 'Flow'
+            numbers['contDeg%sFixed%s' % (key, ch)] = '%.4f' % fix
+            numbers['contDeg%sFloat%s' % (key, ch)] = '%.4f' % flo if np.isfinite(flo) else 'unconstrained'
+        mrows.append('$W^%s$ & %s \\\\' % ('+-'[sgn < 0], ' & '.join(cells)))
+    with open('containment_table_mass.tex', 'w') as f:
+        f.write('%% Generated by make_containment.py; do not edit.\n\\begin{tabular}{lcccc}\n\\toprule\n')
+        f.write(' & \\multicolumn{2}{c}{energy flow} & \\multicolumn{2}{c}{energy flow and jet masses} \\\\\n')
+        f.write('$W$ & rate fixed & rate floating & rate fixed & rate floating \\\\\n\\midrule\n')
+        f.write('\n'.join(mrows) + '\n\\bottomrule\n\\end{tabular}\n')
     with open('containment_table.tex', 'w') as f:
-        f.write('%% Generated by make_containment.py; do not edit.\n\\begin{tabular}{llllllll}\n\\toprule\n')
+        f.write('%% Generated by make_containment.py; do not edit.\n\\begin{tabular}{lllllllll}\n\\toprule\n')
         f.write('$W$ & selection & $W$ jets & $\\sigma(\\rhoz)$ & $\\sigma(\\Re D)$ & '
-                'uncontained $\\times1.2$ & uncontained $\\times0.8$ \\\\\n\\midrule\n')
+                'uncontained $\\times1.2$ & uncontained $\\times0.8$ & $\\sigma(\\rhoz)$, rate floating \\\\\n\\midrule\n')
         f.write('\n'.join(rows[:-1]) + '\n\\bottomrule\n\\end{tabular}\n')
     anNumbers.writeNumbers('numbers_containment.tex', numbers, __file__)
 

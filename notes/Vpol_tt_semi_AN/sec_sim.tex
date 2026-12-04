@@ -25,30 +25,36 @@ decay chain is not possible, the transverse momentum of the hadronic $W$ is requ
 on the vector sum of its two decay quarks (\code{dummy\_cuts}; \code{analysis/studies/vpol/gen/make\_lhe.py}); a cut on the
 $W$ momentum does not depend on the decay angles. MadGraph's default cuts do not act on decay products
 (\code{cut\_decays = False}); we checked that the decay quarks have transverse momenta down to $0.1\GeV$ and separations
-down to $\Delta R=0.1$. These are the samples \code{TTsemi\_chain} (unpolarized, $4\times10^5$ events) and the template
-production \code{TTsemi\_tmpl}$k$ (independent runs of $4\times10^5$ events each, Section~\ref{sec:method:stat}).
+down to $\Delta R=0.1$. These are the samples \code{TTsemi\_chain} (unpolarized) and the template production
+\code{TTsemi\_tmpl}$k$ (Section~\ref{sec:method:stat}). Runs of the same process with the same random seed give identical
+events: \code{TTsemi\_tmpl2} repeats the seed of \code{TTsemi\_chain} and is not used; all other samples have no event in
+common (checked on the hard-process momenta).
 \item \emph{Undecayed tops with MadSpin}~\cite{Artoisenet:2012st}: tops with $\pt>200\GeV$ (or $450\GeV$ for the merged
 regime), decayed with full spin correlations and filtered to one leptonic ($e,\mu$) and one hadronic $W$
 (\code{TTsemi}, \code{TTsemi\_ext1}, \code{TTsemi\_pt450}). They cover the full $W$ momentum range and are used for the
 studies that do not need the polarized syntax.
 \end{itemize}
+Table~\ref{tab:gensamples} lists the samples and their use.
+
+\begin{table}[htbp]
+\centering
+\caption{Generator-level samples: production mode (decay chain in the matrix element, with MadGraph's polarized syntax
+for the hadronic $W$ where given, or undecayed tops decayed with MadSpin), generation requirement, number of generated events,
+MadGraph random seed, and use in this note (\code{make\_gensamples.py}).}
+\label{tab:gensamples}
+\resizebox{\textwidth}{!}{\input{gensamples_table.tex}}
+\end{table}
+
 Events are showered and hadronised with Pythia~8.317~\cite{Bierlich:2022pfr} with the CP5 tune~\cite{CMS:2019csb}, with
-the final-state and initial-state shower scale variations (factors 2 and 1/2) stored as event weights. Variations of the
-nominal sample use the same LHE events: the CP5 eigentunes, CP5-CR1 and CP5-CR2, no colour reconnection, no multiparton
+the final-state-radiation (FSR) and initial-state-radiation (ISR) shower scale variations (factors 2 and 1/2) stored as event weights. Variations of the
+nominal sample use the same events of the Les Houches event (LHE) files: the CP5 eigentunes, CP5-CR1 and CP5-CR2 (two
+colour-reconnection, CR, models), no colour reconnection, no multiparton
 interactions, other random seeds, Herwig~7 (angular-ordered shower, cluster hadronisation), and stages of the event
 generation (partons only, final-state shower only, shower and hadronisation). Jets are clustered from all visible
 final-state particles with the anti-$k_{\mathrm T}$ algorithm~\cite{Cacciari:2008gp} with $R=0.8$
 (FastJet~\cite{Cacciari:2011ma}); for each jet we store the constituents, the soft-drop
 ($\beta=0$, $z_{\mathrm{cut}}=0.1$)~\cite{Larkoski:2014wba} groomed momentum and mass, and the estimators of
-Section~\ref{sec:est}. Table~\ref{tab:samples} lists the samples.
-
-\begin{table}[htbp]
-\centering
-\caption{Generator-level samples: process, decays, generator cut, LO cross section after decays and filter, number of
-events and equivalent luminosity (\code{make\_samples.py}). Variations and polarized samples are described in the text.}
-\label{tab:samples}
-\resizebox{\textwidth}{!}{\input{samples_table.tex}}
-\end{table}
+Section~\ref{sec:est}.
 
 \subsection{The truth}
 \label{sec:sim:truth}
@@ -121,19 +127,21 @@ exactly $\sin^2\theta$: the relative admixture of the other form is below \mgMeE
 \mgMePoints{} points ($u\bar u$ and $gg$ initial states, three production configurations, $W$ masses $78$, $80.4$ and
 $83\GeV$; \code{gen/me\_purity.py}).
 \item \emph{The event generation is the cause.} The same matrix elements evaluated on every event of the unpolarized
-sample give event weights $|M_T|^2/|M|^2$ and $|M_0|^2/|M|^2$ (\code{gen/me\_weights.py}). Their averages,
+sample give matrix-element (ME) event weights $|M_T|^2/|M|^2$ and $|M_0|^2/|M|^2$ (\code{gen/me\_weights.py}). Their averages,
 \psMeanWT{} and \psMeanWL, equal the ratios of MadGraph's polarized to unpolarized cross sections ($\mgSigmaT/\mgSigmaAll
 =\mgRatioT$ and $\mgSigmaL/\mgSigmaAll=\mgRatioL$, in pb), so the unpolarized sample follows its matrix element in normalisation; and the unpolarized sample
 weighted with them is exactly polarized (Table~\ref{tab:purity}, ``ME weights'': $\rhoz=\psRhoZeroTransMeplus\pm
 \psRhoZeroErrTransMeplus$ for the transverse $W^+$, $\chi^2=\psChiTransMeplus$ and \psChiTransMeminus{} for
 \psNdfTransMeplus{} constraints; $\rhoz=\psRhoZeroLongMeplus\pm\psRhoZeroErrLongMeplus$ for the longitudinal one). Hence
 the unpolarized sample follows its matrix element in the decay angles too, and it is MadGraph's generation of events with
-a polarized decay-chain resonance that departs from its own matrix element, by about 2\% in $\rhoz$. The
+a polarized decay-chain resonance that departs from its own matrix element (transverse $W^+$: $\rhoz=
+\psRhoZeroTransDirectplus$ instead of 0). The
 contamination is reproduced with another random seed ($\rhoz=\mgVarRep\pm\mgVarErrRep$, $10^5$ events), does not
 disappear with MadGraph's other phase-space integration strategy (\code{sde\_strategy 2}: $\mgVarSde\pm\mgVarErrSde$)
-or with the $W$-momentum threshold at $120\GeV$ ($\mgVarCut\pm\mgVarErrCut$), does not depend on the $W$ mass, and
-varies little with the $W$ momentum (Figure~\ref{fig:puritypt}). Its mechanism inside the event generation was not
-identified.
+or with the $W$-momentum threshold at $120\GeV$ ($\mgVarCut\pm\mgVarErrCut$), and does not depend on the $W$ mass. It
+decreases with the $W$ momentum (Figure~\ref{fig:puritypt}): largest in the lowest bin and compatible with zero in the
+highest, while the matrix-element-weighted sample is compatible with zero in every bin. Its mechanism inside the event generation
+was not identified.
 \end{enumerate}
 In this note the polarized samples are therefore always the unpolarized sample weighted with the matrix-element ratios.
 They are exact by construction, they share the events of the unpolarized sample (which makes the comparisons of
@@ -179,9 +187,10 @@ with this project's NANO workflow (\code{simulation/configs/Vpol\_tt\_semi\_pilo
 the files of the relevant samples: $t\bar t$ ($\ell$+jets, dilepton, all-jets) and the $m_{t\bar t}=700$--$1000\GeV$ slice,
 single top ($tW$ and $t$-channel), $W$+jets and Drell--Yan in bins of the boson $\pt$, and $WW$, $WZ$. Written events
 have exactly one tight muon or electron (the \code{Wmunu} and \code{Wenu} channels: muon $\pt>27\GeV$, electron
-$\pt>33\GeV$, single-lepton triggers of 2024, the neutrino momentum from the $W$-mass constraint) and an AK8 PUPPI jet above
-$180\GeV$ with all its constituents, the ParticleNet and GloParT taggers, AK4 jets with their $b$-tagging scores, and the
-generator-level $W$ bosons with their decay products. The 2024 calibrations and scale factors are applied from the POG
-correctionlib files. The leptons are not dressed with photons in the pilot (\code{Vpol\_tt\_semi\_QUESTIONS.md}). No
+$\pt>33\GeV$, single-lepton triggers of 2024, the neutrino momentum from the $W$-mass constraint) and an AK8 jet with pileup-per-particle identification (PUPPI) above
+$180\GeV$ with all its constituents, the ParticleNet and GloParT (global particle transformer) taggers, AK4 jets (anti-$k_{\mathrm T}$,
+$R=0.4$) with their $b$-tagging scores, and the
+generator-level $W$ bosons with their decay products. The 2024 calibrations and scale factors are applied from the correctionlib files of the CMS physics object
+groups (POG). The leptons are not dressed with photons in the pilot (\code{Vpol\_tt\_semi\_QUESTIONS.md}). No
 simulation exists yet for 2025; the 2024 samples stand in for 2024 and 2025. Per-event records of the candidate jet, the
 leptonic $W$ and the truth are made by \code{analysis/studies/vpol/ttRecoRecords.py}.

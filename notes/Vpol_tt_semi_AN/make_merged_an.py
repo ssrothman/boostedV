@@ -7,7 +7,7 @@ Categories per hadronic top (|eta_W| < 2.4): 'merged' (an AK8 jet holds the b an
 pair of its three exclusive kT subjets, chosen by the pair mass closest to M_W, or as the two subjets away from the
 true b: an ideal subjet b tag) and 'resolved' (an AK8 W jet with the b outside, vpolcommon.bosonJets).
 Per category and W charge: the fraction of tops, the purity of the W candidate (both subjets on the W quarks), the
-correlation of the estimators with their true harmonics, and the statistical precision of the eight parameters
+correlation of the estimators with their true harmonics, and the statistical precision of the even parameters (odd fixed)
 (linear moments, response by reweighting the hard-process decay angles (ttcommon.hpByEvent) with the charge's production
 rho of all hadronic W with |eta| < 2.4 as reference; debiased information of bvana.polar) per ttcommon.LUMI.
 Outputs: merged_table.tex, numbers_merged.tex, <figures>/merged_fraction.pdf/png (fraction of hadronic tops per
@@ -42,7 +42,9 @@ def loadMerged():
 
 
 def precision(g, th, ph, w, rgen, event, rng=np.random.default_rng(31)):
-    """Debiased projected precision (bvana.polar) at the yield per ttcommon.LUMI; response from all candidates."""
+    """Debiased precision (bvana.polar) of the even parameters, odd ones fixed, at the yield per ttcommon.LUMI; response
+    from all candidates. Returns 8 values, nan for the odd parameters (not fitted)."""
+    free = polar.EVEN
     ok = np.all(np.isfinite(g), axis=0) & np.isfinite(th) & np.isfinite(ph)
     g, th, ph, w = g[:, ok], th[ok], ph[ok], w[ok]
     one = np.ones(len(w))
@@ -50,8 +52,8 @@ def precision(g, th, ph, w, rgen, event, rng=np.random.default_rng(31)):
     reps = polar.responseReplicas(g, th, ph, one, rgen, w, nboot=30, rng=rng)
     dg = g - np.average(g, axis=1, weights=w)[:, None]
     cov = (dg * w) @ dg.T / w.sum() / w.sum()
-    return polar.precisionFromInformation(polar.debiasedInformation(resp, reps, polar.paramsToTheta(rgen), cov,
-                                                                     polar.THETA))
+    sig = polar.precisionFromInformation(polar.debiasedInformation(resp, reps, polar.paramsToTheta(rgen), cov, free))
+    return np.concatenate([sig, np.full(8 - len(sig), np.nan)])
 
 
 def main():
@@ -118,14 +120,17 @@ def main():
                           ev, np.nan, 1.0, n))
         cats = cats + ideal
         for name, g, th, ph, w, ev, pur, r, n in cats:
+            # every row like for like: the energy-flow observables (E1C rows) or the even harmonics (true angles)
+            g = g[:5] if name.endswith('true angles') else g[:-len(polar.CHARGE_ESTIMATORS)]
             s = precision(g, th, ph, w, rgen, ev)
             rows.append('%s & %s & %d & %s & %.2f & %s \\\\' % (lab, name, n, '--' if np.isnan(pur) else
                                                                '%.0f\\%%' % (100 * pur), r, ' & '.join(
-                                                                   '$%.3f$' % x if np.isfinite(x) else 'unconstr.' for x in s)))
+                                                                   '$%.3f$' % x if np.isfinite(x) else ('--' if np.isnan(x) else 'unconstr.') for x in s)))
             key = {'merged, $m_{jj}$ closest to $M_W$': 'Mass', 'merged, ideal subjet $b$ tag': 'Btag',
                    'resolved $W$ jet': 'Resolved', 'merged: true angles': 'MergedTrue',
                    'resolved: true angles': 'ResolvedTrue'}[name]
             numbers['merged%sSigRhoZero%s' % (key, charge)] = '%.3f' % s[0]
+            numbers['merged%sSigSqrtN%s' % (key, charge)] = '%.1f' % (s[0] * np.sqrt(n))    # per-event precision
             numbers['merged%sSigReD%s' % (key, charge)] = '%.3f' % s[3]
             if not np.isnan(pur):
                 numbers['merged%sPurity%s' % (key, charge)] = '%.0f' % (100 * pur)

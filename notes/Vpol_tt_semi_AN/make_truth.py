@@ -23,8 +23,9 @@ CH = 'TTsemi'
 SAMPLE = 'TTsemi_ext1'
 EDGES = vc.PT_BINS + [np.inf]
 XMAX = 1300                      # plotted upper edge of the overflow bin (not drawn while it has < 200 W)
-COLS = ['rho_00', 'Re_rho_pm', 'Re_D', 'Delta', 'Re_S']
-COLTEX = [r'$\rho_{00}$', r'$\Re\rho_{+-}$', r'$\Re D$', r'$\Delta$', r'$\Re S$']
+COLS = ['rho_00', 'Re_rho_pm', 'Im_rho_pm', 'Re_D', 'Im_D', 'Delta', 'Re_S', 'Im_S']
+COLTEX = [r'$\rho_{00}$', r'$\Re\rho_{+-}$', r'$\Im\rho_{+-}$', r'$\Re D$', r'$\Im D$', r'$\Delta$', r'$\Re S$',
+          r'$\Im S$']
 J9 = np.stack([polar.paramsToTheta(np.eye(9)[a]) for a in range(9)], axis=1)
 
 

@@ -1,21 +1,31 @@
 \section{The fully merged regime}
 \label{sec:merged}
 Above a top $\pt$ of about $450\GeV$ the $b$ quark joins the $W$ decay products in one AK8 jet. In the sample with top
-$\pt>450\GeV$, \mergedFracAll{} of the hadronic tops with $|\eta_W|<2.4$ give a fully merged jet and only
-\mergedFracResolved{} a resolved $W$ jet with the $b$ outside (Figure~\ref{fig:mergedfrac}). In a merged jet the $W$ is a
+$\pt>450\GeV$, \mergedFracAll\% of the hadronic tops with $|\eta_W|<2.4$ give a fully merged jet and only
+\mergedFracResolved\% a resolved $W$ jet with the $b$ outside (Figure~\ref{fig:mergedfrac}). In a merged jet the $W$ is a
 pair of its three exclusive $k_{\mathrm T}$ subjets: chosen by the pair mass closest to $M_W$ the pair is right in
-\mergedMassPurityplus{} of the jets, with an ideal subjet $b$ tag in \mergedBtagPurityplus. The E1C estimators are then
-computed from the constituents of the two subjets about their summed axis (\code{make\_merged.py}); $\hat P_2$ correlates with
+\mergedMassPurityplus\% of the jets, with an ideal subjet $b$ tag in \mergedBtagPurityplus\%. The E1C estimators are then
+computed from the constituents of the two subjets about their summed axis (\code{make\_merged\_an.py}); $\hat P_2$ correlates with
 the truth at \mergedMassCorrPTwoplus{} (mass choice) and \mergedBtagCorrPTwoplus{} (ideal $b$ tag), against
 \mergedResolvedCorrPTwoplus{} for resolved $W$ jets.
 
-Table~\ref{tab:merged} gives the statistical precision per $100\fbinv$. The merged selection itself costs information:
-requiring both $W$ quarks inside the top jet keeps mostly symmetric decays, so even with the true angles
-$\sigma(\rhoz)=\mergedMergedTrueSigRhoZeroplus$ for merged against \mergedResolvedTrueSigRhoZeroplus{} for resolved jets at three
-times fewer events. The E1C estimators lose a further factor of about five ($\mergedMassSigRhoZeroplus$ with the mass choice).
-The resolved rows have few simulated jets and erratic projections (e.g.\ $\Re D$ of $W^+$); the merged regime will be
-reassessed with the full-simulation $m_{t\bar t}$ slice. The merged regime extends the reach to high $\ptW$, where the
-resolved $W$ jets disappear, at a precision per event below that of resolved $W$ jets at lower $\pt$.
+Table~\ref{tab:merged} gives the statistical precision per $100\fbinv$ of the even parameters (energy-flow observables,
+odd parameters fixed; the ``true angles'' rows use the five even harmonics of the true decay angles, also with the odd
+parameters fixed).
+\begin{itemize}
+\item \emph{The merged selection itself costs information per event:} requiring both $W$ quarks inside the top jet
+favours symmetric decays. With the true angles, $\sigma(\rhoz)=\mergedMergedTrueSigRhoZeroplus$ for the merged jets
+against \mergedResolvedTrueSigRhoZeroplus{} for the resolved $W$ jets, which are about three times fewer.
+\item \emph{The E1C observables of the chosen subjet pair} reach $\sigma(\rhoz)=\mergedMassSigRhoZeroplus$ with the mass
+choice and \mergedBtagSigRhoZeroplus{} with an ideal subjet $b$ tag, against \mergedMergedTrueSigRhoZeroplus{} with the true
+angles. The wrong pairings of the mass choice dilute the information but do not remove it.
+\item \emph{Resolved $W$ jets} in this sample give $\sigma(\rhoz)=\mergedResolvedSigRhoZeroplus$.
+\item \emph{Per event} ($\sigma\sqrt N$, with $N$ the number of simulated jets of the row) the merged jets are less
+informative than the resolved ones: \mergedMassSigSqrtNplus{} with the mass choice and \mergedMergedTrueSigSqrtNplus{} with
+the true angles, against \mergedResolvedSigSqrtNplus{} and \mergedResolvedTrueSigSqrtNplus{} for the resolved $W$ jets.
+\end{itemize}
+The merged regime therefore extends the reach to high $\ptW$, where the resolved $W$ jets disappear, at a lower
+precision per event. It will be reassessed at detector level with the $m_{t\bar t}$-binned sample.
 
 \begin{figure}[htbp]
 \centering
@@ -29,8 +39,9 @@ or a resolved $W$ jet against the top $\pt$ (error bars: binomial).}
 \centering
 \caption{Merged and resolved hadronic $W$ in $t\bar t$ with top $\pt>450\GeV$ (generator level, $|\eta_W|<2.4$): number of
 simulated jets, purity of the $W$ subjet pair, correlation of $\hat P_2$ with the truth, and statistical precision per
-$100\fbinv$ of the eight parameters (linear moments; response from all $W$ of the charge in the sample); ``true angles'':
-the true decay angles of the same selected events.}
+$100\fbinv$ (debiased information): even parameters from the seven energy-flow observables with the odd ones fixed
+(``--'': not fitted); ``true angles'': the five even harmonics of the true decay angles of the same selected events, odd parameters
+fixed.}
 \label{tab:merged}
 \input{merged_table.tex}
 \end{table}

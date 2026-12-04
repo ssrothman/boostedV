@@ -1,17 +1,21 @@
-"""Integrated luminosity of the certified Run 3 data, 2022-2025 (Appendix "Luminosity").
+"""Integrated luminosity of the certified Run 3 data, 2022-2026 (Appendix "Luminosity").
 
 Environment: system python3. Input: lumi_brilcalc.txt in this directory, the output of (BRIL recipe, cms-datasets skill)
     export PATH=$HOME/.local/bin:/cvmfs/cms-bril.cern.ch/brilconda310/bin:$PATH     # brilws 3.9.4
     brilcalc lumi -c web -u /fb --normtag /cvmfs/cms-bril.cern.ch/cms-lumi-pog/Normtags/normtag_PHYSICS.json -i <json>
-for the golden JSON files of JSONS, each block headed '== <json>' followed by brilcalc's summary table.
-Outputs: numbers_lumi.tex (recorded luminosity per year and total, fb^-1; a year whose summary is missing is '--').
+for the golden JSON files of JSONS, each block headed '== <json>' followed by brilcalc's summary table; 2025 and 2026
+without --normtag (online luminosity), as the PPD recommendations (2025: 20 Jan 2026; 2026: 19 Jun 2026) do while
+normtag_PHYSICS has no runs of those years.
+Outputs: numbers_lumi.tex (recorded luminosity per year, fb^-1, '--' for a year whose summary is missing; the total over
+the years with a summary, lumiYears naming them, and lumiScale = sqrt(total / 100 fb^-1)).
 """
 import anNumbers
 
 JSONS = {'TwentyTwo': 'Collisions22/2026-05-28/Cert_Collisions2022_355100_362760_Golden.json',
          'TwentyThree': 'Collisions23/2026-05-28/Cert_Collisions2023_366442_370790_Golden.json',
          'TwentyFour': 'Collisions24/2026-08-04/Cert_Collisions2024_378981_386951_Golden.json',
-         'TwentyFive': 'Collisions25/2026-07-30/Cert_Collisions2025_391658_398903_Golden.json'}
+         'TwentyFive': 'Collisions25/2026-07-30/Cert_Collisions2025_391658_398903_Golden.json',
+         'TwentySix': 'Collisions26/2026-08-31/Cert_Collisions2026_401624_403937_golden.json'}
 
 
 def main():
@@ -33,7 +37,13 @@ def main():
             numbers['lumi' + key] = '--'
             complete = False
         numbers['lumiJson' + key] = js.split('/')[-1].replace('_', '\\_')
-    numbers['lumiTotal'] = '%.0f' % total if complete else '--'
+    # the total is over the years with a summary; the AN names them (lumiYears)
+    have = [k for k in JSONS if numbers['lumi' + k] != '--']
+    years = {'TwentyTwo': 2022, 'TwentyThree': 2023, 'TwentyFour': 2024, 'TwentyFive': 2025, 'TwentySix': 2026}
+    numbers['lumiTotal'] = '%.0f' % total
+    numbers['lumiYears'] = '%d--%d' % (years[have[0]], years[have[-1]]) if len(have) > 1 else '%d' % years[have[0]]
+    numbers['lumiScale'] = '%.1f' % (total / 100) ** 0.5
+    numbers['lumiComplete'] = 'yes' if complete else 'no'
     anNumbers.writeNumbers('numbers_lumi.tex', numbers, __file__)
 
 

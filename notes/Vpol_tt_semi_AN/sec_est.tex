@@ -13,11 +13,11 @@ frame. For a boosted $W$ the two decay quarks are collimated in the laboratory, 
 direction encode $(\theta,\phi)$: the quark emitted forward in the rest frame ($\cos\theta\to1$) is harder and closer to
 the axis, the angle between the two quarks scales as $m_W/E_W$, and the azimuth of the pair about the $W$ direction is
 the rest-frame azimuth $\phi$. Energy correlators make this quantitative without reconstructing the rest frame or the
-individual quarks. For each particle $i$ of a jet, let $z_i=E_i/\sum_jE_j$ be its energy fraction, $\theta_i$ its angle to
+individual quarks. For each particle $i$ of a jet, let $z_i=E_i/\sum_jE_j$ be its energy fraction, $\psi_i$ its angle to
 the jet axis and $\phi_i$ its azimuth about the axis, measured in the laboratory helicity frame of
 Section~\ref{sec:formalism:frame}. We use the moments of the one-point energy correlator (E1C)
 \begin{equation}
-M_p=\sum_iz_i\theta_i^p,\qquad Q_2=\frac{1}{M_2}\sum_iz_i\theta_i^2e^{2i\phi_i},\qquad \mathcal D=\sum_iz_ie^{i\phi_i}.
+M_p=\sum_iz_i\psi_i^p,\qquad Q_2=\frac{1}{M_2}\sum_iz_i\psi_i^2e^{2i\phi_i},\qquad \mathcal D=\sum_iz_ie^{i\phi_i}.
 \end{equation}
 For a two-body decay of a $W$ of energy $E$ into massless partons along the axis, at leading order in $1/\gamma$ with
 $\gamma=E/m_W$,
@@ -25,7 +25,7 @@ $\gamma=E/m_W$,
 \label{eq:exact}
 M_2=\frac{m_W^2}{E^2},\qquad\frac{M_1^2}{M_2}=\sin^2\theta,\qquad Q_2=e^{2i\phi},\qquad\mathcal D=\cos\theta\,e^{i\phi},
 \end{equation}
-and the forms $\sum_iz_i\sin\theta_i=(m/E)\sin\theta$ and $\mathcal D=\beta\cos\theta e^{i\phi}$ hold exactly at any boost.
+and the forms $\sum_iz_i\sin\psi_i=(m/E)\sin\theta$ and $\mathcal D=\beta\cos\theta e^{i\phi}$ hold exactly at any boost.
 Each observable therefore estimates one harmonic of Eq.~\eqref{eq:W}:
 \begin{gather}
 \hat P_2=1-\tfrac32\frac{M_1^2}{M_2}\to P_2(\cos\theta),\qquad g_{\cos2\phi}+ig_{\sin2\phi}=Q_2\to e^{2i\phi},\\
@@ -84,9 +84,10 @@ level (jet $\pt>200\GeV$, $|\eta|<2.4$, both charges), per axis and particle set
 \subsection{The observables through the simulation stages}
 \label{sec:est:stages}
 How much of the information in the decay angles survives the parton shower, the hadronisation and the detector? We
-follow each energy-flow observable through four stages, using the same LHE events: the two decay partons (the
-observables computed from the two quarks of the hard process), the jet after the parton shower but before hadronisation
-(\code{TTsemi\_stageFSR}), the jet of hadrons (full generator level), and the reconstructed jet of the 2024 pilot.
+follow each energy-flow observable through four stages: the two decay partons (the observables computed from the two
+quarks of the hard process), the jet after the parton shower but before hadronisation (\code{TTsemi\_stageFSR}), and the
+jet of hadrons (full generator level), these three from the same LHE events; and the reconstructed jet of the 2024 pilot,
+which is CMS full simulation of other events (Section~\ref{sec:sim:full}).
 Figures~\ref{fig:stagesP2} and~\ref{fig:stagesD} show each observable against its true harmonic in three bins of $\ptW$,
 with the line $y=x$ and the mean of the observable in bins of the harmonic (\code{make\_stages.py}). Three features are
 visible.
@@ -169,7 +170,7 @@ the harmonic $h$ it estimates: the correlation $r$; the correlation ratio $\eta$
 \operatorname{Var}(g)$ the fraction of the variance of $g$ explained by the best function of $h$; the linearity $r^2/\eta^2$,
 which is 1 when $E[g\,|\,h]$ is a straight line; and the slope and intercept of the least-squares line
 (\code{make\_linearity.py}, \linNJets{} jets). The azimuthal observables are linear (\linCosTwoLin{} for $Q_2$), $\hat P_2$
-nearly so (\linPTwoLin), and the dipoles least (down to \linMinLinearity), because at large $|\cos\theta|$ the soft quark
+less so (\linPTwoLin; its profile flattens at large $|P_2|$, Figure~\ref{fig:linearity}), and the dipoles least (down to \linMinLinearity), because at large $|\cos\theta|$ the soft quark
 leaves the jet. The slopes are well below 1 (\linPTwoSlope{} for $\hat P_2$, \linCosTwoSlope{} for $Q_2$, \linDcosSlope{} for
 $\mathcal D$): the shower, the hadronisation and the axis dilute the observables.
 
@@ -214,7 +215,9 @@ other seeds (a measure of the statistical noise of the comparison), with CP5-CR2
 $200\leq\ptW<450\GeV$, \code{TTsemi}): statistical precision relative to the nominal for $\rhoz$ / $\Re\rho_{+-}$; largest
 shift of $\rhoz$ / $\Re D$ when the response is computed with the FSR scale varied by factors 2 and 1/2; shift of
 $\Re\rho_{+-}$ / $\Re D$ for the same LHE events showered with other seeds, CP5-CR2 or Herwig~7 (nominal response of the
-same variant).}
+same variant). ``MC uncertainty'': standard deviation of the nominal row's shifts over 30 Poisson replicas with one weight
+per LHE event, common to the nominal and the varied sample; the rows are fits of the same events and are strongly
+correlated.}
 \label{tab:variants}
 \resizebox{\textwidth}{!}{\input{estimators_table_even.tex}}
 \end{table}
@@ -226,22 +229,23 @@ reference of the laboratory, behave identically under the model variations; ener
 leading-order relations Eq.~\eqref{eq:exact} hold for them. Powers of the energy ($E^{0.5}$, $E^2$) lose precision.
 \item \emph{Particle thresholds.} Thresholds up to $2\GeV$ cost no precision and remove the softest particles, which are
 the least well modelled and the most affected by pileup at detector level; $1\GeV$ is chosen.
-\item \emph{All particles or charged only.} Charged particles alone lose precision on $\rhoz$ and are more sensitive to
-the FSR scale; all particles are used, with the detector response to neutral particles controlled at detector level.
+\item \emph{All particles or charged only.} Charged particles alone lose precision on $\rhoz$ (their FSR shift is not
+significantly different, Table~\ref{tab:variants}); all particles are used, with the detector response to neutral particles controlled at detector level.
 \item \emph{Three-dimensional angles or $(\eta,\phi)$ distances.} They are equivalent in precision; the three-dimensional
 angles are kept because the relations Eq.~\eqref{eq:exact} are exact in them.
 \item \emph{Core restriction.} A core cut loses precision; none is used.
 \item \emph{Small-angle or finite-boost forms.} Equivalent here; the finite-boost forms are exact for two partons and are
 preferred at low boost.
 \end{itemize}
-The model shifts of $\Re D$ are of the same size as the shifts between two showers of the same events with different
-random seeds (column ``reseed''), so at the size of this sample they are dominated by statistical noise and do not
-discriminate between the variants; the comparison of the model sensitivity is repeated with the large template samples in
+The model shifts of $\Re D$ are of the same size as their MC uncertainty (row ``MC uncertainty'' of
+Table~\ref{tab:variants}: \estHadreseedReDErr{} on the shift of $\Re D$ between two showers of the same events with
+different random seeds, column ``reseed''); all rows are fits of the same events, so their shifts move together. At the
+size of this sample they therefore do not discriminate between the variants; the comparison of the model sensitivity is repeated with the large template samples in
 Section~\ref{sec:syst}. None of the variants removes the sensitivity to the shower and hadronisation models, which therefore has to be handled as
-a systematic uncertainty with in-situ constraints (Section~\ref{sec:syst}). With the mass window the response is markedly
-sensitive to the FSR scale (Table~\ref{tab:variants}), because the window acceptance depends on how much energy radiation
-moves out of the jet, and that depends on the decay asymmetry; this is quantified with the large template sample in
-Section~\ref{sec:syst}.
+a systematic uncertainty with in-situ constraints (Section~\ref{sec:syst}). The FSR shifts of this table are also within about
+one and a half MC standard deviations; the large template sample resolves them and shows that with the mass window the
+response depends on the FSR scale, because the window acceptance depends on how much energy radiation moves out of the jet,
+and that depends on the decay asymmetry (Section~\ref{sec:syst}).
 
 \subsection{Charge-flow observables and the odd parameters}
 \label{sec:est:charge}

@@ -4,32 +4,83 @@
 
 This section gives the statistical precision expected for the three targets of the measurement, per charge
 configuration and per $100\fbinv$, at generator level, with the selection of Section~\ref{sec:sel:gen} (the mass window
-included), for the hadronic $W$ with $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$ (\code{make\_precision.py}). The expected yield
-is \precYieldplus{} ($W^+_{\mathrm{had}}$) selected events per $100\fbinv$ at LO without detector efficiencies; the
-templates are \precNTempl{} simulated events. Every precision is computed from the debiased Fisher information
-(Section~\ref{sec:method:stat}), and every parameter that the observables do not constrain is reported as unconstrained.
-Statistical uncertainties scale as $1/\sqrt L$: for the \lumiTotal$\fbinv$ of Run~3 they are smaller by a factor of about
-$\sqrt{\lumiTotal/100}$.
+included), for the hadronic $W$ with $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$ (\code{make\_precision.py}).
+
+\paragraph{Definition of the quoted precision.} The expected yield is \precYieldplus{} selected $W^+_{\mathrm{had}}$ events
+per $100\fbinv$ at leading order without detector efficiencies. The response is computed from \precNTemplplus{} simulated
+$W^+_{\mathrm{had}}$ events (six samples without common events: \code{TTsemi\_chain} and \code{TTsemi\_tmpl0}, \code{1}, \code{3}, \code{4},
+\code{5}, \precTemplRatioplus{} times the expected yield). Each quoted
+uncertainty has two parts, added in quadrature:
+\begin{itemize}
+\item the statistical uncertainty of the data, from the debiased Fisher information (Section~\ref{sec:method:stat});
+\item the uncertainty of the response from the finite simulated sample, the spread of the fitted parameters over Poisson
+replicas of the simulated events. It is \precTemplFracRhoZeroplus\% of the total variance of $\rhoz$ for the $W^+$.
+\end{itemize}
+A parameter that the observables do not constrain (non-positive information) is reported as unconstrained, and the other
+parameters of the same fit are then quoted with it fixed at its simulated value; a precision quoted with ``all eight free''
+means the fit with all eight parameters free, except those listed as unconstrained in the same row.
+\paragraph{Other precisions quoted in this note.} Earlier sections quote $\sigma(\rhoz)$ per $100\fbinv$ for other
+configurations, chosen for the question at hand; they are not the expected precision of the measurement.
+Table~\ref{tab:precconv} lists them. Three choices explain most of the differences: the soft-drop mass window (without it
+the uncontained jets carry spurious information, Section~\ref{sec:sel:cont}), whether only the $W$ jets or all selected
+candidates enter (the other candidates dilute the means), and whether the statistics of the templates are included.
+
+\begin{table}[htbp]
+\centering
+\caption{The values of $\sigma(\rhoz)$ per $100\fbinv$ ($W^+$) quoted in this note and their configuration. ``Data'':
+debiased information only; ``total'': with the template statistics. Generator level unless stated.}
+\label{tab:precconv}
+\resizebox{\textwidth}{!}{\begin{tabular}{lllll}
+\toprule
+Where & $\sigma(\rhoz)$ & selection & jets & terms \\
+\midrule
+Observables, requirement on $\hat P_2$ & \stPTwoSigAll & jet $\pt$ only, no window & $W$ jets & data \\
+Selection, containment & \contSigRhoZeroAllAllplus{} / \contSigRhoZeroWindowAllplus & jet only; without / with window & $W$ jets & data \\
+Systematics (\code{TTsemi\_tmpl0}) & \systLargeStatRhoZeroplus & full selection with window & $W$ jets & data \\
+Extraction methods (learned observables) & \methSigLearnedObservablesRhoZeroplus & full selection with window & all candidates & data \\
+This section (energy flow) & \precEvenRhoZeroplus & full selection with window & all candidates & total \\
+Selection, detector level (pilot) & \fsSigRhoZeroplusMass & detector selection with window & all candidates & data \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The data term scales as $1/\sqrt L$ (by a factor \lumiScale{} for the \lumiTotal$\fbinv$ of \lumiYears); the template term
+does not shrink with $L$ at a fixed template sample, so the totals shrink less unless the templates grow with the data.
 
 \paragraph{Single $W$.} Table~\ref{tab:precsingle} gives the eight parameters of the hadronic $W$ with the energy-flow
-observables alone (the odd parameters fixed) and with the charge-flow observables added (all eight free), the same with the
-charge-flow observables permuted across jets as a no-information control, and the ideal references with the true decay
-angles. For the even parameters the E1C observables reach most of the precision of an ideal flavour-blind analyser:
-$\sigma(\rhoz)=\precEvenRhoZeroplus$ against \precIdealEvenRhoZeroplus{} for the $W^+$. With the charge flow added, the
-odd parameters remain unconstrained or are constrained only at the level of 0.1, consistent with the analysing powers of
-Section~\ref{sec:est:charge}; the control is unconstrained, as it must be. The leptonic $W$, with the reconstructed
-neutrino, measures all eight parameters with a precision close to that of the true neutrino, except the imaginary parts
-$\Im\rho_{+-}$ and $\Im D$, which are degraded by an order of magnitude. These are components normal to the plane of the
-$W$ and the beam; that the choice between the two solutions for the neutrino longitudinal momentum is responsible is an
-inference, to be tested by repeating the projection with the solution closer to the truth.
+observables alone (the odd parameters fixed) and with the charge-flow observables added, the same with the charge-flow
+observables permuted across jets as a no-information control, and the ideal references with the true decay angles.
+\begin{itemize}
+\item For the even parameters the E1C observables reach most of the precision of an ideal flavour-blind analyser:
+$\sigma(\rhoz)=\precEvenRhoZeroplus$ against \precIdealEvenRhoZeroplus{} for the $W^+$.
+\item With the charge flow added, $\Delta$ is unconstrained and the other odd parameters are constrained only at the
+level of \precOddMin{} to \precOddMax, consistent with the analysing powers of Section~\ref{sec:est:charge}. Fitting them
+costs the even parameters through their correlations: $\sigma(\rhoz)=\precAllRhoZeroplus$ instead of
+\precEvenRhoZeroplus{} and $\sigma(\Re D)=\precAllReDplus$ instead of \precEvenReDplus{} for the $W^+$. In the control
+the odd parameters are unconstrained, as they must be.
+\item \emph{Scatter of the estimates.} The template term is the spread of 30 replica fits and is itself uncertain by
+about 13\%; with its share of the variance, the totals of this table scatter by about 5\%. Differences between rows below
+about 10\% are therefore not significant: the control, whose charge observables carry no information, comes out
+$\precPermRhoZeroplus$ against \precEvenRhoZeroplus{} for the energy flow alone, which cannot hold in expectation.
+\item The leptonic $W$ is given for three choices of the neutrino longitudinal momentum among the two solutions of the
+$W$-mass constraint: the smaller $|p_z^\nu|$, the solution that gives the better top mass with the $b$ quark, and (as an
+ideal reference) the solution closer to the truth. With the top-mass choice and with the solution closer to the truth
+all eight parameters are measured nearly as well as with the true neutrino. The smaller $|p_z^\nu|$ degrades $\Re D$
+($\sigma=\precLepReDplus$ against \precLepIdealReDplus{} with the true neutrino, $W^+$) and, by a factor of about 7 and 3,
+the imaginary parts $\Im\rho_{+-}$ and $\Im D$, the components normal to the plane of the $W$ and the beam: $\sigma(\Im\rho_{+-})=\precLepImPMplus$ with the smaller $|p_z^\nu|$,
+\precLepTopImPMplus{} with the top-mass choice, \precLepBestImPMplus{} with the solution closer to the truth, and
+\precLepIdealImPMplus{} with the true neutrino ($W^+$). The choice of the solution is therefore part of the design of the
+leptonic measurement.
+\end{itemize}
 
 \begin{table}[htbp]
 \centering
 \caption{Statistical precision per $100\fbinv$ of the eight parameters of the hadronic and the leptonic $W$, per charge
 configuration (generator level, selection with the mass window, $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$, debiased
-information): hadronic $W$ with the E1C energy-flow observables (odd parameters fixed), with the charge-flow observables
-added, with the charge flow permuted across jets (control), and the ideal references with the true angles; leptonic $W$
-with the reconstructed neutrino and with the true neutrino.}
+information and template statistics; ``unconstr.'': no information, the other parameters of the row then with it
+fixed): hadronic $W$ with the E1C energy-flow observables (odd parameters fixed), with the charge-flow observables added,
+with the charge flow permuted across jets (control), and the ideal references with the true angles; leptonic $W$ with
+three choices of the neutrino solution and with the true neutrino.}
 \label{tab:precsingle}
 \resizebox{\textwidth}{!}{\input{precision_table_single.tex}}
 \end{table}
@@ -39,8 +90,12 @@ ranges of the uncertainties of the hadronic and leptonic parameters (as rows and
 64 correlations, the number of correlations the observables leave unconstrained, and the number of connected correlations
 of the simulation that the measurement would establish at more than three standard deviations. The control, in which
 the hadronic and leptonic observables of different events are paired, leaves all correlations unconstrained. At
-$100\fbinv$ the measurement constrains a part of the correlations, none of them significantly away from the product of the
-single-$W$ matrices: the spin correlation of the two $W$ bosons of $t\bar t$ is a small effect in this observable basis.
+$100\fbinv$ the measurement constrains a part of the correlations; of the connected correlations of the simulation (the
+departures from the product of the single-$W$ matrices), \precJointENSigplus{} would be established above three standard
+deviations for the $W^+_{\mathrm{had}}$ configuration and \precJointENSigminus{} for the $W^-_{\mathrm{had}}$ one: the
+spin correlation of the two $W$ bosons of $t\bar t$ is a small effect in this observable basis. The
+joint precisions contain the statistical uncertainty of the data only; the template term is not yet included for the
+joint matrix.
 
 \begin{table}[htbp]
 \centering

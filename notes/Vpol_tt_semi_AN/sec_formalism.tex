@@ -40,7 +40,7 @@ $\operatorname{tr}\rho^2=1$; summing over unobserved quantities produces a \emph
 $\operatorname{tr}\rho^2<1$; the unpolarized state is $\rho=\mathbf 1/3$, with $\operatorname{tr}\rho^2=1/3$.
 
 \paragraph{Parametrisation.} We write $\rho$ in terms of eight real numbers
-$\theta=(\rhoz,\Re\rho_{+-},\Im\rho_{+-},\Re D,\Im D,\Delta,\Re S,\Im S)$,
+$\xi=(\rhoz,\Re\rho_{+-},\Im\rho_{+-},\Re D,\Im D,\Delta,\Re S,\Im S)$,
 \begin{equation}
 \label{eq:theta}
 \rho=\begin{pmatrix}
@@ -51,13 +51,13 @@ $\theta=(\rhoz,\Re\rho_{+-},\Im\rho_{+-},\Re D,\Im D,\Delta,\Re S,\Im S)$,
 D=\rho_{+0}-\rho_{0-},\quad S=\rho_{+0}+\rho_{0-},\quad \Delta=\rho_{++}-\rho_{--},
 \end{equation}
 in the basis $(+,0,-)$. The parametrisation is linear and complete: every Hermitian matrix of unit trace has exactly one
-set of $\theta$, and the decay distribution (Section~\ref{sec:formalism:decay}) is linear in $\theta$. The combinations
+set of $\xi$, and the decay distribution (Section~\ref{sec:formalism:decay}) is linear in $\xi$. The combinations
 $D$ and $S$ are chosen because they separate into the two classes of observables of a hadronic decay
 (Section~\ref{sec:formalism:flows}). Table~\ref{tab:params} lists the parameters with their meaning, discussed in
 Section~\ref{sec:formalism:interp}. Other parametrisations in use are equivalent: the eight Gell-Mann matrices
 $\lambda_i$, $\rho=\tfrac13\mathbf 1+\tfrac12\sum_ia_i\lambda_i$, as in Ref.~\cite{Ashby-Pickering:2022umy}, or the
 spherical-tensor (multipole) decomposition $\rho=\tfrac13\mathbf 1+(\text{rank }1)+(\text{rank }2)$ used in
-Ref.~\cite{Gao:2026hoj}; our $\theta$ is a fixed linear transformation of either.
+Ref.~\cite{Gao:2026hoj}; our $\xi$ is a fixed linear transformation of either.
 
 \subsection{The helicity frame}
 \label{sec:formalism:frame}
@@ -117,8 +117,8 @@ Eq.~\eqref{eq:theta} and expanding,
 with $c=\cos\theta$ and $s=\sin\theta$ (verified numerically against the $D$-function form,
 \code{test\_polar.TestOperatorForm}). Three properties of Eq.~\eqref{eq:W} are used throughout:
 \begin{enumerate}
-\item \emph{Linearity.} $W$ is linear in $\rho$, hence in $\theta$. The mean of \emph{any} function of the decay angles
-over $W$-bosons with density matrix $\rho$ is therefore linear in $\theta$; this is the property on which the extraction
+\item \emph{Linearity.} $W$ is linear in $\rho$, hence in $\xi$. The mean of \emph{any} function of the decay angles
+over $W$-bosons with density matrix $\rho$ is therefore linear in $\xi$; this is the property on which the extraction
 of Section~\ref{sec:method} rests.
 \item \emph{Completeness with $l\leq2$.} The products of two spin-1 rotation functions contain only spherical harmonics
 with $l\leq2$, so Eq.~\eqref{eq:W} contains the nine harmonics $Y_{lm}$, $l\leq2$, and no others: one constant and eight
@@ -129,7 +129,7 @@ and antifermion ($\theta\to\pi-\theta$, $\phi\to\phi+\pi$), the three in the sec
 Measuring the odd ones requires telling the fermion from the antifermion.
 \end{enumerate}
 Every parameter can be read off as the mean of one function of the decay angles (the method of moments,
-\code{bvana.spin.extract}): for example $\langle c\rangle=-\tfrac25A_f\Delta$ and $\langle P_2(c)\rangle=\tfrac1{10}(1-3\rhoz)$,
+\code{bvana.spin.extract}): for example $\langle c\rangle=-\tfrac12A_f\Delta$ and $\langle P_2(c)\rangle=\tfrac1{10}(1-3\rhoz)$,
 with $P_2(c)=\tfrac12(3c^2-1)$. This is how the production density matrices of the simulation are computed from the
 generated decay angles.
 
@@ -198,7 +198,7 @@ $\Im(\mathcal M_\lambda\mathcal M^*_{\lambda'})\propto\sin(\delta_\lambda-\delta
 couplings and stable or narrow intermediate particles, all amplitudes are relatively real, and the imaginary parts
 vanish. Phases arise from loops whose intermediate particles can go on shell (the absorptive part of the amplitude, by
 the optical theorem), from the finite widths of intermediate resonances, or from complex couplings that violate CP.
-For $t\bar t$ production the absorptive parts of the one-loop QCD amplitudes are known to generate a small top
+For $t\bar t$ production the absorptive parts of the one-loop quantum-chromodynamics (QCD) amplitudes are known to generate a small top
 polarization normal to the production plane~\cite{Bernreuther:2004jv}; the analogous normal components of the $W$
 polarization are expected to be small in the Standard Model. The imaginary parts are measured like the other parameters,
 as null tests and as probes of new phases.
@@ -224,13 +224,13 @@ lepton therefore measures all eight parameters of the leptonic $W$, the odd ones
 reconstructed (Appendix~\ref{app:nu}).
 
 \paragraph{Joint density matrix.} The two spins together are a $9\times9$ density matrix $\rho_{12}$: Hermitian with unit
-trace, it has $81-1=80$ real parameters. With the matrices $B_0=\rho(\theta=0)$ and $B_a=\rho(\theta=e_a)-B_0$ for
-$a=1,\dots,8$ (so that $\rho=B_0+\sum_a\theta_aB_a$ for any $\theta$), which together span the Hermitian $3\times3$
+trace, it has $81-1=80$ real parameters. With the matrices $B_0=\rho(\xi=0)$ and $B_a=\rho(\xi=e_a)-B_0$ for
+$a=1,\dots,8$ (so that $\rho=B_0+\sum_a\xi_aB_a$ for any $\xi$), which together span the Hermitian $3\times3$
 matrices,
 \begin{equation}
 \label{eq:joint}
-\rho_{12}=\sum_{a,b=0}^{8}\Theta_{ab}\,B_a\otimes B_b,\qquad \Theta_{00}=1,\quad \Theta_{a0}=\theta_a^{\mathrm{had}},\quad
-\Theta_{0b}=\theta_b^{\mathrm{lep}}.
+\rho_{12}=\sum_{a,b=0}^{8}\Theta_{ab}\,B_a\otimes B_b,\qquad \Theta_{00}=1,\quad \Theta_{a0}=\xi_a^{\mathrm{had}},\quad
+\Theta_{0b}=\xi_b^{\mathrm{lep}}.
 \end{equation}
 The partial trace over one $W$ gives the density matrix of the other, and it picks out the corresponding row or column:
 the eight $\Theta_{a0}$ are the parameters of the hadronic $W$ and the eight $\Theta_{0b}$ those of the leptonic $W$. The
@@ -286,7 +286,8 @@ annihilating an antiquark with $x_b$ is an antiquark with $x_a$ and a quark with
 different probability because of the valence quarks. The relation therefore holds up to effects of the order of the
 $q\bar q$ fraction times the resulting asymmetry. Table~\ref{tab:cp} tests it in the simulation with the hard-process
 decay angles of \cpNEvents{} events: the CP-odd combinations (the sums of the parameters predicted to change sign and the
-differences of those predicted equal) are compatible with zero (largest deviation \cpMaxPull$\sigma$), while the
+differences of those predicted equal) are compatible with zero ($\chi^2=\cpChiTwo$ for 8 combinations, largest deviation
+\cpMaxPull$\sigma$), while the
 parameters predicted to change sign are large ($\Delta=\cpDeltaPlus$ for the $W^+$ and $\cpDeltaMinus$ for the $W^-$).
 The imaginary parts vanish in this leading-order simulation, so for them the test is trivially passed.
 
@@ -348,6 +349,6 @@ are carried by the hadrons only statistically, and the charge analysing power is
 $W\to c\bar s$) tells the fermion from the antifermion directly and is the other route to the odd parameters.
 
 Gao et al.\ also express the energy flow in terms of rest-frame structure functions and the frame of the detector pair;
-their rank language and our parameters $\theta$ are related by a fixed linear map (Table~\ref{tab:params}, column
-``Rank''). We use the rank language for interpretation and the parameters $\theta$, in which the decay distribution has
+their rank language and our parameters $\xi$ are related by a fixed linear map (Table~\ref{tab:params}, column
+``Rank''). We use the rank language for interpretation and the parameters $\xi$, in which the decay distribution has
 one parameter per harmonic, for the fit.

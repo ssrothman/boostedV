@@ -2,13 +2,18 @@
 
 Environment: system python3 on an LPC interactive node. Usage:
     python3 submit_an.py <make_script.py> --samples S1 [S2 ...] [--args ...] [--memory MB]
-The record files <sample>_*.npz and _meta.json of the listed samples (symlinks resolved) are staged to EOSDIR with xrdcp
+    [--reco TAG ...]
+The record files <sample>_*.npz and _meta.json of the listed samples (symlinks resolved) and, with --reco, the
+detector-level records RECO/<tag>/<sample>/nano_*.npz (as reco/<tag>/..., VPOL_RECO in the job) are staged to EOSDIR with xrdcp
 (skipped when EOS has a file of the same size); the job receives the code (analysis/bvana, analysis/studies/vpol,
 notes/Vpol_tt_semi_AN, cmsplot), copies the records from EOS with the grid proxy, runs the script with
-VPOL_RECORDS and AN_FIGURES pointing into the job directory, and returns the generated *.tex and the figures in
-condor/an/<script>_<cluster>/out.tar; unpack with tar -xf into this directory (figures go to anPaths.FIGURES).
+VPOL_RECORDS and AN_FIGURES pointing into the job directory, and returns the *.tex files the script wrote (newer than
+the job start) and the figures in condor/an/<script>_<submission time>/out.tar. Unpack with
+    tar -xf out.tar -C <tmp>; cp <tmp>/*.tex <this directory>; cp <tmp>/figures/* <anPaths.FIGURES>
+(only the script's outputs are in the archive, so no source is overwritten).
 """
 import argparse
+import time
 import glob
 import os
 import subprocess
@@ -22,56 +27,73 @@ from condor import IMAGE  # noqa: E402
 from utilities.condor import condorSubmit, proxyPath  # noqa: E402
 
 RECORDS = '/uscms_data/d3/srothman/vpolgen/records'
+RECO = '/uscms_data/d3/srothman/vpolgen/reco'
+KINDS = ('jets', 'variants', 'tt', 'lhe', 'me', 'truth', 'merged')
 EOS = 'root://cmseos.fnal.gov/'
 EOSDIR = '/store/user/srothman/vpolrecords'
-JOB = '''#!/bin/bash
+JOB = r'''#!/bin/bash
 # args: file-list script extra-args...   (file-list: records to copy from EOS)
 set -e
 tar -xzf code.tgz
 mkdir -p records figures out
 list=$1; shift
-while read f; do xrdcp -s %s%s/$f records/$f; done < "$list"
-export VPOL_RECORDS=$PWD/records AN_FIGURES=$PWD/figures
+while read f; do mkdir -p records/$(dirname $f); xrdcp -s %s%s/$f records/$f; done < "$list"
+export VPOL_RECORDS=$PWD/records AN_FIGURES=$PWD/figures VPOL_RECO=$PWD/records/reco
 export PYTHONPATH=$PWD/analysis:$PWD/analysis/studies/vpol:$PWD/.claude/skills/cms-plotting:$PWD/notes/Vpol_tt_semi_AN
 cd notes/Vpol_tt_semi_AN
-python3 "$@"
+touch .start
+# out.tar is written even when the script fails: without it condor holds the job instead of ending it with the error.
+status=0
+python3 "$@" || status=$?
+find . -maxdepth 1 \( -name '*.tex' -o -name 'diag_*.npz' \) -newer .start -exec cp {} ../../out/ \;
 cd ../..
-cp notes/Vpol_tt_semi_AN/*.tex out/ 2>/dev/null || true
 cp -r figures out/
 tar -cf out.tar -C out .
+exit $status
 ''' % (EOS, EOSDIR)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('script')
-    ap.add_argument('--samples', nargs='+', required=True)
+    ap.add_argument('--samples', nargs='*', default=[])
     ap.add_argument('--args', nargs=argparse.REMAINDER, default=[])
     ap.add_argument('--memory', type=int, default=16000)
+    ap.add_argument('--reco', nargs='+', default=[], help='detector-level record tags (RECO/<tag>/<sample>/nano_*.npz)')
     a = ap.parse_args()
+    own = [x for x in a.args if x in ('--samples', '--memory', '--reco')]
+    if own:
+        ap.error('%s after --args would be passed to the script: give it before --args' % ', '.join(own))
     name = os.path.splitext(os.path.basename(a.script))[0]
-    logs = os.path.join('/uscms_data/d3/srothman/vpolgen/condor/an', name)
+    logs = os.path.join('/uscms_data/d3/srothman/vpolgen/condor/an', '%s_%s' % (name, time.strftime('%Y%m%d_%H%M%S')))
     os.makedirs(logs, exist_ok=True)
     code = os.path.join(logs, 'code.tgz')
     subprocess.run(['tar', '-czf', code, '-C', REPO, '--exclude=__pycache__', '--exclude=*.pdf', '--exclude=.latex-build',
-                    'analysis/bvana', 'analysis/condor.py', 'analysis/studies/vpol', '.claude/skills/cms-plotting/cmsplot',
+                    'analysis/bvana', 'analysis/condor.py', 'analysis/xsec.yaml', 'analysis/studies/vpol', '.claude/skills/cms-plotting/cmsplot',
                     'notes/Vpol_tt_semi_AN'], check=True)
     files = []
     for smp in a.samples:
-        files += glob.glob(os.path.join(RECORDS, smp + '_*.npz')) + glob.glob(os.path.join(RECORDS, smp + '_meta.json'))
-    subprocess.run(['xrdfs', EOS, 'mkdir', '-p', EOSDIR], check=True)
+        files += [f for kind in KINDS for f in glob.glob(os.path.join(RECORDS, '%s_%s.npz' % (smp, kind)))]
+        files += glob.glob(os.path.join(RECORDS, smp + '_meta.json'))
+    # published paths relative to EOSDIR (and to the job's records/): <file> or reco/<tag>/<sample>/<file>
+    rel = {os.path.basename(f): f for f in files}
+    for tag in a.reco:
+        for f in glob.glob(os.path.join(RECO, tag, '*', 'nano_*.npz')):
+            rel[os.path.relpath(f, os.path.dirname(RECO))] = f
     have = {}
-    ls = subprocess.run(['xrdfs', EOS, 'ls', '-l', EOSDIR], capture_output=True, text=True).stdout.split('\n')
-    for line in ls:
-        parts = line.split()
-        if len(parts) >= 7:              # perms owner group size date time path
-            have[os.path.basename(parts[-1])] = int(parts[3])
-    for f in files:                       # stage records (symlinks resolved) unless EOS has the same size
-        if have.get(os.path.basename(f)) != os.path.getsize(os.path.realpath(f)):
-            subprocess.run(['xrdcp', '-f', '-s', os.path.realpath(f), EOS + EOSDIR + '/' + os.path.basename(f)], check=True)
+    for d in sorted({os.path.dirname(r) for r in rel}):
+        subprocess.run(['xrdfs', EOS, 'mkdir', '-p', os.path.join(EOSDIR, d)], check=True)
+        ls = subprocess.run(['xrdfs', EOS, 'ls', '-l', os.path.join(EOSDIR, d)], capture_output=True, text=True).stdout
+        for line in ls.split('\n'):
+            parts = line.split()
+            if len(parts) >= 7:              # perms owner group size date time path
+                have[os.path.join(d, os.path.basename(parts[-1]))] = int(parts[3])
+    for r, f in rel.items():              # stage (symlinks resolved) unless EOS has the same size
+        if have.get(r) != os.path.getsize(os.path.realpath(f)):
+            subprocess.run(['xrdcp', '-f', '-s', os.path.realpath(f), EOS + os.path.join(EOSDIR, r)], check=True)
     listFile = os.path.join(logs, 'records.txt')
     with open(listFile, 'w') as f:
-        f.write('\n'.join(sorted(set(os.path.basename(x) for x in files))) + '\n')
+        f.write('\n'.join(sorted(rel)) + '\n')
     job = os.path.join(logs, 'job.sh')
     with open(job, 'w') as f:
         f.write(JOB)
@@ -84,7 +106,7 @@ def main():
             'x509userproxy = %s' % proxyPath(6),
             'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT', 'transfer_output_files = out.tar',
             'transfer_output_remaps = "out.tar = %s/out.tar"' % logs,
-            'request_memory = %d' % a.memory, 'request_cpus = 1', 'request_disk = 20000000',
+            'request_memory = %d' % a.memory, 'request_cpus = 1', 'request_disk = %d' % (40000000 if a.reco else 20000000),
             'output = %s/job.out' % logs, 'error = %s/job.err' % logs, 'log = %s/condor.log' % logs, 'queue', '']))
     print(condorSubmit(jdl))
     print('outputs: %s/out.tar' % logs)

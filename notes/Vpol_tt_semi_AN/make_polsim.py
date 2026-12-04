@@ -51,6 +51,7 @@ PT_BINS = [180, 210, 250, 320, 5000]
 FIT_PT = [200, 250, 300, 360, 450]
 FIT_ETA = [0.0, 0.8, 1.6, 2.4]
 NBOOT = 200
+NBOOT_FIT = 40          # Poisson replicas of the LHE events for the MC uncertainty of the extraction biases
 
 
 def frameAngles(d, frame):
@@ -252,6 +253,7 @@ def main():
         f.write('\\bottomrule\n\\end{tabular}\n')
     # ---------------------------------------------------------------------------------------------------------- 3
     numbers.update(fits(d, jets, okj, jl, thL, phL, ptW, etaW))
+    numbers.update(factorisation())
     anNumbers.writeNumbers('numbers_polsim.tex', numbers, __file__)
 
 
@@ -273,46 +275,52 @@ def fits(d, jets, okj, jl, thL, phL, ptW, etaW):
         # production truth and reference: all hadronic W of the charge in the window
         kW = (np.sign(d['Wh_id']) == sgn) & (ptW >= 200) & (ptW < 450) & (np.abs(etaW) < 2.4)
         wJet = jets['w'][kj][win]
+        rng = np.random.default_rng(13)
+        boots = [rng.poisson(1.0, len(d['weight'])).astype(float) for _ in range(NBOOT_FIT)]
         for pol in ('L', 'T'):
             wME = d['w' + pol]
-            res = {}
-            truth = polar.paramsToTheta(spin.extract(thL[kW], phL[kW], 1.0, wME[kW])[0])
-            for name, bins in (('inclusive', None), ('pT bins', ('pt', FIT_PT)), ('|eta| bins', ('eta', FIT_ETA))):
-                val, var = np.zeros(8), np.zeros(8)
-                parts = [np.ones(len(th), bool)] if bins is None else [
-                    ((pt if bins[0] == 'pt' else np.abs(eta)) >= a) & ((pt if bins[0] == 'pt' else np.abs(eta)) < b)
-                    for a, b in zip(bins[1][:-1], bins[1][1:])]
-                partsW = [kW] if bins is None else [
-                    kW & ((ptW if bins[0] == 'pt' else np.abs(etaW)) >= a) &
-                    ((ptW if bins[0] == 'pt' else np.abs(etaW)) < b) for a, b in zip(bins[1][:-1], bins[1][1:])]
-                ests, wts = [], []
-                for p, pw in zip(parts, partsW):
-                    r0 = spin.extract(thL[pw], phL[pw], 1.0)[0]
-                    resp = polar.responseMatrix(G[:, p], th[p], ph[p], np.ones(p.sum()), r0, wJet[p])
-                    gbar, cov = polar.meanAndCov(G[:, p], wJet[p] * wME[li[p]])
-                    v, V = polar.fitTheta(gbar, cov, resp, polar.THETA)
-                    # weight of the bin in the inclusive parameters: its share of the polarized W
-                    ests.append(v)
-                    wts.append(np.sum(wME[pw]))
-                wts = np.array(wts) / np.sum(wts)
-                val = np.sum([w * v for w, v in zip(wts, ests)], axis=0)
-                res[name] = val
+
+            def biases(bw):
+                """(fit - truth) per configuration with per-LHE-event weights bw (1: nominal; Poisson: a replica)."""
+                truth = polar.paramsToTheta(spin.extract(thL[kW], phL[kW], 1.0, (wME * bw)[kW])[0])
+                out = {}
+                for name, bins in (('inclusive', None), ('pT bins', ('pt', FIT_PT)), ('|eta| bins', ('eta', FIT_ETA))):
+                    var_, varW = (pt, ptW) if bins is None or bins[0] == 'pt' else (np.abs(eta), np.abs(etaW))
+                    edges = [(-np.inf, np.inf)] if bins is None else list(zip(bins[1][:-1], bins[1][1:]))
+                    ests, wts = [], []
+                    for a, b in edges:
+                        p, pw = (var_ >= a) & (var_ < b), kW & (varW >= a) & (varW < b)
+                        r0 = spin.extract(thL[pw], phL[pw], 1.0, bw[pw])[0]
+                        wj = wJet[p] * bw[li[p]]
+                        resp = polar.responseMatrix(G[:, p], th[p], ph[p], np.ones(p.sum()), r0, wj)
+                        gbar, cov = polar.meanAndCov(G[:, p], wj * wME[li[p]])
+                        ests.append(polar.fitTheta(gbar, cov, resp, polar.THETA)[0])
+                        wts.append(np.sum((wME * bw)[pw]))     # the bin's share of the polarized W
+                    wts = np.array(wts) / np.sum(wts)
+                    out[name] = np.sum([w_ * v for w_, v in zip(wts, ests)], axis=0) - truth
+                return out, truth
+
+            res, truth = biases(np.ones(len(d['weight'])))
+            reps = [biases(b)[0] for b in boots]
+            mc = {name: np.std([r[name] for r in reps], axis=0, ddof=1) for name in res}
             # statistical uncertainty per ttcommon.LUMI (inclusive fit, yield of the polarized hypothesis in the window)
             r0 = spin.extract(thL[kW], phL[kW], 1.0)[0]
             resp = polar.responseMatrix(G, th, ph, np.ones(len(th)), r0, wJet)
             dg = G - np.average(G, axis=1, weights=wJet * wME[li])[:, None]
             covJet = (dg * wJet * wME[li]) @ dg.T / np.sum(wJet * wME[li])
             sig = np.sqrt(np.diag(polar.projectedCov(resp, truth, covJet / np.sum(wJet * wME[li]), polar.THETA)))
-            for name, val in res.items():
-                b = (val - truth) / sig
+            for name, bias in res.items():
+                b, e = bias / sig, mc[name] / sig
                 rows.append('%s & %s & %s \\\\' % (
                     '$W^%s$, %s' % ('+-'[sgn < 0], {'L': 'longitudinal', 'T': 'transverse'}[pol]) if name == 'inclusive'
-                    else '', name, ' & '.join('$%+.1f$' % x for x in b)))
+                    else '', name, ' & '.join('$%+.1f\\pm%.1f$' % (x, y) for x, y in zip(b, e))))
                 key = '%s%s%s' % ({'L': 'Long', 'T': 'Trans'}[pol], {'inclusive': 'Incl', 'pT bins': 'Pt',
                                                                      '|eta| bins': 'Eta'}[name], ch)
-                numbers['psBiasRhoZero' + key] = '%+.3f' % (val[0] - truth[0])
+                numbers['psBiasRhoZero' + key] = '%+.3f' % bias[0]
+                numbers['psBiasRhoZeroMc' + key] = '%.3f' % mc[name][0]
                 numbers['psBiasRhoZeroSig' + key] = '%+.1f' % b[0]
                 numbers['psMaxBias' + key] = '%.1f' % np.max(np.abs(b))
+                numbers['psMaxBiasSignif' + key] = '%.1f' % np.max(np.abs(bias / mc[name]))
             numbers['psTruthRhoZero%s%s' % ({'L': 'Long', 'T': 'Trans'}[pol], ch)] = '%.3f' % truth[0]
             numbers['psTruthRhoZeroChain' + ch] = '%.3f' % polar.paramsToTheta(r0)[0]
             numbers['psSigRhoZero%s%s' % ({'L': 'Long', 'T': 'Trans'}[pol], ch)] = '%.4f' % sig[0]
@@ -321,6 +329,50 @@ def fits(d, jets, okj, jl, thL, phL, ptW, etaW):
         f.write('%% Generated by make_polsim.py; do not edit.\n\\begin{tabular}{ll' + 'c' * 8 + '}\n\\toprule\n')
         f.write('Sample & response & %s \\\\\n\\midrule\n' % ' & '.join(NAMES))
         f.write('\n'.join(rows[:-1]) + '\n\\bottomrule\n\\end{tabular}\n')
+    return numbers
+
+
+def factorisation():
+    """Independently showered samples of the same state: the directly generated longitudinal sample (consistent with its
+    definition, part 1) against the unpolarized sample weighted with |M_0|^2/|M|^2. W jets (matched, b outside),
+    hard-process 200 <= pT_W < 450 GeV, |eta_W| < 2.4, per charge: chi^2 of the unit-area histograms (20 quantile bins,
+    Poisson errors of both samples; expectation about 19, the unit-area constraint removes one degree of freedom)."""
+    numbers, rows = {}, []
+    sel = lambda d: d['matched'] & (d['dRb'] > 0.8) & (d['hp_Wh_pt'] >= 200) & (d['hp_Wh_pt'] < 450) & \
+        (np.abs(d['hp_Wh_eta']) < 2.4)
+    A = tc.loadHP(DIRECT['L'], selection=None)
+    B = tc.loadHP(CHAIN, selection=None)
+    A, B = ({k: v[sel(x)] for k, v in x.items()} for x in (A, B))
+    A['wt'], B['wt'] = A['w'], B['w'] * B['me_L']
+    obs = [('jet_all_P2', r'$\hat P_2$'), ('jet_all_cos2phi', r'$g_{\cos2\phi}$'), ('jet_all_D_cos', r'$g_{c\cos\phi}$'),
+           ('jet_all_sDcos', r'$g_{sc\cos\phi}$'), ('jet_sdMass', r'$m_{\mathrm{SD}}$'), ('jet_mass', r'jet mass'),
+           ('cosTheta', r'$\cos\theta$ (lab)'), ('hp_Wh_pt', r'$p_T^W$')]
+    for sgn, ch in ((1, 'plus'), (-1, 'minus')):
+        cells = []
+        for col, lab in obs:
+            a = {k: v[np.sign(A['V_id']) == sgn] for k, v in A.items()}
+            b = {k: v[np.sign(B['V_id']) == sgn] for k, v in B.items()}
+            xa, xb = a[col].astype(float), b[col].astype(float)
+            oka, okb = np.isfinite(xa), np.isfinite(xb)
+            edges = np.quantile(np.concatenate([xa[oka], xb[okb]]), np.linspace(0, 1, 21))
+            edges[-1] += 1e-9
+            h = lambda x, w: (np.histogram(x, edges, weights=w)[0], np.histogram(x, edges, weights=w * w)[0])
+            ha, va = h(xa[oka], a['wt'][oka])
+            hb, vb = h(xb[okb], b['wt'][okb])
+            sa, sb = ha.sum(), hb.sum()
+            c2 = float(np.sum((ha / sa - hb / sb) ** 2 / (va / sa ** 2 + vb / sb ** 2)))
+            cells.append('%.0f' % c2)
+            numbers['psFact%s%s' % (''.join(ch_ for ch_ in col.title() if ch_.isalpha()), ch)] = '%.0f' % c2
+        rows.append((ch, cells))
+    vals = [int(c) for _, cells in rows for c in cells]
+    numbers['psFactMin'], numbers['psFactMax'] = '%d' % min(vals), '%d' % max(vals)
+    numbers['psFactNDirect'] = '%d' % len(A['w'])
+    with open('polsim_table_fact.tex', 'w') as f:
+        f.write('%% Generated by make_polsim.py; do not edit.\n\\begin{tabular}{l' + 'c' * len(obs) + '}\n\\toprule\n')
+        f.write('$W$ & %s \\\\\n\\midrule\n' % ' & '.join(l for _, l in obs))
+        for ch, cells in rows:
+            f.write('$W^%s$ & %s \\\\\n' % ('+' if ch == 'plus' else '-', ' & '.join(cells)))
+        f.write('\\bottomrule\n\\end{tabular}\n')
     return numbers
 
 

@@ -45,9 +45,10 @@ import make_estimators as me
 import ttcommon as tc
 from bvana import joint, polar, spin
 
-TEMPLATES = ['TTsemi_tmpl1', 'TTsemi_tmpl2']
+# independent hard-process events in each role (TTsemi_tmpl2 repeats TTsemi_chain's MadGraph seed and is not used)
+TEMPLATES = ['TTsemi_tmpl1', 'TTsemi_chain']
 PSEUDO = 'TTsemi_tmpl0'
-TRAIN = 'TTsemi_chain'
+TRAIN = 'TTsemi_ext1'
 NBOOT = 30
 NPSEUDO = 20
 NBIN_P2, NBIN_Q2, NBIN_D = 5, 6, 4
@@ -126,9 +127,14 @@ def precision(g, d, r0, free, rng):
                                                                      free)), resp, reps
 
 
-def fitTotal(gP, wP, resp, reps, free, fixed):
-    """Fit and its total variance: the fit covariance plus the spread over the template replicas."""
-    gbar, cov = polar.meanAndCov(gP, wP)
+def fitTotal(gP, wP, resp, reps, free, fixed, gT, wT):
+    """Fit and its total variance: the fit covariance plus the spread over the template replicas. The covariance of the
+    pseudo-data means is the expected one: the per-jet covariance of the templates (wT: weighted to the same target)
+    scaled by the effective size of the pseudo-data, so that sparse bins of a small pseudo-experiment do not make it
+    singular."""
+    gbar = np.average(gP, axis=1, weights=wP)
+    dg = gT - np.average(gT, axis=1, weights=wT)[:, None]
+    cov = (dg * wT) @ dg.T / wT.sum() * (wP ** 2).sum() / wP.sum() ** 2
     val, V = polar.fitTheta(gbar, cov, resp, free, fixed)
     alt = np.array([polar.fitTheta(gbar, cov, r, free, fixed)[0] for r in reps])
     return val, np.diag(V) + alt.var(axis=0, ddof=1)
@@ -141,7 +147,7 @@ def main():
     T, P, R = load(TEMPLATES), load([PSEUDO]), load([TRAIN])
     numbers['methNTempl'] = '%d' % len(T['w'])
     numbers['methNPseudo'] = '%d' % len(P['w'])
-    resid, allPulls = {}, {}
+    resid, allPulls, oddSig = {}, {}, []
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         sel = lambda d: {k: v[np.sign(d['V_id']) == sgn] for k, v in d.items()}
         t, p, r = sel(T), sel(P), sel(R)
@@ -157,17 +163,20 @@ def main():
         permQ = rng.permutation(len(t['w']))
         tq = dict(t)
         for e in polar.CHARGE_ESTIMATORS:
-            tq['Qk0.5__' + e] = t['Qk0.5__' + e][permQ]
+            for kap in ('0.3', '0.5', '1'):                  # every charge flow, also those of the learned features
+                tq['Qk%s__%s' % (kap, e)] = t['Qk%s__%s' % (kap, e)][permQ]
         permA = rng.permutation(len(t['w']))
         ta = dict(t)
         ta['thetaStar'], ta['phiStar'] = t['thetaStar'][permA], t['phiStar'][permA]
         for m in METHODS:
             fn, free = obs[m]
-            fixed = None if free is polar.THETA else dict(zip(polar.ODD, t0[5:]))
             gT = fn(t)
             s, resp, reps = precision(gT, t, r0, free, rng)
-            sQ = precision(fn(tq), t, r0, free, rng)[0] if free is polar.THETA and m != 'learned observables' else None
+            sQ = precision(fn(tq), t, r0, free, rng)[0] if free is polar.THETA else None
             sA = precision(gT, ta, r0, free, rng)[0]
+            # the closure fits free only the parameters the observables constrain (as the precision does)
+            free = [q for q, x in zip(free, s) if np.isfinite(x)]
+            fixed = {q: t0[polar.THETA.index(q)] for q in polar.THETA if q not in free}
             fmt = lambda x: '$%.4f$' % x if np.isfinite(x) else 'unconstr.'
             full = lambda v: list(v) + [np.nan] * (8 - len(v))
             srows.append('%s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if m == METHODS[0] else '', m,
@@ -182,12 +191,15 @@ def main():
             numbers['methSig%sRhoZero%s' % (key, ch)] = '%.4f' % s[0]
             numbers['methSig%sReD%s' % (key, ch)] = '%.4f' % s[3]
             numbers['methCtrlUnc%s%s' % (key, ch)] = '%d' % int(np.sum(~np.isfinite(sA)))
+            if m in ('linear moments', 'quadratic moments'):
+                oddSig += [x for x in s[5:] if np.isfinite(x)]
             # closure: NPSEUDO independent pseudo-experiments (disjoint subsamples of PSEUDO by event number), each
             # reweighted to a target with every even parameter shifted by a random amount in [-0.05, 0.05]
             gP = fn(p)
             pulls = []
             idx = [polar.THETA.index(q) for q in polar.EVEN]
             dens0 = polar.decayDensity(p['thetaStar'], p['phiStar'], r0, np.ones(len(p['w'])))
+            densT0 = polar.decayDensity(t['thetaStar'], t['phiStar'], r0, np.ones(len(t['w'])))
             part = p['event'] % NPSEUDO
             for i in range(NPSEUDO):
                 ki = part == i
@@ -195,7 +207,9 @@ def main():
                 target[:5] += rng.uniform(-0.05, 0.05, 5)
                 rw = polar.decayDensity(p['thetaStar'][ki], p['phiStar'][ki], polar.thetaToParams(target),
                                         np.ones(ki.sum())) / dens0[ki]
-                val, var = fitTotal(gP[:, ki], p['w'][ki] * rw, resp, reps, free, fixed)
+                rwT = polar.decayDensity(t['thetaStar'], t['phiStar'], polar.thetaToParams(target),
+                                         np.ones(len(t['w']))) / densT0
+                val, var = fitTotal(gP[:, ki], p['w'][ki] * rw, resp, reps, free, fixed, gT, t['w'] * rwT)
                 full_ = np.zeros(8)
                 full_[[polar.THETA.index(q) for q in free]] = val
                 vv = np.full(8, np.nan)
@@ -216,6 +230,7 @@ def main():
             if m == 'linear moments':
                 resid[ch] = residuals(gP, p, resp, reps, free, t0, dens0)
                 resid[ch + 'pulls'] = pulls
+    numbers['methOddMin'], numbers['methOddMax'] = '%.2f' % min(oddSig), '%.2f' % max(oddSig)
     for key, v in allPulls.items():
         v = np.concatenate(v)
         numbers['methPullAllMean' + key] = '%+.2f' % v.mean()
@@ -246,10 +261,12 @@ def residuals(gP, p, resp, reps, free, t0, dens0):
             rw = polar.decayDensity(p['thetaStar'], p['phiStar'], polar.thetaToParams(target),
                                     np.ones(len(p['w']))) / dens0
             gbar, cov = polar.meanAndCov(gP, p['w'] * rw)
-            val, V = polar.fitTheta(gbar, cov, resp, polar.THETA)
-            alt = np.array([polar.fitTheta(gbar, cov, r, polar.THETA)[0][a] for r in reps])
-            sig = np.sqrt(V[a, a])
-            rows.append(((val[a] - target[a]) / sig, alt.std(ddof=1) / sig))
+            fixed = {q: t0[polar.THETA.index(q)] for q in polar.THETA if q not in free}
+            i = free.index(polar.THETA[a])
+            val, V = polar.fitTheta(gbar, cov, resp, free, fixed)
+            alt = np.array([polar.fitTheta(gbar, cov, r, free, fixed)[0][i] for r in reps])
+            sig = np.sqrt(V[i, i])
+            rows.append(((val[i] - target[a]) / sig, alt.std(ddof=1) / sig))
         out[a] = (shifts * scale, np.array(rows))
     return out
 

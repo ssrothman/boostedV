@@ -7,6 +7,7 @@ Each job returns <sample>_lhe.tar (the sample's Events/ directory and MG5 log) t
 which gives the DIR/<sample>/Events/run_*/unweighted_events.lhe.gz layout that submit_vpolgen.py reads.
 """
 import argparse
+import glob
 import os
 import sys
 
@@ -26,6 +27,17 @@ tar -cf "$1"_lhe.tar -C work "$1"/Events "$1".log
 '''
 
 
+def usedSeeds(d):
+    """{seed: sample} of every MadGraph run in DIR (from the run banners)."""
+    used = {}
+    for banner in glob.glob(os.path.join(d, '*', 'Events', 'run_*', '*_banner.txt')):
+        for line in open(banner):
+            if line.strip().endswith('! rnd seed (0=assigned automatically=default))') or '= iseed' in line:
+                used[int(line.split('=')[0])] = banner.split(os.sep)[-4]
+                break
+    return used
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('specs', nargs='+', help='sample:nevents:seed')
@@ -34,6 +46,11 @@ def main():
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
     specs = [s.split(':') for s in a.specs]
+    used = usedSeeds(a.dir)
+    seeds = [int(s[2]) for s in specs]
+    if len(set(seeds)) != len(seeds) or any(x in used for x in seeds):
+        raise SystemExit('seed reused (same seed and process give identical events): %s; used: %s' % (
+            seeds, {x: used[x] for x in seeds if x in used}))
     for name, n, seed in specs:
         if name not in SAMPLES:
             raise SystemExit('unknown sample ' + name)

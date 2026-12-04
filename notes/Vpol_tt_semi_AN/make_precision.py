@@ -15,6 +15,8 @@ Every precision is from the debiased Fisher information (bvana.polar.debiasedInf
 debiasedInformation; 30 Poisson replicas of the templates): unconstrained directions are reported as such. Covariance of
 the means: per-jet covariance over the expected yield per ttcommon.LUMI. Templates: the samples of TEMPLATES (yields:
 each sample's sigma L / N, divided by the number of samples).
+Single-W precisions ((a), (b)) are the total of the debiased data term and the template term (the spread of the fits
+of the expected means with the template replicas), in quadrature; joint precisions (c) are the data term only.
 
 Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this directory>).
 Inputs: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz for the samples of TEMPLATES.
@@ -51,10 +53,21 @@ def covOfMeans(g, w):
 
 
 def single(g, th, ph, w, r0, free, rng):
+    """Total precision per ttcommon.LUMI: the debiased data term and, in quadrature, the template term (spread of the
+    fits of the expected means with the replica responses); inf where the observables do not constrain a parameter."""
+    t0 = polar.paramsToTheta(r0)
     resp = polar.responseMatrix(g, th, ph, np.ones(len(th)), r0, w)
     reps = polar.responseReplicas(g, th, ph, np.ones(len(th)), r0, w, nboot=NBOOT, rng=rng)
-    info = polar.debiasedInformation(resp, reps, polar.paramsToTheta(r0), covOfMeans(g, w), free)
-    return polar.precisionFromInformation(info)
+    cov = covOfMeans(g, w)
+    sData = polar.precisionFromInformation(polar.debiasedInformation(resp, reps, t0, cov, free))
+    # the replica fits free only the constrained parameters, as precisionFromInformation does for the data term
+    con = [p for p, x in zip(free, sData) if np.isfinite(x)]
+    fixed = {p: t0[polar.THETA.index(p)] for p in polar.THETA if p not in con}
+    gbar = resp.mean(t0)
+    fits = np.array([polar.fitTheta(gbar, cov, r, con, fixed)[0] for r in reps])
+    sTempl = np.full(len(free), np.inf)
+    sTempl[[free.index(p) for p in con]] = fits.std(axis=0, ddof=1)
+    return np.where(np.isfinite(sData), np.hypot(sData, sTempl), np.inf), sTempl
 
 
 def harm(th, ph, even=True):
@@ -65,7 +78,7 @@ def harm(th, ph, even=True):
 
 def main():
     rng = np.random.default_rng(11)
-    numbers, rows, jrows = {}, [], []
+    numbers, rows, jrows, oddAll = {}, [], [], []
     d = load()
     numbers['precNTempl'] = '%d' % len(d['w'])
     E = me.cols(d, 'E3d', me.EVEN_EST, slice(None))
@@ -80,17 +93,19 @@ def main():
         dk = {key: x[k] for key, x in d.items()}
         r0 = tc.productionRhoHP(TEMPLATES[0], sgn)
         numbers['precYield' + ch] = '%.0f' % w.sum()
+        numbers['precNTempl' + ch] = '%d' % k.sum()
+        numbers['precTemplRatio' + ch] = '%.1f' % (k.sum() / w.sum())
         Qp = Q[:, k][:, rng.permutation(k.sum())]
         res = {
             'E1C energy flow (odd fixed)': single(E[:, k], th, ph, w, r0, polar.EVEN, rng),
-            'E1C energy + charge flow': single(np.vstack([E[:, k], Q[:, k]]), th, ph, w, r0, polar.THETA, rng),
+            'E1C energy + charge flow, all eight free': single(np.vstack([E[:, k], Q[:, k]]), th, ph, w, r0, polar.THETA, rng),
             '\\quad control: charge flow permuted': single(np.vstack([E[:, k], Qp]), th, ph, w, r0, polar.THETA, rng),
             'ideal, quark not known (even harmonics)': single(harm(th, ph), th, ph, w, r0, polar.EVEN, rng),
             'ideal, quark known (all harmonics)': single(harm(th, ph, False), th, ph, w, r0, polar.THETA, rng)}
         # leptonic W: response by reweighting its own (hard-process) decay angles
         thL, phL = d['hp_Wl_theta'][k], d['hp_Wl_phi'][k]
         r0l = tc.productionRhoLepHP(TEMPLATES[0], sgn)     # before the lepton requirements, which depend on its decay
-        res['leptonic $W$, reconstructed $\\nu$'] = single(tc.dual(thl[k], phl[k])[1:], thL, phL, w, r0l, polar.THETA,
+        res['leptonic $W$, smaller $|p_z^\\nu|$'] = single(tc.dual(thl[k], phl[k])[1:], thL, phL, w, r0l, polar.THETA,
                                                            rng)
         thT, phT = tc.leptonicAngles(dk, 'top')
         okT = np.isfinite(thT) & np.isfinite(phT)
@@ -100,16 +115,21 @@ def main():
         res['leptonic $W$, solution closer to the truth'] = single(tc.dual(thC, phC)[1:], thL, phL, w, r0l, polar.THETA,
                                                                    rng)
         res['leptonic $W$, ideal (true $\\nu$)'] = single(tc.dual(thL, phL)[1:], thL, phL, w, r0l, polar.THETA, rng)
+        templ = {name: v[1] for name, v in res.items()}
+        res = {name: v[0] for name, v in res.items()}
+        numbers['precTemplFracRhoZero' + ch] = '%.0f' % (100 * (templ['E1C energy flow (odd fixed)'][0] /
+                                                                res['E1C energy flow (odd fixed)'][0]) ** 2)
         for name, s in res.items():
             cells = ['$%.4f$' % x if np.isfinite(x) else 'unconstr.' for x in s]
             cells += [''] * (8 - len(cells))
             rows.append('%s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if name.startswith('E1C energy flow') else '',
                                                name, ' & '.join(cells)))
-        tag = {'E1C energy flow (odd fixed)': 'Even', 'E1C energy + charge flow': 'All',
+        tag = {'E1C energy flow (odd fixed)': 'Even', 'E1C energy + charge flow, all eight free': 'All',
                '\\quad control: charge flow permuted': 'Perm', 'ideal, quark not known (even harmonics)': 'IdealEven',
-               'ideal, quark known (all harmonics)': 'IdealAll', 'leptonic $W$, reconstructed $\\nu$': 'Lep',
+               'ideal, quark known (all harmonics)': 'IdealAll', 'leptonic $W$, smaller $|p_z^\\nu|$': 'Lep',
                'leptonic $W$, top-mass choice of $p_z^\\nu$': 'LepTop', 'leptonic $W$, solution closer to the truth': 'LepBest',
                'leptonic $W$, ideal (true $\\nu$)': 'LepIdeal'}
+        oddAll += [x for x in res['E1C energy + charge flow, all eight free'][5:] if np.isfinite(x)]
         for name, s in res.items():
             for a, pn in ((0, 'RhoZero'), (1, 'RePM'), (2, 'ImPM'), (3, 'ReD'), (4, 'ImD'), (5, 'Delta'), (6, 'ReS')):
                 if a < len(s):
@@ -140,6 +160,8 @@ def main():
             jrows.append('%s & %s & %s & %s & %s & %d & %d \\\\' % (
                 '$W^%s_{\\mathrm{had}}$' % '+-'[sgn < 0] if jname == 'E1C' else '', jname,
                 fmtRange(had[:5]), fmtRange(lep), fmtRange(cor), int(np.sum(~np.isfinite(cor))), nSig))
+    if oddAll:
+        numbers['precOddMin'], numbers['precOddMax'] = '%.2f' % min(oddAll), '%.2f' % max(oddAll)
     with open('precision_table_single.tex', 'w') as f:
         f.write('%% Generated by make_precision.py; do not edit.\n\\begin{tabular}{ll' + 'c' * 8 + '}\n\\toprule\n')
         f.write('$W$ & observables & %s \\\\\n\\midrule\n' % ' & '.join(NAMES))

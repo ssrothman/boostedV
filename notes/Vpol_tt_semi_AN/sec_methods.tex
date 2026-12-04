@@ -5,8 +5,9 @@
 All methods use the response of Section~\ref{sec:method}; they differ in which functions of the jet are averaged. This
 section compares four choices by their statistical precision, by controls in which the information is removed, and by
 their closure, with independent simulated samples for the response, the pseudo-data and the training
-(\code{make\_methods.py}: response from \code{TTsemi\_tmpl}$k$ samples, \methNTempl{} selected candidates; pseudo-data from
-an independent sample, \methNPseudo{} candidates; generator-level selection with the mass window; all candidates, $W$ jets
+(\code{make\_methods.py}: response from \code{TTsemi\_tmpl1} and \code{TTsemi\_chain}, \methNTempl{} selected
+candidates; pseudo-data from the independent \code{TTsemi\_tmpl0}, \methNPseudo{} candidates; training of the learned
+observables on \code{TTsemi\_ext1}; generator-level selection with the mass window; all candidates, $W$ jets
 and others, so that the response describes the composition of the selected sample).
 
 \paragraph{Methods.}
@@ -32,17 +33,34 @@ separate sample, and fit the means of the eight learned functions. The machine l
 is used, never the accuracy: the response of the learned observables is computed by the same reweighting.
 \end{enumerate}
 
-\paragraph{Precision and controls.} Table~\ref{tab:methsig} gives the precision of each method per $100\fbinv$ with two
+\paragraph{Precision and controls.} Table~\ref{tab:methsig} gives the statistical precision of each method per
+$100\fbinv$ (data statistics only, debiased information; the template statistics enter the closure tests below), with two
 controls: the charge observables permuted across jets, which removes the information on the odd parameters, and all
-observables of a jet paired with the decay angles of another jet, which removes all information. For every method the
-second control leaves all parameters unconstrained, and the first the odd ones: none of the methods finds information
-where there is none. For the even parameters the four methods are close: the binned fit and the learned observables
-gain a little over the moments ($\sigma(\rhoz)=\methSigBinnedEnergyFlowRhoZeroplus$ and
-$\methSigLearnedObservablesRhoZeroplus$ against \methSigLinearMomentsRhoZeroplus{} for the $W^+$), the quadratic moments
-nothing. For the odd parameters the jet charge, linear or quadratic, constrains little or nothing, as expected from its
-analysing power (Section~\ref{sec:est:charge}); the learned observables extract some odd information, and since they were
-trained on a different sample than the one that provides the response, and the response is exact for any function, this
-information is real.
+observables of a jet paired with the decay angles of another jet, which removes all information.
+\begin{itemize}
+\item \emph{No information where there is none.} With the angles of another jet, \methCtrlUncLinearMomentsplus{} of the 8
+parameters are unconstrained for the linear moments ($W^+$), and the same holds for every method and charge except one
+parameter: $\Delta$ of the $W^-$ for the linear moments appears constrained at $\sigma\approx0.34$. A parameter counts as
+constrained when its debiased information exceeds the template-noise information it was corrected for
+(Section~\ref{sec:method:stat}); this criterion lets through a noise fluctuation now and then, and such a weak
+constraint is not a measurement. With the charge observables permuted (for the learned observables: all their charge
+features), every odd parameter is unconstrained.
+\item \emph{Even parameters.} $\sigma(\rhoz)=\methSigLinearMomentsRhoZeroplus$ (linear moments),
+\methSigQuadraticMomentsRhoZeroplus{} (quadratic), \methSigBinnedEnergyFlowRhoZeroplus{} (binned) and
+\methSigLearnedObservablesRhoZeroplus{} (learned) for the $W^+$. The methods that also fit weakly constrained odd
+parameters lose precision on the even ones through their correlations: for the linear moments
+$\sigma(\Re D)=\methSigLinearMomentsReDplus$, against \methSigLearnedObservablesReDplus{} for the learned observables
+and less still in the charge-permuted control, where the odd parameters are fixed (Table~\ref{tab:methsig}).
+\item \emph{Odd parameters.} With the jet charge (linear and quadratic moments) $\Delta$ is unconstrained and the others
+are constrained, where the criterion admits them, at the level of \methOddMin{} to \methOddMax, consistent with the
+analysing powers of Section~\ref{sec:est:charge}. The criterion's threshold grows with the number of observables (the
+template-noise term does), so the quadratic moments, which contain the linear ones, leave $\Re S$ of the $W^+$
+unconstrained where the linear moments constrain it: near the threshold the verdict constrained/unconstrained is itself
+uncertain. The learned observables constrain $\Re S$ and $\Im S$ at about 0.04 and leave the other odd
+parameters unconstrained; they are trained on \code{TTsemi\_ext1}, a sample independent of the templates and of the
+pseudo-data, the response is exact for any function of the jet, and the charge-permuted control removes the information,
+so it is real information carried by the charge features.
+\end{itemize}
 
 \begin{table}[htbp]
 \centering
@@ -54,23 +72,33 @@ is removed; ``unconstr.'': no information.}
 \resizebox{\textwidth}{!}{\input{methods_table_sigma.tex}}
 \end{table}
 
-\paragraph{Closure.} Each method is tested on \methPullAllNLinearMoments{} independent pseudo-experiments (disjoint
-subsamples of the pseudo-data sample, each reweighted to a target with every even parameter shifted from the simulated
-values by a random amount up to $\pm0.05$), fitted with the response of the template samples; the pull of each parameter
-uses the total uncertainty of the fit, including the spread over template replicas. Table~\ref{tab:methclosure} gives the
-mean and width of the pulls per parameter and Figure~\ref{fig:methpulls} the distributions for the linear moments. Over all
-parameters and both charges the pulls of the linear moments have a mean of $\methPullAllMeanLinearMoments\pm
-\methPullAllMeanErrLinearMoments$ and a width of $\methPullAllWidthLinearMoments$; the binned fit
-$\methPullAllMeanBinnedEnergyFlow\pm\methPullAllMeanErrBinnedEnergyFlow$ and $\methPullAllWidthBinnedEnergyFlow$; the
-learned observables $\methPullAllMeanLearnedObservables\pm\methPullAllMeanErrLearnedObservables$ and
-$\methPullAllWidthLearnedObservables$; the quadratic moments $\methPullAllMeanQuadraticMoments\pm
-\methPullAllMeanErrQuadraticMoments$ and $\methPullAllWidthQuadraticMoments$.
+\paragraph{Closure.} Each method is tested on 20 independent pseudo-experiments per charge (disjoint subsamples of the
+pseudo-data sample, each reweighted to a target with every even parameter shifted from the simulated values by a random
+amount up to $\pm0.05$), fitted with the response of the template samples; the covariance of each pseudo-experiment is the
+expected one (the per-jet covariance of the templates reweighted to the same target, scaled to its size), and the pull of
+each parameter uses the total uncertainty of the fit, including the spread over template replicas. Table~\ref{tab:methclosure}
+gives the mean and width of the pulls per parameter and Figure~\ref{fig:methpulls} the distributions for the linear
+moments. Over the \methPullAllNLinearMoments{} pulls of all even parameters and both charges, the means are
+$\methPullAllMeanLinearMoments$ (linear), $\methPullAllMeanQuadraticMoments$ (quadratic),
+$\methPullAllMeanBinnedEnergyFlow$ (binned) and $\methPullAllMeanLearnedObservables$ (learned), each $\pm\methPullAllMeanErrLinearMoments$, and the
+widths $\methPullAllWidthLinearMoments$, $\methPullAllWidthQuadraticMoments$, $\methPullAllWidthBinnedEnergyFlow$ and
+$\methPullAllWidthLearnedObservables$: all four methods close.
 
-Figure~\ref{fig:methresid} repeats the test of the previous draft that showed structure: the residual of the fit as a
-function of the distance of the target from the simulated density matrix, now with the template statistics shown as a
-band. A response estimated from a finite sample has a relative error, and a relative error of the response biases the
-fit proportionally to the distance from the template point; this is the slope that the residuals showed before, and it is
-consistent with the band.
+\emph{Why the fit is not the linear solution.} The linearised form
+of Eq.~\eqref{eq:response}, $\bar g_k(1+\sum_aa_a\xi_a)=c_k+\sum_aR_{ka}\xi_a$, has the measured means multiplying the
+acceptance term: their noise enters the design matrix and biases its solution by an amount that grows with the number of
+observables, which this closure test detects for the binned fit (119 observables) and the quadratic moments (47) when
+the linear solution is used. The fit is therefore the least-squares fit of the ratio model itself (Gauss--Newton from the
+linearised solution), unbiased in a toy test with 119 observables (\code{tests/test\_polar.py}), and the closure above is
+with it.
+
+Figure~\ref{fig:methresid} shows the residual of the linear-moment fit of the whole pseudo-data sample as a function of
+the distance of the target from the simulated density matrix, with the template statistics as a band. The residuals are
+offset from zero by up to about two standard deviations of the data statistics, between once and twice the half-width of
+the band; the offset of a curve is common to all its points and is the sum of the statistical error of the response (the
+band) and the fluctuation of the pseudo-data sample itself (one standard deviation in these units). Across the scan they change by
+less than half a standard deviation: the fit is linear in the distance from the template point, as it must be
+(Section~\ref{sec:method:linear}).
 
 \begin{table}[htbp]
 \centering
@@ -97,8 +125,7 @@ $\Re D$ shifted from the simulated values by the amount on the horizontal axis; 
 \label{fig:methresid}
 \end{figure}
 
-\paragraph{Choice.} The linear moments are the baseline: they are simple, close in precision to the best method for the
-even parameters, and their response is the easiest to understand and to vary. The binned fit is the natural extension
-when backgrounds are fitted with their own templates and when the distributions of the observables are used for in-situ
-constraints of the shower model; the learned observables are the most promising route to the odd parameters before charm
-tagging is available, and their dependence on the simulation used for the training affects only their optimality.
+\paragraph{Choice.} The linear moments are the baseline: they close, with the odd parameters fixed they are as precise as the other methods
+for the even parameters (the charge-permuted control rows), and their response is the easiest to understand and to vary. The learned observables are the most
+promising route to odd information before charm tagging is available; the binned fit is the natural extension when
+backgrounds are fitted with their own templates.

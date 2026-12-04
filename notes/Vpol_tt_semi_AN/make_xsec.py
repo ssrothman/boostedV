@@ -15,11 +15,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MANIFEST = os.path.join(HERE, '..', '..', 'simulation', 'production', 'samples_Vpol_tt_semi_pilot.yaml')
 XSEC = os.path.join(HERE, '..', '..', 'analysis', 'xsec.yaml')
 XSEC_KEY = {'TTtoLNu2Q': 'TTtoLNu2Q_powheg', 'TTto2L2Nu': 'TTto2L2Nu_powheg', 'TTto4Q': 'TTto4Q_powheg',
-            'TTtoLNu2Q_Mtt-700to1000': None, 'TWminustoLNu2Q': 'TWminustoLNu2Q_powheg',
+            'TTtoLNu2Q_Mtt-700to1000': 'TTtoLNu2Q_Bin-Mtt-700to1000_powheg', 'TWminustoLNu2Q': 'TWminustoLNu2Q_powheg',
             'TbarWplustoLNu2Q': 'TbarWplustoLNu2Q_powheg', 'TWminusto2L2Nu': 'TWminusto2L2Nu_powheg',
             'TbarWplusto2L2Nu': 'TbarWplusto2L2Nu_powheg', 'TBbarQtoLNu-tchannel': 'TBbarQtoLNu-t-channel-4FS_powheg',
             'TbarBQtoLNu-tchannel': 'TbarBQtoLNu-t-channel-4FS_powheg', 'WWtoLNu2Q': 'WWtoLNu2Q_powheg',
-            'WZtoLNu2Q': 'WZtoLNu2Q_powheg', 'WZto2L2Q': 'WZto2L2Q_powheg'}
+            'WZtoLNu2Q': 'WZtoLNu2Q_powheg', 'WZto2L2Q': 'WZto2L2Q_powheg',
+            **{k: v for k, v in {'WtoLNu-2Jets_PTLNu-100': 'WtoLNu-2Jets_Bin-PTLNu-100_amcatnloFXFX', 'WtoLNu-2Jets_PTLNu-200': 'WtoLNu-2Jets_Bin-PTLNu-200_amcatnloFXFX', 'WtoLNu-2Jets_PTLNu-400': 'WtoLNu-2Jets_Bin-PTLNu-400_amcatnloFXFX', 'WtoLNu-2Jets_PTLNu-600': 'WtoLNu-2Jets_Bin-PTLNu-600_amcatnloFXFX', 'DYto2L-2Jets_PTLL-200': 'DYto2L-2Jets_Bin-MLL-50-PTLL-200_amcatnloFXFX', 'DYto2L-2Jets_PTLL-400': 'DYto2L-2Jets_Bin-MLL-50-PTLL-400_amcatnloFXFX', 'DYto2L-2Jets_PTLL-600': 'DYto2L-2Jets_Bin-MLL-50-PTLL-600_amcatnloFXFX', 'TTtoLNu2Q_Mtt-700to1000': 'TTtoLNu2Q_Bin-Mtt-700to1000_powheg'}.items() if not k.startswith('TT')}}
 
 
 def tex(s):

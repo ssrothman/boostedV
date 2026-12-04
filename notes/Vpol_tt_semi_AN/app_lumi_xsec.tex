@@ -1,7 +1,7 @@
 \section{Luminosity}
 \label{app:lumi}
-The integrated luminosity of the certified Run~3 data is computed with \code{brilcalc} (brilws~3.9.4, the BRIL recipe of
-the \code{cms-datasets} skill) with the \code{normtag\_PHYSICS} normalisation, for the golden JSON files of the CMS data
+The integrated luminosity of the certified Run~3 data is computed with \code{brilcalc} (brilws~3.9.4, the recipe of the Beam Radiation Instrumentation and Luminosity (BRIL) project of
+the \code{cms-datasets} skill), for the golden JSON files of the CMS data
 certification (\code{/cvmfs/cms-griddata.cern.ch/cat/metadata/DC/}, dated directories pinned in \code{make\_lumi.py}):
 \begin{center}
 \begin{tabular}{llr}
@@ -12,19 +12,28 @@ Year & golden JSON & recorded [$\fbinv$] \\
 2023 & \code{\lumiJsonTwentyThree} & \lumiTwentyThree \\
 2024 & \code{\lumiJsonTwentyFour} & \lumiTwentyFour \\
 2025 & \code{\lumiJsonTwentyFive} & \lumiTwentyFive \\
+2026 & \code{\lumiJsonTwentySix} & \lumiTwentySix \\
 \midrule
-total & & \lumiTotal \\
+total (\lumiYears) & & \lumiTotal \\
 \bottomrule
 \end{tabular}
 \end{center}
-The 2025 certification file is the latest available at the time of writing and may change.
+The luminosity of 2022--2024 uses the offline \code{normtag\_PHYSICS} normalisation. That file contains no runs of 2025
+and 2026 yet, so their values are the online luminosity (\code{brilcalc} without a normtag), as in the current
+recommendations of the Physics Performance and Datasets (PPD) coordination~\cite{PPDRun3in2025,PPDRun3in2026}; they are to
+be replaced by the offline values when the luminosity group releases the normtags of these years. The 2026 data are the nominal proton--proton runs certified so far: the 2026 golden JSON above shares no run with the
+separate certification files of the low-pileup, low-energy and reference runs in the same directory, which hold the
+2.1$\fbinv$ that PPD lists as era C (low pileup and special runs). PPD quotes 110.4$\fbinv$ for 2025 (eras C--G) and
+25.3$\fbinv$ for 2026 (eras B and D). The values here are higher by 0.7\% (2025) and 2\% (2026, eras B and D), with
+golden JSON files later than those of the recommendations; the difference is not investigated.
 
 \section{Cross sections}
 \label{app:xsec}
 Table~\ref{tab:xsec} lists the full-simulation samples of the measurement with the cross sections used to normalise them
-(\code{analysis/xsec.yaml}, which cites the source of each value). \xsecMissing{} of the samples have no cross section yet:
-the $m_{t\bar t}$ slice of semileptonic $t\bar t$, and the $W$+jets and Drell--Yan samples in bins of the boson $\pt$; their
-cross sections are to be taken from the CMS generator group (\code{make\_xsec.py}).
+(\code{analysis/xsec.yaml}, which cites the source of each value; \code{make\_xsec.py}). The $m_{t\bar t}$ slice of
+semileptonic $t\bar t$ is normalised with the NLO cross section of its POWHEG generation, and the $W$+jets and Drell--Yan
+samples in bins of the boson $\pt$ with the NLO cross sections of their MadGraph5\_aMC@NLO generation; these values were
+provided by the analysts and are to be checked against the generator group's cross-section database.
 
 \begin{table}[htbp]
 \centering
