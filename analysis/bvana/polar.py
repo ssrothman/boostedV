@@ -179,23 +179,47 @@ def meanAndCov(g, weights=None):
     return m, (d * w ** 2) @ d.T / sw ** 2
 
 
-def fitTheta(gbar, cov, resp, free, fixed=None):
+def fitTheta(gbar, cov, resp, free, fixed=None, maxIter=100, tol=1e-6):
     """Fit of the THETA parameters named in `free` to the measured means gbar (covariance cov); the others are fixed to
-    `fixed` ({name: value}, default 0). The model gbar (1 + a.t) = c + R t is linear in t: generalised least squares,
-    with the covariance of gbar (1 + a.t) = (1 + a.t)^2 cov. Returns (values (len(free),), covariance)."""
+    `fixed` ({name: value}, default 0). Least squares of the ratio model resp.mean(t) = (c + R t) / (1 + a.t), by
+    Gauss-Newton with step halving, started from the linearised solution of gbar (1 + a.t) = c + R t. The linearised
+    solution alone is biased when a != 0: the noise of gbar enters its design matrix, and the bias grows with the number
+    of observables. Converged when every step is below tol standard deviations of its parameter.
+    Returns (values (len(free),), covariance at the solution)."""
     fixed = fixed or {}
     iFree = [THETA.index(p) for p in free]
     iFix = [i for i in range(8) if i not in iFree]
-    t0 = np.array([fixed.get(THETA[i], 0.0) for i in iFix])
-    M = resp.R - np.outer(gbar, resp.a)
-    y = gbar - resp.c - (M[:, iFix] @ t0 if iFix else 0)
-    A = M[:, iFree]
-    Ci = np.linalg.inv(cov)
-    V = np.linalg.inv(A.T @ Ci @ A)
-    val = V @ A.T @ Ci @ y
     t = np.zeros(8)
-    t[iFree], t[iFix] = val, t0
-    return val, (1 + resp.a @ t) ** 2 * V
+    t[iFix] = [fixed.get(THETA[i], 0.0) for i in iFix]
+    Ci = np.linalg.inv(cov)
+    M = resp.R - np.outer(gbar, resp.a)
+    y = gbar - resp.c - (M[:, iFix] @ t[iFix] if iFix else 0)
+    A = M[:, iFree]
+    t[iFree] = np.linalg.solve(A.T @ Ci @ A, A.T @ Ci @ y)
+
+    def chi2(x):
+        r = gbar - resp.mean(x)
+        return r @ Ci @ r
+
+    c2 = chi2(t)
+    for _ in range(maxIter):
+        J = resp.jacobian(t)[:, iFree]
+        H = J.T @ Ci @ J
+        step = np.linalg.solve(H, J.T @ Ci @ (gbar - resp.mean(t)))
+        for _ in range(40):                    # halve until chi2 does not increase
+            trial = t.copy()
+            trial[iFree] += step
+            c2t = chi2(trial)
+            if c2t <= c2 * (1 + 1e-12):
+                break
+            step /= 2
+        t, c2 = trial, c2t
+        if np.all(np.abs(step) <= tol * np.sqrt(np.diag(np.linalg.inv(H)))):
+            break
+    else:
+        raise RuntimeError('fitTheta: Gauss-Newton did not converge in %d iterations' % maxIter)
+    J = resp.jacobian(t)[:, iFree]
+    return t[iFree].copy(), np.linalg.inv(J.T @ Ci @ J)
 
 
 def responseReplicas(g, theta, phi, pMinus, rGen, weights=None, nboot=20, rng=None):
@@ -222,17 +246,44 @@ def fisherDebiased(J, replicas, cov):
     Js = np.asarray(replicas)
     dJ = Js - Js.mean(axis=0)
     noise = np.einsum('rka,kl,rlb->ab', dJ, Ci, dJ) / (len(Js) - 1)
-    return J.T @ Ci @ J - noise
+    return Information(J.T @ Ci @ J - noise, noise)
+
+
+class Information(np.ndarray):
+    """A debiased information matrix that carries the template-noise information it was corrected for (`noise`), the
+    scale below which its directions are not distinguishable from noise (used by precisionFromInformation)."""
+
+    def __new__(cls, info, noise):
+        obj = np.asarray(info, dtype=float).view(cls)
+        obj.noise = np.asarray(noise, dtype=float)
+        return obj
+
+    def __array_finalize__(self, obj):
+        self.noise = getattr(obj, 'noise', None)
 
 
 def precisionFromInformation(info):
-    """Standard deviations from an information matrix that may have unconstrained directions: on the eigenvectors with
-    positive eigenvalue the inverse; a parameter with more than 1% of its weight on a non-positive direction is
-    unconstrained (inf)."""
-    lam, V = np.linalg.eigh((info + info.T) / 2)
-    pos = lam > 0
-    var = (V[:, pos] ** 2 / lam[pos]).sum(axis=1)
-    return np.where((V[:, ~pos] ** 2).sum(axis=1) > 0.01, np.inf, np.sqrt(var))
+    """Standard deviations from an information matrix that may have unconstrained directions. A direction counts as
+    constrained only if its information exceeds the template-noise information it was corrected for (info.noise of a
+    debiased Information; zero for a plain matrix), i.e. if v^T (info - noise) v > 0. While the unconstrained directions
+    carry more than 1% of some parameter's weight, the parameter with the largest such weight is declared unconstrained
+    (inf) and removed; the others are computed from info restricted to the remaining parameters, i.e. with the
+    unconstrained ones fixed (the caller must say so)."""
+    noise = getattr(info, 'noise', None)
+    info = np.asarray(info, dtype=float)
+    info = (info + info.T) / 2
+    crit = info if noise is None else info - (noise + noise.T) / 2
+    keep = np.arange(len(info))
+    while len(keep):
+        lam, V = np.linalg.eigh(crit[np.ix_(keep, keep)])
+        weight = (V[:, lam <= 0] ** 2).sum(axis=1)
+        if not (weight > 0.01).any():
+            out = np.full(len(info), np.inf)
+            out[keep] = np.sqrt(np.diag(np.linalg.inv(info[np.ix_(keep, keep)])))
+            return out
+        # one at a time: a well-measured parameter coupled to an unconstrained one also has weight on its direction
+        keep = np.delete(keep, np.argmax(weight))
+    return np.full(len(info), np.inf)
 
 
 def projectedCov(resp, t, cov, free):

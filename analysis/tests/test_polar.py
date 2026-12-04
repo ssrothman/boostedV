@@ -237,6 +237,41 @@ class TestClosure(unittest.TestCase):
         self.assertTrue(biased(polar.fitTheta(gbar, cov, resp, polar.EVEN, dict(zip(polar.ODD, thMC[5:])))[0]))
 
 
+class TestFitBias(unittest.TestCase):
+    """The fit of many observables with an acceptance term (a != 0) must be unbiased: multinomial bin fractions of N
+    events, K bins, fixed expected covariance, mean pull over toys. The linearised solution (the fit's starting point)
+    is biased by about -0.6 sigma at K=119; the test checks both, so it discriminates."""
+
+    def test_manyObservables(self):
+        rng = np.random.default_rng(1)
+        N, K, nToy = 2000, 119, 1500
+        c = rng.uniform(0.2, 1.0, K)
+        c /= c.sum() * 1.05
+        R = np.zeros((K, 8))
+        R[:, 0] = rng.normal(0, 0.3, K) * c
+        a = np.zeros(8)
+        a[0] = 0.3
+        resp = polar.Response(c, R, a)
+        t = np.zeros(8)
+        t[0] = 0.02
+        mu = resp.mean(t)
+        cov = (np.diag(mu) - np.outer(mu, mu)) / N
+        L = np.linalg.cholesky(cov)
+        Ci = np.linalg.inv(cov)
+        pulls, linPulls = [], []
+        for _ in range(nToy):
+            g = mu + L @ rng.normal(size=K)
+            v, V = polar.fitTheta(g, cov, resp, ['rho_00'], {})
+            pulls.append((v[0] - t[0]) / np.sqrt(V[0, 0]))
+            A = (resp.R - np.outer(g, resp.a))[:, :1]
+            lin = np.linalg.solve(A.T @ Ci @ A, A.T @ Ci @ (g - resp.c))[0]
+            linPulls.append((lin - t[0]) / np.sqrt(V[0, 0]))
+        err = 1 / np.sqrt(nToy)
+        self.assertLess(abs(np.mean(pulls)), 3 * err)
+        self.assertLess(np.mean(linPulls), -10 * err)
+        self.assertAlmostEqual(np.std(pulls), 1.0, delta=0.08)
+
+
 class TestTemplateNoise(unittest.TestCase):
     """Precision from a response estimated with as many simulated events as data events: the naive projection gives
     parameters a finite precision even from estimators without information about them; the debiased information does
@@ -268,6 +303,26 @@ class TestTemplateNoise(unittest.TestCase):
         self.assertTrue(np.all(np.isfinite(naive[5:])))             # the artefact: odd parameters look constrained
         self.assertTrue(np.all((deb[5:] == np.inf) | (deb[5:] > 5 * naive[5:])), (naive, deb))
         self.assertTrue(np.all(np.isfinite(deb[:5])))              # the even parameters keep their information
+
+    def test_unconstrainedFixed(self):
+        """A parameter without information is unconstrained and the others are given with it fixed, whether its noise
+        information falls just below or just above the threshold of its own weight."""
+        for eps in (-1e-3, -1e-6):
+            s = polar.precisionFromInformation(np.array([[1.0, 0.05], [0.05, eps]]))
+            self.assertEqual(s[1], np.inf)
+            self.assertAlmostEqual(s[0], 1.0)
+        for c in (0.15, 0.3):           # a well-measured parameter strongly coupled to the unconstrained one stays
+            s = polar.precisionFromInformation(np.array([[1.0, c], [c, -1e-3]]))
+            self.assertEqual(s[1], np.inf)
+            self.assertAlmostEqual(s[0], 1.0)
+        # information at the noise level is not a constraint, even if its debiased value is positive
+        noisy = polar.Information(np.array([[1.0, 0.0], [0.0, 0.01]]), np.array([[0.001, 0.0], [0.0, 0.02]]))
+        s = polar.precisionFromInformation(noisy)
+        self.assertEqual(s[1], np.inf)
+        self.assertAlmostEqual(s[0], 1.0)
+        s = polar.precisionFromInformation(np.array([[1.0, 0.05], [0.05, 0.5]]))
+        self.assertTrue(np.all(np.isfinite(s)))
+        self.assertAlmostEqual(s[0], np.sqrt(np.linalg.inv([[1.0, 0.05], [0.05, 0.5]])[0, 0]))
 
     def test_noInformationScale(self):
         """Without information the debiased diagonal of the odd parameters averages to zero over independent template

@@ -162,6 +162,20 @@ class TestRatioFit(unittest.TestCase):
         self.assertLess(chi2[0], 1.0)
         self.assertGreater(chi2[1], 100.0)
 
+    def test_stationary(self):
+        # the fit minimises chi2 of the ratio model: its gradient vanishes at the result (the linearised start, in which
+        # the noisy means enter the design matrix, does not satisfy this)
+        mc, data = self.mc, self.data
+        thGen = joint.thetaFromRho12(self.rhoMC)
+        G, Nn = joint.ratioTemplates(mc['obs'], mc['w1'], mc['w2'], joint.generatorDensity(mc['w1'], mc['w2'], thGen))
+        gbar, cov = joint.weightedMeanCov(data['obs'], np.ones(data['obs'].shape[1]))
+        free = joint.freeIndex()[:40]        # over-determined (80 means): with 80 free the system is exact for any solver
+        start = thGen.copy()
+        Th, V = joint.fitRatio(gbar, cov, G, Nn, free=free, start=start)
+        J = joint.ratioJacobian(G, Nn, Th, free)
+        grad = J.T @ np.linalg.solve(cov, gbar - joint.ratioMean(G, Nn, Th))
+        self.assertLess(np.max(np.abs(grad * np.sqrt(np.diag(V)))), 1e-4)   # in units of the parameter sigma
+
     def test_projected_cov(self):
         mc, data = self.mc, self.data
         thGen = joint.thetaFromRho12(self.rhoMC)

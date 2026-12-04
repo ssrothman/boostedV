@@ -122,10 +122,11 @@ def ratioJacobian(G, Nn, Theta, free=None):
     return (Gf - np.outer(ratioMean(G, Nn, Theta), nf)) / templateMean(Nn, Theta)
 
 
-def fitRatio(gbar, cov, G, Nn, free=None, start=None):
-    """GLS fit of Theta.ravel()[free] (the others fixed at `start`, default Theta_00 = 1 and 0) to the measured means
-    gbar (covariance cov). gbar (Nn . Theta) = G . Theta is linear in Theta; its residual covariance (Nn . Theta)^2 cov
-    only rescales the weights, so one solve suffices. Returns (Theta (9, 9), covariance of the free entries)."""
+def fitRatio(gbar, cov, G, Nn, free=None, start=None, maxIter=100, tol=1e-6):
+    """Least-squares fit of Theta.ravel()[free] (the others fixed at `start`, default Theta_00 = 1 and 0) to the
+    measured means gbar (covariance cov) with the ratio model ratioMean, by Gauss-Newton with step halving started from
+    the linearised solution of gbar (Nn . Theta) = G . Theta (which alone is biased: gbar enters its design matrix).
+    Returns (Theta (9, 9), covariance of the free entries)."""
     free = freeIndex() if free is None else np.asarray(free)
     Theta = np.zeros((N, N)) if start is None else np.array(start, dtype=float, order='C')
     if start is None:
@@ -136,9 +137,31 @@ def fitRatio(gbar, cov, G, Nn, free=None, start=None):
     A = Gf - np.outer(gbar, nf)
     y = gbar * (Nn.ravel()[fixed] @ t0) - G.reshape(K, -1)[:, fixed] @ t0
     Ci = np.linalg.inv(cov)
-    V = np.linalg.inv(A.T @ Ci @ A)
-    Theta.ravel()[free] = V @ A.T @ Ci @ y
-    return Theta, V * templateMean(Nn, Theta) ** 2
+    Theta.ravel()[free] = np.linalg.solve(A.T @ Ci @ A, A.T @ Ci @ y)
+
+    def chi2(T):
+        r = gbar - ratioMean(G, Nn, T)
+        return r @ Ci @ r
+
+    c2 = chi2(Theta)
+    for _ in range(maxIter):
+        J = ratioJacobian(G, Nn, Theta, free)
+        H = J.T @ Ci @ J
+        step = np.linalg.solve(H, J.T @ Ci @ (gbar - ratioMean(G, Nn, Theta)))
+        for _ in range(40):                    # halve until chi2 does not increase
+            trial = Theta.copy()
+            trial.ravel()[free] += step
+            c2t = chi2(trial)
+            if c2t <= c2 * (1 + 1e-12):
+                break
+            step /= 2
+        Theta, c2 = trial, c2t
+        if np.all(np.abs(step) <= tol * np.sqrt(np.diag(np.linalg.inv(H)))):
+            break
+    else:
+        raise RuntimeError('fitRatio: Gauss-Newton did not converge in %d iterations' % maxIter)
+    J = ratioJacobian(G, Nn, Theta, free)
+    return Theta, np.linalg.inv(J.T @ Ci @ J)
 
 
 def projectedCov(G, Nn, Theta, cov, free=None):
