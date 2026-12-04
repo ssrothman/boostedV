@@ -40,7 +40,10 @@ cd /uscms_data/d3/srothman/boostedV/simulation/production
 2. **Dry run:** `./submit.py MANIFEST --tag YYYYMMDD_<desc> --dryrun [--only NAME ...]` (goes to `work/dryrun/`). CRAB:
    every test job must exit 0; its runtime estimates come from a tiny test and mean nothing. Report and ask to submit.
 3. **Submit** (after the user's OK): the same without `--dryrun`.
-4. **Monitor:** `./status.py --tag TAG [SAMPLE ...]`. Triage every failure (below) before proposing a resubmit.
+4. **Monitor:** `./status.py --tag TAG [SAMPLE ...]`. Triage every failure (below) before proposing a resubmit. Running
+   jobs are checked too: `condor_q -name <schedd> <cluster> -af JobCurrentStartDate RemoteUserCpu` gives the wall and CPU
+   time. A job past 2× its expected time (*Job sizing*) or below 50% CPU efficiency is investigated (inputs, logs via
+   `condor_tail`), not waited on.
 5. **Merge:** `./merge.py --tag TAG NAME ... --stage` once complete. CRAB needs a `status.py` run first (it saves the
    job list). Missing jobs: report counts and causes, then ask about `--allow-missing` or a recovery tag.
 6. **Record:** commit the new `merged/sample.json` files (when the user asks for commits); in `simulation/JOURNAL.md` (newest at the end, with an anchored line in its contents list): tag, manifest, boostedV and
@@ -77,4 +80,8 @@ Measured with `configs/default.yaml` (re-measure when the configuration changes 
 - Data: 9.4 ms per event on an LPC worker (Run2022F Muon), ~67k events per file, so 8 files ≈ 1.5 h.
 - Start-up ~2.5 min per job (GlobalTag from Frontier, tarball). Histogram output ~55–60 MB per job; NANO ~1 kB per
   input event with constituents. Max RSS 2.3 GB seen with constituents (TT job 176: 4.7 GB).
-- Aim for 1–2 h jobs; `maxJobs: N` runs only the first N jobs for a test.
+- Aim for 1–2 h jobs, and always split into several parallel short jobs rather than one long job, also for a small
+  pilot (`maxJobs: N` runs only the first N jobs): a long job loses everything to one failure and hides slow input.
+- Inputs not at FNAL stream over xrootd at a few % CPU efficiency. Check `rucio replica list file` for the first files;
+  without a US disk replica use one file per job (2024 pilot: 15 files of `TWminustoLNu2Q`, only at RAL/RWTH, in one job
+  ran 3.6% CPU-efficient and was killed after 39 h).

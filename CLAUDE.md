@@ -41,6 +41,9 @@ Code that runs on condor must work in an environment shipped on cvmfs (normally 
 the dev env lives in `~/nobackup` and is not on the workers. A script's docstring names its environment; when it does
 not, add it.
 
+Batch work (condor, CRAB) is split into several parallel short jobs (about 1–2 h each), never one long job, even for a
+small test. Running jobs are checked against their expected time and CPU efficiency, not only for failures.
+
 EOS is read only through xrootd (`root://cmseos.fnal.gov//store/...`, `xrdfs`, `xrdcp`), never through the FUSE mount
 `/eos/uscms` (a hook enforces it).
 

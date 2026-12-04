@@ -51,6 +51,21 @@ SyncTeX file (git-ignored, read by LaTeX Workshop) appear beside the source. TeX
 defined labels must be zero; report new overfull boxes. Read the changed pages of the PDF when a figure or table
 changed.
 
+## Long scripts on condor
+A `make_*.py` that runs longer than a few minutes goes to condor with `<AN>/submit_an.py` (its docstring has the details),
+never to the login node:
+```
+python3 submit_an.py make_X.py --samples S1 S2 ... [--reco TAG ...] [--memory MB] --args <script arguments>
+```
+- `--samples` stages only the records of the samples listed (`<sample>_*.npz`, `_meta.json`): list every sample the
+  script reads, including variation samples: one not listed is absent in the job.
+- `--reco TAG` also stages the detector-level records (the job sets `VPOL_RECO`); such jobs get 40 GB of disk.
+- `--memory` defaults to 16000 MB. The script's own options go after `--args`, and `submit_an.py`'s options before it.
+- Outputs: `/uscms_data/d3/srothman/vpolgen/condor/an/<script>_<time>/out.tar` holds only the `.tex` and `diag_*.npz` files the script wrote, and its
+  figures. Unpack it into a temporary directory, then copy the `.tex` files to `<AN>` and the figures to `<figures>`.
+  First check the job's exit code (`return value` in `condor.log`). A failed script still returns `out.tar`, with partial
+  outputs that are not copied, and its traceback is in `job.err`.
+
 ## Numbers in the text
 - Every number that comes from a result is a macro from a generated `numbers_<step>.tex`, never typed: the script calls
   `anNumbers.writeNumbers('numbers_<step>.tex', {'stepFourSigEff': '%.2f' % eff, ...}, __file__)` (sibling module, works
@@ -121,4 +136,10 @@ The text must convince a skeptical third-party expert.
   removed), which must give no constraint; a finite precision there is a bug.
 - Plots that test an assumption (residuals, closure, linearity) are read, and the text states what they show; a
   structure in them is a finding.
+- Every quoted precision includes the statistical uncertainty of the simulation it relies on (templates, response) and
+  states which part scales with the luminosity: the template term does not.
+- A shift under a model variation is interpreted as physics only after its MC uncertainty is validated. The test is a null
+  test: the same procedure with the nominal model and other random seeds, whose shifts must be compatible with zero.
+- When one quantity is quoted in several configurations (luminosity, templates, free parameters, level), each quotation
+  names its configuration, and one table reconciles them.
 - Statements that are inferences are marked as such, with what test would settle them.

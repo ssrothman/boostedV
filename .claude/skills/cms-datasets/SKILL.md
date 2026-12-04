@@ -57,10 +57,13 @@ A dataset only on tape (or only at sites whose stage-out fails, see cms-producti
 ## Certification and luminosity
 - Golden JSONs: `/cvmfs/cms-griddata.cern.ch/cat/metadata/DC/Collisions<YY>/<date>/` — pin a dated directory, never
   `latest/`.
-- brilcalc is not installed here. BRIL's recipe: `export PATH=$HOME/.local/bin:/cvmfs/cms-bril.cern.ch/brilconda310/bin:$PATH;
-  pip install --user brilws` (ask before installing; verify against the BRIL docs on first use). Then
-  `brilcalc lumi -c web -u /fb --normtag /cvmfs/cms-bril.cern.ch/cms-lumi-pog/Normtags/normtag_PHYSICS.json -i <json>`,
+- brilcalc: brilws 3.9.4 is installed in `~/.local`; set up with `export PATH=$HOME/.local/bin:/cvmfs/cms-bril.cern.ch/brilconda310/bin:$PATH`.
+  Then `brilcalc lumi -c web -u /fb --normtag /cvmfs/cms-bril.cern.ch/cms-lumi-pog/Normtags/normtag_PHYSICS.json -i <json>`,
   with `-i` the golden JSON or a production's `merged/processedLumis.json`.
+- A year that `normtag_PHYSICS` does not cover yet (2025 and 2026 as of 2026-12-04) fails with "Failed to find data
+  table". PPD's per-year Run 3 slides, linked from the PdmV Run 3 analysis TWiki, then recommend brilcalc without
+  `--normtag` (online luminosity), and the AN says so. Public deck text can be read with
+  `curl -sL https://docs.google.com/presentation/d/<id>/export/txt`.
 
 ## Copying files
 `xrdcp root://cmsxrootd.fnal.gov/<lfn> <scratch or testdata/>` (any site via the redirector; `root://cmseos.fnal.gov/`
