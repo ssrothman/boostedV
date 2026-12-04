@@ -1,6 +1,6 @@
 # Vpol_tt_semi pilot (../../Vpol_tt_semi.md): RunIII2024Summer24 MiniAODv6 MC into ../configs/Vpol_tt_semi_pilot.yaml
 # (one tight lepton and an AK8 jet; all jet constituents). Hand-written. Pilot fraction: the first maxJobs x unitsPerJob
-# files of each dataset (DAS order), at most 2% of its files; ~400k input events per job.
+# files of each dataset (DAS order), at most 2% of its files; ~400k input events per job, one file per job for datasets without a US disk replica.
 outputBase: /store/user/srothman/boostedV
 storageSite: T3_US_FNALLPC
 eosRedirector: root://cmseos.fnal.gov
@@ -24,8 +24,8 @@ samples:
     config: ../configs/Vpol_tt_semi_pilot.yaml
     lumiMask: ''
     backend: condor
-    splitting: {mode: files, unitsPerJob: 19}
-    maxJobs: 1
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 19
     cmsswConfig: eecNano_cfg.py
     writeConstituents: true
   TTto2L2Nu:   # 216 of 10926 files (2.0%), ~9.3M events
@@ -57,8 +57,8 @@ samples:
     config: ../configs/Vpol_tt_semi_pilot.yaml
     lumiMask: ''
     backend: condor
-    splitting: {mode: files, unitsPerJob: 15}
-    maxJobs: 1
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 15
     cmsswConfig: eecNano_cfg.py
     writeConstituents: true
   TbarWplustoLNu2Q:   # 14 of 1054 files (1.3%), ~0.4M events

@@ -501,3 +501,10 @@ validation and decisions: `simulation/jetFreeEEC_plan.md`, `analysis/SENSITIVITY
   CPU 43.7–45.0 min (6.8 ms per input event), wall 46–55 min (AAA reads), 3.0% written, 50 MB per job: 4.1 kB per
   written event, 0.125 kB per input event. No failures in the first hour.
 
+- 2026-12-04: `TTtoLNu2Q_Mtt-700to1000` (5116803, 19 files) and `TWminustoLNu2Q` (5116806, 15 files), one job each,
+  still running after 39.5 h at 12% and 3.6% CPU efficiency (16.3k and 4.9k s CPU). Their files have no FNAL replica
+  (rucio: tW⁻ only RAL/RWTH/DESY disk, m_tt Florida/PIC); a bulk xrdcp from the LPC read 7.6 and 41 MB/s, so the
+  cmsRun remote reads are the bottleneck. Killed on the user's request and resubmitted one file per job
+  as `20261204_vpolttsemi-pilot3` (`--allow-dirty`: analysis/AN changes only, simulation/ unchanged since 1985bdd;
+  same input files), clusters 5138258 (19 jobs) and 5138259 (15 jobs) on lpcschedd4. Rule added to CLAUDE.md and the
+  cms-production skill: parallel short jobs, one file per job without a US disk replica.
