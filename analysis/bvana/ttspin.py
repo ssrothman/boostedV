@@ -1,0 +1,217 @@
+"""Spin state of a tt pair at leading order, and of the W pair it decays into.
+
+Production: rho_tt = (1/4) sum_{mu,nu} C_{mu nu} sigma_mu (x) sigma_nu (top (x) antitop, C_00 = 1, C_i0 and C_0j the
+polarisations), with the spin axes (x, y, z) = (n, r, k) of the tt rest frame: k the top direction, r = (p - cos(Theta)
+k)/sin(Theta) with p the beam (+z), n = r x k. LO coefficients: Afik and de Nova, arXiv:2003.02280, appendix.
+
+Decay t -> W+ b with a massless b and a V-A vertex: the b is left-handed, so the top spin along the W direction q
+fixes the W helicity along q: +1/2 -> lambda = 0 (amplitude m_t/m_W), -1/2 -> lambda = -1 (amplitude sqrt(2)). For
+the antitop: +1/2 -> lambda = +1 (sqrt(2)), -1/2 -> lambda = 0 (m_t/m_W). The W pair state is
+(K1 (x) K2) rho_tt (K1 (x) K2)^dagger with the top spins expressed in the triads of the two W (z = q).
+
+A triad is an array (..., 3, 3) of rows (x, y, z). Spin-1 states are 3x3 matrices in the helicity order (+1, 0, -1)
+of bvana.spin, W pair states 9x9 with the W+ as the outer index (bvana.joint.rho12).
+"""
+import numpy as np
+
+from . import joint, spin
+
+SIGMA = np.array([[[1, 0], [0, 1]], [[0, 1], [1, 0]], [[0, -1j], [1j, 0]], [[1, 0], [0, -1]]])
+
+
+def correlationLO(beta, cosTheta, gg):
+    """C (..., 4, 4) of the LO production state for top velocity beta and production angle Theta in the tt rest
+    frame; gg (bool array): gluon fusion, else quark-antiquark annihilation."""
+    beta, c, gg = np.broadcast_arrays(np.asarray(beta, float), np.asarray(cosTheta, float), np.asarray(gg, bool))
+    b2, s2 = beta ** 2, 1 - c ** 2
+    s2T = 2 * c * np.sqrt(s2)
+    g = np.sqrt(1 - b2)
+    q = dict(A=2 - b2 * s2, rr=(2 - b2) * s2, nn=-b2 * s2, kk=2 * c ** 2 + b2 * s2, rk=g * s2T)
+    h = 1 + s2 ** 2
+    G = dict(A=1 + 2 * b2 * s2 - b2 ** 2 * h, rr=-(1 - b2 * (2 - b2) * h), nn=-(1 - 2 * b2 + b2 ** 2 * h),
+             kk=-(1 - b2 * s2T ** 2 / 2 - b2 ** 2 * h), rk=g * b2 * s2T * s2)
+    v = {k: np.where(gg, G[k], q[k]) for k in q}
+    C = np.zeros(beta.shape + (4, 4))
+    C[..., 0, 0] = 1
+    C[..., 1, 1], C[..., 2, 2], C[..., 3, 3] = v['nn'] / v['A'], v['rr'] / v['A'], v['kk'] / v['A']
+    C[..., 2, 3] = C[..., 3, 2] = v['rk'] / v['A']
+    return C
+
+
+def rhoTT(C):
+    """The 4x4 density matrix of C (..., 4, 4)."""
+    return np.einsum('...mn,mab,ncd->...acbd', C, SIGMA, SIGMA).reshape(C.shape[:-2] + (4, 4)) / 4
+
+
+def decayMaps(mt, mW):
+    """(K1, K2), shape (..., 3, 2): top spin (+1/2, -1/2) along the W direction -> W helicity (+1, 0, -1), for the top
+    and for the antitop."""
+    h0 = np.asarray(mt, float) / np.asarray(mW, float)
+    K1, K2 = np.zeros(h0.shape + (3, 2)), np.zeros(h0.shape + (3, 2))
+    K1[..., 1, 0], K1[..., 2, 1] = h0, np.sqrt(2)
+    K2[..., 0, 0], K2[..., 1, 1] = np.sqrt(2), h0
+    return K1, K2
+
+
+def rhoWW(C, t1, t2, mt=172.5, mW=80.4, normalise=True):
+    """W pair state (..., 9, 9) in the triads t1, t2 (z = the W direction in its parent's rest frame), given in the
+    axes of C. Without normalisation the trace is the decay rate into these W directions (up to a constant)."""
+    R1, R2 = np.zeros(t1.shape[:-2] + (4, 4)), np.zeros(t2.shape[:-2] + (4, 4))
+    R1[..., 0, 0] = R2[..., 0, 0] = 1
+    R1[..., 1:, 1:], R2[..., 1:, 1:] = t1, t2
+    rho = rhoTT(np.einsum('...am,...mn,...bn->...ab', R1, C, R2))
+    K1, K2 = decayMaps(mt, mW)
+    K = np.einsum('...ia,...jb->...ijab', K1, K2)
+    K = K.reshape(K.shape[:-4] + (9, 4))
+    out = np.einsum('...ia,...ab,...jb->...ij', K, rho, K)
+    if normalise:
+        out = out / np.trace(out, axis1=-2, axis2=-1)[..., None, None]
+    return out
+
+
+def polarisationVectors(triad):
+    """eps (..., 3 helicities, 3 components) of the triad: -(x + iy)/sqrt(2), z, (x - iy)/sqrt(2)."""
+    x, y, z = triad[..., 0, :], triad[..., 1, :], triad[..., 2, :]
+    return np.stack([-(x + 1j * y) / np.sqrt(2), z + 0j, (x - 1j * y) / np.sqrt(2)], axis=-2)
+
+
+def rotation(tFrom, tTo):
+    """D (..., 3, 3) with rho' = D rho D^dagger the state in the triad tTo of a spin-1 state rho in the triad tFrom."""
+    return np.einsum('...ac,...bc->...ab', np.conj(polarisationVectors(tTo)), polarisationVectors(tFrom))
+
+
+def rotateWW(rho, D1, D2):
+    """The W pair state with each W rotated (rotation())."""
+    D = np.einsum('...ia,...jb->...ijab', D1, D2)
+    D = D.reshape(D.shape[:-4] + (9, 9))
+    return np.einsum('...ia,...ab,...jb->...ij', D, rho, np.conj(D))
+
+
+def triad(z, anchor):
+    """Triad (n, 3, 3) with the given z (3, n) and x in the plane of z and anchor (3, n), on the side of anchor."""
+    z = z / np.linalg.norm(z, axis=0)
+    x = anchor - np.sum(anchor * z, axis=0) * z
+    x = x / np.linalg.norm(x, axis=0)
+    return np.stack([x, np.cross(z, x, axis=0), z]).transpose(2, 0, 1)
+
+
+def angles(direction, t):
+    """(theta, phi) of direction (3, n) in the triad t (n, 3, 3)."""
+    c = np.einsum('nac,cn->an', t, direction / np.linalg.norm(direction, axis=0))
+    return np.arccos(np.clip(c[2], -1, 1)), np.arctan2(c[1], c[0])
+
+
+def kinematics(top, antitop, Wp, Wm, fp, fm):
+    """Per-event quantities of a tt event from four-vectors (E, px, py, pz), shape (4, n): the tops, the W+ and W-
+    and their decay fermions (pdgId > 0). Frames are reached by pure boosts, laboratory -> tt -> top -> W. Returns
+    beta, cosTheta (top in the tt frame), basis (n, 3, 3): rows (n, r, k) in laboratory-aligned components, and for
+    each W ('p', 'm') three-vectors in its rest frame: f (the fermion), q (the W direction in its parent's rest frame,
+    equal to minus the parent's direction), tt and lab (minus the directions of the tt system and of the laboratory:
+    the helicity axes of those frames), beam (the proton on the W's laboratory side)."""
+    tt = top + antitop
+    bTT = tt[1:] / tt[0]
+    inTT = lambda P: spin.boost(P, bTT)
+    t1 = inTT(top)
+    k = t1[1:] / np.linalg.norm(t1[1:], axis=0)
+    cT = k[2]
+    p = np.array([0.0, 0.0, 1.0])[:, None]
+    r = (p - cT * k) / np.sqrt(1 - cT ** 2)
+    out = dict(beta=np.linalg.norm(t1[1:], axis=0) / t1[0], cosTheta=cT,
+               basis=np.stack([np.cross(r, k, axis=0), r, k]).transpose(2, 0, 1))
+    n = top.shape[1]
+    rest = np.concatenate([np.ones((1, n)), np.zeros((3, n))])
+    for key, parent, W, f in (('p', top, Wp, fp), ('m', antitop, Wm, fm)):
+        bP = inTT(parent)
+        bP = bP[1:] / bP[0]
+        inP = lambda P: spin.boost(inTT(P), bP)
+        WP = inP(W)
+        bW = WP[1:] / WP[0]
+        inW = lambda P: spin.boost(inP(P), bW)
+        side = np.where(W[3] < 0, -1.0, 1.0)
+        beam = np.concatenate([np.ones((1, n)), np.zeros((2, n)), side[None]])
+        out[key] = dict(f=inW(f)[1:], q=WP[1:], tt=-inW(tt)[1:], lab=-inW(rest)[1:], beam=inW(beam)[1:])
+    return out
+
+
+def minPartialTranspose(rho, d=3):
+    """Smallest eigenvalue of the partial transpose (second subsystem) of a (d*d, d*d) matrix: negative only for an
+    entangled state."""
+    r = np.asarray(rho).reshape(d, d, d, d).transpose(0, 3, 2, 1).reshape(d * d, d * d)
+    return np.linalg.eigvalsh((r + np.conj(r.T)) / 2)[0]
+
+
+FRAMES = ('top', 'topBeam', 'fixed', 'tt', 'lab')
+
+
+def frameTriads(kin, frame):
+    """Triads (n, 3, 3) of the W+ and the W- (laboratory-aligned components, in each W rest frame of kinematics()):
+    'top': z = q, x toward the parent's direction in the tt frame (+k for the top, -k for the antitop);
+    'topBeam': z = q, x toward the beam; 'fixed': (n, r, k) for both; 'tt', 'lab': z = the helicity axis of that
+    frame, x toward the beam."""
+    out = []
+    for key, sign in (('p', 1.0), ('m', -1.0)):
+        d = kin[key]
+        if frame == 'fixed':
+            out.append(kin['basis'])
+        elif frame == 'top':
+            out.append(triad(d['q'], sign * kin['basis'][:, 2].T))
+        else:
+            out.append(triad(d[{'topBeam': 'q', 'tt': 'tt', 'lab': 'lab'}[frame]], d['beam']))
+    return out
+
+
+def predictWW(kin, gg, triads, mt=172.5, mW=80.4):
+    """LO W pair state (n, 9, 9), normalised per event, in the given triads (frameTriads) for events with the
+    kinematics of kinematics() and the initial state gg (bool)."""
+    C = correlationLO(kin['beta'], kin['cosTheta'], gg)
+    t0 = frameTriads(kin, 'top')
+    inBasis = lambda t: np.einsum('nac,njc->naj', t, kin['basis'])
+    rho = rhoWW(C, inBasis(t0[0]), inBasis(t0[1]), mt, mW)
+    return rotateWW(rho, rotation(t0[0], triads[0]), rotation(t0[1], triads[1]))
+
+
+def _kron():
+    B = joint.basis()
+    return np.einsum('aij,bkl->abikjl', B, B).reshape(9, 9, 9, 9)
+
+
+def theta(rho):
+    """Theta (..., 9, 9) of W pair states (..., 9, 9) (joint.thetaFromRho12 for arrays)."""
+    K = _kron().reshape(81, 81).T
+    pinv = np.linalg.pinv(np.vstack([K.real, K.imag]))
+    v = np.asarray(rho).reshape(rho.shape[:-2] + (81,))
+    return (np.concatenate([v.real, v.imag], axis=-1) @ pinv.T).reshape(rho.shape[:-2] + (9, 9))
+
+
+ODD = [6, 7, 8]     # joint-basis indices of Delta, Re S, Im S: the rank-1 parameters, which need the fermion's sign
+
+
+def measurable(oddPlus, oddMinus):
+    """Mask (n, 9, 9) of the Theta components that can be measured when the rank-1 parameters of the W+ (W-) are
+    available only where oddPlus (oddMinus) (bool, (n,)) is true."""
+    keep = np.ones((len(oddPlus), 9, 9), bool)
+    odd = np.isin(np.arange(9), ODD)
+    keep &= ~(~np.asarray(oddPlus)[:, None, None] & odd[None, :, None])
+    keep &= ~(~np.asarray(oddMinus)[:, None, None] & odd[None, None, :])
+    return keep
+
+
+def witness(th, keep=None):
+    """(lam (n,), c (n, 9, 9)) for predicted states Theta (n, 9, 9): c is zero outside keep, sum_ab c_ab Theta_ab is
+    non-negative for every separable state, and equals lam for the predicted state (lam < 0: the witness detects
+    it). Dropping the rank-1 parameters of one W is a positive trace-preserving map on that W (the average with its
+    time reversal), which keeps separable states separable; the witness is the projector on the lowest eigenvector
+    of the reduced operator or of its partial transpose, whichever is lower."""
+    n = th.shape[0]
+    K = _kron()
+    k = np.ones(th.shape, bool) if keep is None else keep
+    red = np.einsum('nab,abij->nij', th * k, K)
+    pt = red.reshape(n, 3, 3, 3, 3).transpose(0, 1, 4, 3, 2).reshape(n, 9, 9)
+    l1, v1 = np.linalg.eigh((red + red.conj().transpose(0, 2, 1)) / 2)
+    l2, v2 = np.linalg.eigh((pt + pt.conj().transpose(0, 2, 1)) / 2)
+    P1 = np.einsum('ni,nj->nij', v1[:, :, 0], v1[:, :, 0].conj())
+    P2 = np.einsum('ni,nj->nij', v2[:, :, 0], v2[:, :, 0].conj())
+    P2 = P2.reshape(n, 3, 3, 3, 3).transpose(0, 1, 4, 3, 2).reshape(n, 9, 9)
+    W = np.where((l2[:, 0] < l1[:, 0])[:, None, None], P2, P1)
+    c = np.real(np.einsum('nij,abji->nab', W, K)) * k
+    return np.minimum(l1[:, 0], l2[:, 0]), c

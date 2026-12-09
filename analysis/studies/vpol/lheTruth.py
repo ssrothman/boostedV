@@ -6,7 +6,7 @@ Environment: coffea container or mambaforge dev (numpy, bvana). Usage:
 The chunks are read in the order given; 'lheIndex' counts events over that concatenation (the order in which vpolgen
 showers them). Events without exactly one hadronic and one leptonic W (and two tops) are skipped. Output keys
 '<P>_<c>' for P in Wh, Wl, th, tl, Wh_f, Wl_f (f = the fermion, pdgId > 0) and c in E, px, py, pz; 'Wh_id', 'Wl_id',
-'weight', 'lheIndex'.
+'weight', 'lheIndex', and 'in1_id', 'in2_id' (the incoming partons, the first along +z).
 """
 import gzip
 import sys
@@ -43,12 +43,13 @@ def parseEvent(lines):
     sh = np.sign(out['Wh'][0])
     out['th'] = (6 * sh, mom[tops[sh]])
     out['tl'] = (-6 * sh, mom[tops[-sh]])
+    out['in'] = [p for p, r in zip(pid, rows) if r[1] == '-1']
     return out, float(head[2])
 
 
 def read(files):
     cols = {'%s_%s' % (p, c): [] for p in PARTS for c in ('E', 'px', 'py', 'pz')}
-    cols.update(Wh_id=[], Wl_id=[], weight=[], lheIndex=[])
+    cols.update(Wh_id=[], Wl_id=[], weight=[], lheIndex=[], in1_id=[], in2_id=[])
     n = 0
     for fn in files:
         block = None
@@ -65,6 +66,8 @@ def read(files):
                             cols['%s_%s' % (p, c)].append(v)
                     cols['Wh_id'].append(ev['Wh'][0])
                     cols['Wl_id'].append(ev['Wl'][0])
+                    cols['in1_id'].append(ev['in'][0])
+                    cols['in2_id'].append(ev['in'][1])
                     cols['weight'].append(w)
                     cols['lheIndex'].append(n)
                 n += 1
