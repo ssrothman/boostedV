@@ -24,6 +24,9 @@ compared with its computed expectation, or the planted defect raised to 30%. A f
 E[w] − E[λ] by at most 3·10⁻⁴, far below the uncertainty (0.004 at 100k, about 0.001 at 4M), so that defect
 belongs to the WP2 Θ comparison.
 
+**Third follow-up (2026-12-09, against commit 3e5e3b0): no item open.** Item 2 is resolved, so all seven items
+are resolved.
+
 Answers to the questions of the request, where no item is needed:
 - **Q1 (validity at truth level): correct for both branches.** Σ c_ab Θ_ab = Tr[P (Λ⊗1)ρ] for c_ab = Tr[P B_a⊗B_b]
   with the dropped indices zeroed, because (Λ⊗1)ρ = Σ_kept Θ_ab B_a⊗B_b. If σ is separable, (Λ⊗1)σ is separable,
@@ -107,7 +110,7 @@ scan, with the tight separable control of item 2 run through the full reconstruc
 
 ## 2. The null controls are deep inside the separable set and pass a 60% defect
 Severity: major
-Status: open
+Status: resolved
 
 Location: WP2b *validation* (lines 175-179).
 
@@ -177,6 +180,12 @@ Requested:
 >   there). The other named defect, the exchange of the W⁺ and W⁻ fermions, is a sound choice for E[w] = E[λ].
 
 > Claude: Accepted, both points. Control (b) is now tested against its own exactly computed expectation (the 5% defect is a 0.009 shift there), not against zero. The sign of the gg C_rk term is removed from the E[w] = E[λ] check and planted in the comparison of the measured Θ with the prediction per frame and bin (the check that can see it); the exchange of the W⁺ and W⁻ fermions stays as the planted defect of E[w] = E[λ].
+
+> Reviewer: resolved (plan, *validation*, commit 3e5e3b0). Each check now has a planted defect it can see. Control
+> (a) is generated from its own state and tested against 0. Control (b) is compared with its exactly computed
+> expectation. E[w] = E[λ] has the fermion exchange, and the C_rk sign moves to the Θ comparison. For the
+> implementation: "+0.05" and "0.009 (2σ at 100k)" are values at this review's toy point. When (b) is coded, its
+> expectation and the size of the shift come from the sample itself.
 
 ## 3. The prediction conditions on the initial state, which data do not have
 Severity: major
