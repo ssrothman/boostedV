@@ -1,6 +1,6 @@
 ---
 name: bvana-analysis
-description: Use when running or changing the columnar analysis in analysis/ (bvana) — writing a bvana YAML config, run.py over production tags or local NANO, cross-section normalisation (--lumi, rescale.py, xsec.yaml), analysis HTCondor jobs (condor.py run/study/scan), the studies/ scripts (including the generator-level studies/vpol), and the analysis unit tests. Plots: cms-plotting skill; producing the NANO: cms-production.
+description: Use when running or changing the columnar analysis in analysis/ (bvana) — writing a bvana YAML config, run.py over production tags or local NANO, cross-section normalisation (--lumi, rescale.py, xsec.yaml), analysis HTCondor jobs (condor.py run/study/scan), the studies/ scripts (including the generator-level studies/vpol), and the analysis unit tests. Plots: cms-kit cms-plotting with the entry points named here; producing the NANO: cms-production.
 ---
 
 # bvana analysis
@@ -30,23 +30,26 @@ writing a new script.
 ```
 source /uscms/home/srothman/nobackup/mambaforge/bin/activate dev      # coffea, awkward, hist, mplhep
 cd /uscms_data/d3/srothman/boostedV/analysis
-pip install --no-deps -e ..    # once per environment, and after pyproject.toml changes (bvana, utilities, cmsplot)
+pip install --no-deps -e ..    # once per environment, and after pyproject.toml changes (bvana, utilities)
+pip install --no-deps -e ../simon-cmsplot    # once per environment (cmsplot; submodule)
 ./build_eecs_py.sh             # once, and after changing simulation/EECs (pybind module in bvana/_ext/)
 ```
 uproot's XRootD reads can fail in this env (`TypeError: integer argument expected for offset`): `xrdcp` the file to
 scratch, or use the CMSSW python with `handler=uproot.source.xrootd.XRootDSource`.
 
 ## Procedure
-1. **Config:** start from the closest file in `analysis/configs/` (the settled selection: CLAUDE.md, *Current study*);
+1. **Config:** start from the closest file in `analysis/configs/` (the settled selection: CLAUDE.md, *Project roles*);
    expression levels decide what a region cut drops (README table).
 2. **Smoke test** on one local NANO: `python3 run.py CONFIG --files NAME=nano.root -o scratch.coffea` (xrdcp a merged
    file first); check the cutflow and a histogram before a full run.
 3. **Full run** over tags: `python3 run.py CONFIG --tag TAG [...] --lumi PB -o OUT.coffea`. Large inputs: the same with
    `--backend condor [--files-per-job N --memory MB] --dryrun`, then (after OK) without `--dryrun`; `condor.py status
    work/NAME`, then `collect` (writes the `-o` path).
-4. **Plots:** cms-plotting skill (`plot.py`, `plotting/`).
+4. **Plots:** `cms-kit:cms-plotting`. Entry points that already follow it: `plot.py` (`--help`), `bvana/plotting.py`
+   (`plot1d`, `plot2d`), `plotting/`. The process registry is `bvana/processes.yaml` (`cmsplot.Registry(
+   bvana.plotting.REGISTRY)`); √s = 13.6 TeV; plots go under `plots/<name>/`.
 5. **Record:** step results in the study file (and the AN when it is a step deliverable), other work in the matching
-   journal (CLAUDE.md, *Current study*): the config, input tags, lumi, command, output location, and the numbers. Outputs live under
+   journal (CLAUDE.md, *Project roles*): the config, input tags, lumi, command, output location, and the numbers. Outputs live under
    `plots/<name>/` (git-ignored).
 
 ## Normalisation
@@ -63,7 +66,7 @@ scratch, or use the CMSSW python with `handler=uproot.source.xrootd.XRootDSource
   not): finish edits, and for `run` rebuild the pybind module first; later edits do not reach submitted jobs.
 - A finished job's output can take up to 10 min (NFS) to appear on the submit host: `status` may list it as missing
   meanwhile. Resubmit options: `--memory`, `--chunksize` (peak memory grows with the chunk size).
-- Large submissions: `/loop` monitoring and minimum resource requests (cms-production skill, *Job sizing*).
+- Sizing, `/loop` monitoring and idle jobs: `general-kit:batch-jobs`.
 
 ## Tests
 - Run the affected test modules: `python3 -m unittest tests.test_<module>` (from `analysis/`). Real-file checks:
@@ -71,11 +74,8 @@ scratch, or use the CMSSW python with `handler=uproot.source.xrootd.XRootDSource
 - The full suite (`python3 -m unittest discover -s tests`) peaks at ~4.8 GB and is OOM-killed on a loaded LPC node:
   exit 137, output stops mid-dots, no `Ran N tests` line. Capture the output to a file and check the exit code; on 137
   check `free -g` and rerun before suspecting the code.
-- **Mutation checks:** Python validates `.pyc` by mtime (whole seconds) and size, so a same-size mutation restored within
-  a second leaves the mutant's bytecode in use. Run with `PYTHONDONTWRITEBYTECODE=1` and delete `bvana/__pycache__`,
-  `tests/__pycache__` before each run; better, mutate a copy in scratch.
+- Mutation checks: `general-kit:mutation-testing` (`mutate.py` on a scratch copy).
 
 ## Review
-A nontrivial change is closed by a `reviewer` pass run as a file dialogue (CLAUDE.md, workflow step 6; procedure and
-file names in the an-writing skill, *Reviews*): findings in a review file, inline `> Claude:` replies, follow-ups by the
-same agent until it marks every item resolved.
+`general-kit:review-dialogue`; review file `reviews/<YYYYMMDD>-<topic>.md`, or `<AN>/agent-review-<N>-<topic>.md` for
+AN work packages.
