@@ -12,10 +12,13 @@ boostedV procedure.
 
 ## Permissions
 - **Without asking:** `submit.py --dryrun`, `status.py` (no `--resubmit`), reading logs and triaging, `merge.py` when
-  no job is missing, then `merge.py --stage`.
-- **Ask first, every time:** real submissions, `status.py --resubmit` / `crab resubmit`, `merge.py --allow-missing`,
-  `--recover-tag`, `submit.py --allow-dirty`, a recovery manifest, anything that deletes or moves files on EOS or in
-  `production/work/`. Past answers do not carry over to a new tag.
+  no job is missing, then `merge.py --stage`; and, within the batch and storage budget of the plan the user approved
+  (CLAUDE.md, *Resources*): real submissions of the samples that plan names, after the known-answer run and a pilot
+  job whose output was inspected, and one `status.py --resubmit` / `crab resubmit` of failed jobs per tag.
+- **Ask first:** a submission the approved plan does not cover or that would exceed its budget, a second
+  resubmission of the same jobs, `merge.py --allow-missing`, `--recover-tag`, `submit.py --allow-dirty`, a recovery
+  manifest, anything that deletes or moves files on EOS or in `production/work/`. Past answers do not carry over to
+  a new tag.
 - **Never** delete `production/work/`: `work/<tag>/<sample>/merged/sample.json` is the sample registry `analysis/run.py
   --tag` and `analysis/condor.py study` read; it is the only part of `work/` in git (commit it after each merge). Only `--stage`d tags have a copy on EOS (`<outDir>/<sample>/merged/`;
   steps 6 and 6b as of 2026-12-01); others are rebuilt with `merge.merge(outDir, ...)` under cmsenv.

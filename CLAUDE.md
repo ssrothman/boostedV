@@ -56,8 +56,7 @@ container or an LCG view.
 
 ## Resources
 - Batch work follows `general-kit:batch-jobs`; the budget of the approved plan is the limit for submissions without
-  asking, and the permission lists of the project skills are stricter where they say so (productions and analysis
-  condor runs: ask every time).
+  asking (productions and analysis condor runs included; the project skills list what still needs asking).
 - `brilcalc` is `~/.local/bin/brilcalc` on the brilconda Python of cvmfs (recipe: `make_lumi.py` of the AN).
 - EOS is read only through xrootd (`root://cmseos.fnal.gov//store/...`), never through the FUSE mount (a hook
   enforces it). Check `eosquota` (and `eosquota -g lpcpfnano`) before a production; never fill a quota.

@@ -29,10 +29,13 @@ method card (*reuse*) before it is written.
 
 ## Permissions
 - **Without asking:** local `run.py` (on `--files` or a `--tag`), `rescale.py`, studies and plotting scripts writing to
-  scratch or `plots/`, unit tests; condor with `--dryrun`, `condor.py status`, `condor.py collect` with no job missing.
-- **Ask first, every time:** real condor submissions (`run.py --backend condor`, `condor.py study|scan`),
-  `condor.py resubmit`, `collect --allow-missing`, editing `xsec.yaml` values, deleting anything under `analysis/work/`
-  or `plots/`.
+  scratch or `plots/`, unit tests; condor with `--dryrun`, `condor.py status`, `condor.py collect` with no job missing;
+  and, within the budget of the plan the user approved (CLAUDE.md, *Resources*): real condor submissions
+  (`run.py --backend condor`, `condor.py study|scan`) after a local smoke test, and one `condor.py resubmit` of
+  failed jobs.
+- **Ask first:** condor submissions the approved plan does not cover or that would exceed its budget, a second
+  resubmission of the same jobs, `collect --allow-missing`, editing `xsec.yaml` values, deleting anything under
+  `analysis/work/` or `plots/`.
 - **Generator-level study and AN jobs** (`studies/vpol/gen/submit_lhe.py`, `submit_templates.py`,
   `studies/vpol/submit_ttreco.py`, `notes/<AN>/submit_an.py`):
   - without asking: `submit_an.py` jobs; submissions and merges of samples in a plan the user approved; one
