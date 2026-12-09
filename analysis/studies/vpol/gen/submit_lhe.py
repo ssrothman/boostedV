@@ -22,6 +22,17 @@ JOB = '''#!/bin/bash
 set -e
 source /cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh
 mkdir -p work
+if [[ "$1" == *_notrunc* ]]; then
+  # a MadGraph copy without the weight truncation of the unweighting (test of its bias on decay angles)
+  MG=$(dirname $(dirname $(readlink -f $(which mg5_aMC))))
+  cp -r "$MG" mg && chmod -R u+w mg
+  sed -i 's/trunc_error=1e-2/trunc_error=0/g' mg/madgraph/interface/madevent_interface.py
+  sed -i 's/trunc_error=0\.005/trunc_error=0/; s/trunc_error=0\.01/trunc_error=0/' mg/madgraph/madevent/gen_ximprove.py
+  sed -i 's/        trunc_max = 0\.10/        trunc_max = 0.0/' mg/madgraph/madevent/combine_grid.py
+  sed -i 's/parameter (trunc_max=0\.01)/parameter (trunc_max=0d0)/' mg/madgraph/iolibs/template_files/madevent_run_config.inc
+  grep -c 'trunc_error=0[,)]' mg/madgraph/interface/madevent_interface.py mg/madgraph/madevent/gen_ximprove.py
+  export PATH=$PWD/mg/bin:$PATH
+fi
 python3 make_lhe.py "$1" --nevents "$2" --seed "$3" --cores "$4" --out "$PWD/work"
 tar -cf "$1"_lhe.tar -C work "$1"/Events "$1".log
 '''

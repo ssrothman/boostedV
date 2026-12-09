@@ -3,8 +3,11 @@ the jet's E1C estimators (bvana.polar) about several axes and for several partic
 
 Environment: mambaforge dev. Usage: python make_records.py (or import records()).
 A jet is matched to the hadronic V closest in Delta R (< 0.6); 'contained' = both decay quarks within Delta R 0.8 of
-the jet. Jets with pt > PT_MIN are kept, matched or not (non-boson jets of signal samples, and background jets).
+the jet. The column prefixes of AXES name the axis only ('truth_all_*' = the jet's particles about the true V
+direction), never the partons; axis-free estimators (the charge sum Qz) are identical for every prefix. Jets with pt > PT_MIN are kept, matched or not (non-boson jets of signal samples, and background jets).
 """
+import sys
+
 import awkward as ak
 import numpy as np
 import uproot
@@ -163,12 +166,14 @@ def eventTruth(files):
     return ev[[k for k in ev.fields if k.startswith('Truth_')] + ['weight']]
 
 
+MAX_BAD_FRACTION = 1e-3
 TT_KEYS = ('pt', 'eta', 'phi', 'mass', 'id', 'd1Id', 'd1Pt', 'd1Eta', 'd1Phi', 'd1Mass', 'd2Id', 'd2Pt', 'd2Eta',
            'd2Phi', 'd2Mass')
 
 
 def ttRecords(files):
-    """One row per tt l+jets event (exactly one hadronic and one leptonic W, two tops), no other selection: for the
+    """One row per tt l+jets event (exactly one hadronic and one leptonic W, two tops; events whose W does not equal its
+    two decay products are dropped, at most MAX_BAD_FRACTION of them), no other selection: for the
     hadronic W (Wh_), leptonic W (Wl_) and their tops (th_, tl_; d1 = b): kinematics and decay products (d1 = the
     fermion, pdgId > 0), and the fermion helicity angles of both W: lab helicity frame (cosTheta, phiStar), z along the W
 in the tt rest frame (cosThetaTT, phiTT) and in its top's rest frame (cosThetaTop, phiTop). 'event' indexes the
@@ -194,10 +199,12 @@ in the tt rest frame (cosThetaTT, phiTT) and in its top's rest frame (cosThetaTo
     for W, top in (('Wh', 'th'), ('Wl', 'tl')):
         f = spin.p4(*(rows['%s_d1%s' % (W, x)] for x in ('Pt', 'Eta', 'Phi', 'Mass')))
         fb = spin.p4(*(rows['%s_d2%s' % (W, x)] for x in ('Pt', 'Eta', 'Phi', 'Mass')))
-        # helicity angles are meaningless unless the decay products sum to the boson (float32 storage)
+        # helicity angles are meaningless unless the decay products sum to the boson (float32 storage); a broken truth
+        # record fails many events, which MAX_BAD_FRACTION turns into an error
         bad = np.abs(P[W] - f - fb).max(axis=0) > 1e-3 * P[W][0]
-        if bad.any():
+        if bad.mean() > MAX_BAD_FRACTION:
             raise ValueError('%s: %d of %d events with W != d1 + d2' % (W, bad.sum(), bad.size))
+        badAll = bad if W == 'Wh' else badAll | bad
         th, ph = spin.helicityAnglesP4(P[W], f)
         rows[W + '_cosTheta'], rows[W + '_phiStar'] = np.cos(th), ph
         # helicity frames of MadGraph's polarized decays (tt rest frame) and of the top decay (top rest frame)
@@ -205,4 +212,7 @@ in the tt rest frame (cosThetaTT, phiTT) and in its top's rest frame (cosThetaTo
         rows[W + '_cosThetaTT'], rows[W + '_phiTT'] = np.cos(th), ph
         th, ph = spin.helicityAnglesP4(P[W], f, P[top])
         rows[W + '_cosThetaTop'], rows[W + '_phiTop'] = np.cos(th), ph
+    if badAll.any():
+        print('vpolio.ttRecords: %d of %d events dropped (W != d1 + d2)' % (badAll.sum(), badAll.size), file=sys.stderr)
+        rows = {k: v[~badAll] for k, v in rows.items()}
     return rows

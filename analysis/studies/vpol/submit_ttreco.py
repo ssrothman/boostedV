@@ -47,6 +47,7 @@ def main():
     code = os.path.join(logs, 'code.tgz')
     subprocess.run(['tar', '-czf', code, '-C', os.path.join(ANALYSIS, '..'), '--exclude=__pycache__', 'analysis/bvana',
                     'analysis/studies/vpol/ttRecoRecords.py', 'analysis/studies/vpol/recoRecords.py',
+                    'analysis/studies/vpol/make_merged.py', 'analysis/studies/vpol/make_variants.py',
                     'analysis/studies/vpol/vpolio.py'], check=True)
     job = os.path.join(logs, 'job.sh')
     with open(job, 'w') as f:

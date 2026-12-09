@@ -105,8 +105,12 @@ def variants(rows, c):
     out['halo__zsum'] = (sw / E).astype(np.float32)
     for kap in KAPPAS:
         put('Qk%g' % kap, estimators(c, n, every, c['e'], th3, ph3, charge=c['q'], kappa=kap), polar.CHARGE_ESTIMATORS)
-    for t in THRESHOLDS[:3]:
+    for t in THRESHOLDS:
         put('Qk0.5pt%g' % t, estimators(c, n, c['pt'] > t, c['e'], th3, ph3, charge=c['q'], kappa=0.5),
+            polar.CHARGE_ESTIMATORS)
+    # unweighted charges above a track threshold (the DELPHI one-point charge correlator, arXiv:2608.15357)
+    for t in THRESHOLDS[1:]:
+        put('Qk0pt%g' % t, estimators(c, n, c['pt'] > t, c['e'], th3, ph3, charge=c['q'], kappa=0.0),
             polar.CHARGE_ESTIMATORS)
     put('Qk0.5ptw', estimators(c, n, every, c['pt'], th3, ph3, charge=c['q'], kappa=0.5), polar.CHARGE_ESTIMATORS)
     out['jet_mOverE'] = mOverE.astype(np.float32)

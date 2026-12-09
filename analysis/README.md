@@ -64,7 +64,8 @@ Every script documents its inputs and outputs in its docstring (`--help`).
 | `studies/axisStudy.py`, `axisDeltaR.py` | jet-axis comparison (rest-frame E1C, ΔR to the truth) |
 | `studies/jetVetoMapOccupancy.py`, `validateB2B.py` | jet veto map occupancy; offline vs in-job back-to-back selection |
 | `plotting/e2cPlots.py`, `humpPlots.py`, `ptdRPlots.py` | plots of step-7 and jet-free E2C outputs |
-| `../notes/ZX_careful_AN/make_*.py` | AN figures and tables |
+| `studies/vpol/` | W polarization in tt̄: LHE and shower production (`gen/`: `make_lhe.py`, `submit_lhe.py`, `submit_templates.py`, the C++ `vpolgen`/`vpolhepmc`), generator records (`vpolio.py`, `slim_records.py`, `eventRecords.py`, `make_variants.py`), detector-level records (`ttRecoRecords.py`, `submit_ttreco.py`); statistics in `bvana/polar.py`, `bvana/spin.py`, `bvana/intervals.py` |
+| `../notes/<AN>/make_*.py` | AN figures, tables and numbers (current AN: CLAUDE.md, *Current study*) |
 
 ## Tests
 ```

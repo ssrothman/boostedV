@@ -1,6 +1,7 @@
 // Converts HepMC2-ASCII events (e.g. Herwig 7 showering an LHE file) into the Vpol generator-level ntuple
 // (vpolntuple.h): truth W/Z (last copy, with its two decay products moved with it: followMother) and tops, and the jets of all visible final-state
-// particles. Hard photons and other hard partons are not identified (kind 2 and 4 are absent).
+// particles with their subjet labels, every visible final-state particle, the weakly decaying B hadrons and the AK4 jets
+// (as vpolgen). Hard photons and other hard partons are not identified (kind 2 and 4 are absent).
 // Environment: LCG_109 view (build.sh). Usage: vpolhepmc <in.hepmc> <out.root> <sigma_pb>
 #include <cmath>
 #include <cstdlib>
@@ -90,9 +91,12 @@ int main(int argc, char **argv) {
   std::vector<float> psWeight;  // no shower variations
   vpol::Truth t;
   vpol::Jets j;
+  vpol::Event v;
+  vpol::Jets4 j4;
   tree.Branch("weight", &weight);
   tree.Branch("PSWeight", &psWeight);
   vpol::book(tree, t, j);
+  vpol::bookEvent(tree, v, j4);
   long n = 0;
   double sumW = 0;
   HepMC3::GenEvent ev;
@@ -110,6 +114,16 @@ int main(int argc, char **argv) {
       parts.push_back({p4(p), pdt.particleData.chargeType(p->pid()), p->pid()});
     }
     vpol::fillJets(parts, j);
+    j4.clear();
+    v.clear();
+    vpol::fillEvent(parts, vpol::fillAK4(parts, t, j4), v);
+    for (const auto &p : ev.particles()) {
+      if (!vpol::isBHadron(p->pid())) continue;
+      bool last = true;
+      if (p->end_vertex())
+        for (const auto &d : p->end_vertex()->particles_out()) last = last && !vpol::isBHadron(d->pid());
+      if (last) v.addB(p4(p));
+    }
     tree.Fill();
     ++n;
   }

@@ -1,0 +1,2 @@
+# Herwig: shower partner with the maximum scale (herwigLHE.in default: Random)
+set /Herwig/Shower/PartnerFinder:PartnerMethod Maximum

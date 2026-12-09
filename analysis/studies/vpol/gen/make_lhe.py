@@ -84,7 +84,18 @@ SAMPLES = {
     'TTsemi_WT_rep': (ttChain('{T}'), None, {}, WHAD_PT_CUT),
     'TTsemi_WT_sde2': (ttChain('{T}'), None, {'sde_strategy': '2'}, WHAD_PT_CUT),
     'TTsemi_WT_cut120': (ttChain('{T}'), None, {}, WHAD_PT_CUT_TMPL % '120d0'),
+    # generation tests of the transverse sample's purity: helicity recycling off; Monte Carlo over helicities
+    'TTsemi_WT_nohr': (ttChain('{T}'), None, {}, WHAD_PT_CUT),
+    'TTsemi_WT_nhel1': (ttChain('{T}'), None, {'nhel': '1'}, WHAD_PT_CUT),
+    'TTsemi_W0_nohr': (ttChain('{0}'), None, {}, WHAD_PT_CUT),
+    # inclusive l+jets decay chain (no W pT requirement): the resolved category and the category boundaries
+    **{'TTsemi_incl%d' % i: (ttChain(''), None, {}) for i in range(10)},
+    # MadGraph without weight truncation in the unweighting (submit_lhe.py patches a copy for *_notrunc*)
+    'TTsemi_WT_notrunc': (ttChain('{T}'), None, {}, WHAD_PT_CUT),
+    'TTsemi_W0_notrunc': (ttChain('{0}'), None, {}, WHAD_PT_CUT),
+    'TTsemi_chain_notrunc': (ttChain(''), None, {}, WHAD_PT_CUT),
 }
+OUTPUT_OPTIONS = {'TTsemi_WT_nohr': ' --hel_recycling=False', 'TTsemi_W0_nohr': ' --hel_recycling=False'}
 FILTER = {'ZllVqq_ZZ': (1, 1), 'WlnVqq_WW': (1, 1), 'TTsemi': (1, 1), 'TTsemi_ext1': (1, 1), 'TTsemi_pt450': (1, 1), 'VBS_ZllVqq_ZZ': (1, 1), 'VBS_WlnVqq_WW': (1, 1)}
 
 
@@ -96,7 +107,7 @@ def script(name, nevents, seed, cores, out, stage='all'):
         lines += ['import model sm'] + DEFINES
         lines.append('generate ' + procs[0])
         lines += ['add process ' + p for p in procs[1:]]
-        lines.append('output %s -f' % os.path.join(out, name))
+        lines.append('output %s -f%s' % (os.path.join(out, name), OUTPUT_OPTIONS.get(name, '')))
     if stage == 'output':
         return '\n'.join(lines) + '\n'
     lines.append('launch %s' % os.path.join(out, name))

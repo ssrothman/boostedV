@@ -1,6 +1,9 @@
 // Generator-level ntuple for the Vpol study: showers and hadronises an LHE file with Pythia 8 (CMS CP5 settings),
 // clusters anti-kT R = 0.8 jets of all visible final-state particles with FastJet, and writes per event the truth
-// bosons (with their first decay products), hard leptons, photons and tops, and the leading jets with constituents.
+// bosons (with their first decay products), hard leptons, photons and tops, and the leading jets with constituents and
+// their exclusive-kT 2- and 3-subjet labels; also every visible final-state particle (Part_*, Part_lep: the prompt
+// lepton and its photons), the weakly decaying B hadrons (BHad_*) and anti-kT R = 0.4 jets without the prompt lepton
+// (AK4_*; vpolntuple.h).
 // Environment: LCG_109 view (build.sh).
 // Usage: vpolgen <in.lhe[.gz]> <out.root> [nEvents] [seed] [nHadV] [nLepV] [settings]: with nHadV/nLepV >= 0, events
 // whose hard process does not have exactly that many W/Z decaying to quarks / to leptons are vetoed before the shower;
@@ -139,9 +142,12 @@ int main(int argc, char **argv) {
   std::vector<float> psWeight;  // shower-variation weight / nominal, in the order of Meta's psWeightNames
   vpol::Truth t;
   vpol::Jets j;
+  vpol::Event v;
+  vpol::Jets4 j4;
   tree.Branch("weight", &weight);
   tree.Branch("PSWeight", &psWeight);
   vpol::book(tree, t, j);
+  vpol::bookEvent(tree, v, j4);
 
   long nDone = 0, nFail = 0;
   while (nMax < 0 || nDone < nMax) {
@@ -166,6 +172,15 @@ int main(int argc, char **argv) {
       parts.push_back({p4(p), p.chargeType(), p.id()});
     }
     vpol::fillJets(parts, j);
+    j4.clear();
+    v.clear();
+    vpol::fillEvent(parts, vpol::fillAK4(parts, t, j4), v);
+    for (int i = 0; i < ev.size(); ++i) {
+      if (!ev[i].isHadron() || !vpol::isBHadron(ev[i].id())) continue;
+      bool last = true;
+      for (int d : ev[i].daughterList()) last = last && !(ev[d].isHadron() && vpol::isBHadron(ev[d].id()));
+      if (last) v.addB(p4(ev[i]));
+    }
     tree.Fill();
     ++nDone;
   }

@@ -1,0 +1,2 @@
+# Herwig: kinematics reconstruction General (default Colour3)
+set /Herwig/Shower/KinematicsReconstructor:ReconstructionOption General

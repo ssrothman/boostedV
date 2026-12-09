@@ -1,0 +1,7 @@
+# Herwig dipole shower (five flavours); off-shell tops and Ws of the LHE event are allowed in the shower
+read snippets/DipoleShowerFiveFlavours.in
+set /Herwig/EventHandlers/LesHouchesHandler:CascadeHandler /Herwig/DipoleShower/DipoleShowerHandler
+insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 0 6
+insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 1 -6
+insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 2 24
+insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 3 -24
