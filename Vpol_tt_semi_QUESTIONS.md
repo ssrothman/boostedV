@@ -42,6 +42,9 @@ once it is answered and record the answer in `Vpol_tt_semi_JOURNAL.md`.
     Summer24 samples (McM), and decide whether to re-shower the generator-level nominal with option 1.
 
 ## Decisions made
+The user's decisions on iteration five (2026-12-09) are in the plan (`planning/Vpol_tt_semi_plan.md`, *Decisions*);
+question 13 (recoil) is answered there: CMS default; question 8 (QCD): a small MC production.
+
 Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), newest last: what, why.
 - 2026-12-09: the process registry lives in `analysis/bvana/processes.yaml` (inside the package, so `bvana.plotting`
   finds it wherever bvana is installed); `simon-cmsplot` is a submodule at the repository root.

@@ -1,7 +1,7 @@
 # Vpol_tt_semi: plan of iteration five
 
-Source: `Vpol_tt_semi_step_5.md` (step 4 there). Status: **for the user's approval; nothing below is started except
-the first library functions of WP0 and the metadata-only literature discovery.** The method cards were design-checked
+Source: `Vpol_tt_semi_step_5.md` (step 4 there). Status: **approved by the user on 2026-12-09 with the decisions
+below.** The method cards were design-checked
 (`reviews/20261209-iteration5-design.md`, 21 items) and revised. Estimates of cost are estimates.
 
 ## Contents
@@ -75,11 +75,10 @@ citation routes; 57 proposed for reading (A: spin density matrices and quantum i
 16, with arXiv:2401.10988 on post-decay tt̄ entanglement added after the design check; B: hadronic polarimetry, 11;
 C: energy and charge flow and correlators, 12; D: SMEFT in top decay and tt̄ spin, 13; E: tools, 5), 688 listed from
 their abstracts, 583 excluded. Proposed: 6 readers in parallel on Opus, about 1.5–2M tokens of source text, 1–2 h,
-then the synthesis with its citation checks; a cheaper variant (47 papers, 5 readers) is written out in
-`selection.md`. One paper (L3, jet-charge asymmetry) has no arXiv version and needs the CERN preprint or a download
+then the synthesis with its citation checks. Approved: a first round of 50 (the list is in `selection.md`,
+*Approved first round*). One paper (L3, jet-charge asymmetry) has no arXiv version and needs the CERN preprint or a download
 by the user. The survey also supplies the SM references beyond leading order (NNLO helicity fractions, NLO tt̄ spin
-correlations) against which a measured matrix is called "SM". The reading budget is decision 1.
-
+correlations) against which a measured matrix is called "SM". 
 What the abstracts suggest, **none of it verified** (no full text read), and how the plan uses it:
 - No paper was found on the joint W⁺W⁻ state of the two top decays; the nearest are the top–W pair after one
   decay, the tomography of t → Wb, and the bW matrix. WP2 has no published reference value and carries its own
@@ -108,6 +107,7 @@ What the abstracts suggest, **none of it verified** (no full text read), and how
   laboratory → tt̄ → top → W (the parent of the W⁺ is the top, of the W⁻ the antitop); x in the plane of z and the
   parent's direction in the tt̄ frame, on the side of the parent, degenerate when the W is emitted along its
   parent (high W momentum), where the bins must say what is done;
+  (ii″) variants of the x axis: along the b quark of the same top (in the W rest frame), along the beam;
   (ii′) a fixed basis: each W state mapped back through its decay map to the {k, r, n} basis of its parent, which
   is the tt̄ spin state measured with the W decays as analysers, and does not turn with the W direction;
   (iii) for the tops, the {k, r, n} helicity basis of the spin-correlation literature, with the antitop convention
@@ -124,13 +124,15 @@ What the abstracts suggest, **none of it verified** (no full text read), and how
   frame excludes it), and (c) the support statements of frame (ii). Objective 1d is answered with these.
 - *first result, before any test is designed on it*: from the analytic prediction below, the smallest
   partial-transpose eigenvalue of the bin-averaged state in frames (i), (ii) and (ii′), for the planned bins and
-  for bins in the W direction relative to {k, r, n} (in the toy, entanglement survives in frame (ii) only when the
+  for bins in the W direction relative to {k, r, n}, with the requirements other analyses use against the
+  averaging (the top's angle to the beam, m(tt̄) and velocity regions, the W's angle to its top) (in the toy, entanglement survives in frame (ii) only when the
   W direction is confined transverse to the anchor). The frame and the bins of the entanglement measurement are
   chosen from this, and it answers in-scope item A for the correlations.
 - *prediction*: per event, ρ_WW ∝ (K₁⊗K₂) ρ_tt̄ (K₁⊗K₂)† with K the decay map (W⁺ helicities −1 and 0, W⁻ helicities 0
   and +1) and ρ_tt̄ the analytic LO spin matrix of gg and qq̄ → tt̄ at the event's kinematics. Entanglement where the
   tt̄ state has it (threshold; high m(tt̄) and central production), diluted by the bin average. Single W in frame
-  (ii): diagonal, F₀ = m_t²/(m_t² + 2m_W²) with the sample's masses (0.697 for 172.5 and 80.4 GeV), F_R = 0.
+  (ii): diagonal (to be shown as a measurement in its own right: every off-diagonal element with its expected
+  uncertainty, hadronic and leptonic), F₀ = m_t²/(m_t² + 2m_W²) with the sample's masses (0.697 for 172.5 and 80.4 GeV), F_R = 0.
   **Two open surprises of round 4 are explained before the frame is used**: the simulation gives F₀ = 0.692, and
   F₀ rises with the W transverse momentum, which unpolarized tops forbid (candidates: b mass, off-shell W, the
   selection on the partner).
@@ -149,7 +151,7 @@ What the abstracts suggest, **none of it verified** (no full text read), and how
   information per event relative to (a) the parton-level decay angles and (b) the in-jet bound, and the shift of the
   extracted θ under each model variation (FSR, ISR, hadronisation model, colour reconnection, MPI, shower recoil)
   and detector effect. Observables: E1C energy flow; charge flow (charge-weighted E1C with momentum power κ); E2C
-  with energy powers n = 0.5, 1, 2, resolved in the pair's separation and in the azimuth of the pair about the jet
+  with energy powers n = 1 (the standard correlator) and n = 0.5, 2, resolved in the pair's separation and in the azimuth of the pair about the jet
   axis relative to x (without the azimuth it carries only ρ₀₀-type information); track-only variants; soft-drop
   subjet decay angle and momentum sharing; hadronic angles of resolved jets; N-subjettiness as a control. The
   soft-drop mass carries no direct polarization information; it enters through the selection (WP4).
@@ -184,7 +186,7 @@ What the abstracts suggest, **none of it verified** (no full text read), and how
   sculpts the decay angle (round 4: the quark-dependent efficiency is a hard-process effect).
 - *validation*: efficiency against the truth decay angles per category; the polarized samples through the
   selection; top-frame angles reconstructed against truth.
-- *cost*: the existing pilot; more full simulation is decision 4.
+- *cost*: the existing pilot, and a small QCD multijet MC production (decision 6).
 
 ### WP5 Extraction, statistics and systematics
 - *definition*: a binned likelihood with templates linear in the parameters (for WP6: normalized, ratios of
@@ -228,9 +230,11 @@ What the abstracts suggest, **none of it verified** (no full text read), and how
   coefficient and at pairs equals the polynomial to machine precision (fails for double insertions); a reweighted
   sample against a sample generated at c ≠ 0; the analytic helicity fractions; the O_φq3 null; the effective sample
   size of the reweighted events at the quoted limits; planted defect: two operators swapped.
-- *tools*: MadGraph standalone with an SMEFT UFO model (as `me_weights.py`); `vibegraph` evaluated in one
-  time-boxed day against MadGraph at fixed phase-space points (agreement of |M|² to 10⁻⁶ relative, speed per
-  point) and used only if it passes.
+- *tools*: MadGraph standalone with an SMEFT UFO model (as `me_weights.py`); `vibegraph` for the fast
+  evaluation (taken to work; its |M|² is compared with MadGraph at a few phase-space points as the known answer).
+- *operator choice*: a result, not an input: the operators of the top-sector conventions that enter the chain,
+  ranked by their expected χ² at the present bounds (survey D), with the ones the literature singles out for
+  spin observables; the list below is the starting set.
 - *cost*: reweighting jobs over the LHE records (decision 3).
 
 ### WP7 The note
@@ -256,26 +260,27 @@ State on 2026-12-09: EOS user space 1.94 of 2.00 TB (1.46 TB of it in the unrela
 | Item | Batch | Storage |
 |---|---|---|
 | WP0, WP2 | AN condor jobs, < 100 CPU-h | none new |
-| WP3 records of new estimators | to be measured in a pilot job | to be measured; at most 30 GB on EOS (decision 2) |
+| WP3 records of new estimators (re-shower with the CMS recoil default) | to be measured in a pilot job | to be measured; group area (decision 3) |
 | WP6 reweighting | to be measured in a pilot job | weights only (small) |
-| Full simulation beyond the pilot | decision 4 | decision 4 |
+| QCD multijet MC (small) | to be measured in a pilot job | group area |
+| Full simulation beyond the pilot | not decided | not decided |
 No submission beyond AN condor jobs before the pilot numbers are reported and this table is filled.
 
-## Decisions for the user
-1. **Reading budget of the survey** (57 papers, 6 readers; or the cheaper variant).
-2. **Storage**: 12 GB are free on NFS and about 60 GB on EOS. `vpolgen` holds about 45 GB of the 188 GB on NFS
-   (`records` 25 GB, `reco` 14 GB, `condor` 3 GB; every generator directory is below 1 GB), so most of both
-   quotas is held outside this project and a cleanup inside it frees little. Either you free space elsewhere, or
-   the new records are sized to the present headroom (proposed until then: slimmed records on EOS, at most 30 GB).
-   Nothing is deleted without your list.
-3. **Generator-level budget** for WP3 and WP6, after the pilot jobs.
-4. **Full simulation** (open question 4): stay with the 2% pilot for this iteration (proposed: the iteration's
-   new content is at generator level and the pilot serves WP4), or scale out.
-5. **Pythia recoil default** (open question 13): re-shower the nominal with the CMS default (proposed, with the
-   WP3 records pass, since every calibration number depends on it), or keep and quote the shift.
-6. **QCD multijet** (open question 8): data-driven sideband as the method, no production now (proposed).
-7. **Operator set** of WP6 and whether to spend the day on `vibegraph`.
-8. Scope: anything in the objectives above to strike or add.
+## Decisions (user, 2026-12-09)
+1. **Approved**, with the points below. The WW correlation and entanglement through the decays is to be
+   demonstrated: check in the literature that it has not been seen; study frames other than the helicity frame (for
+   instance x along the b quark) and the cuts other analyses use so that the effect does not average out (angle of
+   the top to the beam, of the W to the top); show experimentally that the W matrix in the top frame is diagonal.
+2. **Reading budget**: 50 papers in a first round; more only after its results.
+3. **Storage**: the group area `/store/group/lpcpfnano/srothman/boostedV` (group node 336.7 of 350 TB on
+   2026-12-09; checked with `eosquota -g lpcpfnano` before each production, never filled).
+4. **Generator-level budget**: decided after the pilot jobs. Existing MC is reused wherever possible.
+5. **Pythia recoil**: the CMS default for the nominal.
+6. **QCD multijet**: a small MC production, enough for MC-only plots (sized after a pilot; part of WP4).
+7. **Two-point correlators**: n = 1 as well as n ≠ 1.
+8. **Operators**: which are useful is a result of WP6 (literature, reasoning, empirical tests); `vibegraph` is taken
+   to work (its agreement with MadGraph is still checked at a few phase-space points as the known answer of WP6).
+9. **Full simulation**: no decision given; the 2% pilot is used until one is (open question 4).
 
 ## Order
 WP0 and WP1 first, in parallel; WP2 next (no production): its filtered-tt̄ comparison validates the frames that

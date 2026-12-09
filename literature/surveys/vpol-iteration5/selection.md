@@ -246,3 +246,13 @@ and no MadSpin-style decays (README).
 *Appears open.* Whether any of these tools can give the polarisation or density matrix of a W that is an
 intermediate resonance in top decay, rather than a final-state leg, is not stated in the abstracts. That is the case
 of our two W bosons, and the E reader should settle it first.
+
+## Approved first round
+The user approved a first round of 50 papers on 2026-12-09 (more only after its results). From the read list above,
+with 2401.10988 (post-decay tt̄ entanglement) added after the design check of the plan, these seven are moved to the
+list set: 2506.19951, 2004.11381, 2402.13864, 2201.08393, the L3 paper (recid 476784, no arXiv version), 0811.3842,
+2310.14803. Readers: A1 (tt̄ quantum information and frames, 8), A2 (W systems and post-decay states, 7), B (11),
+C (8), D (12), E (4). Questions added by the user for the A readers: has a spin correlation or entanglement that
+persists through the top decays (between the W bosons, or a W and the other top) been observed; which frames and
+which requirements (the top's angle to the beam, m(tt̄), the W's angle to its top) the analyses use so that the
+effect does not average out.
