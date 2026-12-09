@@ -27,6 +27,7 @@ productions no longer on EOS (`samples_zxtest`, `samples_zxb2b`, `samples_zh`, `
 - [2026-11-19 Jet-free collections split per channel](#2026-11-19-jet-free-collections-split-per-channel)
 - [2026-11-20 Extra-jet veto on for future productions](#2026-11-20-extra-jet-veto-on-for-future-productions)
 - [2026-12-02 Vpol_tt_semi full-sim pilot: 2024 config, JetPhi JEC input, jet skim](#2026-12-02-vpol_tt_semi-full-sim-pilot-2024-config-jetphi-jec-input-jet-skim)
+- [2026-12-06 Dressed leptons matched through their source lepton](#2026-12-06-dressed-leptons-matched-through-their-source-lepton)
 
 ## 2026-11-11 to 11-13 Setup (summary)
 Compacted on 2026-12-01; the full entries, with every validation number, are in `git show e8a2ec6:simulation/JOURNAL.md`.
@@ -508,3 +509,38 @@ validation and decisions: `simulation/jetFreeEEC_plan.md`, `analysis/SENSITIVITY
   as `20261204_vpolttsemi-pilot3` (`--allow-dirty`: analysis/AN changes only, simulation/ unchanged since 1985bdd;
   same input files), clusters 5138258 (19 jobs) and 5138259 (15 jobs) on lpcschedd4. Rule added to CLAUDE.md and the
   cms-production skill: parallel short jobs, one file per job without a US disk replica.
+- pilot3 done (2026-12-04): all 34 jobs exit 0. m_tt 19 jobs, wall 61–193 min, CPU 8–36 min (17%); tW⁻ 15 jobs, wall
+  84–362 min, CPU 3–14 min (4%: remote reads). Merged and staged, 0 missing: TTtoLNu2Q_Mtt-700to1000 136133 written,
+  genEventCount 497114 (= DAS sum of the 19 files), genEventSumw 1.645e8; TWminustoLNu2Q 42084 written, genEventCount
+  447899 (= DAS), genEventSumw 1.612e7. Outputs `/store/user/srothman/boostedV/20261204_vpolttsemi-pilot3/<sample>/`.
+
+## 2026-12-06 Dressed leptons matched through their source lepton
+- Fix of the 2026-12-02 code finding (dressed lepton matched by dR 0.5 to another muon). The selectors now also put
+  `leptonPtrs` (LeptonMETSelector; DileptonSelector had it) or `objectPtrs` (SingleObjectEventSelector), pointers into
+  the channel's object collection index-aligned with `leptons`/`objects`. `MuonSFProducer` and the object extension
+  tables read them (`storedObjects` read the collection itself) and replace a dressed lepton (`CompositePtrCandidate`)
+  by its daughter 0, the undressed lepton (`evsel::undressed`), before the unchanged same-charge nearest-object
+  matching; `matchDeltaR` is 0.1 in every dressing mode (`_matchDR` removed). No new YAML parameter. `triggerMatched`
+  is also evaluated on the undressed lepton, as the SF producer's trigger matching already was.
+- Tests: `MuonSFProducer` and `MuonExtensionTableProducer` cases with a dressed lepton whose direction a 40 GeV photon
+  moved nearer a softer same-charge muon than its source (and an undressed row); `triggerMatched` with the dressed
+  direction 0.19 from the bare muon; `leptonPtrs`/`objectPtrs` index checks in the selector tests (leading object at
+  index 1); `test_analysisConfig` checks the inputs and dR 0.1 for none and fsr. Mutations caught: no unwrap (both new
+  matching tests), last daughter instead of 0 (both), no unwrap in the SF or the extension producer only (the
+  respective test), dressed direction for `triggerMatched`, `ptrAt(0)` in LeptonMETSelector and in
+  SingleObjectEventSelector, no `objectPtrs`, and the three cff wirings (`leptons` input, dR 0.5 with dressing,
+  `objects` for singleObject). `scram b runtests` 17/17, `test_analysisConfig` 51 OK.
+- Validation, PTLL-400to600 Summer22EE, 1000 events, `default.yaml` plus `storedObjects: [vetoMuons, tightElectrons]`:
+  `dressing: none` NANO (1925 branches) and the 520 histograms are identical to the pre-change build; the `fsr` NANO
+  differs from the pre-change fsr output only in one `ZmumuLeptons_triggerMatched` (event 11479223, bare 106.4 GeV muon
+  dressed to 132.9: False -> True; in the MiniAOD the bare muon is 0.0003 from an IsoMu24 last-filter object, the
+  dressed direction ~0.11). No object match changed in this sample. `triggerMatched` of the 756 rows paired by
+  `undressedPt` with the `none` run (27 dressed) agrees in all. Independent check (FWLite,
+  no dressing links): for all 1677 lepton rows the source is the unique same-charge corrected muon or electron whose p4
+  equals the dressed p4 or the dressed p4 minus one `leptonFSRphotons` photon (70 rows dressed), and its pt equals
+  `undressedPt`; the Zmumu/Wmunu SF columns equal those of the `none` run in all 216 events with the same muons.
+  `cone` runs without error.
+- Original failure (DY PTLL-600 event 1:34879:142895998, pilot config with `fsr`): the pre-change build fails as in
+  production (`term id (pt 1.3988 ...)`); now `WmunuLeptons` pt 80.28 (dressed with its FSR photon), `undressedPt` 43.246,
+  `WmunuMuonSF_nominal` 1.0265 and `triggerMatched` True, equal to the `dressing: none` run; same `undressedPt` for
+  the `VetoMuons` row. `NANO.md` (stored objects, lepton details) still describes the old matching.

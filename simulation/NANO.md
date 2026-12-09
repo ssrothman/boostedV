@@ -48,7 +48,7 @@ MC-only families.
 | Channel candidates | Events | one per channel | `<ch>Boson` (dilepton, leptonMET) or `<ch>Objects` (singleObject); `Gen` prefix at gen | the channel's `type`, `objects`, cuts; at reco also `muonCorrections` and `dressing` |
 | Selected leptons | Events | one per dilepton or leptonMET channel | `<ch>Leptons`, `Gen<ch>Leptons` | as above |
 | Lepton/photon details | Events | one per reco channel (extends `<ch>Leptons` or `<ch>Objects`) | same table | `selection.reco.objectTables.{muons,electrons,photons}` (by the channel's object `source`); `triggerMatched` from the channel's `triggers` |
-| Stored objects | Events | one per `selection.reco.storedObjects` name `<n>` (table `<N>`, first letter capitalised, e.g. `VetoMuons`) | `pt`, `eta`, `phi`, `mass`, `charge`, `pdgId`, the `objectTables` columns of the object's `source`, `undressedPt` | every object of the final collection (dressed if the dressing mode is not `none`, `dressedCut` applied), whether or not it is in a selected pair; kinematics are the dressed ones, the extension columns those of the nearest same-charge bare object (`undressedPt` is its pt); remove the selected pair offline by Delta R < 0.01 to the `<ch>Leptons`, as `DileptonSelector` does |
+| Stored objects | Events | one per `selection.reco.storedObjects` name `<n>` (table `<N>`, first letter capitalised, e.g. `VetoMuons`) | `pt`, `eta`, `phi`, `mass`, `charge`, `pdgId`, the `objectTables` columns of the object's `source`, `undressedPt` | every object of the final collection (dressed if the dressing mode is not `none`, `dressedCut` applied), whether or not it is in a selected pair; kinematics are the dressed ones, the extension columns those of the bare object the lepton was made from (dressed rows are matched through the undressed lepton; `undressedPt` is its pt); remove the selected pair offline by Delta R < 0.01 to the `<ch>Leptons`, as `DileptonSelector` does |
 | Selection MET | Events | the level has at least one leptonMET channel | `SelectionMET` (reco), `GenSelectionMET` (gen) | reco: `inputs.met`; gen: the particle level (`selection.gen.particleLevel`) |
 | MET | Events | one pair per entry of `output.metTables`; `GenMET` in MC | `<name>`, `Raw<name>` (keys of `output.metTables`) | the pat::MET label of each entry |
 | Vertices | Events | `output.vertexTables` | `PV`, `OtherPV`, `SV`; MC: `GenVtx` | `inputs.vertices`, `secondaryVertices`, `pfCandidates`, `genVertex`; `npvsGood` uses `selection.reco.vertex` |
@@ -161,11 +161,12 @@ With `extraJetAlphaMax` ≥ 0 (extra-jet veto), no jet of `selection.<level>.ext
   channels missing from `jets.cleaning.channels`, more than one jet collection at the level, and jet variations
   (per-variation selection deferred: `TODO.md`).
 
-**Lepton and photon details (reco).** Each row of `<ch>Leptons` / `<ch>Objects` is matched to the nearest same-charge
-PAT object (ΔR < 0.1; `correctedMuons` for muons when it exists, otherwise the MiniAOD collection), and these columns are
-added:
+**Lepton and photon details (reco).** Each row of `<ch>Leptons` / `<ch>Objects` is matched to the PAT object it was made
+from: a dressed lepton through its undressed lepton (daughter 0), then the nearest same-charge PAT object within ΔR < 0.1
+(`correctedMuons` for muons when it exists, otherwise the MiniAOD collection). These columns are added:
 - `undressedPt`: the matched object's pt (for muons after the momentum assignment and corrections, before dressing).
-- `triggerMatched`: within ΔR < 0.1 of an HLT object from the last filter of a fired path among the channel's `triggers`.
+- `triggerMatched`: the undressed lepton within ΔR < 0.1 of an HLT object from the last filter of a fired path among the
+  channel's `triggers`.
 - The `selection.reco.objectTables` columns for the object type. `default.yaml`:
   - muons: `dxy`, `dz`, `highPtRegime` (−1 without a momentum assignment), `tunePPt` (uncorrected), `pfRelIso04`,
     `tkRelIso`, and the bools `looseId`, `mediumId`, `tightId`, `highPtId`, `trkHighPtId`;
