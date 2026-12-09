@@ -6,7 +6,7 @@ the estimators at the four stages, under the FSR scale variations, and reweighte
 (4) the effect of a requirement on the estimator P2 hat; (5) why hadronisation raises the correlation of P2 hat
 (hadronisationTest).
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/.claude/skills/cms-plotting:<this directory>).
+Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/simon-cmsplot/src:<this directory>).
 Inputs: vpolcommon.RECORDS/TTsemi_tmpl{0..9}_r4[_stageFSR, _stageHad]_{jets,tt}.npz (generator level: the 4M-event
 nominal (hadron level, with ISR and MPI), and the same LHE events showered with final-state radiation only, without and
 with hadronisation (stageFSR, stageHad); parton level = the estimators of the two decay quarks of the hard process

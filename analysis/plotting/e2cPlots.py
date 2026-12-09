@@ -27,6 +27,7 @@ import numpy as np  # noqa: E402
 from coffea.util import load as loadCoffea  # noqa: E402
 
 import cmsplot  # noqa: E402
+from bvana import plotting  # noqa: E402
 from bvana.samples import PROJECTED_LUMI_PB  # noqa: E402
 
 SETS = ['jet_ch', 'jet_all', 'hemi_ch', 'hemi_all', 'evt_ch', 'evt_all']
@@ -34,7 +35,7 @@ SETNAME = {'jet': 'AK8 jet constituents', 'hemi': 'hemisphere opposite the Z', '
 KIND = {'ch': 'charged', 'all': 'charged + neutral'}
 GROUPINGS = ('e2cGroup', 'e2cStack', 'e2cFine')
 TAG = ('otherJet', 'bosonJet')                 # isBoson bin -> registry tag
-REGISTRY = cmsplot.Registry()
+REGISTRY = cmsplot.Registry(plotting.REGISTRY)
 # PDG 2024 masses [GeV], drawn in the colour of the matching e2cFine process
 BOSON_LINES = (('Z', 91.1876, 'ZZBosonJet'), ('W', 80.3692, 'WZBosonJet'), ('H', 125.20, 'ZHBosonJet'))
 SB = (('ZV', 'VBosonJet'), ('ZH', 'ZHBosonJet'))

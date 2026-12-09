@@ -48,7 +48,7 @@ while read f; do
 done < "$list"
 if [ -n "$LAZY" ]; then export VPOL_EOS=%s%s; fi
 export VPOL_RECORDS=$PWD/records AN_FIGURES=$PWD/figures VPOL_RECO=$PWD/records/reco
-export PYTHONPATH=$PWD/analysis:$PWD/analysis/studies/vpol:$PWD/.claude/skills/cms-plotting:$PWD/notes/Vpol_tt_semi_AN
+export PYTHONPATH=$PWD/analysis:$PWD/analysis/studies/vpol:$PWD/simon-cmsplot/src:$PWD/notes/Vpol_tt_semi_AN
 cd notes/Vpol_tt_semi_AN
 touch .start
 # out.tar is written even when the script fails: without it condor holds the job instead of ending it with the error.
@@ -80,7 +80,7 @@ def main():
     os.makedirs(logs, exist_ok=True)
     code = os.path.join(logs, 'code.tgz')
     subprocess.run(['tar', '-czf', code, '-C', REPO, '--exclude=__pycache__', '--exclude=*.pdf', '--exclude=.latex-build',
-                    'analysis/bvana', 'analysis/condor.py', 'analysis/xsec.yaml', 'analysis/studies/vpol', '.claude/skills/cms-plotting/cmsplot',
+                    'analysis/bvana', 'analysis/condor.py', 'analysis/xsec.yaml', 'analysis/studies/vpol', 'simon-cmsplot/src/cmsplot',
                     'notes/Vpol_tt_semi_AN'], check=True)
     files, eosOnly, staged = [], [], 0
     for smp in a.samples:

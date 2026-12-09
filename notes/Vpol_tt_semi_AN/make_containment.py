@@ -5,7 +5,7 @@ extraction when the rate of uncontained jets in the pseudo-data differs from the
 mismodelling of this category), in units of the statistical uncertainty; and the precision with the rate of the
 uncontained jets floating (a nuisance parameter marginalised, function floating).
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/.claude/skills/cms-plotting:<this directory>).
+Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/simon-cmsplot/src:<this directory>).
 Inputs: vpolcommon.RECORDS/TTsemi_chain_{jets,tt}.npz (ttcommon.loadJets; W jets = matched to the hadronic W, b quark
 outside the jet, true W pT 200-450 GeV, |eta_W| < 2.4). Response from even event numbers, pseudo-data from odd ones
 (debiased information of bvana.polar for the precision).

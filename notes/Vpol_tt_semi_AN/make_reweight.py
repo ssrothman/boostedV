@@ -1,7 +1,7 @@
 """Validation of the decay-angle reweighting (review item 2.1) with polarized tt l+jets samples.
 
 Environment: coffea container (analysis/condor.py IMAGE; scikit-learn), PYTHONPATH=<repo>/analysis:
-<repo>/.claude/skills/cms-plotting:<this directory>; minutes on an interactive node.
+<repo>/simon-cmsplot/src:<this directory>; minutes on an interactive node.
 Inputs: vpolcommon.RECORDS/<sample>_tt.npz, _jets.npz, _variants.npz, _truth.npz of TTsemi_chain (unpolarized decay
 chain), TTsemi_W0 (hadronic W longitudinal), TTsemi_WT (hadronic W transverse); same process, cuts (hadronic-W pT > 180
 GeV from its quarks) and generator, MadGraph helicities defined in the tt rest frame ('frame F').

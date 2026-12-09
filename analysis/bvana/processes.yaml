@@ -1,4 +1,4 @@
-# Process registry for cmsplot.Registry.
+# Process registry of boostedV for cmsplot.Registry (bvana.plotting.REGISTRY).
 # processes: label (legend), color (default; Petroff 10), signal, samples (sample-name prefixes; a sample must match
 #   exactly one process of the grouping in use), tag (only sample keys (sample, tag) carrying it match; bosonJet /
 #   otherJet: the jet-truth class of E2C jets).

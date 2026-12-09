@@ -35,7 +35,7 @@ Generalisation of the learned observables: trained on TRAIN, the precision with 
 events) and the closure on PSEUDO (independent events).
 
 Environment: coffea container (analysis/condor.py IMAGE; scikit-learn) or mambaforge dev with scikit-learn,
-PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<repo>/.claude/skills/cms-plotting:<this directory>.
+PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<repo>/simon-cmsplot/src:<this directory>.
 Inputs: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz of TEMPLATES, PSEUDO, TRAIN.
 Outputs: methods_table_sigma.tex, methods_table_closure.tex, methods_table_replica.tex, numbers_methods.tex, <figures>/methods_residuals.pdf/png,
 methods_residuals_abs.pdf/png, methods_pulls.pdf/png.

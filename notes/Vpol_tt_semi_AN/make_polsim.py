@@ -21,7 +21,7 @@ TTsemi_WT and TTsemi_W0 (same process and cut, MadGraph's {T}, {0}).
    100 fb^-1 (not of the simulation: pseudo-data and templates share events, so their noise largely cancels; the MC
    uncertainty of the bias is from a Poisson bootstrap of the events).
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<repo>/.claude/skills/cms-plotting:
+Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<repo>/simon-cmsplot/src:
 <this directory>). Inputs: vpolcommon.RECORDS/TTsemi_chain_{jets,variants,tt,lhe,me}.npz, TTsemi_{W0,WT}_lhe.npz.
 Outputs: polsim_table_purity.tex, polsim_table_dist.tex, polsim_table_fit.tex, numbers_polsim.tex,
 <figures>/polsim_<var>.pdf/png.

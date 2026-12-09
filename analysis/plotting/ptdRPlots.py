@@ -23,7 +23,7 @@ from bvana.samples import PROJECTED_LUMI_PB
 
 REGIONS = ('ZmumuReco', 'ZeeReco')
 GROUPING = 'default'
-REGISTRY = cmsplot.Registry()
+REGISTRY = cmsplot.Registry(plotting.REGISTRY)
 DY = tuple(REGISTRY.processes['DY']['samples'])
 ZH = tuple(REGISTRY.processes['ZH']['samples'])
 TAGGERS = {'Xqq': 'GloParT $V\\to qq$ score', 'Xbb': 'GloParT $V\\to bb$ score'}
