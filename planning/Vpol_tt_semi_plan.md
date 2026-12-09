@@ -57,10 +57,35 @@ the seven dead scripts and the generated files nothing reads are deleted.
 - *cost*: local; no batch.
 
 ### WP1 Literature survey
-Scope, candidates and the proposed reading list: `literature/surveys/vpol-iteration5/` (discovery running).
-Subtopics: (A) spin density matrices and quantum information in top and W systems, (B) hadronic polarimetry,
-(C) energy and charge flow and correlators, (D) SMEFT in top decay and tt̄ spin, (E) tools. The reading budget is
-decision 1.
+Scope, candidates and the proposed reading list: `literature/surveys/vpol-iteration5/` (`scope.md`,
+`candidates.md`, `selection.md`). Discovery is done, from metadata only: 1328 candidates over 383 search and
+citation routes; 56 proposed for reading (A: spin density matrices and quantum information in top and W systems,
+15; B: hadronic polarimetry, 11; C: energy and charge flow and correlators, 12; D: SMEFT in top decay and tt̄
+spin, 13; E: tools, 5), 689 listed from their abstracts, 583 excluded. Proposed: 6 readers in parallel on Opus,
+about 1.5–2M tokens of source text, 1–2 h, then the synthesis with its citation checks; a cheaper variant (47
+papers, 5 readers) is written out in `selection.md`. One paper (L3, jet-charge asymmetry) has no arXiv version
+and needs the CERN preprint or a download by the user. The reading budget is decision 1.
+
+What the abstracts suggest, **none of it verified** (no full text read), and how the plan uses it:
+- No paper was found on the joint W⁺W⁻ state of the two top decays; the nearest are the top–W pair after one
+  decay, the tomography of t → Wb, and the bW matrix. WP2 is therefore new, has no published reference value,
+  and carries its own validation; the tt̄ spin correlations of the same events are the tie to the literature.
+- Bases chosen event by event define states whose properties depend on the basis, and one paper argues that
+  collider measurements cannot test locality. The note's entanglement statements are worded as properties of
+  the reconstructed matrix in a stated frame, and Bell-type quantities are reported as numbers, not as tests.
+- A hadronic W whose two quarks must lie in one jet loses the part of the decay-angle range beyond an edge set by
+  m/(p_T R): a bound on every hadronic observable of the boosted topologies. WP3 measures the information against
+  this bound, not only against the full parton-level decay.
+- CP-odd operators are reported to show only in the off-diagonal elements reached through azimuthal angles,
+  which for a hadronic W need quark–antiquark separation: objective 3c on the hadronic side depends on charge
+  flow or flavour tagging (WP3); on the leptonic side it does not.
+- Theory exists for one-point charge correlators of polarized boson decays and for spin-dependent two-point
+  correlators; no energy-correlator polarimeter calibrated against a leptonic W was found.
+- MadGraph can now write production spin density matrices to the LHE file; whether that, or any tool, covers a W
+  that is an intermediate resonance of a top decay is the first question for the tools reader. `vibegraph`
+  (README): leading order, MadGraph cards and UFO models, SMEFTsim validated, reweighting 200–1000 times faster
+  than MadGraph by its own account, no polarized intermediate resonances. WP6 needs only full-chain matrix
+  elements, so that limitation does not block it.
 
 ### WP2 The states at truth level (objective 1)
 - *definition*: from the LHE decay fermions, in bins of m(tt̄), W momentum, W rapidity and production angle:
@@ -68,7 +93,8 @@ decision 1.
   W, (ii) the top-rest-frame helicity frame, (iii) the tt̄ helicity basis used for top spin correlations. Derived:
   purity and entropy of each W; correlation matrix c_ij; negativity of the partial transpose (in 3×3, positive
   negativity is sufficient for entanglement, not necessary); a Bell-type (CGLMP) expectation; mutual information;
-  further quantities (discord, magic) as the survey supports. Rotation invariants of the rank-2 tensor of each W as
+  further quantities (discord, magic) as the survey supports; the same for the top–W pairs (leptonic top with the
+  hadronic W and the reverse), where the literature expects entanglement near threshold. Rotation invariants of the rank-2 tensor of each W as
   the candidates for frame-independent statements.
 - *prediction*: top frame, LO: F₀ = m_t²/(m_t² + 2m_W²) ≈ 0.70, F_R = 0; the round-4 laboratory values are
   reproduced. WW correlations are inherited from the tt̄ spin correlation through two top decays, so they are
@@ -90,7 +116,8 @@ decision 1.
   information per event relative to the parton-level decay angles (efficiency), and the shift of the extracted θ
   under each model variation (FSR, ISR, hadronisation model, colour reconnection, MPI, shower recoil) and detector
   effect, per topology and bin.
-- *prediction*: the round-4 efficiencies of E1C are reproduced; the declustering angle is expected to be the best
+- *prediction*: the round-4 efficiencies of E1C are reproduced; in the boosted topologies every observable is
+  bounded by the in-jet truncation of the decay angle; the declustering angle is expected to be the best
   single observable for the rank-2 parameters at parton level and more sensitive to soft radiation and grooming;
   charge flow has a small analysing power (set by the jet-charge separation of u- and d-type quarks) that the
   survey of the LEP measurements calibrates; n > 1 trades hadronisation sensitivity for statistical power.
@@ -127,7 +154,8 @@ decision 1.
   chain pp → tt̄ → bℓν b̄qq̄′ at the LHE momenta, for the operators that change the decay vertex (O_tW real and
   imaginary, O_φtb, O_bW, O_φq3) and the production spin structure (O_tG real and imaginary, a representative
   four-quark set); effect on every parameter of WP2 and expected limits per operator with the likelihood of WP5,
-  per topology. CP-odd: the imaginary parts of ρ and of the joint matrix, which vanish at LO in the SM.
+  per topology, and the trace distance between the SM and modified matrices as a single figure of merit. CP-odd:
+  the imaginary parts of ρ and of the joint matrix, which vanish at LO in the SM.
 - *prediction*: Re C_tW shifts the helicity fractions linearly, Im C_tW generates the normal W polarization
   (formulae to be cite-checked in WP1); production operators leave the single-W top-frame matrix unchanged and
   move the WW correlations.
