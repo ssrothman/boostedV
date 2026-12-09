@@ -43,8 +43,9 @@ cd /uscms_data/d3/srothman/boostedV/simulation/production
    README's manifest fields. Size jobs with
    *Job sizing* below. Commit everything first: submissions record provenance and refuse a dirty tree.
 2. **Dry run:** `./submit.py MANIFEST --tag YYYYMMDD_<desc> --dryrun [--only NAME ...]` (goes to `work/dryrun/`). CRAB:
-   every test job must exit 0; its runtime estimates come from a tiny test and mean nothing. Report and ask to submit.
-3. **Submit** (after the user's OK): the same without `--dryrun`.
+   every test job must exit 0; its runtime estimates come from a tiny test and mean nothing. Report, and ask to submit where
+   *Permissions* requires it.
+3. **Submit** (a pilot job first, its output inspected): the same without `--dryrun`.
 4. **Monitor:** `./status.py --tag TAG [SAMPLE ...]`, and the batch-jobs monitoring of running jobs (the schedd is in
    the tag's `condor.json`). Triage every failure (below) before proposing a resubmit.
 5. **Merge:** `./merge.py --tag TAG NAME ... --stage` once complete. CRAB needs a `status.py` run first (it saves the
@@ -58,7 +59,7 @@ Logs: condor `work/<tag>/<sample>/logs/job_<cluster>_<proc>.{out,err}`; CRAB `cr
 Exit codes, held jobs and the CSCS/FNAL site problems: `cms-kit:cms-grid-production` (its CRAB and LPC condor
 references). Here:
 - memory: `maxMemoryMB` is 2500 (crabBackend) and condor `request_memory` 2500;
-- held or failed condor jobs are resubmitted with `status.py --resubmit` (ask).
+- held or failed condor jobs are resubmitted with `status.py --resubmit` (once without asking, *Permissions*).
 
 **Recovery of CRAB failures on condor:** a file list of the failed jobs' inputs (as `recover_step6/`), a
 `samples_..._recover.yaml` with `input: {fileList: ...}`, `backend: condor` and one file per job (as

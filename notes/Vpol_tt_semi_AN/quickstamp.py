@@ -46,7 +46,7 @@ def generator(path):
 def sources(script):
     """Files whose content decides what `script` computes (relative to REPO): the script and the make_*.py it imports
     (transitively); the other modules and the hand-written data files of this directory; the generated .tex files that
-    these name and another script writes (upstream numbers); everything else in SHIPPED."""
+    these name and a script other than `script` writes (upstream numbers); everything else in SHIPPED."""
     todo, scripts = [os.path.basename(script)], set()
     while todo:
         s = todo.pop()
@@ -61,7 +61,7 @@ def sources(script):
     modules = scripts | {f for f in names if f.endswith('.py') and not f.startswith(('make_', 'test_'))}
     text = ''.join(open(os.path.join(HERE, m)).read() for m in sorted(modules))
     upstream = {f for f in names if f.endswith('.tex') and f in text
-                and generator(os.path.join(HERE, f)) not in scripts | {None}}
+                and generator(os.path.join(HERE, f)) not in (os.path.basename(script), None)}
     out = [os.path.join(AN, f) for f in modules | upstream | {f for f in names if f.endswith(DATA_EXT)}]
     for path in SHIPPED[:-1]:
         out += shippedFiles(path)

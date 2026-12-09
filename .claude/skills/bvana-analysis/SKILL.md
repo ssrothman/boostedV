@@ -31,8 +31,8 @@ method card (*reuse*) before it is written.
 - **Without asking:** local `run.py` (on `--files` or a `--tag`), `rescale.py`, studies and plotting scripts writing to
   scratch or `plots/`, unit tests; condor with `--dryrun`, `condor.py status`, `condor.py collect` with no job missing;
   and, within the budget of the plan the user approved (CLAUDE.md, *Resources*): real condor submissions
-  (`run.py --backend condor`, `condor.py study|scan`) after a local smoke test, and one `condor.py resubmit` of
-  failed jobs.
+  (`run.py --backend condor`, `condor.py study|scan`) after a local smoke test and an inspected pilot job, and one
+  `condor.py resubmit` of failed jobs.
 - **Ask first:** condor submissions the approved plan does not cover or that would exceed its budget, a second
   resubmission of the same jobs, `collect --allow-missing`, editing `xsec.yaml` values, deleting anything under
   `analysis/work/` or `plots/`.
@@ -64,7 +64,8 @@ scratch, or use the CMSSW python with `handler=uproot.source.xrootd.XRootDSource
 2. **Smoke test** on one local NANO: `python3 run.py CONFIG --files NAME=nano.root -o scratch.coffea` (xrdcp a merged
    file first); check the cutflow and a histogram before a full run.
 3. **Full run** over tags: `python3 run.py CONFIG --tag TAG [...] --lumi PB -o OUT.coffea`. Large inputs: the same with
-   `--backend condor [--files-per-job N --memory MB] --dryrun`, then (after OK) without `--dryrun`; `condor.py status
+   `--backend condor [--files-per-job N --memory MB] --dryrun`, then (asking where *Permissions* requires it) without
+   `--dryrun`, one job first whose output is inspected; `condor.py status
    work/NAME`, then `collect` (writes the `-o` path).
 4. **Plots:** `cms-kit:cms-plotting`. Entry points that already follow it: `plot.py` (`--help`), `bvana/plotting.py`
    (`plot1d`, `plot2d`), `plotting/`. The process registry is `bvana/processes.yaml` (`cmsplot.Registry(
