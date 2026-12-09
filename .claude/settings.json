@@ -1,7 +1,4 @@
 {
-  "skillOverrides": {
-    "dataviz": "off"
-  },
   "permissions": {
     "allow": [
       "Bash(condor_q)",
@@ -22,6 +19,9 @@
       "Bash(edmDumpEventContent *)",
       "Bash(correction summary *)"
     ]
+  },
+  "skillOverrides": {
+    "dataviz": "off"
   },
   "hooks": {
     "PreToolUse": [
@@ -46,5 +46,12 @@
         ]
       }
     ]
+  },
+  "extraKnownMarketplaces": {
+    "simon-claude-marketplace": {"source": {"source": "github", "repo": "ssrothman/simon-claude-marketplace"}}
+  },
+  "enabledPlugins": {
+    "cms-kit@simon-claude-marketplace": true,
+    "general-kit@simon-claude-marketplace": true
   }
 }

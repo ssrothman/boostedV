@@ -1,0 +1,34 @@
+{
+  "setup": [
+    "eval $(scramv1 runtime -sh)",
+    "eval `scramv1 runtime -sh`",
+    "source /cvmfs/cms.cern.ch/common/crab-setup.sh",
+    "source /uscms/home/srothman/nobackup/mambaforge/bin/activate dev",
+    "source /cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh"
+  ],
+  "env": ["PYTHONDONTWRITEBYTECODE", "TEX_TEST", "ANALYSIS_TEST_[A-Z0-9_]+"],
+  "pipeTo": ["head", "tail", "grep"],
+  "unittest": true,
+  "latexmk": {"rc": ".vscode/latexmkrc"},
+  "gitPull": [
+    "~/nobackup/cms-wikis/muo-wiki",
+    "~/nobackup/cms-wikis/egmdocs",
+    "~/nobackup/cms-wikis/gen_documentation",
+    "~/nobackup/cms-wikis/cms-ppd",
+    "~/nobackup/cms-wikis/cms-analysis-corrections"
+  ],
+  "scripts": {
+    "simulation/production/submit.py": {"require": ["--dryrun"], "forbid": ["--allow-dirty"]},
+    "simulation/production/status.py": {"forbid": ["--resubmit"]},
+    "simulation/production/merge.py": {"forbid": ["--allow-missing", "--recover-tag", "--dir", "--out"]},
+    "analysis/rescale.py": {},
+    "analysis/run.py": {"anyOf": [{"require": ["--dryrun"]}, {"onlyValues": {"--backend": ["local"]}}]},
+    "analysis/condor.py": {"subcommands": {
+      "status": {},
+      "collect": {"forbid": ["--allow-missing"]},
+      "study": {"require": ["--dryrun"]},
+      "scan": {"require": ["--dryrun"]},
+      "resubmit": {"require": ["--dryrun"]}
+    }}
+  }
+}
