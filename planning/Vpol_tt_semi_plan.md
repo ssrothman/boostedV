@@ -1,86 +1,187 @@
-# Vpol_tt_semi: plan (review round 2)
+# Vpol_tt_semi: plan of iteration five
 
-Study: W spin-density matrices in semileptonic tt̄ (W_had 8, W_lep 8, joint WW 64 = 80 parameters, imaginary parts
-included), towards a complete Run 3 measurement minus unblinding. Source: `notes/Vpol_AN/human-review-2.md`; user answers
-2026-12-02: EOS cleanup done (3.7 TB freed); MC pilot first; lumi target includes 2025; joint = all 80.
+Source: `Vpol_tt_semi_step_5.md` (step 4 there). Status: **draft for the user's approval; nothing below is started
+except WP0 preparation and the metadata-only literature discovery.** Estimates of cost are estimates, from the costs
+recorded in the journal for the earlier rounds.
 
 ## Contents
-- [Decisions to confirm](#decisions-to-confirm)
+- [Objectives](#objectives)
+- [What changes relative to round 4](#what-changes-relative-to-round-4)
 - [Work packages](#work-packages)
+- [Outline of the note](#outline-of-the-note)
+- [Budget](#budget)
+- [Decisions for the user](#decisions-for-the-user)
 - [Order](#order)
 
-## User changes (2026-12-02)
-- (a) Do not run over the full MC at once (resources): scale out gradually (a dry run, then a few %, then more as the
-  study needs it). Private generator-level MC wherever detector simulation is not needed.
-- (b) Try several extraction approaches and conclude on their relative merits: precision, reliability, systematics,
-  and how much they rely on accurate MC.
-- (c) In general, try alternative approaches and determine which is most effective.
+## Objectives
+1. **Spin density matrices in the SM**: the hadronic W, the leptonic W and the joint WW state in semileptonic tt̄;
+   their correlations, entanglement and other quantum-information quantities; frame-independent statements.
+2. **Energy-correlator polarimetry of hadronic vector bosons, benchmarked and calibrated**: energy flow, charge
+   flow, two-point correlators with energy powers n ≠ 1, against declustering, hadronic angles and soft-drop
+   observables; corrections from shower, hadronisation, MPI and detector; calibration against the leptonic W and
+   against the known top-decay physics.
+3. **BSM sensitivity**: SMEFT operators in production and decay, CP-even and CP-odd parts, on the single and joint
+   matrices.
+4. Everything binned in m(tt̄), W momentum, W rapidity and topology (resolved, boosted W, boosted top), with
+   realistic systematic uncertainties and intervals with checked coverage.
 
-## Decisions (confirmed 2026-12-02, with the changes above)
-1. **Pilot MC era: RunIII2024Summer24 (MiniAODv6, 150X).** It is the only campaign close to 2024–2025 data, and it has
-   CR1/CR2/tune-up/down tt̄ and an `Mtt-700to1000` ℓ+jets slice for the merged regime. No 2025 MC exists in DAS.
-   Pilot: about 10% of nominal TTtoLNu2Q, plus W+jets, single top (tW, t-channel), tt̄ 2ℓ/4q, DY, diboson, and QCD only
-   if the ℓ+jets selection needs it. Same skim for all: 1 tight ℓ + an AK8 jet with pT > 200 GeV. Output size measured
-   in a dry run first.
-2. **Luminosity:** projections for 2022–2025 Run 3, with the integrated luminosity per year taken from the LUM POG
-   values (2025 from the newest certified value available). The 2024 MC stands in for every year, and the
-   year-to-year differences are listed as a limitation.
-3. **Measurement frames:** both W in their lab helicity frames (as in Vpol). The top-rest-frame helicity basis, where
-   the SM prediction is simplest, is derived from the same fit by a change of basis where possible.
+## What changes relative to round 4
+- The study is organised by **question** (what is the state, how well does each observable measure it, what new
+  physics moves it), not by review item. The note is rebuilt from the outline below; round-4 sections are moved
+  into it, rewritten or dropped.
+- The **top rest frame** joins the laboratory helicity frame: there the single-W matrix is a standard candle (the
+  helicity fractions, known to NNLO and measured), which gives objective 2 a calibration target and objective 3 its
+  most direct observable.
+- The **leptonic W calibrates the hadronic one in data**: by CP, the matrix of a hadronic W⁺ (ℓ⁻ events) equals that
+  of a leptonic W⁺ (ℓ⁺ events) at production, so the ratio of the two measurements is the analysing power of the
+  hadronic observable, up to acceptance. This turns the dominant model dependence (shower and hadronisation of the
+  response) into a measured quantity; how far the acceptances allow it is a result of WP3.
+- **What the hadronic side can measure is stated first**: energy flow is even under exchange of the two quarks, so
+  it gives the five rank-2 parameters; the three rank-1 parameters need a charge or flavour observable (charge
+  flow, charm tag). Every correlation and entanglement statement is made for the measurable subset, with the full
+  state as the truth-level reference.
+- New physics enters by **matrix-element reweighting of the existing LHE events** (the machinery of
+  `me_weights.py`), so no new showered production is needed for the SMEFT scans.
 
 ## Work packages
-- **WP0 setup.** New study `Vpol_tt_semi`:
-  - `Vpol_tt_semi.md`, `_JOURNAL.md`, `_QUESTIONS.md`;
-  - AN `notes/Vpol_tt_semi_AN/Vpol_tt_semi_AN.tex`, copied from Vpol_AN with the non-tt̄ channels dropped;
-  - figures in `plots/Vpol_tt_semi_AN/figures/`;
-  - CLAUDE.md table and code pointers;
-  - Vpol_AN frozen.
-  - Review replies inline in `notes/Vpol_AN/human-review-2.md`; round 3 lives in the new AN directory.
-- **WP1 review items.**
-  - (2.1) Reweighting closure with polarized tt̄ samples (MG5 decay-chain syntax, hadronic W `{0}` and `{T}`, plus
-    an unpolarized chain sample with the same cuts).
-    - Compare the polarized samples with the nominal sample reweighted to the same ρ in every distribution: decay
-      angles in several frames, production kinematics, the other W, and E1C estimators after the shower.
-    - Expected: the decay-angle marginals agree exactly. Production-decay correlations ρ(Φ) are not reproduced by a
-      ρ-uniform reweighting. Quantify this and its bias on the extraction (polarized samples as pseudo-data).
-  - (4.3) Charge analysing-power table, per method:
-    - jet charge with κ;
-    - leading-charged-hadron charge;
-    - c-tag (W→cs);
-    - kaons;
-    - per W charge, parton → hadron level.
-  - (6.3) For each estimator against its true harmonic: profile with a linear fit, slope, intercept and a
-    nonlinearity measure. State what the extraction does and does not assume.
-- **WP2 tt̄ gen-level studies** (existing TTsemi, CR2, Herwig, reseed + new samples). Redo the Vpol studies for
-  tt̄:
-  - truth ρ (W_had, W_lep, joint);
-  - estimators, axes and linearity;
-  - charge;
-  - the extraction of all 80 parameters with the full covariance;
-  - FSR/ISR weights, tunes, CR, Herwig;
-  - taggers and mass windows;
-  - pT binning.
-  The leptonic W uses the neutrino reconstruction of Vpol App. B.
-- **WP3 merged top.** A new gen sample with pT_t > 500 GeV. Find the W subjet inside the top jet (subjet pairing
-  closest to mW), compute the estimators about the W-subjet axis, measure the b contamination, and the precision
-  against pT_t. Reco: from the `Mtt-700to1000` slice.
-- **WP4 full-sim pilot (2024 MC).**
-  - A `Vpol_tt_semi` production config with a leptonMET channel plus an AK8 jet (constituents, PNet/GloParT); dry
-    run, size, submission, merge.
-  - Then the reco analysis:
-    - selection optimisation: ℓ ID, MET, b-tags, W tag, Dalitz/top-mass cuts;
-    - backgrounds and control regions: W+jets 0b, tt̄ non-W jets via top-mass sidebands;
-    - the detector response;
-    - detector systematics: constituent energy scale, tracking efficiency, JES/JER, tagger SF.
-- **WP5 extraction.** Compare on precision, closure/robustness, systematics and MC dependence:
-  - moment GLS (existing);
-  - binned Poisson likelihood whose templates are linear in θ (reweighting basis functions), with
-    Barlow–Beeston-lite MC statistics and nuisances;
-  - unfolding of the decay-angle distribution, then a fit;
-  - a learned per-jet regression or classifier (ML) for the decay angles, then a moment or likelihood fit;
-  - data-driven calibration of the response (from the W_lep, which has small smearing, and from control samples).
-  - Full 80×80 covariance, closure and pseudo-experiments, expected precision for 2022–2025.
-- **WP6 AN.** The new AN with all of the above, a systematics table with mitigations, and the measurement plan.
+Each has its method card (user-level CLAUDE.md, *Work packages*). New methods get a design check before code.
+
+### WP0 Library (first; rewrites depend on it)
+Item F of the workflow proposal: a study package in `analysis/bvana/` (records loader with event joins, pooling and
+the subsample mode that `quick.py` needs; constants; `dataCov`, `projectedPrecision`, `fitFixed`, `pullSummary`;
+table writer; one condor job writer), each with a known-answer test; `make_estimators`' shared functions move there;
+the seven dead scripts and the generated files nothing reads are deleted.
+- *validation*: every moved function reproduces the committed `numbers_*.tex` of round 4 bit for bit
+  (`numdiff.py` empty) on the scripts that survive; subsample mode: a subsample's estimate agrees with the full
+  sample's within its error, and fails when the event join is deliberately offset by one row.
+- *cost*: local; no batch.
+
+### WP1 Literature survey
+Scope, candidates and the proposed reading list: `literature/surveys/vpol-iteration5/` (discovery running).
+Subtopics: (A) spin density matrices and quantum information in top and W systems, (B) hadronic polarimetry,
+(C) energy and charge flow and correlators, (D) SMEFT in top decay and tt̄ spin, (E) tools. The reading budget is
+decision 1.
+
+### WP2 The states at truth level (objective 1)
+- *definition*: from the LHE decay fermions, in bins of m(tt̄), W momentum, W rapidity and production angle:
+  ρ(W_had), ρ(W_lep) (8 parameters each) and the joint 9×9 ρ_WW (80), in (i) the laboratory helicity frame of each
+  W, (ii) the top-rest-frame helicity frame, (iii) the tt̄ helicity basis used for top spin correlations. Derived:
+  purity and entropy of each W; correlation matrix c_ij; negativity of the partial transpose (in 3×3, positive
+  negativity is sufficient for entanglement, not necessary); a Bell-type (CGLMP) expectation; mutual information;
+  further quantities (discord, magic) as the survey supports. Rotation invariants of the rank-2 tensor of each W as
+  the candidates for frame-independent statements.
+- *prediction*: top frame, LO: F₀ = m_t²/(m_t² + 2m_W²) ≈ 0.70, F_R = 0; the round-4 laboratory values are
+  reproduced. WW correlations are inherited from the tt̄ spin correlation through two top decays, so they are
+  expected to be weak and to grow at threshold and at high m(tt̄) with central production; whether the reduced WW
+  state is entangled anywhere is **unknown** and is the first result. A matrix reconstructed in an event-dependent
+  frame and averaged over a bin is not the state of one system: the note says for each quantity what it is a
+  property of.
+- *validation*: pairing W_had and W_lep of different events gives c_ij = 0 and measures the positive bias of the
+  negativity estimator at finite statistics; a state injected by reweighting the decay angles to a chosen entangled
+  ρ is recovered on an independent sample; the tt̄ spin-correlation coefficients of the same events agree with
+  their LO values from the literature. Planted defects: a swapped W charge, a wrong frame axis sign.
+- *reuse*: `bvana.spin`, `bvana.joint`, `bvana.intervals`, the 40M-event LHE truth records.
+- *cost*: local or a few AN condor jobs; no new production.
+
+### WP3 Observables and their calibration (objective 2)
+- *definition*: for each observable O (E1C energy flow; charge flow, the charge-weighted E1C with momentum power κ;
+  E2C with energy powers n = 0.5, 1, 2; track-only variants; soft-drop subjet decay angle and momentum sharing;
+  hadronic angles of resolved jets; N-subjettiness as a control) and each parameter θ: the response slope, the
+  information per event relative to the parton-level decay angles (efficiency), and the shift of the extracted θ
+  under each model variation (FSR, ISR, hadronisation model, colour reconnection, MPI, shower recoil) and detector
+  effect, per topology and bin.
+- *prediction*: the round-4 efficiencies of E1C are reproduced; the declustering angle is expected to be the best
+  single observable for the rank-2 parameters at parton level and more sensitive to soft radiation and grooming;
+  charge flow has a small analysing power (set by the jet-charge separation of u- and d-type quarks) that the
+  survey of the LEP measurements calibrates; n > 1 trades hadronisation sensitivity for statistical power.
+- *validation*: the exactly polarized samples (`TTsemi_W0`, `TTsemi_WT`) as known truths; the no-information
+  control (decay angles randomised); the CP relation between the hadronic and leptonic W as the in-data
+  calibration, tested on simulation with a planted response defect (a scaled estimator) that it must recover.
+- *reuse*: `bvana.polar`, `bvana.frames`, `bvana.eecext`, the variation samples of round 4. New: charge flow and
+  declustering estimators in the library.
+- *cost*: records of the new estimators for the existing showered samples: about one records pass (decision 3).
+
+### WP4 Selection, topologies and backgrounds (in-scope item E)
+- *definition*: three exclusive categories of the hadronic top (resolved, boosted W, boosted top) with the
+  requirements chosen for purity and for independence of the W polarization (a selection efficiency flat in the
+  decay angles), on the full-simulation pilot; backgrounds and their control regions; the bins of m(tt̄), p(W),
+  y(W) fixed by resolution and yield.
+- *prediction*: category yields and purities of round 4 as the baseline; a selection that cuts on jet substructure
+  sculpts the decay angle (round 4: the quark-dependent efficiency is a hard-process effect).
+- *validation*: efficiency against the truth decay angles per category; the polarized samples through the
+  selection.
+- *cost*: the existing pilot; more full simulation is decision 4.
+
+### WP5 Extraction, statistics and systematics
+- *definition*: a binned likelihood with templates linear in the parameters (quadratic in Wilson coefficients),
+  template statistics included, nuisances for the systematics of WP3 and WP4; intervals in the physical region
+  (`bvana.intervals`); derived quantities (negativity and the like) with intervals from the same likelihood.
+- *prediction*: the round-4 precisions for the single-W parameters within the change of binning.
+- *validation*: coverage by pseudo-experiments at the SM point and at a boundary point of the physical region;
+  closure on an independent sample; the injected states of WP2; an unbiased estimate of derived nonlinear
+  quantities where the naive one is biased.
+- *cost*: AN condor jobs, each after a `quick.py` run.
+
+### WP6 New physics (objective 3)
+- *definition*: per-event weights w(c) = w₀ + Σ cᵢ wᵢ + Σ cᵢcⱼ wᵢⱼ from the ratio of LO matrix elements of the full
+  chain pp → tt̄ → bℓν b̄qq̄′ at the LHE momenta, for the operators that change the decay vertex (O_tW real and
+  imaginary, O_φtb, O_bW, O_φq3) and the production spin structure (O_tG real and imaginary, a representative
+  four-quark set); effect on every parameter of WP2 and expected limits per operator with the likelihood of WP5,
+  per topology. CP-odd: the imaginary parts of ρ and of the joint matrix, which vanish at LO in the SM.
+- *prediction*: Re C_tW shifts the helicity fractions linearly, Im C_tW generates the normal W polarization
+  (formulae to be cite-checked in WP1); production operators leave the single-W top-frame matrix unchanged and
+  move the WW correlations.
+- *validation*: weights at c = 0 are 1; a reweighted sample against a sample generated at c ≠ 0 (independent
+  events); the analytic helicity fractions; planted defect: two operators swapped.
+- *tools*: MadGraph standalone with an SMEFT UFO model (as `me_weights.py`); `vibegraph` evaluated in one
+  time-boxed day against MadGraph at fixed phase-space points (agreement of |M|² to 10⁻⁶ relative, speed per
+  point) and used only if it passes.
+- *cost*: reweighting jobs over the LHE records (decision 3).
+
+### WP7 The note
+Rebuilt from the outline below; a substance review per work package, then a reader pass.
+
+## Outline of the note
+1. Introduction: the three questions; what is measured and what is not.
+2. The states: formalism for one and two spin-1 bosons, frames, what a binned matrix is a property of; the SM
+   states at truth level (WP2).
+3. Observables: definitions; what each can measure (rank-1, rank-2); response, information, model dependence;
+   comparison with the traditional observables (WP3).
+4. Measurement: selection and topologies, backgrounds, extraction, calibration with the leptonic W, systematic
+   uncertainties, expected precision per bin (WP4, WP5).
+5. Correlations and entanglement: what is measurable, expected significance, frame-independent statements.
+6. New physics: operators, effects, expected limits, CP-odd observables (WP6).
+7. Conclusions and the measurement plan. Appendices: samples, validations, the studies of earlier rounds that still
+   carry a conclusion.
+
+## Budget
+State on 2026-12-09: EOS user space 1.94 of 2.00 TB (1.46 TB of it in the unrelated `ECON_Jun02-2023`; `boostedV`
+104 GB); group area 96%; NFS 188 of 200 GB (`vpolgen`); home 1.5 of 3 GB.
+| Item | Batch | Storage |
+|---|---|---|
+| WP0, WP2 | AN condor jobs, < 100 CPU-h | none new |
+| WP3 records of new estimators | to be measured in a pilot job | to be measured; at most 30 GB on EOS (decision 2) |
+| WP6 reweighting | to be measured in a pilot job | weights only (small) |
+| Full simulation beyond the pilot | decision 4 | decision 4 |
+No submission beyond AN condor jobs before the pilot numbers are reported and this table is filled.
+
+## Decisions for the user
+1. **Reading budget of the survey** (proposal in `literature/surveys/vpol-iteration5/selection.md`).
+2. **Storage**: 12 GB are free on NFS and about 60 GB on EOS. `vpolgen` holds about 45 GB of the 188 GB on NFS
+   (`records` 25 GB, `reco` 14 GB, `condor` 3 GB; every generator directory is below 1 GB), so most of both
+   quotas is held outside this project and a cleanup inside it frees little. Either you free space elsewhere, or
+   the new records are sized to the present headroom (proposed until then: slimmed records on EOS, at most 30 GB).
+   Nothing is deleted without your list.
+3. **Generator-level budget** for WP3 and WP6, after the pilot jobs.
+4. **Full simulation** (open question 4): stay with the 2% pilot for this iteration (proposed: the iteration's
+   new content is at generator level and the pilot serves WP4), or scale out.
+5. **Pythia recoil default** (open question 13): re-shower the nominal with the CMS default (proposed, with the
+   WP3 records pass, since every calibration number depends on it), or keep and quote the shift.
+6. **QCD multijet** (open question 8): data-driven sideband as the method, no production now (proposed).
+7. **Operator set** of WP6 and whether to spend the day on `vibegraph`.
+8. Scope: anything in the objectives above to strike or add.
 
 ## Order
-WP0 → (WP4 production submitted early: longest latency) → WP1 → WP2 → WP3 → WP5 on gen, then on reco → WP6.
+WP0 and WP1 first, in parallel; WP2 (no production) next, since its answer (is there measurable WW entanglement,
+and where) shapes the rest; then WP3 and WP6 with their pilots; WP4 and WP5; WP7 throughout, closing with the
+reviews.

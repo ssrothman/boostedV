@@ -290,3 +290,55 @@ def projectedCov(resp, t, cov, free):
     """Covariance of the THETA parameters `free` for estimator means with covariance cov, at the true values t (8,)."""
     J = resp.jacobian(t)[:, [THETA.index(p) for p in free]]
     return np.linalg.inv(J.T @ np.linalg.inv(cov) @ J)
+
+
+def dataCov(g, weights=None, nData=None):
+    """Covariance (K, K) of the estimator means expected in data: the weighted per-event covariance of g (K, n) divided
+    by the data yield nData (default: the sum of the weights, i.e. weights normalised to the luminosity). Not
+    meanAndCov, which is the statistical covariance of the simulated sample's own mean."""
+    w = np.ones(g.shape[1]) if weights is None else np.asarray(weights, dtype=float)
+    d = g - np.average(g, axis=1, weights=w)[:, None]
+    return (d * w) @ d.T / w.sum() / (w.sum() if nData is None else nData)
+
+
+def fitFixed(gbar, cov, resp, free, t0, tolerant=False):
+    """fitTheta of the parameters `free` with every other parameter fixed to its value in t0 (8,). tolerant: a fit
+    that does not converge returns NaN values and covariance instead of raising."""
+    fixed = {p: t0[THETA.index(p)] for p in THETA if p not in free}
+    try:
+        return fitTheta(gbar, cov, resp, list(free), fixed)
+    except RuntimeError:
+        if not tolerant:
+            raise
+        return np.full(len(free), np.nan), np.full((len(free), len(free)), np.nan)
+
+
+def projectedPrecision(g, theta, phi, weights, rGen, free=EVEN, pMinus=None, response=None, nboot=30, rng=None,
+                       nData=None, template=False):
+    """Expected precision of the parameters `free` (the others fixed) at the truth rGen, for selected simulated events
+    with estimators g (K, n), true angles and weights normalised to the luminosity.
+
+    response: boolean mask (n,) of the events that give the response and its replicas, the others giving the covariance
+    of the means (independent halves); None uses every event for both. nData: data yield of the covariance (default:
+    the sum of all weights). Returns (sData, sTempl, resp, replicas): sData from the debiased information (inf where the
+    estimators do not constrain a parameter); sTempl, if `template`, the spread over the replica responses of the fits
+    of the expected means with the unconstrained parameters fixed (the statistical uncertainty of the templates), else
+    None. The total is their sum in quadrature."""
+    w = np.asarray(weights, dtype=float)
+    pm = np.ones(len(w)) if pMinus is None else np.asarray(pMinus, dtype=float)
+    A = np.ones(len(w), bool) if response is None else np.asarray(response, bool)
+    B = A if response is None else ~A
+    free = list(free)
+    t0 = paramsToTheta(rGen)
+    resp = responseMatrix(g[:, A], theta[A], phi[A], pm[A], rGen, w[A])
+    reps = responseReplicas(g[:, A], theta[A], phi[A], pm[A], rGen, w[A], nboot=nboot, rng=rng)
+    cov = dataCov(g[:, B], w[B], w.sum() if nData is None else nData)
+    sData = precisionFromInformation(debiasedInformation(resp, reps, t0, cov, free))
+    if not template:
+        return sData, None, resp, reps
+    con = [p for p, s in zip(free, sData) if np.isfinite(s)]
+    sTempl = np.full(len(free), np.inf)
+    if con:
+        fits = [fitFixed(resp.mean(t0), cov, r, con, t0)[0] for r in reps]
+        sTempl[[free.index(p) for p in con]] = np.std(fits, axis=0, ddof=1)
+    return sData, sTempl, resp, reps

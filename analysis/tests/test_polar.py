@@ -376,5 +376,61 @@ class TestMeanAndCov(unittest.TestCase):
         var = np.average((g - m[:, None]) ** 2, axis=1, weights=w)
         np.testing.assert_allclose(np.diag(c1), var / neff, rtol=0.05)   # equal in expectation
 
+
+class TestProjectedPrecision(unittest.TestCase):
+    """One estimator, P2(cos theta) of the true angle, for an unpolarized spin-1 decay: <P2> = 0.1 - 0.3 rho_00 and
+    var(P2) = 1/5, so sigma(rho_00) = sqrt(0.2 / N) / 0.3 for N events, from data or from templates."""
+
+    def setUp(self):
+        rng = np.random.default_rng(11)
+        self.n = 200000
+        self.r0 = polar.thetaToParams(np.array([1 / 3, 0, 0, 0, 0, 0, 0, 0]))
+        self.th, self.ph = sampleDecays(rng, self.r0, 1.0, self.n)
+        self.g = (1.5 * np.cos(self.th) ** 2 - 0.5)[None, :]
+        self.w = np.full(self.n, 0.25)              # a data yield of n / 4
+
+    def expected(self, n):
+        return np.sqrt(0.2 / n) / 0.3
+
+    def test_dataCov(self):
+        g = np.array([[1.0, -1.0] * 500])
+        np.testing.assert_allclose(polar.dataCov(g, np.full(1000, 0.5)), [[1 / 500]])
+        np.testing.assert_allclose(polar.dataCov(g, np.full(1000, 0.5), nData=50), [[1 / 50]])
+
+    def test_dataTerm(self):
+        s = polar.projectedPrecision(self.g, self.th, self.ph, self.w, self.r0, ['rho_00'],
+                                     rng=np.random.default_rng(1))[0]
+        np.testing.assert_allclose(s, [self.expected(self.n / 4)], rtol=0.03)
+
+    def test_split(self):
+        """Response from one half, covariance from the other, at the yield of the whole sample."""
+        A = np.arange(self.n) % 2 == 0
+        s = polar.projectedPrecision(self.g, self.th, self.ph, self.w, self.r0, ['rho_00'], response=A,
+                                     rng=np.random.default_rng(2))[0]
+        np.testing.assert_allclose(s, [self.expected(self.n / 4)], rtol=0.04)
+
+    def test_templateTerm(self):
+        """The template term is the precision at the number of simulated events, whatever their weight."""
+        k = np.arange(self.n) < 20000
+        sT = polar.projectedPrecision(self.g[:, k], self.th[k], self.ph[k], self.w[k], self.r0, ['rho_00'], nboot=200,
+                                      rng=np.random.default_rng(3), template=True)[1]
+        np.testing.assert_allclose(sT, [self.expected(20000)], rtol=0.2)
+
+    def test_unconstrained(self):
+        """P2 carries no information on Re rho_pm (an azimuthal harmonic): infinite, in both terms."""
+        sD, sT = polar.projectedPrecision(self.g, self.th, self.ph, self.w, self.r0, ['Re_rho_pm'],
+                                          rng=np.random.default_rng(4), template=True)[:2]
+        self.assertTrue(np.isinf(sD[0]) and np.isinf(sT[0]))
+
+
+class TestFitFixed(unittest.TestCase):
+    def test_fixedValues(self):
+        """Exact means of a linear response: the free parameter is recovered only with the others fixed at t0."""
+        rng = np.random.default_rng(5)
+        resp = polar.Response(rng.normal(size=7), rng.normal(size=(7, 8)), np.zeros(8))
+        t0 = rng.normal(size=8) * 0.1
+        val, _ = polar.fitFixed(resp.mean(t0), np.eye(7), resp, ['rho_00', 'Re_D'], t0)
+        np.testing.assert_allclose(val, t0[[0, 3]], atol=1e-9)
+
 if __name__ == '__main__':
     unittest.main()
