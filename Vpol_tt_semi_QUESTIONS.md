@@ -5,6 +5,7 @@ once it is answered and record the answer in `Vpol_tt_semi_JOURNAL.md`.
 
 ## Contents
 - [Open](#open)
+- [Decisions made](#decisions-made)
 
 ## Open
 4. **Scale-out of the full simulation** (user 2026-12-05: "run the pilot and then we can discuss"). The pilot (2% of the
@@ -40,3 +41,9 @@ once it is answered and record the answer in `Vpol_tt_semi_JOURNAL.md`.
     shifts ρ00 by +0.016 ± 0.004 (1.6σ per 100 fb⁻¹; AN Appendix "Shower recoil"). Open: confirm the GEN release of the
     Summer24 samples (McM), and decide whether to re-shower the generator-level nominal with option 1.
 
+## Decisions made
+Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), newest last: what, why.
+- 2026-12-09: the process registry lives in `analysis/bvana/processes.yaml` (inside the package, so `bvana.plotting`
+  finds it wherever bvana is installed); `simon-cmsplot` is a submodule at the repository root.
+- 2026-12-09: `quick.py` stamps are per script and cover the script, the `make_*.py` it imports, the other modules of
+  the AN directory and the libraries; a subsample mode for slow scripts comes with the records package (iteration five).

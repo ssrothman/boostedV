@@ -52,8 +52,8 @@ cd /uscms_data/d3/srothman/boostedV/simulation/production
 
 ## Failure triage
 Logs: condor `work/<tag>/<sample>/logs/job_<cluster>_<proc>.{out,err}`; CRAB `crab status --verboseErrors -d <task dir>`.
-Exit codes, held jobs and the CSCS/FNAL site problems: `cms-kit:cms-grid-production` (`references/crab.md`,
-`references/lpc-condor.md`). Here:
+Exit codes, held jobs and the CSCS/FNAL site problems: `cms-kit:cms-grid-production` (its CRAB and LPC condor
+references). Here:
 - memory: `maxMemoryMB` is 2500 (crabBackend) and condor `request_memory` 2500;
 - held or failed condor jobs are resubmitted with `status.py --resubmit` (ask).
 

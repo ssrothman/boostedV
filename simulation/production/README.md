@@ -16,6 +16,7 @@ Runs `../configs/eecNano_cfg.py` (or, per sample with `cmsswConfig: lheNano_cfg.
 | `condorBackend.py`, `job.sh` | DAS file list in chunks, CMSSW tarball on EOS, one condor job per chunk (LPC helpers shared with the analysis: `../../utilities/condor.py`) |
 | `status.py` | progress; `--resubmit` resubmits failed jobs |
 | `merge.py` | hadd of the histogram files, NANO bookkeeping (`sample.json`), processed lumis for data |
+| `outputs.py` | locating and pairing per-job outputs under a sample's output directory |
 | `compareOutputs.py` | object-by-object comparison of two NANO or histogram files |
 | `test_production.py`, `test_merge.py` | tests |
 

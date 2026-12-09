@@ -11,8 +11,7 @@ and follow-ups). This skill adds only what is specific to boostedV. `<AN>` is th
 main file and `<figures>` its figures directory (CLAUDE.md, *Project roles*).
 
 ## Layout
-- `<main>.tex`: preamble (macros `\pt`, `\GeV`, `\TeV`, `\ptll`, `\ptj`, `\code`), the abstract with its status block,
-  the body; sections and appendices in their own files via `\input`.
+- `<main>.tex`: preamble (unit and symbol macros, `\code`), the abstract with its status block, the body; sections and appendices in their own files via `\input`.
 - Figures go to `<figures>` (`anPaths.FIGURES`, `\graphicspath` in the preamble; git-ignored, so the AN builds only
   where they exist). Figures whose inputs are gone (ZX_careful steps 3-4) exist only in `plots/` and in git history
   before 2026-12-01: never delete them.
@@ -24,6 +23,16 @@ main file and `<figures>` its figures directory (CLAUDE.md, *Project roles*).
 `cd <AN> && latexmk <main>.tex`; the `latexmkrc` there is a symlink to `.vscode/latexmkrc` (the one LaTeX Workshop
 passes with `-r`), and a new document directory gets the same symlink. TeX Live is `~/nobackup/texlive-install` (on
 PATH).
+
+## Outline
+Each round starts from the outline the study's current objectives call for (status file); existing sections are moved
+into it, rewritten or dropped, and generated files and scripts that no longer feed the note are deleted with them.
+
+## Known-answer runs
+`python3 quick.py make_X.py [--args ...]` (dev env) runs a script to the end in a scratch copy of `<AN>` and lists the
+`.tex` files it wrote; read them against the method card's prediction. It stamps the code state, and `submit_an.py`
+refuses a script without a current stamp (`--skip-quick "<reason>"` overrides and is recorded in the job directory).
+A script too slow for it needs a subsample mode (`VPOL_QUICK` is set in the run).
 
 ## Long scripts on condor
 A `make_*.py` that runs longer than a few minutes goes to condor with `<AN>/submit_an.py` (its docstring has the

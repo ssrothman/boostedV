@@ -2,7 +2,9 @@
 
 Environment: system python3 on an LPC interactive node. Usage:
     python3 submit_an.py <make_script.py> --samples S1 [S2 ...] [--args ...] [--memory MB]
-    [--reco TAG ...] [--kinds jets variants ...] [--lazy]
+    [--reco TAG ...] [--kinds jets variants ...] [--lazy] [--skip-quick REASON]
+A script is submitted only after a local known-answer run with the current code (python3 quick.py <make_script.py>,
+which writes the stamp checked here); --skip-quick records a reason in the job directory instead.
 The record files <sample>_*.npz and _meta.json of the listed samples (symlinks resolved; samples without records on
 NFS are taken from EOSDIR as they are, e.g. submit_templates.py --eos productions) and, with --reco, the
 detector-level records RECO/<tag>/<sample>/nano_*.npz (as reco/<tag>/..., VPOL_RECO in the job) are staged to EOSDIR with xrdcp
@@ -30,6 +32,7 @@ sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, 'analysis'))
 from condor import IMAGE  # noqa: E402
 from utilities.condor import condorSubmit, proxyPath  # noqa: E402
+import quickstamp  # noqa: E402
 
 RECORDS = '/uscms_data/d3/srothman/vpolgen/records'
 RECO = '/uscms_data/d3/srothman/vpolgen/reco'
@@ -71,13 +74,20 @@ def main():
     ap.add_argument('--reco', nargs='+', default=[], help='detector-level record tags (RECO/<tag>/<sample>/nano_*.npz)')
     ap.add_argument('--kinds', nargs='+', default=list(KINDS), help='record kinds to stage (default: all)')
     ap.add_argument('--lazy', action='store_true', help='copy each record from EOS when it is read (vpolcommon.fetch)')
+    ap.add_argument('--skip-quick', metavar='REASON', help='submit without a current quick.py stamp, for this reason')
     a = ap.parse_args()
-    own = [x for x in a.args if x in ('--samples', '--memory', '--reco', '--kinds', '--lazy')]
+    own = [x for x in a.args if x in ('--samples', '--memory', '--reco', '--kinds', '--lazy', '--skip-quick')]
     if own:
         ap.error('%s after --args would be passed to the script: give it before --args' % ', '.join(own))
     name = os.path.splitext(os.path.basename(a.script))[0]
     logs = os.path.join('/uscms_data/d3/srothman/vpolgen/condor/an', '%s_%s' % (name, time.strftime('%Y%m%d_%H%M%S')))
+    stamp = quickstamp.current(a.script)
+    if stamp is None and not a.skip_quick:
+        raise SystemExit('no quick.py stamp of %s for the current code: run `python3 quick.py %s` (dev env) and read '
+                         'its outputs, or give --skip-quick "<reason>"' % (name, os.path.basename(a.script)))
     os.makedirs(logs, exist_ok=True)
+    with open(os.path.join(logs, 'quick.txt'), 'w') as f:
+        f.write('quick run: %s\n' % (stamp if stamp else 'skipped: ' + a.skip_quick))
     code = os.path.join(logs, 'code.tgz')
     subprocess.run(['tar', '-czf', code, '-C', REPO, '--exclude=__pycache__', '--exclude=*.pdf', '--exclude=.latex-build',
                     'analysis/bvana', 'analysis/condor.py', 'analysis/xsec.yaml', 'analysis/studies/vpol', 'simon-cmsplot/src/cmsplot',
