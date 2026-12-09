@@ -5,7 +5,8 @@ Environment: mambaforge dev or the coffea container (numpy, bvana). Usage:
     python3 wwState.py <out.npz> <sample>_lhe.npz [...] [--max N]
 Inputs: records of lheTruth.py (with in1_id, in2_id). Output: for every frame of ttspin.FRAMES and every bin of BINS,
 keys '<frame>|<bin>|n' (events), 'theta' and 'cov' (joint.truthTheta of the events) and 'rho' (the mean predicted
-state).
+state); for every mode of MODES and bin, 'witness|<mode>|<bin>' = (events, sum of the predicted eigenvalue, sum and
+sum of squares of the event-dependent witness of ttspin.witness evaluated on the decay angles).
 """
 import argparse
 
@@ -16,6 +17,8 @@ from bvana import joint, ttspin
 import lheTruth
 
 CHUNK = 100000
+# rank-1 parameters used by the witness: of both W, of the leptonic W only, of neither
+MODES = ('full', 'leptonic', 'none')
 # name: function of the event quantities -> mask
 BINS = {
     'all': lambda v: np.ones(len(v['mtt']), bool),
@@ -32,13 +35,14 @@ BINS = {
 
 
 def events(d, sl):
-    """Four-vectors (top, antitop, W+, W-, their fermions) and the gg flag of the records d in the slice sl."""
+    """Four-vectors (top, antitop, W+, W-, their fermions), the gg flag and whether the W+ is the hadronic one, for
+    the records d in the slice sl."""
     P = {k: lheTruth.p4(d, k)[:, sl] for k in lheTruth.PARTS}
     hadPlus = d['Wh_id'][sl] > 0
     pick = lambda a, b: np.where(hadPlus, P[a], P[b])
     gg = (d['in1_id'][sl] == 21) & (d['in2_id'][sl] == 21)
     return pick('th', 'tl'), pick('tl', 'th'), pick('Wh', 'Wl'), pick('Wl', 'Wh'), pick('Wh_f', 'Wl_f'), \
-        pick('Wl_f', 'Wh_f'), gg
+        pick('Wl_f', 'Wh_f'), gg, hadPlus
 
 
 def mass(P):
@@ -57,11 +61,12 @@ def main():
     a = ap.parse_args()
     acc = {(f, b): dict(n=0, sx=np.zeros(81), sxx=np.zeros((81, 81)), rho=np.zeros((9, 9), complex))
            for f in ttspin.FRAMES for b in BINS}
+    wit = {(m, b): np.zeros(4) for m in MODES for b in BINS}
     for fn in a.records:
         d = np.load(fn)
         n = len(d['weight']) if a.max is None else min(a.max, len(d['weight']))
         for lo in range(0, n, CHUNK):
-            top, antitop, Wp, Wm, fp, fm, gg = events(d, slice(lo, min(lo + CHUNK, n)))
+            top, antitop, Wp, Wm, fp, fm, gg, hadPlus = events(d, slice(lo, min(lo + CHUNK, n)))
             kin = ttspin.kinematics(top, antitop, Wp, Wm, fp, fm)
             k = kin['basis'][:, 2].T
             qp, qm = unit(kin['p']['q']), unit(kin['m']['q'])
@@ -79,6 +84,15 @@ def main():
                     s['sx'] += x[:, m].sum(axis=1)
                     s['sxx'] += x[:, m] @ x[:, m].T
                     s['rho'] += rho[m].sum(axis=0)
+                if f != 'top':
+                    continue
+                th = ttspin.theta(rho)
+                yes = np.ones(len(gg), bool)
+                for mode, (op, om) in zip(MODES, ((yes, yes), (~hadPlus, hadPlus), (~yes, ~yes))):
+                    lam, c = ttspin.witness(th, ttspin.measurable(op, om))
+                    w = np.sum(c.reshape(-1, 81) * x.T, axis=1)
+                    for b, m in masks.items():
+                        wit[(mode, b)] += [m.sum(), lam[m].sum(), w[m].sum(), np.sum(w[m] ** 2)]
     out = {}
     for (f, b), s in acc.items():
         n = max(s['n'], 1)
@@ -87,6 +101,7 @@ def main():
         out[key + 'n'], out[key + 'theta'] = s['n'], mean.reshape(9, 9)
         out[key + 'cov'] = (s['sxx'] / n - np.outer(mean, mean)) / n
         out[key + 'rho'] = s['rho'] / n
+    out.update({'witness|%s|%s' % k: v for k, v in wit.items()})
     np.savez_compressed(a.out, **out)
 
 
