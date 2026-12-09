@@ -2,13 +2,16 @@
 angles of the MadGraph events against the LO prediction from the production kinematics (bvana.ttspin).
 
 Environment: mambaforge dev or the coffea container (numpy, bvana). Usage:
-    python3 wwState.py <out.npz> <sample>_lhe.npz [...] [--max N]
+    python3 wwState.py <out.npz> <sample>_lhe.npz [...] [--max N] [--sums]
+    python3 wwState.py <out.npz> --merge <sums.npz> [...]
 Inputs: records of lheTruth.py (with in1_id, in2_id). Output: for every frame of ttspin.FRAMES and every bin of BINS,
 keys '<frame>|<bin>|n' (events), 'theta' and 'cov' (joint.truthTheta of the events) and 'rho' (the mean predicted
 state); for every initial-state treatment ('truth': the event's own, 'mix': the probability of gluon fusion given
 beta, |cos Theta| and |y(tt)|, from the same records), mode of MODES and bin, 'witness|<initial>|<mode>|<bin>' = sums
 over events of (1, lam, w, w^2, h, h lam, h w, h^2 w^2) with lam and w the predicted eigenvalue and the estimator of
-ttspin.witness on the decay angles, and h = max(0, -lam)/Var(w) the weight of the weighted mean.
+ttspin.witness on the decay angles, and h = max(0, -lam)/Var(w) the weight of the weighted mean. With --sums the
+file holds the sums of one job ('n', 'sx', 'sxx', 'rho' as sums; the gluon-fusion table as counts) and --merge adds
+such files into the output above (the table then comes from each job's own records).
 """
 import argparse
 
@@ -97,7 +100,11 @@ def main():
     ap.add_argument('out')
     ap.add_argument('records', nargs='+')
     ap.add_argument('--max', type=int, default=None)
+    ap.add_argument('--sums', action='store_true')
+    ap.add_argument('--merge', action='store_true')
     a = ap.parse_args()
+    if a.merge:
+        return merge(a.out, a.records)
     acc = {(f, b): dict(n=0, sx=np.zeros(81), sxx=np.zeros((81, 81)), rho=np.zeros((9, 9), complex))
            for f in ttspin.FRAMES for b in BINS}
     wit = {(i, m, b): np.zeros(8) for i in ('truth', 'mix') for m in MODES for b in BINS}
@@ -107,6 +114,7 @@ def main():
         d = np.load(fn)
         n = len(d['weight']) if a.max is None else min(a.max, len(d['weight']))
         for lo in range(0, n, CHUNK):
+            print(fn, lo, flush=True)
             top, antitop, Wp, Wm, fp, fm, gg, hadPlus = events(d, slice(lo, min(lo + CHUNK, n)))
             kin = ttspin.kinematics(top, antitop, Wp, Wm, fp, fm)
             k = kin['basis'][:, 2].T
@@ -141,16 +149,30 @@ def main():
                         cols = np.array([np.ones(len(w)), lam, w, w ** 2, h, h * lam, h * w, (h * w) ** 2])
                         for b, m in masks.items():
                             wit[(initial, mode, b)] += cols[:, m].sum(axis=1)
-    out = {}
-    for (f, b), s in acc.items():
-        n = max(s['n'], 1)
-        mean = s['sx'] / n
-        key = '%s|%s|' % (f, b)
-        out[key + 'n'], out[key + 'theta'] = s['n'], mean.reshape(9, 9)
-        out[key + 'cov'] = (s['sxx'] / n - np.outer(mean, mean)) / n
-        out[key + 'rho'] = s['rho'] / n
+    out = {'%s|%s|%s' % (f, b, k): v for (f, b), s in acc.items() for k, v in s.items()}
     out.update({'witness|%s|%s|%s' % k: v for k, v in wit.items()})
-    np.savez_compressed(a.out, **out)
+    np.savez_compressed(a.out, **(out if a.sums else finish(out)))
+
+
+def finish(sums):
+    """The output of the module docstring from summed job contents."""
+    out = {k: v for k, v in sums.items() if k.startswith('witness')}
+    for key in {k.rsplit('|', 1)[0] for k in sums if not k.startswith('witness')}:
+        n = max(int(sums[key + '|n']), 1)
+        mean = sums[key + '|sx'] / n
+        out[key + '|n'], out[key + '|theta'] = sums[key + '|n'], mean.reshape(9, 9)
+        out[key + '|cov'] = (sums[key + '|sxx'] / n - np.outer(mean, mean)) / n
+        out[key + '|rho'] = sums[key + '|rho'] / n
+    return out
+
+
+def merge(out, parts):
+    total = {}
+    for fn in parts:
+        d = np.load(fn)
+        for k in d.files:
+            total[k] = total.get(k, 0) + d[k]
+    np.savez_compressed(out, **finish(total))
 
 
 if __name__ == '__main__':

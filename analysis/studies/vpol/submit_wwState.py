@@ -1,8 +1,10 @@
-"""Runs wwState.py over the hard-process records of the given samples as one LPC HTCondor job.
+"""Runs wwState.py over the hard-process records of the given samples as LPC HTCondor jobs, one per sample.
 
 Environment: system python3 on an LPC interactive node (job: coffea container). Usage:
     python3 submit_wwState.py <name> <sample> [...] [--dir DIR] [--dry-run]
-Inputs: DIR/records/<sample>_lhe.npz. Output: DIR/records/wwState_<name>.npz. Logs: DIR/condor/wwstate/.
+Inputs: DIR/records/<sample>_lhe.npz. Outputs: DIR/condor/wwstate/<name>/<sample>.npz (sums), to be merged with
+    python3 wwState.py DIR/records/wwState_<name>.npz --merge DIR/condor/wwstate/<name>/*.npz
+Logs: DIR/condor/wwstate/<name>/.
 """
 import argparse
 import os
@@ -18,8 +20,8 @@ from utilities.condor import condorSubmit  # noqa: E402
 JOB = '''#!/bin/bash
 # args: out.npz records...
 set -e
-export PYTHONPATH=$PWD
-python3 wwState.py "$@"
+export PYTHONPATH=$PWD OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 wwState.py "$@" --sums
 '''
 
 
@@ -30,7 +32,7 @@ def main():
     ap.add_argument('--dir', default='/uscms_data/d3/srothman/vpolgen')
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
-    logs = os.path.join(a.dir, 'condor', 'wwstate')
+    logs = os.path.join(a.dir, 'condor', 'wwstate', a.name)
     os.makedirs(logs, exist_ok=True)
     job = os.path.join(logs, 'job.sh')
     with open(job, 'w') as f:
@@ -39,20 +41,19 @@ def main():
     missing = [r for r in records if not os.path.exists(r)]
     if missing:
         raise SystemExit('missing: ' + ' '.join(missing))
-    out = 'wwState_%s.npz' % a.name
     code = [os.path.join(ANALYSIS, 'bvana'), os.path.join(HERE, 'wwState.py'), os.path.join(HERE, 'lheTruth.py')]
-    jdl = os.path.join(logs, 'submit_%s.jdl' % a.name)
+    jdl = os.path.join(logs, 'submit.jdl')
     with open(jdl, 'w') as f:
         f.write('\n'.join([
-            'universe = vanilla', 'executable = %s' % job,
-            'arguments = %s %s' % (out, ' '.join(os.path.basename(r) for r in records)),
+            'universe = vanilla', 'executable = %s' % job, 'arguments = $(sample).npz $(sample)_lhe.npz',
             '+ApptainerImage = "%s"' % IMAGE,
-            'transfer_input_files = %s' % ', '.join(code + records),
-            'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT', 'transfer_output_files = %s' % out,
-            'transfer_output_remaps = "%s = %s/records/%s"' % (out, a.dir, out),
-            'request_memory = 6000', 'request_cpus = 1', 'request_disk = 4000000',
-            'output = %s/%s.out' % (logs, a.name), 'error = %s/%s.err' % (logs, a.name),
-            'log = %s/condor.log' % logs, 'queue', '']))
+            'transfer_input_files = %s, %s/records/$(sample)_lhe.npz' % (', '.join(code), a.dir),
+            'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT',
+            'transfer_output_files = $(sample).npz',
+            'transfer_output_remaps = "$(sample).npz = %s/$(sample).npz"' % logs,
+            'request_memory = 4000', 'request_cpus = 1', 'request_disk = 2000000',
+            'output = %s/$(sample).out' % logs, 'error = %s/$(sample).err' % logs,
+            'log = %s/condor.log' % logs, 'queue sample in (%s)' % ' '.join(a.samples), '']))
     print('%d samples, jdl %s' % (len(records), jdl))
     if not a.dry_run:
         print(condorSubmit(jdl))

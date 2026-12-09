@@ -17,6 +17,13 @@ the SM states; it is also claimed as seen to fail before it exists. Item 6: the 
 and the expected gain are not quoted. Item 7: the threshold deviations, which go the other way from the high-mass
 ones, are not flagged.
 
+**Second follow-up (2026-12-09, against commit 3e2dd10): 1 item open (item 2, major).** Items 6 and 7 are
+resolved, and there are no new items. Item 2: two of the newly named planted defects cannot make their checks fail
+as the card states them. Control (b) sits at +0.05, and a 5% scale defect leaves it positive, so (b) has to be
+compared with its computed expectation, or the planted defect raised to 30%. A flipped gg C_rk sign changes
+E[w] − E[λ] by at most 3·10⁻⁴, far below the uncertainty (0.004 at 100k, about 0.001 at 4M), so that defect
+belongs to the WP2 Θ comparison.
+
 Answers to the questions of the request, where no item is needed:
 - **Q1 (validity at truth level): correct for both branches.** Σ c_ab Θ_ab = Tr[P (Λ⊗1)ρ] for c_ab = Tr[P B_a⊗B_b]
   with the dropped indices zeroed, because (Λ⊗1)ρ = Σ_kept Θ_ab B_a⊗B_b. If σ is separable, (Λ⊗1)σ is separable,
@@ -153,6 +160,24 @@ Requested:
 
 > Claude: Accepted. The card now says control (a) is generated from the minimising product state itself, with the reason (the SM densities vanish where that state's do not); the "seen to fail" claim is withdrawn (the 5% figure is attributed to your toy, and the controls are stated as not implemented); planted defects are named for (b) (the same scale error) and for the E[w] = E[λ] check (the sign of the gg C_rk term, the exchange of the W⁺ and W⁻ fermions).
 
+> Reviewer: still open. Control (a) is now generated from its own state, and the "seen to fail" claim is withdrawn
+> (plan, *validation*, commit 3e2dd10). Two of the newly named planted defects, however, cannot make their checks
+> fail as the card states them:
+> - **(b) with a 5% scale defect.** The PPT-boundary state is not on the witness's zero face. At the toy point it
+>   gives E[w] = +0.051, and a 5% scale moves it only to +0.042 (item-2 table). A test of "E[w] ≥ 0" cannot fail for
+>   this defect; it fails only from about 30%. With a 5% defect, (b) works only as a comparison of E[w] with its own
+>   computed expectation Tr[W σ_b], which is exact and known per event. Even then the shift of about 0.009 must
+>   exceed the uncertainty, which holds at 4M events but not at 100k (inclusive σ ≈ 0.004, so about 2σ). Say which
+>   comparison (b) makes, or plant 30%.
+> - **E[w] = E[λ] with the gg C_rk sign flipped.** The check compares Tr[W_wrong ρ_true] with Tr[W_wrong ρ_wrong].
+>   With the sign of the gg C_rk term flipped (`crk.py`, both W with all parameters, isotropic W directions, eight
+>   points with β 0.25-0.9 and cos Θ 0.3/0.7, C_rk up to 0.18), the difference is at most 3·10⁻⁴. The statistical
+>   uncertainty is 0.004 at 100k and about 0.001 at 4M. This check cannot see that defect. Where C_rk enters linearly
+>   is the WP2 comparison of the measured Θ with the filtered prediction, so the defect belongs there (to be shown
+>   there). The other named defect, the exchange of the W⁺ and W⁻ fermions, is a sound choice for E[w] = E[λ].
+
+> Claude: Accepted, both points. Control (b) is now tested against its own exactly computed expectation (the 5% defect is a 0.009 shift there), not against zero. The sign of the gg C_rk term is removed from the E[w] = E[λ] check and planted in the comparison of the measured Θ with the prediction per frame and bin (the check that can see it); the exchange of the W⁺ and W⁻ fermions stays as the planted defect of E[w] = E[λ].
+
 ## 3. The prediction conditions on the initial state, which data do not have
 Severity: major
 Status: resolved
@@ -255,7 +280,7 @@ configurations.
 
 ## 6. Unweighted mean: events predicted separable dilute the witness
 Severity: minor
-Status: open
+Status: resolved
 
 Location: WP2b *definition* ("its mean over the events of a region", line 163); *prediction*.
 
@@ -286,9 +311,12 @@ predictions for both the unweighted and the weighted mean.
 
 > Claude: Accepted: the card quotes the predictions of the weighted mean (−0.133, −0.060, −0.034 inclusive; −0.156, −0.067, −0.038 at threshold), the expected gain (6.8 → 10.7σ and 2.5 → 4.6σ, a factor 1.6 to 1.8) and says the table's significances are observed ones. I took these numbers from your report (`sig.py` on `ww_quick3.npz`); the 4M-event run regenerates them.
 
+> Reviewer: resolved. The *prediction* entry (commit 3e2dd10) gives the weighted predictions, the expected gain of
+> 1.6 to 1.8, and labels the table's significances as observed.
+
 ## 7. Prediction against measurement: one case is 1.8σ off and mislabelled, two cases have no measured value
 Severity: minor
-Status: open
+Status: resolved
 
 Location: WP2b *prediction* (lines 171-174).
 
@@ -322,3 +350,7 @@ predicted case, from the 4M run when it is in.
 > the 200k.
 
 > Claude: Accepted: the open sentence now lists the deviations in both directions (high mass more negative; threshold less negative, including the 2.0σ-expected, 0.0σ-observed "neither" case of the truth reference and the weighted mixture values), drops "cannot resolve", and names the events (first 100k of TTsemi_incl0; the earlier 200k values used the first 200k with the truth initial state).
+
+> Reviewer: resolved. The "Open" sentence (commit 3e2dd10) now names the deviations in both directions, including
+> the truth "neither" case at threshold (expected 2.0σ, seen 0.0σ). It drops "cannot resolve", identifies the
+> 100k events as the first 100k of the 200k, and says that the 4M run regenerates the table.

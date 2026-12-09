@@ -211,13 +211,16 @@ per frame and bin), and the bin-averaged W pair state is separable in every basi
   mixture value is less negative than its prediction. The 4M-event run decides whether the LO prediction fails; the
   table is regenerated from it.
 - *validation*: non-negativity of Σ c_ab Θ_ab on random product states for every pattern of dropped parameters
-  (seen to fail when a wrong set of indices is dropped); E[w] = E[λ] on the MadGraph events (planted defects: the
-  sign of the gg C_rk term, which no analytic test catches, and the W⁺ and W⁻ fermions exchanged). Null controls at
+  (seen to fail when a wrong set of indices is dropped); E[w] = E[λ] on the MadGraph events (planted defect: the
+  W⁺ and W⁻ fermions exchanged; the sign of the gg C_rk term, which no analytic test catches, moves this check by
+  3·10⁻⁴ at most and is planted instead in the comparison of the measured Θ with the prediction, per frame and bin). Null controls at
   the edge of the separable set: (a) for each event the product state that minimises its witness (expectation
   exactly 0), with decay angles generated from that state itself (it populates helicities that the SM state does
   not, so reweighting SM events has unbounded weights); planted defect: a 5% scale error of the hadronic rank-2
   terms, which a toy of the design review moves to −0.010; (b) a classically correlated state on the boundary of the
-  positive-partial-transpose set, same generation and the same planted defect. Deep-interior controls, for gross
+  positive-partial-transpose set, same generation; it is not on the witness's zero face (E[w] about +0.05), so its
+  test is the comparison of E[w] with its own exactly computed expectation, in which the same 5% defect is a shift
+  of 0.009 (2σ at 100k events, clear at 4M). Deep-interior controls, for gross
   errors only (E[w] about +0.18): (c) no tt̄ spin correlation, (d) the two W from different events. Each control is
   run through the same chain as the result, at every level. None is implemented yet.
 - *beyond truth level* (WP3 to WP5; the truth-level argument does not carry over by itself):
