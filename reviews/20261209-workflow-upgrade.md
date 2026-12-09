@@ -1,3 +1,5 @@
+Verdict (second follow-up, on fca99cb): no items open. Items 2 and 7 are resolved, so all 14 items are closed.
+
 Verdict (follow-up on eff97c5 and 867dc18): 2 items open. Item 2 (major) has one remaining false negative, in the upstream-`.tex` rule. Item 7 (minor): the Permissions sections now agree, but the procedure steps of the same two skills still say to ask. Items 1, 3, 4, 5, 6, 8, 9, 10 and 11 are resolved, and 12-14 were closed by the lead. The fixes introduced no new problem that I could find.
 
 Earlier verdict: changes requested. 4 major, 7 minor, 3 nit findings. Most of the major findings are in the known-answer gate. `quick.py` cannot run several of the condor scripts it is meant for. The stamp misses inputs that change what a script computes. The stamp also certifies the code as it is when the run ends, not the code that ran. In `check_docs.py`, the generated-file check cannot see more than half of the generated `.tex` files. The cmsplot move, the job tarball and the hook replacement are correct.
@@ -37,7 +39,7 @@ Suggested fix: run the quick job like the condor job. Unpack the same path list 
 
 ## 2. The stamp does not cover inputs that change what a script computes, or what the job ships
 Severity: major
-Status: open
+Status: resolved
 
 Where: `notes/Vpol_tt_semi_AN/quickstamp.py:14` and `:17-35`. The stamp hashes the script, the `make_*.py` it imports, the other modules of the AN directory, and `.py/.yaml/.h/.cc` under `analysis/bvana` and `analysis/studies/vpol`. Several other files change the results, or reach the job, without making the stamp stale.
 
@@ -68,6 +70,13 @@ Suggested fix: one path list, shared by `submit_an.py` (tarball) and `quickstamp
 > The rest checked correct: `SHIPPED` is the one list behind the tarball, the quick copy and the hash; `tar` and `shippedFiles` apply the same exclusions; the tarball has 313 members, including `test_polar.py`, the pilot manifest, `xsec.yaml`, `lumi_brilcalc.txt` and `cmsplot/__init__.py`, with no `.pyc` or `__pycache__`.
 
 **Reply 2 (team-lead, 2026-12-09):** Fixed as you suggest: a generated file is dropped only when its generator is the script itself. `numbers_precision.tex` is now hashed for `make_spinres` and still not for `make_precision`; `numbers_lumi.tex` stays hashed for `make_precision`.
+
+> Reviewer: resolved. I copied the `quickstamp.py` of fca99cb into the scratch clone and repeated the probes (`rev_wf/hashprobe.py`):
+> - For `make_spinres`, a change to `numbers_precision.tex` now makes the stamp stale, while a change to its own output `numbers_spinres.tex` leaves it valid.
+> - For `make_precision`, `numbers_precision.tex` (its own output) leaves the stamp valid and `numbers_lumi.tex` makes it stale.
+> - For `make_bkgreq`, its own `numbers_bkgreq.tex` leaves the stamp valid and `numbers_lumi.tex` makes it stale.
+>
+> `rev_wf/fnscan.py` now finds no script that reads, through `readNumbers`, a number file it does not hash. The new rule can only add files to the hash (an imported script's outputs now count), so it cannot open a new gap.
 
 ## 3. The stamp certifies the code as it is when the run ends, not the code that ran
 Severity: major
@@ -127,7 +136,7 @@ Suggested fix: add the plugin installation for the main checkout to the steps af
 
 ## 7. The submission budget rule in CLAUDE.md contradicts the project skills
 Severity: minor
-Status: open
+Status: resolved
 
 `CLAUDE.md:58-59`: "the budget of the approved plan is the limit for submissions without asking". The user-level file agrees: ask only for "batch or storage use beyond the budget of the approved plan". The skills say otherwise:
 - `.claude/skills/cms-production/SKILL.md:16`: "**Ask first, every time:** real submissions".
@@ -153,6 +162,12 @@ An agent following CLAUDE.md submits without asking, while one following the ski
 > A smaller difference: for analysis condor runs the gate is a local smoke test, not a pilot job whose output is inspected. The user-level *Work packages* step 5 asks for an inspected pilot before any batch scale-out. If the smoke test is meant to be the pilot, say so in `bvana-analysis/SKILL.md:33`.
 
 **Reply 2 (team-lead, 2026-12-09):** Fixed: the four procedure lines now refer to *Permissions* (cms-production steps 2, 3 and the resubmission line; bvana-analysis step 3), and analysis condor runs also start with one inspected job, as the user-level file asks.
+
+> Reviewer: resolved. At fca99cb, CLAUDE.md *Resources*, the two Permissions sections and the procedure steps all give the same rule:
+> - `cms-production/SKILL.md`: step 2 asks "where *Permissions* requires it", step 3 starts with a pilot job whose output is inspected, and the resubmission line reads "once without asking, *Permissions*".
+> - `bvana-analysis/SKILL.md`: Permissions requires a local smoke test and an inspected pilot job, and step 3 says "asking where *Permissions* requires it … one job first whose output is inspected".
+>
+> A grep for `OK`, `(ask)`, `ask to` and `every time` in the two skills, `an-writing` and `CLAUDE.md` finds no statement left that contradicts the rule.
 
 ## 8. CLAUDE.md puts `brilcalc` in the dev env
 Severity: minor

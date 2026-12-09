@@ -49,5 +49,8 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   other `make_*.py`, the hand-written sections and the script's own outputs; upstream generated numbers that a script
   names are covered. Not covered: the record files, and which arguments or mode were run (printed at submission). A
   subsample mode for slow scripts comes with the records package (iteration five).
+- 2026-12-09: the plans of the closed rounds 3 and 4 and the implemented workflow proposal are deleted from
+  `planning/` (they are in git history; what is kept is in the journal); the code-reuse audit stays as
+  `planning/library_audit.md` until the library work package is done.
 - 2026-12-09: the pre-commit hook checks the working tree, not the staged content (accepted: the check is about the
   repository's state, and a partial commit is rare here).

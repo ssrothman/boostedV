@@ -47,7 +47,7 @@ recorded in the journal for the earlier rounds.
 Each has its method card (user-level CLAUDE.md, *Work packages*). New methods get a design check before code.
 
 ### WP0 Library (first; rewrites depend on it)
-Item F of the workflow proposal: a study package in `analysis/bvana/` (records loader with event joins, pooling and
+The audit is `planning/library_audit.md` (its §3 lists the functions): a study package in `analysis/bvana/` (records loader with event joins, pooling and
 the subsample mode that `quick.py` needs; constants; `dataCov`, `projectedPrecision`, `fitFixed`, `pullSummary`;
 table writer; one condor job writer), each with a known-answer test; `make_estimators`' shared functions move there;
 the seven dead scripts and the generated files nothing reads are deleted.

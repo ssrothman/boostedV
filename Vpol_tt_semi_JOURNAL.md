@@ -9,6 +9,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-03 Review round 3: agent reviews](#2026-12-03-review-round-3-agent-reviews)
 - [2026-12-05 Review round 4](#2026-12-05-review-round-4)
 - [2026-12-08 Round 4 closing reviews](#2026-12-08-round-4-closing-reviews)
+- [2026-12-09 Iteration five: workflow upgrade](#2026-12-09-iteration-five-workflow-upgrade)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -316,3 +317,33 @@ Final read (23 items), fresh read (22), and three code reviews (agent-review-4-c
   sample A/B and the assumed production-model difference (question 12), the baseline (pT, |η|) binning, the recoil
   default (question 13).
 
+## 2026-12-09 Iteration five: workflow upgrade
+Steps 1–3 of `Vpol_tt_semi_step_5.md`; the proposal and its drafts are in git history (`2939dba`).
+- **Why** (audit of round 4): 123 review items, 61% of them conceptual, statistical or implementation errors (25 of
+  the 28 most severe); six validations could not fail by construction; no unit test had caught a real bug before
+  review while about 75 mutants were written; 281 AN condor submissions, 104 aborted, 194 for one script. The same
+  recipes were retyped across 50 `make_*.py` with drifting definitions (`planning/library_audit.md`).
+- **Decisions (user):** tests only for library numerics, against a known answer, mutation checks on demand; generic
+  rules in the user-level `~/.claude/CLAUDE.md`; the whole proposal approved; the known-answer gate enforced in
+  `submit_an.py`; submissions within an approved plan's budget need no asking (productions and analysis condor runs
+  included).
+- **Done:**
+  - plugins `general-kit` and `cms-kit` replace the local skills, agents and hooks (hook parity checked on 84
+    commands: the new hooks are never looser); `cmsplot` from the `simon-cmsplot` submodule; registry in
+    `analysis/bvana/processes.yaml`;
+  - CLAUDE.md split (how to work: user level; project facts and the *Project roles* table: here);
+  - work-package rules: method card, design check, validations seen to fail on a planted defect, known-answer run
+    before batch, result read against the prediction;
+  - `quick.py` + `quickstamp.py`: a script runs locally as its condor job would (job layout, coffea image), and
+    `submit_an.py` refuses a script without a stamp of the current code (`quickstamp.SHIPPED` is the one list of what
+    a job receives). Not covered: the record files, and which arguments were run (printed at submission);
+  - `tools/check_docs.py` (+ `.githooks/pre-commit`); README and status drift fixed. It lists 27 generated files that
+    nothing `\input`s: they go with the dead scripts in WP0;
+  - `bvana.polar.dataCov`, `fitFixed`, `projectedPrecision` with analytic tests (seen to fail on four planted
+    defects): the first functions of the library work package;
+  - marketplace branch `workflow-v2` (general-kit 0.8.0, cms-kit 0.7.2) for the user to merge.
+- **Review:** `reviews/20261209-workflow-upgrade.md`, 14 items (4 major: the quick run could not run several condor
+  scripts, the stamp missed inputs, it stamped code that had not run, `check_docs` missed 73 generated files), all
+  closed after two follow-ups.
+- **Open, for the user after the merge:** `git config core.hooksPath .githooks`; `claude plugin install` of both
+  plugins in the main checkout; `pip install --no-deps -e simon-cmsplot` in the dev env; merging `workflow-v2`.
