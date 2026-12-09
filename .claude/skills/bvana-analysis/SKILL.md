@@ -9,6 +9,24 @@ Reference: `analysis/README.md` (entry points, config keys, expression levels, o
 each module's / script's docstring (`--help`). This skill is the operating procedure. Check the scripts table before
 writing a new script.
 
+## Library
+Logic lives in `analysis/bvana/` once; scripts (here and in `notes/<AN>/`) parse arguments, call it and write outputs.
+Search it before writing a function (`grep -n '^def ' analysis/bvana/<module>.py`; each module's docstring states its
+conventions):
+| Need | Module |
+|---|---|
+| spin-density matrix from decay angles; from E1C moments; joint matrix of two bosons | `spin.py`; `polar.py`; `joint.py` |
+| intervals in the physical region | `intervals.py` |
+| boosts into a jet-axis rest frame, angular helpers, neutrino pz | `frames.py`, `kinematics.py`, `neutrino.py` |
+| EEC tables of the NANO, correlators from stored constituents | `eec.py`, `ceec.py`, `eecext.py` |
+| truth matching; jet and lepton selections of ZX_careful | `truth.py`; `settledjet.py`, `jetstudy.py`, `b2bselect.py`, `bkgstudy.py` |
+| configuration, expressions, regions, histograms, per-jet tables, the processor | `config.py`, `expr.py`, `region.py`, `histograms.py`, `tables.py`, `processor.py` |
+| sample registry and normalisation, plotting | `samples.py`, `plotting.py` (`processes.yaml`) |
+| condor submission | `utilities/condor.py` |
+
+The second script that needs a piece of logic moves it here with a known-answer test; a new function is named in the
+method card (*reuse*) before it is written.
+
 ## Permissions
 - **Without asking:** local `run.py` (on `--files` or a `--tag`), `rescale.py`, studies and plotting scripts writing to
   scratch or `plots/`, unit tests; condor with `--dryrun`, `condor.py status`, `condor.py collect` with no job missing.
@@ -69,12 +87,14 @@ scratch, or use the CMSSW python with `handler=uproot.source.xrootd.XRootDSource
 - Sizing, `/loop` monitoring and idle jobs: `general-kit:batch-jobs`.
 
 ## Tests
+- Tests are for library numerics and algorithms, each against a known answer (an analytic value, an injected truth, an
+  independent implementation); none for configuration, wiring, formatting or scripts.
 - Run the affected test modules: `python3 -m unittest tests.test_<module>` (from `analysis/`). Real-file checks:
   `ANALYSIS_TEST_NANO`, `ANALYSIS_TEST_EECNANO`, `ANALYSIS_TEST_STEP6NANO`.
 - The full suite (`python3 -m unittest discover -s tests`) peaks at ~4.8 GB and is OOM-killed on a loaded LPC node:
   exit 137, output stops mid-dots, no `Ran N tests` line. Capture the output to a file and check the exit code; on 137
   check `free -g` and rerun before suspecting the code.
-- Mutation checks: `general-kit:mutation-testing` (`mutate.py` on a scratch copy).
+- Mutation checks only when a specific test is in doubt: `general-kit:mutation-testing` (`mutate.py` on a scratch copy).
 
 ## Review
 `general-kit:review-dialogue`; review file `reviews/<YYYYMMDD>-<topic>.md`, or `<AN>/agent-review-<N>-<topic>.md` for
