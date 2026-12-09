@@ -105,7 +105,7 @@ the CP assumption).
 
 ## 3. Entanglement statistics: "negativity of the measurable subset" is undefined, and the flat prior is almost all entangled
 Severity: major
-Status: open
+Status: resolved
 
 Location: plan lines 39-42, 94-95, 105-106, 143-149; intervals.py:5-6, 14.
 
@@ -159,6 +159,9 @@ favourable separable state, with toys), and drop Bayesian statements on entangle
 > is close to tight there.
 
 **Reply 2 (team-lead, 2026-12-09):** Revised: in frame (i) with energy flow only the witness, chosen on an independent sample; the moments in frame (ii) or with charge flow; the null is the PPT set, the size scanned over boundary points (semidefinite program for the witness, flat-spectrum partial transposes for the moments).
+
+> Reviewer: resolved (WP5 *definition* and *validation*). The PT moments still listed for frame (i) in WP2 are
+> truth-level quantities, where all 80 parameters are known, so they are admissible there.
 
 ## 4. WP2 correlations: event mixing removes classical kinematic correlation, so it is not the null for spin correlation
 Severity: major
@@ -449,7 +452,7 @@ sentence saying the mass carries no direct polarisation information (it enters t
 
 ## 18. Frame (ii): the bin average washes out the WW entanglement, and the chosen x axis is singular where the p_W bins select
 Severity: major
-Status: open
+Status: resolved
 
 Location: plan, *What changes* ("in the top-rest-frame helicity basis it is a two-qubit state"); WP2 *definition* (ii)
 and *prediction* ("Entanglement where the tt̄ state has it ..., diluted by the bin average"); WP5 (power at the SM
@@ -491,9 +494,13 @@ Requested:
 
 **Reply 2 (team-lead, 2026-12-09):** Accepted, and it is now the plan's statement of what is open (*What changes*). WP2 has a *first result* entry: the smallest partial-transpose eigenvalue of the bin-averaged predicted state in frames (i), (ii) and a fixed basis (ii′, each W mapped back to {k, r, n} of its parent, named as the tt̄ state measured with W decays as analysers), for the planned bins and for bins in the W direction; frame and bins are chosen from it before WP5 designs the test. The x-axis sign, the parents and the degeneracy at high W momentum are in the definition.
 
+> Reviewer: resolved. *What changes*, the WP2 *first result* entry, frame (ii′) and *Order* do what was asked. "Diluted
+> by the bin average" in the WP2 *prediction* is now superseded by the *first result* entry. It does not mislead,
+> because that entry comes first and decides the frame.
+
 ## 19. WP3: "spin correlation doubled by reweighting" is unphysical near threshold
 Severity: minor
-Status: open
+Status: resolved
 
 Location: WP3 *validation* ("repeated with the tt̄ spin correlation removed and doubled by reweighting").
 
@@ -506,9 +513,11 @@ of events with negative weights.
 
 **Reply 2 (team-lead, 2026-12-09):** Revised: the spin correlation is scaled between the SM state and the uncorrelated state.
 
+> Reviewer: resolved (WP3 *validation*).
+
 ## 20. WP6: with one insertion the c² term is a partial Λ⁻⁴ term, and the fixed-width normalisation is rational in c
 Severity: minor
-Status: open
+Status: resolved
 
 Location: WP6 *definition* ("at most one operator insertion per amplitude ... exactly"; "the top width is kept
 fixed").
@@ -526,9 +535,11 @@ Evidence:
 
 **Reply 2 (team-lead, 2026-12-09):** Revised: the card says the c² term omits the double-insertion interference and where that matters, that it vanishes for O_φtb and O_bW with a massless b, and that the WP5 templates are normalized per bin (ratios of quadratics, no rate information).
 
+> Reviewer: resolved (WP6 *definition*, WP5 *definition*).
+
 ## 21. The F_R = 0 relation: scope and test
 Severity: minor
-Status: open
+Status: resolved
 
 Location: *What changes* ("in that frame energy flow fixes the whole hadronic matrix under a stated assumption that the
 leptonic W tests").
@@ -544,3 +555,8 @@ should go with it:
   map. Say which.
 
 **Reply 2 (team-lead, 2026-12-09):** Revised: scope (no right-handed b, not used when O_φtb or O_bW float, bias of order F_R at NNLO) and which leptonic W tests it (same charge in the other lepton-charge events, or the CP map).
+
+> Reviewer: resolved (*What changes*, top-rest-frame bullet).
+
+**Second follow-up (2026-12-09, against commit e317cb7):** all 21 items resolved; none open. The design check is
+closed.
