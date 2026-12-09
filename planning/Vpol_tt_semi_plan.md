@@ -146,6 +146,45 @@ What the abstracts suggest, **none of it verified** (no full text read), and how
   analytic tt̄ spin matrix, the witness and moment estimators (U-statistics over distinct events).
 - *cost*: local or a few AN condor jobs; no new production.
 
+### WP2b Entanglement of the W pair: method after the first result
+First result of WP2 (200k inclusive hard-process events, `analysis/studies/vpol/wwState.py`; 4M-event run pending):
+the LO prediction of `bvana.ttspin` describes the MadGraph decay angles (χ² per parameter about 1 in the 80 parameters
+per frame and bin), and the bin-averaged W pair state is separable in every basis for inclusive and m(tt̄) bins.
+- *definition*: for each event with kinematics ξ = (β, cos Θ, initial state, the two W directions q₁, q₂ in their
+  parents' rest frames), the predicted state ρ(ξ) = (K₁⊗K₂) ρ_tt̄ (K₁⊗K₂)†, normalised, in a triad per W. The
+  measurable parameters are Θ_ab with a, b over the nine-element basis of `bvana.joint` (index 0 the unit term, 1–5
+  rank 2, 6–8 rank 1); a W without sign information on its fermion (the hadronic W measured by energy flow) gives
+  only indices 0–5. Dropping the rank-1 parameters of one W is the map Λ = (identity + time reversal)/2 on that W,
+  which is positive and trace preserving, so (Λ⊗1) of a separable state is separable (hence a positive operator
+  with a positive partial transpose). Witness per event: the projector P(ξ) on the lowest eigenvector of
+  (Λ⊗1)ρ(ξ) or of its partial transpose, whichever eigenvalue λ(ξ) is lower (for the transpose, the partial
+  transpose of the projector), expressed as coefficients c_ab(ξ) = Tr[P B_a⊗B_b], zero for the dropped indices.
+  Estimator: w = Σ_ab c_ab(ξ) f_a(Ω₁) f_b(Ω₂) with f the dual functions of the decay angles (E[f_a f_b | ξ] =
+  Θ_ab(ξ) for any state), and its mean over the events of a region. Statement tested: if the conditional state
+  ρ_true(ξ) is separable for every ξ, then E[w] ≥ 0, whatever the prediction used to build c (the prediction decides
+  the power, not the validity). A negative mean rejects "separable at every ξ". The statement is the same in every
+  choice of triads (a local rotation per event).
+- *binned alternative* (transparent, closer to the tt̄ analyses): the bin-averaged state in bins where it stays
+  entangled: at threshold in the basis with z = q and x toward the other W's direction, in bins of the angle between
+  the two W; at high m(tt̄) and central production in the {n, r, k} basis in bins of the two W directions; single
+  cone pairs in a fixed basis. Each bin is its own state; witness values of bins are combined, states are not.
+- *prediction* (LO, hard process, 200k events): E[w] = E[λ] = −0.164 for m(tt̄) < 400 GeV with the rank-1 parameters
+  of both W (measured −0.160 ± 0.009), −0.067 with those of the leptonic W only (measured −0.070 ± 0.008), −0.034
+  with neither (measured −0.013 ± 0.012: no sensitivity); inclusive −0.057 and −0.021; m(tt̄) > 800 GeV and
+  |cos Θ| < 0.4: −0.171 and −0.067. Per-event rms of w: 1.3 to 1.9.
+- *validation*: non-negativity of Σ c_ab Θ_ab on random product states for every pattern of dropped parameters
+  (seen to fail when a wrong set of indices is dropped); E[w] = E[λ] on the MadGraph events (independent of the
+  prediction's code only through the events); a sample without tt̄ spin correlation (reweighted, WP3) must give
+  E[w] ≥ 0 within its uncertainty, and so must events with the two W taken from different events; the binned
+  alternative on the same events.
+- *open, for later work packages*: the dependence of ξ on reconstructed quantities (the witness built from
+  reconstructed ξ is still valid if c depends only on ξ_reco and the null is "separable at every ξ_reco", which bin
+  migration of a separable state cannot violate, to be checked); the energy-flow estimators replace f_a for the
+  hadronic W (their expectation is linear in Θ through the response, so c is composed with the response);
+  backgrounds and wrong assignments are separable admixtures only if they carry no spin correlation of their own.
+- *reuse*: `bvana.ttspin` (correlationLO, rhoWW, predictWW, measurable, witness), `bvana.joint` (dual functions).
+- *cost*: minutes locally per 200k events; one condor job of under an hour for 4M.
+
 ### WP3 Observables and their calibration (objective 2)
 - *definition*: for each observable O and each parameter θ, per topology and bin: the response matrix, the
   information per event relative to (a) the parton-level decay angles and (b) the in-jet bound, and the shift of the
