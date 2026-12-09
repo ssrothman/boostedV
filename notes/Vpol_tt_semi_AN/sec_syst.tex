@@ -11,69 +11,64 @@ at generator level, and describes how the measurement constrains them. The detec
 \paragraph{Method.} The same LHE events are showered with a varied model and fitted as pseudo-data with the nominal
 response; the difference from the fit of the nominal sample is the effect of the model on the measurement
 (\code{make\_syst.py}). For the final- and initial-state renormalisation scales (FSR, ISR), which Pythia provides as event
-weights, the response is instead recomputed with the weights and applied to the nominal pseudo-data. The five even
+weights, the response is instead recomputed with the weights and applied to the nominal pseudo-data; to first order
+this has the opposite sign of the shift of varied data fitted with the nominal response, the convention of the shower
+models. The five even
 parameters are fitted with the odd ones fixed. The MC uncertainty of a shift comes from a Poisson bootstrap
 in which an LHE event has the same bootstrap weight in the nominal and the varied sample, so that the shared hard
 processes cancel and only the independent showers contribute. Every shift is also given in units of the statistical
 precision of the measurement per $100\fbinv$.
 
-\paragraph{Results.} Table~\ref{tab:systhadlarge} gives the shifts for the template sample \code{TTsemi\_tmpl0}
-($4\times10^5$ LHE events, the size of one template sample; statistical precision per $100\fbinv$ \systLargeStatRhoZeroplus{} on
-$\rhoz$ for the $W^+$), showered again with the nominal model, with CP5-CR2 and with Herwig~7, and with the scale weights. Table~\ref{tab:systhad} gives
-the full set of variations on the smaller sample \code{TTsemi} (a few thousand $W$ jets per charge), where only large
-effects are resolved.
+\paragraph{Results.} Table~\ref{tab:systhad} gives the shifts on the 4M-event nominal sample (ten LHE samples, every
+variation showered from the same LHE events; statistical precision per $100\fbinv$ \systStatRhoZeroplus{} on $\rhoz$ for the
+$W^+$).
 \begin{itemize}
-\item The largest shifts are of order 0.05--0.1 in $\rhoz$, i.e.\ five to ten times the statistical precision per
-$100\fbinv$: Herwig~7 moves $\rhoz$ by $\systLargeHerwigRhoZeroplus\pm\systLargeHerwigRhoZeroErrplus$ ($W^+$) and
-$\systLargeHerwigRhoZerominus\pm\systLargeHerwigRhoZeroErrminus$ ($W^-$); CP5-CR2 by
-$\systLargeCRtwoRhoZeroplus\pm\systLargeCRtwoRhoZeroErrplus$ and
-$\systLargeCRtwoRhoZerominus\pm\systLargeCRtwoRhoZeroErrminus$; the FSR scale $\times2$ by
-$\systLargeFsrUpRhoZeroplus\pm\systLargeFsrUpRhoZeroErrplus$ and
-$\systLargeFsrUpRhoZerominus\pm\systLargeFsrUpRhoZeroErrminus$. The ISR scale moves $\rhoz$ by about $0.01$.
-\item The shower and hadronisation model is therefore the dominant uncertainty of the hadronic measurement as designed
-here, and it must be constrained in data (below and Section~\ref{sec:plan}) rather than taken from the spread of models.
-\item \emph{An unresolved tension.} The even parameters are CP-even, and the shower of a $W^-$ decay is the CP mirror of
-that of a $W^+$ decay, so the shifts of the two charges are expected to agree up to effects of the (not CP-symmetric)
-proton remnants. For Herwig~7 they differ by \systLargeHerwigChargeDiff{} standard deviations of their MC uncertainties and for CP5-CR2 by \systLargeCRtwoChargeDiff;
-the mean of $\hat P_2$ of the selected jets also shifts differently for the two charges (by
-$\systLargeHerwigMeanPTwoplus$ and $\systLargeHerwigMeanPTwominus$ for Herwig~7; MC uncertainty not evaluated). The independent smaller sample (Table~\ref{tab:systhad}) shows the
-same ordering (Herwig~7: $\systHerwigRhoZeroplus$ and $\systHerwigRhoZerominus$; CP5-CR2: $\systCRtwoRhoZeroplus$ and
-$\systCRtwoRhoZerominus$), with uncertainties too large to resolve it. Whether it is a fluctuation or a charge-dependent
-effect of the models (for example the colour connection of the $b$ quark to the proton remnants, which differs for the
-top and the antitop in $q\bar q\to t\bar t$) is not yet established; until it is, the shifts of the two charges are quoted
-separately.
-\item \emph{Null test.} The large sample showered again with the nominal model and other seeds (row ``other seeds'')
-shifts $\rhoz$ by $\systLargeReseedRhoZeroplus\pm\systLargeReseedRhoZeroErrplus$ ($W^+$) and
-$\systLargeReseedRhoZerominus\pm\systLargeReseedRhoZeroErrminus$ ($W^-$), and $\Re D$ by
-$\systLargeReseedReDplus\pm\systLargeReseedReDErrplus$ and $\systLargeReseedReDminus\pm\systLargeReseedReDErrminus$:
-compatible with zero, and its two charges agree (\systLargeReseedChargeDiff{} standard deviations). The bootstrap MC
-uncertainties are therefore adequate where the charge tension above is seen, and the tension is not an artefact of
-underestimated MC uncertainties. On the smaller sample one reseed shift ($\Re D$ of the $W^-$,
-$\systReseedReDminus\pm\systReseedReDErrminus$) is 2.4 MC standard deviations from zero, within what six shifts give.
-\item Switching off colour reconnection or multiparton interactions, extreme variations that bound the models, moves
-$\rhoz$ by $\systCRoffRhoZeroplus\pm\systCRoffRhoZeroErrplus$ and $\systMPIoffRhoZeroplus\pm\systMPIoffRhoZeroErrplus$
-($W^+$, smaller sample): the energy flow of the jet is sensitive to the soft activity that overlaps it.
-\item The FSR scale $\times\frac12$ has the largest MC uncertainties (its event weights are large):
-$\systLargeFsrDownRhoZeroplus\pm\systLargeFsrDownRhoZeroErrplus$ and
-$\systLargeFsrDownRhoZerominus\pm\systLargeFsrDownRhoZeroErrminus$ on $\rhoz$, $\systLargeFsrDownReDplus\pm
-\systLargeFsrDownReDErrplus$ on $\Re D$ for the $W^+$ (Table~\ref{tab:systhadlarge}).
+\item \emph{Null test.} The nominal model showered again with other seeds moves $\rhoz$ by
+$\systReseedRhoZeroplus\pm\systReseedRhoZeroErrplus$ ($W^+$) and $\systReseedRhoZerominus\pm\systReseedRhoZeroErrminus$
+($W^-$), and $\Re D$ by $\systReseedReDplus\pm\systReseedReDErrplus$ and $\systReseedReDminus\pm\systReseedReDErrminus$:
+compatible with zero. This is one draw per charge, and the rows of Table~\ref{tab:variants} that show the same reseed are
+fits of the same events, not independent draws: a single reseed checks the bootstrap MC uncertainty only at the level of
+one standard deviation. The size of the bootstrap uncertainty is tested with the ten LHE samples of the 4M-event set,
+which have no common events (\code{make\_mccheck.py}): each shift is computed in each sample separately, and the
+standard deviation of the ten shifts is compared with the root-mean-square of their bootstrap uncertainties. The ratio
+is \mccHerwigRhoZeroRatio{} and \mccHerwigReDRatio{} for the Herwig~7 shifts of $\rhoz$ and $\Re D$,
+\mccCPFiveCRtwoRhoZeroRatio{} and \mccCPFiveCRtwoReDRatio{} for CP5-CR2, and \mccReseedRhoZeroRatio{} and
+\mccReseedReDRatio{} for the reseed, each with a statistical uncertainty of \mccRatioErr{} from ten samples: all compatible
+with one within that uncertainty (the six ratios are correlated through the shared nominal samples).
+\item \emph{Shower and hadronisation models.} Herwig~7 moves $\rhoz$ by $\systHerwigRhoZeroplus\pm\systHerwigRhoZeroErrplus$
+($W^+$) and $\systHerwigRhoZerominus\pm\systHerwigRhoZeroErrminus$ ($W^-$), about six times the statistical precision per
+$100\fbinv$; CP5-CR2 by $\systCRtwoRhoZeroplus\pm\systCRtwoRhoZeroErrplus$ and
+$\systCRtwoRhoZerominus\pm\systCRtwoRhoZeroErrminus$; the Vincia shower by $\systVinciaRhoZeroplus\pm\systVinciaRhoZeroErrplus$
+and $\systVinciaRhoZerominus\pm\systVinciaRhoZeroErrminus$; the CP5 eigentunes and CP5-CR1 by at most about two
+statistical standard deviations.
+\item \emph{FSR scale.} With the mass window the FSR scale $\times2$ moves $\rhoz$ by
+$\systFsrUpRhoZeroplus\pm\systFsrUpRhoZeroErrplus$ and $\systFsrUpRhoZerominus\pm\systFsrUpRhoZeroErrminus$, and the scale
+$\times\frac12$ by $\systFsrDownRhoZeroplus\pm\systFsrDownRhoZeroErrplus$ and
+$\systFsrDownRhoZerominus\pm\systFsrDownRhoZeroErrminus$ (its event weights are large, hence its larger MC uncertainty).
+The ISR scale moves $\rhoz$ by about one statistical standard deviation.
+\item \emph{Extremes.} Switching off colour reconnection or multiparton interactions, variations that bound the models
+rather than estimate their uncertainty, moves $\rhoz$ by $\systCRoffRhoZeroplus\pm\systCRoffRhoZeroErrplus$ and
+$\systMPIoffRhoZeroplus\pm\systMPIoffRhoZeroErrplus$ ($W^+$): the energy flow of the jet is sensitive to the soft activity that
+overlaps it.
+\item \emph{The two charges agree.} The even parameters are CP-even and the shower of a $W^-$ decay is the CP mirror of that
+of a $W^+$ decay, so their shifts should agree up to effects of the proton remnants. For every variation they agree within
+the MC uncertainties (Herwig~7: \systHerwigChargeDiff{} standard deviations; CP5-CR2: \systCRtwoChargeDiff; Vincia:
+\systVinciaChargeDiff).
+\item The FSR scale and the shower and hadronisation model are therefore the dominant uncertainties of the hadronic
+measurement as designed here. Herwig~7 differs from Pythia in both the shower and the hadronisation; that the
+hadronisation dominates, because Vincia (another shower with the same Lund strings) shifts $\rhoz$ little, is an
+inference, to be tested with the stages of Appendix~\ref{app:hadronisation} run with Herwig~7's cluster model. These
+uncertainties must be constrained in data (below and Section~\ref{sec:plan}) rather than taken from the spread
+of models.
 \end{itemize}
 
 \begin{table}[htbp]
 \centering
 \caption{Shifts of the fitted $\rhoz$, $\Re\rho_{+-}$ and $\Re D$ of the hadronic $W$ under variations of the parton shower
-and hadronisation model (``other seeds'': the nominal model showered again, a null test of the MC uncertainties),
-template sample \code{TTsemi\_tmpl0} ($W$ jets after the generator-level selection with the mass
-window, $200\leq\ptW<450\GeV$), with their MC uncertainty (bootstrap common to the nominal and the varied sample) and, in
-brackets, their size in units of the statistical precision per $100\fbinv$.}
-\label{tab:systhadlarge}
-\resizebox{\textwidth}{!}{\input{syst_table_had_TTsemi_tmpl0.tex}}
-\end{table}
-
-\begin{table}[htbp]
-\centering
-\caption{As Table~\ref{tab:systhadlarge}, for all variations on the smaller sample \code{TTsemi}. ``Other seeds'' is the
-nominal model showered again, a check of the MC uncertainties: its shifts must be compatible with zero.}
+and hadronisation model (``other seeds'': the nominal model showered again, a null test of the MC uncertainties), 4M-event
+nominal sample ($W$ jets after the generator-level selection with the mass window, $200\leq\ptW<450\GeV$), with their MC
+uncertainty (bootstrap with one weight per LHE event, common to the nominal and the varied sample) and, in brackets, their
+size in units of the statistical precision per $100\fbinv$.}
 \label{tab:systhad}
 \resizebox{\textwidth}{!}{\input{syst_table_had.tex}}
 \end{table}
@@ -83,60 +78,113 @@ nominal model showered again, a check of the MC uncertainties: its shifts must b
 moves into and out of the jet, and this depends on the decay asymmetry: an asymmetric decay with a soft, wide-angle quark
 loses more energy out of the jet and falls out of the window more often. The same FSR weights evaluated without the window
 (\code{make\_syst.py --nowindow}, same events, same bootstrap) separate the two effects. Without the window the FSR scale
-$\times2$ moves $\rhoz$ by $\systLargeNoWinFsrUpRhoZeroplus\pm\systLargeNoWinFsrUpRhoZeroErrplus$ ($W^+$) and
-$\systLargeNoWinFsrUpRhoZerominus\pm\systLargeNoWinFsrUpRhoZeroErrminus$ ($W^-$), against
-$\systLargeFsrUpRhoZeroplus\pm\systLargeFsrUpRhoZeroErrplus$ and $\systLargeFsrUpRhoZerominus\pm\systLargeFsrUpRhoZeroErrminus$
-with it (Table~\ref{tab:systnowin}): the FSR dependence of the response comes mostly from the window. Without the window the
-scale $\times\frac12$ gives $\systLargeNoWinFsrDownRhoZeroplus\pm\systLargeNoWinFsrDownRhoZeroErrplus$ and
-$\systLargeNoWinFsrDownRhoZerominus\pm\systLargeNoWinFsrDownRhoZeroErrminus$, from independent events and of the same
-sign, together $2.7$ MC standard deviations from zero; this is a hint of an FSR dependence also without the window, to be
-followed up with a larger variation sample. The FSR dependence is to be constrained in situ: the
-jet-mass distribution of the selected $W$ jets, the energy profile of the jet and the rate of jets below the window all
-respond to the FSR scale and can be fitted together with $\rho$ (a nuisance parameter for the FSR scale with templates of
-these distributions).
+$\times2$ moves $\rhoz$ by $\systNoWinFsrUpRhoZeroplus\pm\systNoWinFsrUpRhoZeroErrplus$ ($W^+$) and
+$\systNoWinFsrUpRhoZerominus\pm\systNoWinFsrUpRhoZeroErrminus$ ($W^-$), against $\systFsrUpRhoZeroplus\pm\systFsrUpRhoZeroErrplus$
+and $\systFsrUpRhoZerominus\pm\systFsrUpRhoZeroErrminus$ with it, and the scale $\times\frac12$ by
+$\systNoWinFsrDownRhoZeroplus\pm\systNoWinFsrDownRhoZeroErrplus$ and $\systNoWinFsrDownRhoZerominus\pm
+\systNoWinFsrDownRhoZeroErrminus$ (Table~\ref{tab:systnowin}): the FSR dependence of the response comes mostly from the window. Without it the shifts under
+the scale $\times2$ have the same sign for both charges; combined over the two (independent events) they are
+$\systNoWinFsrUpRhoZeroComb\pm\systNoWinFsrUpRhoZeroCombErr$, \systNoWinFsrUpRhoZeroCombSig{} MC standard deviations
+(scale $\times\frac12$: $\systNoWinFsrDownRhoZeroComb\pm\systNoWinFsrDownRhoZeroCombErr$). A residual FSR dependence
+without the window of this size, small against the shift with it, is therefore suggested but not established; a sample
+showered with the varied scale, rather than reweighted, of the same LHE events would settle it.
+The FSR dependence is to be constrained in situ: the jet-mass distribution of the selected $W$ jets, the energy profile of
+the jet and the rate of jets below the window all respond to the FSR scale and can be fitted together with $\rho$ (a
+nuisance parameter for the FSR scale with templates of these distributions). The two-subjet observables of
+Section~\ref{sec:est:variants}, whose FSR dependence is several times smaller, are the alternative. With the same window
+and the same jets, the observable choice matters because the window acts through the response: which decays survive the
+window depends on FSR, and the shift is the change of the response's slope with respect to the harmonics, weighted by how
+strongly each observable follows the energy that FSR moves. The two-subjet observables are built from the two hardest
+subjets' directions and energy fractions, which the soft wide-angle radiation that decides the window changes little,
+while the energy-flow moments of all constituents follow it; that this is the cause is an inference, not a measured
+decomposition.
 
 \begin{table}[htbp]
 \centering
-\caption{As Table~\ref{tab:systhadlarge}, for the scale weights with the selection \emph{without} the mass window.}
+\caption{As Table~\ref{tab:systhad}, for the scale weights with the selection \emph{without} the mass window.}
 \label{tab:systnowin}
-\resizebox{\textwidth}{!}{\input{syst_table_had_TTsemi_tmpl0_nowindow.tex}}
+\resizebox{\textwidth}{!}{\input{syst_table_had_nowindow.tex}}
 \end{table}
 
 \subsection{The uncontained category}
-The $W$ jets with one decay quark outside the jet that pass the mass window (\contUncFracWindow\% of the $W$ jets) are a
-category of their own. A mismodelling of their rate by 20\% shifts $\rhoz$ by \contBiasRhoZeroWindowplus{} statistical
-standard deviations per $100\fbinv$ at fixed response (Section~\ref{sec:sel:cont}). Their rate cannot be fitted from the
-means of the energy-flow observables alone: a change of the rate changes those means almost exactly as a change of $\rhoz$
-does, and with the rate floating $\sigma(\rhoz)$ grows from $\contDegFlowFixedplus$ to $\contDegFlowFloatplus$ ($W^+$);
-for the $W^-$ the floating rate falls below the threshold of the constraint criterion and $\rhoz$ is declared
-unconstrained (Section~\ref{sec:sel:cont}). Adding the groomed and ungroomed jet mass and $M_2\pt^2$ as observables
-reduces the degeneracy but does not remove it: with them, $\sigma(\rhoz)$ is $\contDegMassFixedplus$ with the rate fixed
-and $\contDegMassFloatplus$ with it floating ($W^+$; $\contDegMassFixedminus$ and $\contDegMassFloatminus$ for the $W^-$;
-Table~\ref{tab:contmass}). A floating rate thus costs a factor of about three in the precision of $\rhoz$ even with the
-masses. The rate must therefore be constrained from outside the window (the jet-mass sideband and the
-$m_{\mathrm{SD}}$ distribution of the uncontained jets), and its residual uncertainty enters $\rhoz$ almost one to one;
-how well the sideband constrains it is to be studied with the detector-level samples.
-
-\begin{table}[htbp]
-\centering
-\caption{Precision of $\rhoz$ per $100\fbinv$ ($W$ jets in the mass window, generator level, debiased information) with
-the rate of the uncontained $W$ jets fixed or floating, for the seven energy-flow observables and with the jet masses
-and $M_2\pt^2$ added.}
-\label{tab:contmass}
-\input{containment_table_mass.tex}
-\end{table}
+The $W$ jets with one decay quark outside the jet that pass the mass window are a category whose rate the means of the
+energy-flow observables cannot constrain (Section~\ref{sec:sel:cont}); its residual uncertainty enters $\rhoz$ almost
+one to one, and the rate must be constrained from outside the window (the jet-mass sideband and the $m_{\mathrm{SD}}$
+distribution of the uncontained jets) to the level given there. How well the sideband constrains it is to be studied
+with the detector-level samples.
 
 \subsection{Production model}
 \label{sec:syst:model}
+The inclusive target is the fiducial one plus the simulated difference of Table~\ref{tab:truthfid}
+($\truthFidShiftRhoZeroPlus$ in $\rhoz$ at $200$--$300\GeV$ and several hundredths above). That difference is a property
+of the hard process (the correlation of the two tops), so the shower variations leave it unchanged and it is evaluated
+with the NLO $t\bar t$ samples of the plan (Section~\ref{sec:plan}); until then it is an uncertainty of the inclusive
+target of up to its full size, and none of the fiducial target.
 The reweighting changes the density matrix uniformly in a bin, while in nature the density matrix varies with the
-production kinematics; Section~\ref{sec:method:rwtest} measured the resulting bias with exactly polarized samples: about
-a tenth of the change of $\rhoz$ for an extreme change of the state, with a bias of the same sign, smaller but not
-significantly so, also for the longitudinal state. Binning in $\ptW$ and $|\eta_W|$ does not reduce it significantly. The
+production kinematics; Section~\ref{sec:method:rwtest} measured the resulting bias with exactly polarized samples: up to
+\fdBiasPerChange{} times the change of $\rhoz$ for an extreme change of the state (on independent halves), with a bias of the same sign, smaller but not
+significantly so, also for the longitudinal state. Whether binning in $\ptW$ and $|\eta_W|$ reduces it is not established (the binned
+fits are not used, Section~\ref{sec:method:rwtest}). The
 bias comes from the dependence of the density matrix on the production within a bin, which a reweighting with one density
 matrix per bin does not change; a local reweighting (Section~\ref{sec:method:rwtest}) or finer bins are the candidate
 remedies, and neither has yet been shown to remove it in an extraction. Until then the bias is a systematic uncertainty.
-The remaining production-model dependence (the top $\pt$ spectrum, next-to-leading-order (NLO) effects, the top mass) is evaluated with
-alternative samples (NLO $t\bar t$ with MadSpin decays, top $\pt$ reweighting, top-mass variations).
+The quark-dependent selection efficiency (Section~\ref{sec:methods}) is a production--decay correlation of the top decay
+in the hard process: within a bin of $\ptW$, which quark goes forward is correlated with the $W$ momentum, and the
+containment requirement turns this into an efficiency difference. It couples the fitted $\rhoz$ to the value at which
+$\Delta$ is fixed ($d\rhoz/d\Delta=\drespSlopeMeasplus$ in the measurement's configuration), which
+Section~\ref{sec:syst:foundation} carries with the data--simulation difference of $\Delta$ predicted from the measured
+helicity fractions (\fdDelta); how the correlation itself changes with the production model (NLO, top $\pt$) is evaluated
+with the NLO samples. That the correlation arises because a $W$ emitted backward in its top's rest frame has a lower
+laboratory $\pt$ and the opposite laboratory helicity is an inference, not a measured decomposition.
+The remaining production-model dependence (the top $\pt$ spectrum, next-to-leading-order (NLO) effects, the top mass) will be
+evaluated with alternative samples (NLO $t\bar t$ with MadSpin decays, top $\pt$ reweighting, top-mass variations); this is
+planned work (Section~\ref{sec:plan}).
+
+\subsection{The foundation tests as uncertainties}
+\label{sec:syst:foundation}
+The tests of the assumptions of the method (Sections~\ref{sec:sim:pol} and~\ref{sec:method:rwtest}) are about as precise
+as one statistical standard deviation of the measurement per $100\fbinv$, not well below the precision of the full
+Run~3 data set. Each test's result and MC precision are therefore carried forward as an uncertainty of $\rhoz$
+(Table~\ref{tab:foundation}, \code{make\_foundation.py}), compared with the statistical $\sigma(\rhoz)=\fdSigRun$ for
+\lumiTotal$\fbinv$. Two of the terms depend on choices that are still open (\code{Vpol\_tt\_semi\_QUESTIONS.md}), so
+the table gives their options and the total for each combination.
+\begin{itemize}
+\item \emph{Factorisation with independent showers}: \fdFactA{} (\fdFactARel$\sigma$) when the direct longitudinal side pools
+\code{TTsemi\_W0} and \code{TTsemi\_W0\_notrunc} (option A), \fdFactB{} (\fdFactBRel$\sigma$) with the untruncated sample
+alone (option B). Option A has the smaller MC error but includes a sample whose truncation lowers its $\rhoz$ in frame F
+(\psRhoZeroLongDirectplus{} and \psRhoZeroLongDirectminus{} against \mgLongNotrunc{} without truncation,
+Section~\ref{sec:sim:pol}); option B has no known bias.
+\item \emph{Weight truncation of the template samples}: \fdTrunc.
+\item \emph{Production model of the reweighting}: \fdBiasPerChange{} times the change of $\rhoz$ (with its MC uncertainty),
+applied to an assumed data--simulation difference of the laboratory $\rhoz$ until the NLO samples measure it: \fdModelTwo,
+\fdModelFive{} and \fdModelTen{} for an assumed $0.02$, $0.05$ and $0.10$.
+\item \emph{Spin-1 form}: the shift of $\rhoz$ when the pseudo-data lack the $l=3,4$ moments that the templates have
+(Section~\ref{sec:sim:decay}), \fdSpin{} (\fdSpinRel$\sigma$), the larger charge. Since this shift reflects the statistical
+noise of the templates' moments, which the template term of the statistical uncertainty already contains, the row
+counts it a second time; it is kept as a conservative overlap.
+\item \emph{The value at which $\Delta$ is fixed}: the slope $d\rhoz/d\Delta$ in the measurement's configuration times
+the difference of the predicted laboratory $\Delta$ with the measured and the simulated helicity fractions
+(\fdDeltaDiff, Appendix~\ref{app:top}): \fdDelta.
+\end{itemize}
+The total ranges from \fdTotalATwo{} (\fdTotalATwoRel{} statistical standard deviations; option A, $0.02$) to \fdTotalBTen{}
+(\fdTotalBTenRel; option B, $0.10$). The factorisation term dominates unless the production-model difference is large. It is mostly MC precision, from
+both sides of the comparison (each bootstrapped alone, $W^+$): with option A the weighted unpolarized sample dominates
+(\psFactFitRhoZeroErrWeightedplus{} against \psFactFitRhoZeroErrDirectplus{} for the direct side), with option B the two
+are comparable (\psFactNtFitRhoZeroErrDirectplus{} direct, \psFactNtFitRhoZeroErrWeightedplus{} weighted), so reducing
+it needs larger samples on both sides. For independent samples the two parts add in quadrature to the joint
+bootstrap, as they do (200 replicas each; for option A and the $W^-$ \psFactFitRhoZeroErrDirectminus{} and
+\psFactFitRhoZeroErrWeightedminus{} against a joint \psFactFitRhoZeroErrminus). The CP test of
+Section~\ref{sec:formalism:cp} bounds the CP-odd combinations of the two
+charge configurations and enters only their combination, not the measurement of either.
+
+\begin{table}[htbp]
+\centering
+\caption{The foundation tests carried forward as uncertainties of $\rhoz$ of the hadronic $W$, in absolute units and in
+units of the statistical uncertainty for \lumiTotal$\fbinv$, with the options of the two open choices (factorisation
+sample A or B, assumed production-model difference) and the total for each combination (\code{make\_foundation.py}).}
+\label{tab:foundation}
+\resizebox{\textwidth}{!}{\input{foundation_table.tex}}
+\end{table}
 
 \subsection{Template statistics}
 The finite size of the simulated sample enters the precision through the debiased information

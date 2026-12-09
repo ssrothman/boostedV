@@ -6,10 +6,28 @@ Environment: mambaforge dev.
 """
 import json
 import os
+import subprocess
 
 import numpy as np
 
 RECORDS = os.environ.get('VPOL_RECORDS', '/uscms_data/d3/srothman/vpolgen/records')   # env: condor jobs
+# condor jobs of submit_an.py --lazy: records missing from RECORDS are copied from this EOS directory when first read,
+# and the .npz files are deleted after reading, so that a job needs disk for one sample at a time
+EOS = os.environ.get('VPOL_EOS')
+
+
+def fetch(name):
+    """Path of the record file `name` in RECORDS, copied from EOS first when missing there (lazy jobs)."""
+    p = os.path.join(RECORDS, name)
+    if EOS and not os.path.exists(p):
+        subprocess.run(['xrdcp', '-s', EOS + '/' + name, p], check=False)
+    return p
+
+
+def release(p):
+    """Deletes a lazily fetched .npz after it has been read."""
+    if EOS and p.endswith('.npz') and os.path.exists(p):
+        os.remove(p)
 LUMI = 100.0                      # fb^-1, the luminosity of the projections
 PT_BINS = [200, 300, 450, 700, 1000]
 # channel: (LaTeX label, matplotlib label, samples, Petroff-10 colour)
@@ -21,15 +39,17 @@ CHARGES = ((1, '$W^+$', 'Plus', '#3f90da'), (-1, '$W^-$', 'Minus', '#bd1f01'))
 
 
 def meta(sample):
-    with open(os.path.join(RECORDS, sample + '_meta.json')) as f:
+    with open(fetch(sample + '_meta.json')) as f:
         return json.load(f)
 
 
 def load(sample, kind):
     """dict of numpy arrays of <sample>_<kind>.npz (kind 'jets' or 'truth'), plus 'w' = sigma L / N per row
     (events per LUMI)."""
-    with np.load(os.path.join(RECORDS, '%s_%s.npz' % (sample, kind))) as f:
+    p = fetch('%s_%s.npz' % (sample, kind))
+    with np.load(p) as f:
         d = {k: f[k] for k in f.files}
+    release(p)
     m = meta(sample)
     d['w'] = np.full(len(d['event']), m['sigma_pb'] * 1e3 * LUMI / m['nEvents'])
     return d
@@ -39,7 +59,7 @@ def loadChannel(channel, kind):
     """Concatenated records of a channel's samples (None if a sample is missing)."""
     parts = []
     for s in CHANNELS[channel][2]:
-        if not os.path.exists(os.path.join(RECORDS, '%s_%s.npz' % (s, kind))):
+        if not os.path.exists(fetch('%s_%s.npz' % (s, kind))):
             return None
         parts.append(load(s, kind))
     keys = set.intersection(*(set(p) for p in parts))
@@ -102,4 +122,4 @@ BKG_LABEL = {'Wj': r'$W(\ell\nu)$+jet'}
 
 
 def loadSample(sample, kind='jets'):
-    return load(sample, kind) if os.path.exists(os.path.join(RECORDS, '%s_%s.npz' % (sample, kind))) else None
+    return load(sample, kind) if os.path.exists(fetch('%s_%s.npz' % (sample, kind))) else None

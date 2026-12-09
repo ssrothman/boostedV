@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
-from anNumbers import writeNumbers
+from anNumbers import power10, readNumbers, writeNumbers
 
 
 class WriteNumbers(unittest.TestCase):
@@ -41,6 +41,22 @@ class WriteNumbers(unittest.TestCase):
 
         self.assertEqual(build(['numbers_x']).returncode, 0)
         self.assertNotEqual(build(['numbers_x', 'numbers_y']).returncode, 0)    # the same name in two files
+
+
+class TestPower10(unittest.TestCase):
+    def test_format(self):
+        self.assertEqual(power10(1e-12), '\\ensuremath{10^{-12}}')
+        self.assertEqual(power10(5e-14), '\\ensuremath{5\\times10^{-14}}')
+        self.assertEqual(power10(9.7e-13), '\\ensuremath{10^{-12}}')     # mantissa rounds up to 10
+        self.assertEqual(power10(2.4e-3), '\\ensuremath{2\\times10^{-3}}')
+
+class TestReadNumbers(unittest.TestCase):
+    def test_braces_kept(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'numbers_t.tex')
+            with open(p, 'w') as f:
+                f.write('\\newcommand{\\aB}{0.5}\n\\newcommand{\\cD}{\\ensuremath{5\\times10^{-14}}}\n')
+            self.assertEqual(readNumbers(p), {'aB': '0.5', 'cD': '\\ensuremath{5\\times10^{-14}}'})
 
 
 if __name__ == '__main__':

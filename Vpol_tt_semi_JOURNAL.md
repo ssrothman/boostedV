@@ -7,6 +7,8 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-02 WP4 full-sim pilot prepared](#2026-12-02-wp4-full-sim-pilot-prepared)
 - [2026-12-03 Review round 3](#2026-12-03-review-round-3)
 - [2026-12-03 Review round 3: agent reviews](#2026-12-03-review-round-3-agent-reviews)
+- [2026-12-05 Review round 4](#2026-12-05-review-round-4)
+- [2026-12-08 Round 4 closing reviews](#2026-12-08-round-4-closing-reviews)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -185,3 +187,132 @@ Substance review (`reviewer`, commits 9ee53f0..bc79e29) and reader review (`an-r
   Only nominal pp runs (user): the 2026 golden JSON shares no run with `Cert_Collisions2026_lowPU.json` (52 runs,
   2.12 fb⁻¹ = PPD era C 2.11), `_lowE.json` (8 runs, 0.003) or `_RefToRef_PU7_nomE13p6TeV.json` (2 runs, 0.09), so the
   25.84 fb⁻¹ is already nominal-only (vs PPD B+D 25.31, later JSON); no number changed.
+- 2026-12-04, tW⁻ (ℓ+jets) in the detector-level tables: pilot3 records (`submit_ttreco.py`, with and without
+  `--bveto`), `make_fullsim.py` reads it from `20261204_vpolttsemi-pilot3` (`SAMPLE_TAG`), rerun on condor
+  (make_fullsim_20261204_155726). tW⁻ after the W tag 1328 per 100 fb⁻¹ (t̄W⁺ 1197); contained-W purity 88% after the W
+  tag (90% without tW⁻), 70% after the top masses, 57% after the mass window. Merged-regime reco plan:
+  `planning/Vpol_tt_semi_merged_reco_plan.md` (for the user).
+
+## 2026-12-05 Review round 4
+User review `notes/Vpol_tt_semi_AN/human-review-4.md`; plan `planning/Vpol_tt_semi_round4_plan.md`. Decisions (user,
+2026-12-05): frequentist (FC-style, physical region) and Bayesian intervals; three exclusive categories (resolved,
+boosted W, boosted top) with priority and boundaries optimised for sensitivity; 4M events per generator sample;
+m_tt slice stitched with the inclusive sample; large generator records on EOS (`/store/user/srothman/vpolrecords`,
+scope rule updated), NFS to be cleaned. Review passes are now file dialogues (`agent-review-<N>-*.md`; CLAUDE.md,
+an-writing skill, agents).
+- **Generator records v2**: vpolgen/vpolhepmc also write all visible particles (`Part_*`, `Part_lep` = prompt lepton and
+  its photons within 0.1), weakly decaying B hadrons, AK4 jets (lepton removed: closest same-pdgId final lepton within
+  0.4) and exclusive-kT 2/3-subjet labels of the AK8 constituents (C++: LCG_109 has no Python fastjet; C++ partitions
+  equal make_merged's Python ones in 298/298 jets). `eventRecords.py` (on the template workers) adds `_ak4`, `_wide`
+  (regions R 0.8–1.5 about the AK8 axis, z normalised to the region or the AK8 energy, an adaptive region, two-subjet
+  E1C, nearby AK4 jets) and `_top3` (three-subjet W pair; row-aligned with `_jets`). ~360 MB more per 400k events.
+- **MadGraph polarized samples** (WP3): the deviation is already at LHE level (no shower): `{T}` f0 = 0.0212 ± 0.0025
+  in the tt rest frame (= partonic c.m., MadGraph's frame; 0.20 in the top rest frame, so not the top frame), `{0}`
+  0.9954 ± 0.0017. No generation cut acts on the decay quarks (cut_decays False: 22% of quarks below 20 GeV). Helicity
+  recycling off: f0 0.0132 ± 0.0035 (1.9σ from the default). The `{T}` cosθ* shape vs 1+cos²θ+a cosθ: deficits at both
+  endpoints (pulls −3.8, −4.6), χ² 81/18 — events missing where |M|² peaks. MadGraph's unweighting truncates the
+  highest weights (`trunc_error=1e-2` in the final combination, also gen_ximprove, combine_grid, Fortran trunc_max):
+  up to 1% of σ removed from the highest-weight points, which for a flat-sampled decay angle are the |cosθ*| → 1
+  endpoints of a transverse W (≈ +0.03 on f0). Test running: `*_notrunc` samples from a patched MadGraph copy
+  (submit_lhe.py), also for the unpolarized chain (whether the nominal LHE carries the bias).
+- **MadGraph polarized samples: mechanism found** (WP3). Monte Carlo helicities (`nhel 1`): `{T}` f0 0.0131 ± 0.0035
+  (as without recycling). Without the weight truncation (patched copy, `*_notrunc`, 200k each): `{T}` f0 −0.0008 ±
+  0.0035, cosθ shape χ² 14.9/18, end-bin pulls +0.4/+1.4 (default: 0.0212, χ² 81/18, −3.8/−4.6); `{0}` 1.0045 ± 0.0024.
+  The unpolarized chain is unchanged (frame F 0.5765 ± 0.0031 untruncated vs 0.5776 ± 0.0013 nominal; top frame shapes
+  χ² 17.7/19), so the nominal LHE stays. Cause: MadGraph's unweighting truncates the largest weights (1% of σ); for a
+  polarized decay-chain resonance the decay angle is sampled flat, so the largest weights are at the |M_T|² peaks.
+  AN Section "Polarized samples" item 5 (make_mgtests.py). Untruncated direct samples showered (r4, EOS).
+- **Literature batch r4** (user-approved): notes 2608.15357, 2608.15367 (DELPHI one-point charge correlator: Q(θ) =
+  N⁺−N⁻ of all tracks pT > 2 GeV vs the polar angle to the e⁻ beam, no jets/κ weights; measures the sin 2θ
+  charge-flux modulation ∝ Σ R_q Q_q A_FB^q), 2209.13990 (Eq. 2.7 tensor-product expansion; parameters as means of
+  Wigner P symbols, Eqs. 4.17/5.15/5.20; requires no selection cuts), 1912.01725 (polarization frame = me_frame, default
+  [1,2] partonic c.m.; {T} coherent L+R; off-shell ε(q,λ) at the virtuality). Verifier running.
+- **Detector-level records** (r4): gen_mtt (first-copy hard-process tops; slice 699.6–1001.9 GeV), AK4 lists with truth
+  ΔR (resolved), three-subjet records of the candidate jet above 300 GeV (b-tag pair choice 84% correct vs mass 61%
+  on the slice); all pilot2/pilot3 records rerun. Stitching: the slice cross section is NLO (73.25 pb), the inclusive
+  NNLO (405.7 pb): normalise the slice to the inclusive in-window yield after the skim (measured from the records).
+- 4M nominal (tmpl0–9 r4, 80 jobs) and inclusive decay-chain LHE (`TTsemi_incl0–9`, no W-pT cut, resolved category)
+  submitted. Home quota (3 GB) hit by a Claude Code self-update (two 386 MB binaries); user asked to move ~/.claude
+  and ~/.local/share/claude to /uscms_data at the end of the session.
+- Answers to the questions file (user, human-review-4.md): 1 the pilot without the missing 2024 corrections is fine;
+  2 asks whether the QCD background is really not needed → new item 8 (not measurable from the pilot); 3 fix the
+  dressed-lepton matching (implementer agent, EventSelection), no dressing acceptable in the scale-out; 4 discuss
+  after the pilot; 6 (leptonic W) symmetrise the selections if cheap, else quote both with the prediction test as a
+  cross-check; 7 (constrained criterion) replaced by intervals that respect the physical region (bvana.intervals).
+
+- **Round-4 production incidents** (2026-12-06/07). CP5-CR1 `TTsemi_tmpl7_r4_CP5CR1` chunk 26 hangs in Pythia
+  (deterministic: 5.8 h at full CPU in its group, again in a single-chunk rerun with the same seed); merged without it
+  (11 group files, 390k of 400k events; the weights use the merged count). Herwig dipole `tmpl9` chunk 37 produced no
+  events (records failed, job held); resubmitted once. Five `TTsemi_incl0_r4` jobs uploaded their outputs and never
+  exited (7 h, 7% CPU): removed, outputs already merged (`xrdfs` times are UTC). Statistics: on the 4M nominal the
+  constrained fit at Δ = −0.5 (W⁻) found no physical solution; random Cholesky starts were added, failed fits leave a
+  grid value or toy untested (nan), and `neymanInterval` skips them. AN jobs read records lazily from EOS
+  (`submit_an.py --lazy`, `vpolcommon.fetch`).
+- **Stage table: the old "two partons" row was hadrons about the true W axis** (2026-12-07). In the records,
+  `truth_*` names an axis (vpolio.AXES), not the partons: `truth_all_*` are the estimators of the jet's hadrons about
+  the true W direction. `Qz = Σ Q z^κ` has no angle, so its `truth_` and `jet_` columns are identical. The AN's parton
+  stage (P2 correlation 0.89, sec_est "not a loss of information") was therefore hadron level. A stageLO jet is not a
+  substitute: when the W is not contained (23% at 200–450 GeV) it holds one massless quark, P2 = −0.5. make_stages now
+  computes the parton stage from the two decay quarks (`V_d1*`, `V_d2*`, charges from the flavours) about the true
+  W axis. It agrees with contained stageLO jets event by event (correlation ≥ 0.992, also for the charge columns).
+  Parton level: P2, cos2φ and D correlations ≈ 1.000; charge flow Qz 0.85, Qdip 0.76, against −0.02 and 0.04 at
+  hadron level (tmpl0). The sec_est text is to be rewritten.
+- **Herwig job requests** (2026-12-07): the templates requested 8000 MB / 8 GB for Herwig, while the largest use
+  measured was 572 MB / 1.2 GB (dipole and default). The 815 idle Herwig jobs were edited to 2000 MB / 3 GB, and
+  `submit_templates.py` now uses that for `--herwig`. Throughput is still limited by the full pool (2 slots free, 470 would
+  match only if drained). The jobs are ordered by sample (JobPrio −k for tmpl k), so complete samples arrive in order.
+  Deleted on EOS with the user's OK: the superseded `TTsemi_tmpl*_r4_vincia` group files (31 files, 2.7 GB;
+  `r4_vincia1` is the Vincia sample).
+- **Why hadronisation raises the P̂2 correlation** (user request, 2026-12-07; tmpl0, the stageFSR and stageHad showers
+  of the same LHE events, W jets selected at both stages, LHE truth): 0.858 → 0.891 on 154k common events, so it is not
+  a selection or truth-definition effect. For W decays contained at both stages (78%) nothing changes (0.89 → 0.90).
+  For the others it rises from 0.21 to 0.33, mostly from the asymmetric decays (residual RMS 0.34 → 0.28 at
+  P2 > 0.75). Of the parton-level jets below 60 GeV, 22% are above it after hadronisation (4% the other way), with no
+  change in jet pT. Interpretation, not isolated: the W's colour-singlet string spans the two quarks, and part of its
+  hadrons fall inside the jet when one quark is outside it. Added to make_stages.py (hadronisationTest, macros stHad*);
+  4M rerun submitted.
+- Home quota hit again by scratch downloads in `$CLAUDE_JOB_DIR/tmp` (on the 3 GB home area). Record downloads now go
+  to `/uscms_data/d3/srothman/vpolgen/scratch_claude/`.
+- **Systematics on the 4M set** (make_syst.py ported to the pooled ten LHE samples, Vincia added; condor
+  make_syst_20261207_100526/100528, 2.5 h and 1 h). With the window, ρ00 (W⁺/W⁻):
+  - reseed −0.003/−0.005 ± 0.005 (null test passes);
+  - Herwig +0.050/+0.049 ± 0.006;
+  - CP5-CR2 −0.020/−0.029;
+  - Vincia −0.007/−0.017;
+  - FSR×2 −0.052/−0.056, FSR×½ +0.096/+0.065 (± 0.025);
+  - no CR −0.26, no MPI +0.45 (consistent with the old TTsemi values).
+  Every charge difference is ≤ 1.4σ (Herwig 0.2σ), so the round-3 "charge tension" was a fluctuation of the 400k sample.
+  Without the window the FSR shifts are ≤ 0.013 and compatible with zero: the round-3 2.7σ hint is not confirmed. Section
+  11 rewritten; the TTsemi and tmpl0 tables were dropped (user: only the highest-statistics results).
+
+### 2026-12-08: the quark-dependent selection efficiency is a hard-process effect
+The efficiency asymmetry (down-type quark forward preferred) is present for the hard-process partons with only the
+containment requirement (both quarks within ΔR 0.8 of the W; `make_deltaresponse.py --partons containment`, pulls up to
+19σ per |cosθ| bin, ud = cs). Containment is symmetric under quark exchange at fixed W momentum, so the asymmetry comes
+from the production–decay correlation of the top decay within the pT bin: a production-model effect, not the shower or
+QED. The QED-off production (question 10) is therefore not needed and was withdrawn.
+
+## 2026-12-08 Round 4 closing reviews
+Final read (23 items), fresh read (22), and three code reviews (agent-review-4-code2/code3), all resolved. Results kept:
+- **Detector vs generator level.** The pilot's 0.0133 vs the generator-level 0.0083 is yield, not response
+  (make_detgap). The generator-level yields are LO-normalised (184.4 pb e/μ), the pilot NNLO+NNLL (K = 1.47). At equal
+  normalisation the pilot keeps 0.50 of the signal. Net, the detector-level statistics are 1.16× the generator-level
+  ones; the pilot's own template term is 2.7× its data term.
+- **Backgrounds (make_bkgreq).** The signal is 51% of the candidates. The other tt̄ jets need their normalisation to
+  0.6% for 310 fb⁻¹; jet-mass shapes alone give σ(ρ00) = 0.032. Budget in AN tab:budget (make_budget): the shower
+  model (0.096) dominates.
+- **Template term.** Validated against ten independent samples: ratios about 1 ± 0.24, all-free fit included.
+- **Bootstrap anomalies.** The binned MC error is understated by shared events (independent halves). The
+  quadratic-moment template term is inflated by outlier replica fits. The production-model coefficient is 0.18 on
+  independent halves.
+- **Spin-1 test on the 4M set (hard process).** W⁻ p = 0.01 (spread over all samples; the inclusive set doesn't confirm
+  it). The effect on ρ00 is ≤ 0.25σ (make_spinres), carried in tab:foundation.
+- **Joint vs single-W leptonic precision.** The 1.22 ratio is a difference of hypotheses under the hadronic selection,
+  not a bug (make_jointcheck: 1.00 without a selection, 1.25 with one).
+- **Shower recoil (app_recoil).** The truth shift is ≤ 0.004, but the fit shifts by −0.10 to +0.05. The CMS full sim
+  (Pythia 8.309) probably uses recoil option 1, our nominal (8.317) option 0: +0.016 ± 0.004 (question 13).
+- **Decisions (user):** all fresh-read work packages done in this round; larger untruncated samples listed as open work;
+  Herwig-dipole tmpl9 merged with 39/40 chunks (chunk 37 crashes deterministically). Left open in the AN: factorisation
+  sample A/B and the assumed production-model difference (question 12), the baseline (pT, |η|) binning, the recoil
+  default (question 13).
+

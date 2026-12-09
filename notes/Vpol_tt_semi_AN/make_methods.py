@@ -18,22 +18,30 @@ Methods (all with the response of bvana.polar from the TEMPLATES reweighted with
 Precision: debiased Fisher information at the expected yield per ttcommon.LUMI (30 template replicas); no-information
 controls: the charge observables permuted across jets (odd parameters) and all observables of a jet paired with the decay
 angles of another jet (all parameters).
-Closure: NPSEUDO independent pseudo-experiments (disjoint subsamples of PSEUDO by event number), each reweighted to a
-density matrix with every even parameter shifted from the production by a random amount in [-0.05, 0.05] (odd parameters
-at the production values), fitted with the TEMPLATES response; pulls with the total uncertainty (fit plus the
-template-replica spread); mean, width and chi^2 probability per parameter (the template noise is common to the
-pseudo-experiments, a small correlation for templates much larger than a subsample). Residual against the distance from the template: the
-pseudo-data reweighted to rho_00, Re rho_+-, Re D shifted by s in [-0.15, 0.25], with the template-replica band.
+Closure, with the pseudo-data pool PSEUDO (events independent of TEMPLATES; its size relative to the data yield,
+methPoolRatio, sets the resolution of (1)):
+  (1) the whole pool fitted at the production rho: fit - target in units of the data sigma, with the pool and template
+      uncertainties (methPoolBias*);
+  (2) the fit procedure: NTOYS Gaussian pseudo-experiments at the data yield about the TEMPLATES prediction itself, at
+      targets with every even parameter shifted by a random amount in [-0.05, 0.05]; fitted with the TEMPLATES response,
+      pulls with the fit sigma (must have mean 0 and width 1); fitted with a template replica, pulls with the fit and
+      template sigma (the template noise);
+  (3) NPSEUDO disjoint subsamples of the pool (no Gaussian assumption), chi^2 probability of their pulls; a subsample
+      whose fit (or one of its template-replica fits) does not converge is left out and counted (methSubFailed).
+Residual scan: the pool reweighted to rho_00, Re rho_+-, Re D shifted by s in [-0.15, 0.25]: fit - target absolute and in
+units of the data sigma, with the template-replica band and the pool band (NPOOL Poisson replicas; points correlated),
+and the slope of the residual against the shift with its uncertainty from the pool and template replicas (flatness).
 Generalisation of the learned observables: trained on TRAIN, the precision with the response from TEMPLATES (independent
 events) and the closure on PSEUDO (independent events).
 
 Environment: coffea container (analysis/condor.py IMAGE; scikit-learn) or mambaforge dev with scikit-learn,
 PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<repo>/.claude/skills/cms-plotting:<this directory>.
 Inputs: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz of TEMPLATES, PSEUDO, TRAIN.
-Outputs: methods_table_sigma.tex, methods_table_closure.tex, numbers_methods.tex, <figures>/methods_residuals.pdf/png,
-methods_pulls.pdf/png.
+Outputs: methods_table_sigma.tex, methods_table_closure.tex, methods_table_replica.tex, numbers_methods.tex, <figures>/methods_residuals.pdf/png,
+methods_residuals_abs.pdf/png, methods_pulls.pdf/png.
 """
 import os
+import sys
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -43,16 +51,23 @@ import anPaths
 import cmsplot
 import make_estimators as me
 import ttcommon as tc
-from bvana import joint, polar, spin
+from bvana import intervals, joint, polar, spin
 
 # independent hard-process events in each role (TTsemi_tmpl2 repeats TTsemi_chain's MadGraph seed and is not used)
-TEMPLATES = ['TTsemi_tmpl1', 'TTsemi_chain']
-PSEUDO = 'TTsemi_tmpl0'
+TEMPLATES = ['TTsemi_tmpl%d_r4' % k for k in range(5)]
+PSEUDO = ['TTsemi_tmpl%d_r4' % k for k in range(5, 10)]
+SWAP = '--swap' in sys.argv          # templates and pool exchanged: outputs *_swap, macros methSwap*
+SUFFIX = '_swap' if SWAP else ''
+if SWAP:
+    TEMPLATES, PSEUDO = PSEUDO, TEMPLATES
 TRAIN = 'TTsemi_ext1'
 NBOOT = 30
-NPSEUDO = 20
+NPSEUDO = 20          # disjoint subsamples of the pseudo-data pool
+NTOYS = 2000          # Gaussian pseudo-experiments about the template prediction, at the data yield
+NPOOL = 20            # Poisson replicas of the pool (its statistical band in the residual scan)
 NBIN_P2, NBIN_Q2, NBIN_D = 5, 6, 4
 METHODS = ['linear moments', 'quadratic moments', 'binned (energy flow)', 'learned observables']
+TAG = ['RhoZero', 'RePM', 'ImPM', 'ReD', 'ImD', 'Delta', 'ReS', 'ImS']
 NAMES = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\\Im D$', '$\\Delta$', '$\\Re S$',
          '$\\Im S$']
 
@@ -113,6 +128,19 @@ class Learned:
         return np.array([m.predict(x.T) for m in self.models])
 
 
+FIT_FAILURES = [0]
+
+
+def fit(gbar, cov, resp, free, fixed):
+    """polar.fitTheta, with nan values and covariance where the fit does not converge (a degenerate template replica or
+    subsample), counted in FIT_FAILURES; the spreads and means below ignore nan."""
+    try:
+        return polar.fitTheta(gbar, cov, resp, free, fixed)
+    except (RuntimeError, np.linalg.LinAlgError):
+        FIT_FAILURES[0] += 1
+        return np.full(len(free), np.nan), np.full((len(free), len(free)), np.nan)
+
+
 def covOfMeans(g, w):
     dg = g - np.average(g, axis=1, weights=w)[:, None]
     return (dg * w) @ dg.T / w.sum() / w.sum()
@@ -123,8 +151,12 @@ def precision(g, d, r0, free, rng):
     one = np.ones(len(w))
     resp = polar.responseMatrix(g, th, ph, one, r0, w)
     reps = polar.responseReplicas(g, th, ph, one, r0, w, nboot=NBOOT, rng=rng)
+    return sigma(resp, reps, g, w, r0, free), resp, reps
+
+
+def sigma(resp, reps, g, w, r0, free):
     return polar.precisionFromInformation(polar.debiasedInformation(resp, reps, polar.paramsToTheta(r0), covOfMeans(g, w),
-                                                                     free)), resp, reps
+                                                                    free))
 
 
 def fitTotal(gP, wP, resp, reps, free, fixed, gT, wT):
@@ -135,19 +167,19 @@ def fitTotal(gP, wP, resp, reps, free, fixed, gT, wT):
     gbar = np.average(gP, axis=1, weights=wP)
     dg = gT - np.average(gT, axis=1, weights=wT)[:, None]
     cov = (dg * wT) @ dg.T / wT.sum() * (wP ** 2).sum() / wP.sum() ** 2
-    val, V = polar.fitTheta(gbar, cov, resp, free, fixed)
-    alt = np.array([polar.fitTheta(gbar, cov, r, free, fixed)[0] for r in reps])
-    return val, np.diag(V) + alt.var(axis=0, ddof=1)
+    val, V = fit(gbar, cov, resp, free, fixed)
+    alt = np.array([fit(gbar, cov, r, free, fixed)[0] for r in reps])
+    return val, np.diag(V) + np.nanvar(alt, axis=0, ddof=1)
 
 
 def main():
     cmsplot.style()
     rng = np.random.default_rng(5)
     numbers, srows, crows = {}, [], []
-    T, P, R = load(TEMPLATES), load([PSEUDO]), load([TRAIN])
+    T, P, R = load(TEMPLATES), load(PSEUDO), load([TRAIN])
     numbers['methNTempl'] = '%d' % len(T['w'])
     numbers['methNPseudo'] = '%d' % len(P['w'])
-    resid, allPulls, oddSig = {}, {}, []
+    resid, allPulls, oddSig, trows, meanChi = {}, {}, [], [], []
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         sel = lambda d: {k: v[np.sign(d['V_id']) == sgn] for k, v in d.items()}
         t, p, r = sel(T), sel(P), sel(R)
@@ -171,36 +203,83 @@ def main():
         for m in METHODS:
             fn, free = obs[m]
             gT = fn(t)
-            s, resp, reps = precision(gT, t, r0, free, rng)
-            sQ = precision(fn(tq), t, r0, free, rng)[0] if free is polar.THETA else None
-            sA = precision(gT, ta, r0, free, rng)[0]
-            # the closure fits free only the parameters the observables constrain (as the precision does)
-            free = [q for q, x in zip(free, s) if np.isfinite(x)]
-            fixed = {q: t0[polar.THETA.index(q)] for q in polar.THETA if q not in free}
-            fmt = lambda x: '$%.4f$' % x if np.isfinite(x) else 'unconstr.'
-            full = lambda v: list(v) + [np.nan] * (8 - len(v))
-            srows.append('%s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if m == METHODS[0] else '', m,
-                                                 ' & '.join(fmt(x) if not np.isnan(x) or x == np.inf else '--'
-                                                            for x in full(s))))
-            if sQ is not None:
-                srows.append(' & \\quad control: charge permuted & %s \\\\' % ' & '.join(
-                    fmt(x) if not np.isnan(x) else '--' for x in full(sQ)))
-            srows.append(' & \\quad control: angles of another jet & %s \\\\' % ' & '.join(
-                fmt(x) if not np.isnan(x) else '--' for x in full(sA)))
+            # even parameters with the odd ones fixed for every method (one configuration for both charges); the odd
+            # parameters from the fit with all free, shown with their charge-permuted control
+            s, resp, reps = precision(gT, t, r0, polar.EVEN, rng)
+            sAll = sigma(resp, reps, gT, t['w'], r0, polar.THETA) if free is polar.THETA else None
+            sQ = precision(fn(tq), t, r0, polar.THETA, rng)[0] if free is polar.THETA else None
+            sA = precision(gT, ta, r0, polar.EVEN, rng)[0]
+            free = list(polar.EVEN)
+            fixed = {q: t0[polar.THETA.index(q)] for q in polar.ODD}
+            fmt = lambda x: '$%.4f$' % x if np.isfinite(x) else 'no inf.'
+            odd = lambda i: '--' if sAll is None else '$%s$ ($%s$)' % tuple(
+                '%.3f' % x if np.isfinite(x) else '\\infty' for x in (sAll[i], sQ[i]))
+            srows.append('%s & %s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if m == METHODS[0] else '', m,
+                                                   ' & '.join(fmt(x) for x in s), ' & '.join(odd(i) for i in (5, 6, 7))))
+            srows.append(' & \\quad control: angles of another jet & %s & & & \\\\' % ' & '.join(fmt(x) for x in sA))
             key = ''.join(w_.capitalize() for w_ in m.replace('(', '').replace(')', '').split())
             numbers['methSig%sRhoZero%s' % (key, ch)] = '%.4f' % s[0]
             numbers['methSig%sReD%s' % (key, ch)] = '%.4f' % s[3]
             numbers['methCtrlUnc%s%s' % (key, ch)] = '%d' % int(np.sum(~np.isfinite(sA)))
             if m in ('linear moments', 'quadratic moments'):
-                oddSig += [x for x in s[5:] if np.isfinite(x)]
-            # closure: NPSEUDO independent pseudo-experiments (disjoint subsamples of PSEUDO by event number), each
-            # reweighted to a target with every even parameter shifted by a random amount in [-0.05, 0.05]
+                oddSig += [x for x in sAll[5:] if np.isfinite(x)]
+            # closure (1): the pool of independent events fitted at the generated rho: its deviation from the target
+            # in units of the data sigma, with the pool and template statistical uncertainties; its resolution is set
+            # by the pool and template sizes relative to the data yield (methPoolRatio).
             gP = fn(p)
-            pulls = []
             idx = [polar.THETA.index(q) for q in polar.EVEN]
+            iFree = [polar.THETA.index(q) for q in free]
             dens0 = polar.decayDensity(p['thetaStar'], p['phiStar'], r0, np.ones(len(p['w'])))
             densT0 = polar.decayDensity(t['thetaStar'], t['phiStar'], r0, np.ones(len(t['w'])))
+            gbarPool, covPool = polar.meanAndCov(gP, p['w'])
+            covData = covOfMeans(gT, t['w'])          # covariance of the means at the data yield (weights sigma L / N)
+            valPool, Vpool = fit(gbarPool, covPool, resp, free, fixed)
+            altPool = np.array([fit(gbarPool, covPool, rr, free, fixed)[0] for rr in reps])
+            _, Vdata = fit(gbarPool, covData, resp, free, fixed)
+            sData = np.sqrt(np.diag(Vdata))
+            sTempl = np.nanstd(altPool, axis=0, ddof=1)
+            # diagnostic: replica fits far from the others (outliers) inflate the standard deviation but not a robust spread
+            med = np.nanmedian(altPool, axis=0)
+            robust = 1.4826 * np.nanmedian(np.abs(altPool - med), axis=0)
+            numbers['methReplicaStdOverRobust%s%s' % (key, ch)] = '%.1f' % np.nanmax(sTempl / robust)
+            numbers['methReplicaOutliers%s%s' % (key, ch)] = '%d' % int(np.sum(np.any(np.abs(altPool - med) > 5 * robust,
+                                                                                     axis=1)))
+            numbers['methReplicaFailed%s%s' % (key, ch)] = '%d' % int(np.sum(~np.all(np.isfinite(altPool), axis=1)))
+            numbers['methPoolRatio%s' % ch] = '%.1f' % (len(p['w']) / p['w'].sum())
+            numbers['methTemplRatio%s' % ch] = '%.1f' % (len(t['w']) / t['w'].sum())
+            for a in idx:
+                j = free.index(polar.THETA[a])
+                bias = (valPool[j] - t0[a]) / sData[j]
+                err = np.hypot(np.sqrt(Vpool[j, j]), sTempl[j]) / sData[j]
+                lo, hi = intervals.physicalRange(polar.THETA[a])
+                ok = np.isfinite(bias) and np.isfinite(err) and err < 10 and lo <= valPool[j] <= hi
+                numbers['methPoolBias%s%s%s' % (key, TAG[a], ch)] = '%+.2f' % bias if ok else '--'
+                numbers['methPoolBiasErr%s%s%s' % (key, TAG[a], ch)] = '%.2f' % err if ok else '--'
+            # closure (2): the fit procedure. NTOYS Gaussian pseudo-experiments at the data yield about the template
+            # prediction itself at random targets (every even parameter shifted by up to 0.05): fitted with the
+            # template response, pulls with the fit sigma (nonlinearity and coverage of the fit; must close exactly);
+            # fitted with the next template replica, pulls with the fit and template sigma (the template noise).
+            lam, V = np.linalg.eigh(covData)          # a square root that tolerates rounding-level negative eigenvalues
+            Lc = V * np.sqrt(np.clip(lam, 0, None))
+            pulls, pullsT = [], []
+            for i in range(NTOYS):
+                target = t0.copy()
+                target[:5] += rng.uniform(-0.05, 0.05, 5)
+                gbar = resp.mean(target) + Lc @ rng.normal(size=len(gbarPool))
+                val, V = fit(gbar, covData, resp, free, fixed)
+                valT, VT = fit(gbar, covData, reps[i % len(reps)], free, fixed)
+                tot = np.sqrt(np.diag(VT) + sTempl ** 2)
+                pulls.append([(val[free.index(polar.THETA[a])] - target[a]) / np.sqrt(V[free.index(polar.THETA[a]),
+                                                                                         free.index(polar.THETA[a])])
+                              for a in idx])
+                pullsT.append([(valT[free.index(polar.THETA[a])] - target[a]) / tot[free.index(polar.THETA[a])]
+                               for a in idx])
+            pulls, pullsT = np.array(pulls), np.array(pullsT)
+            if m == 'linear moments':
+                extraClosure(numbers, ch, resp, covData, Lc, t0, gbarPool, np.random.default_rng([97, sgn + 1]), reps, covPool)
+            # closure (3): NPSEUDO disjoint subsamples of the pool (no Gaussian assumption)
             part = p['event'] % NPSEUDO
+            sub, nFail = [], 0
             for i in range(NPSEUDO):
                 ki = part == i
                 target = t0.copy()
@@ -209,97 +288,220 @@ def main():
                                         np.ones(ki.sum())) / dens0[ki]
                 rwT = polar.decayDensity(t['thetaStar'], t['phiStar'], polar.thetaToParams(target),
                                          np.ones(len(t['w']))) / densT0
-                val, var = fitTotal(gP[:, ki], p['w'][ki] * rw, resp, reps, free, fixed, gT, t['w'] * rwT)
-                full_ = np.zeros(8)
-                full_[[polar.THETA.index(q) for q in free]] = val
-                vv = np.full(8, np.nan)
-                vv[[polar.THETA.index(q) for q in free]] = var
-                pulls.append([(full_[a] - target[a]) / np.sqrt(vv[a]) for a in idx])
-            pulls = np.array(pulls)
-            mu, sd = pulls.mean(axis=0), pulls.std(axis=0, ddof=1)
+                try:
+                    val, var = fitTotal(gP[:, ki], p['w'][ki] * rw, resp, reps, free, fixed, gT, t['w'] * rwT)
+                except (RuntimeError, np.linalg.LinAlgError):
+                    nFail += 1
+                    continue
+                if not np.all(np.isfinite(val)):
+                    nFail += 1
+                    continue
+                sub.append([(val[free.index(polar.THETA[a])] - target[a]) / np.sqrt(var[free.index(polar.THETA[a])])
+                            for a in idx])
+            sub = np.array(sub)
+            mu, sd = np.nanmean(pulls, axis=0), np.nanstd(pulls, axis=0, ddof=1)
+            # chi2 of the five pull means against zero with their covariance (the parameters share the toys; the
+            # methods draw their own)
+            okp = np.all(np.isfinite(pulls), axis=1)
+            Cm = np.cov(pulls[okp].T) / okp.sum()
+            meanChi.append((float(mu @ np.linalg.solve(Cm, mu)), len(mu)))
+            muErr = sd / np.sqrt(np.sum(np.isfinite(pulls), axis=0))
+            muT, sdT = np.nanmean(pullsT, axis=0), np.nanstd(pullsT, axis=0, ddof=1)
+            # the replica pulls share each replica's template error: the error of their mean from the per-replica means
+            perRep = np.array([np.nanmean(pullsT[np.arange(NTOYS) % len(reps) == r], axis=0) for r in range(len(reps))])
+            muTErr = np.nanstd(perRep, axis=0, ddof=1) / np.sqrt(len(reps))
             from scipy.stats import chi2
-            c2 = np.sum(pulls ** 2, axis=0)
-            prob = chi2.sf(c2, len(pulls))
+            prob = chi2.sf(np.nansum(sub ** 2, axis=0), np.sum(np.isfinite(sub), axis=0))
+            numbers['methToyTMaxMean%s%s' % (key, ch)] = '%.2f' % np.max(np.abs(muT))
+            numbers['methToyTMeanErr%s%s' % (key, ch)] = '%.2f' % muTErr[np.argmax(np.abs(muT))]
+            numbers['methToyTMinWidth%s%s' % (key, ch)] = '%.2f' % sdT.min()
+            numbers['methToyTMaxWidth%s%s' % (key, ch)] = '%.2f' % sdT.max()
+            def poolCell(q):
+                j = free.index(polar.THETA[q])
+                b = (valPool[j] - t0[q]) / sData[j]
+                e = np.hypot(np.sqrt(Vpool[j, j]), sTempl[j]) / sData[j]
+                lo, hi = intervals.physicalRange(polar.THETA[q])
+                if not (np.isfinite(valPool[j]) and lo <= valPool[j] <= hi):
+                    return 'outside phys.\\ range'
+                if not (np.isfinite(e) and e < 10):          # template-replica fits scattered over many data sigma
+                    return 'replica spread'
+                return '$%+.2f\\pm%.2f$' % (b, e)
             crows.append('%s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if m == METHODS[0] else '', m, ' & '.join(
-                '$%+.2f$ / $%.2f$' % (a, b) for a, b in zip(mu, sd))))
+                '$%+.2f\\pm%.2f$ / $%.2f$ & %s' % (a, e, b, poolCell(q)) for a, e, b, q in zip(mu, muErr, sd, idx))))
             numbers['methPullMaxMean%s%s' % (key, ch)] = '%.2f' % np.max(np.abs(mu))
             numbers['methPullMinWidth%s%s' % (key, ch)] = '%.2f' % sd.min()
             numbers['methPullMaxWidth%s%s' % (key, ch)] = '%.2f' % sd.max()
-            numbers['methPullMinProb%s%s' % (key, ch)] = '%.2f' % prob.min()
+            numbers['methSubMinProb%s%s' % (key, ch)] = '%.2f' % prob.min()
+            flat = sub[np.isfinite(sub)]
+            subAll = (flat.mean(), flat.std(ddof=1), chi2.sf(np.sum(flat ** 2), len(flat)))
+            trows.append('%s & %s & %s & $%+.2f$ / $%.2f$ / $%.2f$ \\\\' % (
+                '$W^%s$' % '+-'[sgn < 0] if m == METHODS[0] else '', m,
+                ' & '.join('$%+.2f$ / $%.2f$' % (a, b) for a, b in zip(muT, sdT)), *subAll))
+            numbers['methSubFailed%s%s' % (key, ch)] = '%d' % nFail
             allPulls.setdefault(key, []).append(pulls.ravel())
             if m == 'linear moments':
-                resid[ch] = residuals(gP, p, resp, reps, free, t0, dens0)
+                resid[ch] = residuals(gP, p, resp, reps, free, t0, dens0, covData, rng)
+                for a_, (_, _, b0, sb) in resid[ch].items():
+                    numbers['methSlope%s%s' % (TAG[a_], ch)] = '%+.3f' % b0
+                    numbers['methSlopeErr%s%s' % (TAG[a_], ch)] = '%.3f' % sb
                 resid[ch + 'pulls'] = pulls
     numbers['methOddMin'], numbers['methOddMax'] = '%.2f' % min(oddSig), '%.2f' % max(oddSig)
+    c2, nd = map(sum, zip(*meanChi))
+    numbers['methPullMeanChi'], numbers['methPullMeanNdf'] = '%.0f' % c2, '%d' % nd
+    numbers['methPullMeanProb'] = '%.2f' % chi2.sf(c2, nd)
     for key, v in allPulls.items():
         v = np.concatenate(v)
         numbers['methPullAllMean' + key] = '%+.2f' % v.mean()
         numbers['methPullAllMeanErr' + key] = '%.2f' % (v.std(ddof=1) / np.sqrt(len(v)))
         numbers['methPullAllWidth' + key] = '%.2f' % v.std(ddof=1)
         numbers['methPullAllN' + key] = '%d' % len(v)
-    with open('methods_table_sigma.tex', 'w') as f:
+    with open('methods_table_sigma%s.tex' % SUFFIX, 'w') as f:
         f.write('%% Generated by make_methods.py; do not edit.\n\\begin{tabular}{ll' + 'c' * 8 + '}\n\\toprule\n')
         f.write('$W$ & method & %s \\\\\n\\midrule\n' % ' & '.join(NAMES))
         f.write('\n'.join(srows) + '\n\\bottomrule\n\\end{tabular}\n')
-    with open('methods_table_closure.tex', 'w') as f:
-        f.write('%% Generated by make_methods.py; do not edit.\n\\begin{tabular}{ll' + 'c' * 5 + '}\n\\toprule\n')
-        f.write('$W$ & method & %s \\\\\n\\midrule\n' % ' & '.join(NAMES[:5]))
+    with open('methods_table_replica%s.tex' % SUFFIX, 'w') as f:
+        f.write('%% Generated by make_methods.py; do not edit.\n\\begin{tabular}{ll' + 'c' * 6 + '}\n\\toprule\n')
+        f.write('$W$ & method & %s & subsamples \\\\\n\\midrule\n' % ' & '.join(NAMES[:5]))
+        f.write('\n'.join(trows) + '\n\\bottomrule\n\\end{tabular}\n')
+    with open('methods_table_closure%s.tex' % SUFFIX, 'w') as f:
+        f.write('%% Generated by make_methods.py; do not edit.\n\\begin{tabular}{ll' + 'cc' * 5 + '}\n\\toprule\n')
+        f.write('$W$ & method & %s \\\\\n' % ' & '.join('\\multicolumn{2}{c}{%s}' % n for n in NAMES[:5]))
+        f.write(' & & %s \\\\\n\\midrule\n' % ' & '.join(['pulls: mean / width & pool bias'] * 5))
         f.write('\n'.join(crows) + '\n\\bottomrule\n\\end{tabular}\n')
     plotResiduals(resid)
-    anNumbers.writeNumbers('numbers_methods.tex', numbers, __file__)
+    numbers['methFitFailures'] = '%d' % FIT_FAILURES[0]
+    if SWAP:
+        numbers = {'methSwap' + k[4:]: v for k, v in numbers.items()}
+    anNumbers.writeNumbers('numbers_methods%s.tex' % SUFFIX, numbers, __file__)
 
 
-def residuals(gP, p, resp, reps, free, t0, dens0):
-    """(fit - target)/sigma against the shift s of rho_00, Re rho_+- (s/2), Re D (s/2), and the template-replica band."""
+def extraClosure(numbers, ch, resp, covData, Lc, t0, gbarPool, rng, reps, covPool, n=NTOYS):
+    """Closure test 1 for the fit with all eight parameters free (pulls of every parameter, the odd ones included), and
+    the nominal fit at the data yield and at four times it with the same draw (z and z/2): in the linear regime the two
+    pulls are equal, so their difference isolates the bias from the nonlinearity of the ratio model."""
+    pullsAll, pulls1, pulls4, pullsAllT = [], [], [], []
+    # test 2 for the all-free fit: the template term from the spread of the replica fits of the pool, as in main()
+    alt = np.array([fit(gbarPool, covPool, rr, list(polar.THETA), {})[0] for rr in reps])
+    sTemplAll = np.nanstd(alt, axis=0, ddof=1)
+    for i in range(n):
+        target = t0.copy()
+        target[:5] += rng.uniform(-0.05, 0.05, 5)
+        z = Lc @ rng.normal(size=len(gbarPool))
+        val, V = fit(resp.mean(target) + z, covData, resp, list(polar.THETA), {})
+        pullsAll.append((val - target) / np.sqrt(np.diag(V)))
+        valT, VT = fit(resp.mean(target) + z, covData, reps[i % len(reps)], list(polar.THETA), {})
+        pullsAllT.append((valT - target) / np.sqrt(np.diag(VT) + sTemplAll ** 2))
+        odd = {q: t0[polar.THETA.index(q)] for q in polar.ODD}
+        for zz, cc, out in ((z, covData, pulls1), (z / 2, covData / 4, pulls4)):
+            val, V = fit(resp.mean(target) + zz, cc, resp, list(polar.EVEN), odd)
+            out.append((val - target[:5]) / np.sqrt(np.diag(V)))
+    pa, p1, p4 = np.array(pullsAll), np.array(pulls1), np.array(pulls4)
+    for a, tag in enumerate(TAG):
+        x = pa[:, a][np.isfinite(pa[:, a])]
+        numbers['methAllFreePullMean%s%s' % (tag, ch)] = '%+.2f' % x.mean()
+        numbers['methAllFreePullWidth%s%s' % (tag, ch)] = '%.2f' % x.std(ddof=1)
+    numbers['methAllFreePullErr%s' % ch] = '%.2f' % (1 / np.sqrt(n))
+    pt = np.array(pullsAllT)
+    rep = np.arange(n) % len(reps)
+    for a, tag in enumerate(TAG):
+        ok = np.isfinite(pt[:, a])
+        x = pt[ok, a]
+        numbers['methAllFreeReplicaMean%s%s' % (tag, ch)] = '%+.2f' % x.mean()
+        numbers['methAllFreeReplicaWidth%s%s' % (tag, ch)] = '%.2f' % x.std(ddof=1)
+        # the toys share len(reps) replicas, so the mean's error is the scatter of the per-replica means
+        perRep = [pt[ok & (rep == r), a].mean() for r in range(len(reps)) if np.any(ok & (rep == r))]
+        numbers['methAllFreeReplicaMeanErr%s%s' % (tag, ch)] = '%.2f' % (np.std(perRep, ddof=1) / np.sqrt(len(perRep)))
+    diff = p1 - p4
+    ok = np.all(np.isfinite(diff), axis=1)
+    mean1, mean4, md = p1[ok].mean(axis=0), p4[ok].mean(axis=0), diff[ok].mean(axis=0)
+    ed = diff[ok].std(axis=0, ddof=1) / np.sqrt(ok.sum())
+    numbers['methFourYieldMaxMean%s' % ch] = '%.2f' % np.max(np.abs(mean4))
+    numbers['methFourYieldMeanRhoZero%s' % ch] = '%+.2f' % mean4[0]
+    numbers['methFourYieldNomMeanRhoZero%s' % ch] = '%+.2f' % mean1[0]
+    numbers['methFourYieldDiffRhoZero%s' % ch] = '%+.4f' % md[0]
+    numbers['methFourYieldDiffErrRhoZero%s' % ch] = '%.5f' % ed[0]
+    # bias from curvature scales as sigma^2, i.e. as sigma in units of sigma: the paired difference is half the
+    # curvature bias at the data yield
+    numbers['methFourYieldCurvRhoZero%s' % ch] = '%+.4f' % (2 * md[0])
+    numbers['methFourYieldMaxDiffSig%s' % ch] = '%.1f' % np.max(np.abs(md / ed))
+
+
+def residuals(gP, p, resp, reps, free, t0, dens0, covData, rng):
+    """Fit - target against the shift s of rho_00, Re rho_+- (s/2), Re D (s/2) of the reweighted pool: absolute, in units
+    of the data sigma, with the template-replica band and the pool band (NPOOL Poisson replicas of the pool; the same
+    events at every shift, so the points are correlated). Flatness: the slope of a straight line through the
+    residuals, with its uncertainty from the spread of the slopes of the pool replicas and of the template replicas (each
+    replica the same at every shift), in quadrature."""
     out = {}
     shifts = np.linspace(-0.15, 0.25, 9)
+    fixed = {q: t0[polar.THETA.index(q)] for q in polar.THETA if q not in free}
+    boots = [rng.poisson(1.0, len(p['w'])) for _ in range(NPOOL)]
+    slope = lambda x, y: np.polyfit(x, y, 1)[0]
     for a, scale in ((0, 1.0), (1, 0.5), (3, 0.5)):
-        rows = []
+        i = free.index(polar.THETA[a])
+        rows, poolRows, templRows = [], [], []
         for s in shifts:
             target = t0.copy()
             target[a] += scale * s
-            rw = polar.decayDensity(p['thetaStar'], p['phiStar'], polar.thetaToParams(target),
-                                    np.ones(len(p['w']))) / dens0
-            gbar, cov = polar.meanAndCov(gP, p['w'] * rw)
-            fixed = {q: t0[polar.THETA.index(q)] for q in polar.THETA if q not in free}
-            i = free.index(polar.THETA[a])
-            val, V = polar.fitTheta(gbar, cov, resp, free, fixed)
-            alt = np.array([polar.fitTheta(gbar, cov, r, free, fixed)[0][i] for r in reps])
-            sig = np.sqrt(V[i, i])
-            rows.append(((val[i] - target[a]) / sig, alt.std(ddof=1) / sig))
-        out[a] = (shifts * scale, np.array(rows))
+            rw = p['w'] * polar.decayDensity(p['thetaStar'], p['phiStar'], polar.thetaToParams(target),
+                                             np.ones(len(p['w']))) / dens0
+            gbar, cov = polar.meanAndCov(gP, rw)
+            val = fit(gbar, cov, resp, free, fixed)[0][i]
+            alt = np.array([fit(gbar, cov, r, free, fixed)[0][i] for r in reps]) - target[a]
+            sig = np.sqrt(fit(gbar, covData, resp, free, fixed)[1][i, i])
+            pool = np.array([fit(np.average(gP, axis=1, weights=rw * b), cov, resp, free, fixed)[0][i]
+                             for b in boots]) - target[a]
+            rows.append((val - target[a], np.nanstd(alt, ddof=1), np.nanstd(pool, ddof=1), sig))
+            poolRows.append(pool)
+            templRows.append(alt)
+        rows, poolRows, templRows = np.array(rows), np.array(poolRows), np.array(templRows)
+        x = shifts * scale
+        b0 = slope(x, rows[:, 0])
+        ok = lambda R: [k for k in range(R.shape[1]) if np.all(np.isfinite(R[:, k]))]
+        sb = np.hypot(np.std([slope(x, poolRows[:, k]) for k in ok(poolRows)], ddof=1),
+                      np.std([slope(x, templRows[:, k]) for k in ok(templRows)], ddof=1))
+        out[a] = (x, rows, b0, sb)
     return out
 
 
 def plotResiduals(resid):
-    fig, axes = plt.subplots(1, 3, figsize=(24, 7))
-    for j, (a, lab) in enumerate(((0, r'$\rho_{00}$'), (1, r'$\Re\rho_{+-}$'), (3, r'$\Re D$'))):
-        ax = axes[j]
-        for ch, color, name in (('plus', 'C0', r'$W^+$'), ('minus', 'C1', r'$W^-$')):
-            s, r = resid[ch][a]
-            ax.fill_between(s, r[:, 0] - r[:, 1], r[:, 0] + r[:, 1], color=color, alpha=0.25)
-            ax.plot(s, r[:, 0], 'o-', color=color, label=name + ' (band: template statistics)')
-        ax.axhline(0, color='gray', lw=1)
-        ax.set_xlabel('shift of ' + lab + ' from the template')
-        ax.set_ylabel('(fit $-$ target) / $\\sigma$, ' + lab)
-        if j == 0:
-            cmsplot.label(ax)
-        ax.legend(loc='upper right', fontsize=13)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'methods_residuals'))
-    fig, axes = plt.subplots(1, 5, figsize=(30, 6))
+    for absolute in (False, True):
+        fig, axes = plt.subplots(1, 3, figsize=(24, 7))
+        for j, (a, lab) in enumerate(((0, r'$\rho_{00}$'), (1, r'$\Re\rho_{+-}$'), (3, r'$\Re D$'))):
+            ax = axes[j]
+            for ch, color, name in (('plus', 'C0', r'$W^+$'), ('minus', 'C1', r'$W^-$')):
+                s, r, b0, sb = resid[ch][a]
+                unit = 1.0 if absolute else r[:, 3]
+                y, eT, eP = r[:, 0] / unit, r[:, 1] / unit, r[:, 2] / unit
+                ax.fill_between(s, y - np.hypot(eT, eP), y + np.hypot(eT, eP), color=color, alpha=0.25)
+                ax.errorbar(s, y, yerr=eP, fmt='o-', color=color,
+                            label='%s (slope %.3f $\\pm$ %.3f)' % (name, b0, sb))
+            ax.axhline(0, color='gray', lw=1)
+            ax.set_xlabel('shift of ' + lab + ' from the template')
+            ax.set_ylabel(('fit $-$ target, ' if absolute else '(fit $-$ target) / $\\sigma_{\\mathrm{data}}$, ') + lab)
+            if j == 0:
+                cmsplot.label(ax)
+            ax.legend(loc='upper right', fontsize=13)
+        cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'methods_residuals' + ('_abs' if absolute else '') + SUFFIX))
+    fig, axes = plt.subplots(2, 3, figsize=(24, 14), sharex=True)
+    axes = axes.ravel()
+    axes[5].axis('off')
     for a in range(5):
         ax = axes[a]
         for ch, color in (('plus', 'C0'), ('minus', 'C1')):
-            ax.hist(resid[ch + 'pulls'][:, a], bins=np.linspace(-4, 4, 21), histtype='step', color=color, lw=2,
+            ax.hist(resid[ch + 'pulls'][:, a], bins=np.linspace(-4, 4, 41), histtype='step', color=color, lw=2,
                     label=r'$W^%s$' % ('+' if ch == 'plus' else '-'))
         x = np.linspace(-4, 4, 200)
-        ax.plot(x, NPSEUDO * 0.4 * np.exp(-x * x / 2) / np.sqrt(2 * np.pi), 'k--', lw=1, label='unit Gaussian')
+        ax.plot(x, NTOYS * 0.2 * np.exp(-x * x / 2) / np.sqrt(2 * np.pi), 'k--', lw=1, label='unit Gaussian')
         ax.set_xlabel('pull, ' + NAMES[a])
-        ax.set_ylabel('Pseudo-experiments / 0.4')
+        ax.xaxis.set_tick_params(labelbottom=True)
+        if a % 3 == 0:
+            ax.set_ylabel('Pseudo-experiments / 0.2')
+        ax.set_ylim(0, ax.get_ylim()[1] * 1.25)          # headroom for the CMS label
         if a == 0:
             cmsplot.label(ax)
-        ax.legend(fontsize=12)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'methods_pulls'))
+    axes[5].legend(*axes[0].get_legend_handles_labels(), loc='center', fontsize=28, frameon=False)
+    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'methods_pulls' + SUFFIX))
 
 
 if __name__ == '__main__':

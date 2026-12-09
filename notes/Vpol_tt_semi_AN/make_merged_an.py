@@ -34,7 +34,7 @@ NAMES = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\
 
 
 def loadMerged():
-    with np.load(os.path.join(vc.RECORDS, SAMPLE + '_merged.npz')) as f:
+    with np.load(vc.fetch(SAMPLE + '_merged.npz')) as f:
         d = {k: f[k] for k in f.files}
     m = vc.meta(SAMPLE)
     d['w'] = np.full(len(d['event']), m['sigma_pb'] * 1e3 * vc.LUMI / m['nEvents'])
@@ -71,7 +71,7 @@ def main():
     resolvedEv = np.isin(tt['event'], jets['event'][res]) & ~mergedEv
     fig, ax = plt.subplots()
     ctr = (np.array(TOP_BINS[1:]) + TOP_BINS[:-1]) / 2
-    for lab, sel, col in (('fully merged top jet', mergedEv, '#3f90da'), ('resolved W jet', resolvedEv, '#ffa90e')):
+    for lab, sel, col in (('fully merged top jet', mergedEv, '#3f90da'), ('boosted W jet ($b$ outside)', resolvedEv, '#ffa90e')):
         f, e = [], []
         for lo, hi in zip(TOP_BINS[:-1], TOP_BINS[1:]):
             k = inAcc & (tt['th_pt'] >= lo) & (tt['th_pt'] < hi)
@@ -108,7 +108,7 @@ def main():
         c = np.cos(thR)
         okc = np.isfinite(c) & np.isfinite(gR[0])
         rR = np.corrcoef((3 * c[okc] ** 2 - 1) / 2, gR[0][okc])[0, 1]
-        cats.append(('resolved $W$ jet', gR, thR, phR, jets['w'][kr],
+        cats.append(('boosted $W$ jet', gR, thR, phR, jets['w'][kr],
                      jets['event'][kr], np.nan, rR, kr.sum()))
         ideal = []
         for name, g, th, ph, w, ev, pur, r, n in cats[1:]:
@@ -116,7 +116,7 @@ def main():
             sn = np.sqrt(1 - c * c)
             tr = np.array([(3 * c * c - 1) / 2, np.cos(2 * p), np.sin(2 * p), sn * c * np.cos(p), sn * c * np.sin(p),
                            c, sn * np.cos(p), sn * np.sin(p)])
-            ideal.append(('%s: true angles' % ('merged' if name.startswith('merged') else 'resolved'), tr, th, ph, w,
+            ideal.append(('%s: true angles' % ('merged' if name.startswith('merged') else 'boosted $W$'), tr, th, ph, w,
                           ev, np.nan, 1.0, n))
         cats = cats + ideal
         for name, g, th, ph, w, ev, pur, r, n in cats:
@@ -127,8 +127,8 @@ def main():
                                                                '%.0f\\%%' % (100 * pur), r, ' & '.join(
                                                                    '$%.3f$' % x if np.isfinite(x) else ('--' if np.isnan(x) else 'unconstr.') for x in s)))
             key = {'merged, $m_{jj}$ closest to $M_W$': 'Mass', 'merged, ideal subjet $b$ tag': 'Btag',
-                   'resolved $W$ jet': 'Resolved', 'merged: true angles': 'MergedTrue',
-                   'resolved: true angles': 'ResolvedTrue'}[name]
+                   'boosted $W$ jet': 'Resolved', 'merged: true angles': 'MergedTrue',
+                   'boosted $W$: true angles': 'ResolvedTrue'}[name]
             numbers['merged%sSigRhoZero%s' % (key, charge)] = '%.3f' % s[0]
             numbers['merged%sSigSqrtN%s' % (key, charge)] = '%.1f' % (s[0] * np.sqrt(n))    # per-event precision
             numbers['merged%sSigReD%s' % (key, charge)] = '%.3f' % s[3]

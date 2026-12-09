@@ -1,116 +1,64 @@
 %=======================================================================================================================
-\section{Observables of the hadronic $W$}
-\label{sec:est}
-
-The method of Section~\ref{sec:method} works with any observables; how much they reveal about $\rho$ determines the
-precision. This section defines the observables of the hadronic $W$ used in this note, explains the reasoning behind
-them, follows them through the stages of the simulation, and settles the choices among their variants.
-
-\subsection{One-point energy correlators in the laboratory frame}
-\label{sec:est:e1c}
-The decay distribution Eq.~\eqref{eq:W} is a sum of harmonics of the fermion direction $(\theta,\phi)$ in the $W$ rest
-frame. For a boosted $W$ the two decay quarks are collimated in the laboratory, and their directions relative to the $W$
-direction encode $(\theta,\phi)$: the quark emitted forward in the rest frame ($\cos\theta\to1$) is harder and closer to
-the axis, the angle between the two quarks scales as $m_W/E_W$, and the azimuth of the pair about the $W$ direction is
-the rest-frame azimuth $\phi$. Energy correlators make this quantitative without reconstructing the rest frame or the
-individual quarks. For each particle $i$ of a jet, let $z_i=E_i/\sum_jE_j$ be its energy fraction, $\psi_i$ its angle to
-the jet axis and $\phi_i$ its azimuth about the axis, measured in the laboratory helicity frame of
-Section~\ref{sec:formalism:frame}. We use the moments of the one-point energy correlator (E1C)
-\begin{equation}
-M_p=\sum_iz_i\psi_i^p,\qquad Q_2=\frac{1}{M_2}\sum_iz_i\psi_i^2e^{2i\phi_i},\qquad \mathcal D=\sum_iz_ie^{i\phi_i}.
-\end{equation}
-For a two-body decay of a $W$ of energy $E$ into massless partons along the axis, at leading order in $1/\gamma$ with
-$\gamma=E/m_W$,
-\begin{equation}
-\label{eq:exact}
-M_2=\frac{m_W^2}{E^2},\qquad\frac{M_1^2}{M_2}=\sin^2\theta,\qquad Q_2=e^{2i\phi},\qquad\mathcal D=\cos\theta\,e^{i\phi},
-\end{equation}
-and the forms $\sum_iz_i\sin\psi_i=(m/E)\sin\theta$ and $\mathcal D=\beta\cos\theta e^{i\phi}$ hold exactly at any boost.
-Each observable therefore estimates one harmonic of Eq.~\eqref{eq:W}:
-\begin{gather}
-\hat P_2=1-\tfrac32\frac{M_1^2}{M_2}\to P_2(\cos\theta),\qquad g_{\cos2\phi}+ig_{\sin2\phi}=Q_2\to e^{2i\phi},\\
-g_{c\cos\phi}+ig_{c\sin\phi}=\mathcal D\to\cos\theta\,e^{i\phi},\qquad
-g_{sc\cos\phi}+ig_{sc\sin\phi}=\mathcal D\sqrt{M_1^2/M_2}\to\sin\theta\cos\theta\,e^{i\phi}.
-\end{gather}
-These seven energy-flow observables are symmetric under the exchange of the two partons and estimate the five even
-harmonics (two of them twice). The charge-weighted versions $\sum_iQ_iz_i^\kappa$, $\sum_iQ_iz_i^\kappa e^{i\phi_i}$ and the
-latter times $\sqrt{M_1^2/M_2}$, with $Q_i$ the electric charge and an exponent $\kappa$, are odd under the exchange and
-estimate the three odd harmonics (Section~\ref{sec:formalism:flows}). The ratios are boost invariant. The small-angle forms
-deviate from the harmonics by terms of order $1/\gamma^2$ (Figure~\ref{fig:logamma}: mean $|\hat P_2-P_2|$ of
-\estLoDevPtwoTwoHalf{} at $\gamma=2.5$ and \estLoDevPtwoFive{} at $\gamma=5$); the finite-boost forms are exact for two
-partons at any boost (deviation below \estLoMaxExact; \code{test\_polar.TestExactBoost}).
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.55\textwidth]{figures/estimators_lo_gamma.pdf}
-\caption{Mean absolute deviation of the small-angle observables $\hat P_2$ and $\mathcal D$ from the true harmonics against
-the boost, for exactly boosted two-parton decays ($m=80.4\GeV$, uniform decay angles, $|\eta|<2.4$). The finite-boost forms
-deviate by less than \estLoMaxExact.}
-\label{fig:logamma}
-\end{figure}
-
-\paragraph{Axis.} The jet axis is the energy-weighted direction of the decay products and the estimate of the $W$
-direction. Table~\ref{tab:axeskin} and Figure~\ref{fig:axesres} compare it with the soft-drop and the winner-take-all
-(WTA)~\cite{Bertolini:2013iqa,Larkoski:2014uqa} axes; Table~\ref{tab:axescorr} gives the correlation of each observable with its
-harmonic for four axes and three particle sets. The jet axis with all particles is best: grooming removes the soft quark
-of asymmetric decays and destroys $\hat P_2$ (correlation \axesCorrPTwoSdSd{} with groomed constituents about the groomed
-axis, against \axesCorrPTwoJetAll), and about the WTA axis, which follows the harder quark, the dipole changes sign
-(\axesCorrDcosWtaAll).
-
-\begin{table}[htbp]
-\centering
-\caption{Direction and momentum estimators for $W$ jets (generator level, jet $\pt>200\GeV$, $|\eta|<2.4$): median and half
-the 16--84\% interval (momentum) or the 84\% quantile (direction) (\code{make\_axes.py}).}
-\label{tab:axeskin}
-\input{axes_table_kin.tex}
-\end{table}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\textwidth]{figures/axes_residuals.pdf}
-\caption{Signed residuals of the jet, soft-drop and WTA axes in $\eta$ and $\phi$ (units of $m_W/\ptW$) and momentum
-estimators relative to $\ptW$, $W$ jets at generator level (unit area; error bars: Poisson).}
-\label{fig:axesres}
-\end{figure}
-
-\begin{table}[htbp]
-\centering
-\caption{Correlation of each observable with its true harmonic ($c=\cos\theta$, $s=\sin\theta$) for $W$ jets at generator
-level (jet $\pt>200\GeV$, $|\eta|<2.4$, both charges), per axis and particle set (\code{make\_axes.py}).}
-\label{tab:axescorr}
-\input{axes_table_corr.tex}
-\end{table}
+\section{Evaluation of the observables}
+\label{sec:esteval}
+This section follows the observables of Section~\ref{sec:est} through the stages of the simulation, tests their
+linearity in the harmonics, and settles the choices among their variants, measuring each by the precision it gives
+(Section~\ref{sec:method:stat}).
 
 \subsection{The observables through the simulation stages}
 \label{sec:est:stages}
 How much of the information in the decay angles survives the parton shower, the hadronisation and the detector? We
-follow each energy-flow observable through four stages: the two decay partons (the observables computed from the two
-quarks of the hard process), the jet after the parton shower but before hadronisation (\code{TTsemi\_stageFSR}), and the
-jet of hadrons (full generator level), these three from the same LHE events; and the reconstructed jet of the 2024 pilot,
-which is CMS full simulation of other events (Section~\ref{sec:sim:full}).
-Figures~\ref{fig:stagesP2} and~\ref{fig:stagesD} show each observable against its true harmonic in three bins of $\ptW$,
-with the line $y=x$ and the mean of the observable in bins of the harmonic (\code{make\_stages.py}). Three features are
-visible.
+follow each observable through five stages: the two decay quarks of the hard process (the observables computed from
+the two quarks about the true $W$ direction, contained in the jet or not), the jet after final-state radiation only
+(\code{stageFSR}, partons), the same with hadronisation (\code{stageHad}), the full generator-level jet (with initial-state
+radiation and multiparton interactions), these four from the same LHE events, and the reconstructed jet of the 2024
+pilot, which is CMS full simulation of other events (Section~\ref{sec:sim:full}). Table~\ref{tab:stagecorr} gives the
+correlation of each observable with its harmonic at each stage, and Figures~\ref{fig:stagesP2} and~\ref{fig:stagesD}
+show each energy-flow observable against its harmonic in three bins of $\ptW$, with the line $y=x$ and the mean of the
+observable in bins of the harmonic (\code{make\_stages.py}).
 \begin{itemize}
-\item At parton level the small-angle observables bend away from $y=x$ at low boost: this is the $1/\gamma^2$ deviation of
-Figure~\ref{fig:logamma}, not a loss of information (the correlation is \stCorrPTwoTwoPartonsA{} for $\hat P_2$ at
-$200$--$250\GeV$ and \stCorrPTwoTwoPartonsC{} at $320$--$450\GeV$).
-\item After the shower, $\hat P_2$ saturates near $0.6$ for the most asymmetric decays ($P_2(\cos\theta)\to1$): the softer
-quark's energy leaks out of the jet, which is the containment effect of Section~\ref{sec:sel:cont}. The correlation drops
-to \stCorrPTwoShowerNoHadronisationA{} in the lowest $\ptW$ bin.
-\item Hadronisation and the detector cost little: the correlation of $\hat P_2$ with $P_2(\cos\theta)$ is
-\stCorrPTwoHadronLevelA, \stCorrPTwoHadronLevelB{} and \stCorrPTwoHadronLevelC{} at hadron level and
+\item For the two quarks every energy-flow observable equals its harmonic up to the small-angle approximation: the
+correlation is \stCorrPTwoTwoPartonsA{} for $\hat P_2$ in every bin.
+\item Final-state radiation causes the main loss: the correlation of $\hat P_2$ drops to
+\stCorrPTwoShowerNoHadronisationA{} at $200$--$250\GeV$ and \stCorrPTwoShowerNoHadronisationC{} at $320$--$450\GeV$, and
+$\hat P_2$ saturates near $0.6$ for the most asymmetric decays ($P_2(\cos\theta)\to1$), where the softer quark's energy
+leaks out of the jet (the containment effect of Section~\ref{sec:sel:cont}).
+\item Hadronisation does not reduce the correlation of the energy-flow observables further (it is slightly higher with
+hadronisation than for the partons after the shower, Table~\ref{tab:stagecorr}, because part of the hadrons of the
+$W$'s string fall inside the jet when one quark is outside it, Appendix~\ref{app:hadronisation}); the underlying event and the detector
+cost little: \stCorrPTwoHadronLevelA, \stCorrPTwoHadronLevelB{} and \stCorrPTwoHadronLevelC{} at hadron level and
 \stCorrPTwoDetectorLevelA, \stCorrPTwoDetectorLevelB{} and \stCorrPTwoDetectorLevelC{} at detector level in the three bins;
 for the alignment observable $g_{\cos2\phi}$, \stCorrcosTwophiHadronLevelB{} and \stCorrcosTwophiDetectorLevelB{} in the
 middle bin.
+\item The charge flow behaves differently: for the two quarks it is strongly correlated with its harmonic
+(\stCorrQzTwoPartonsplus{} for $Q_z$ with $\cos\theta$, \stCorrQdipTwoPartonsplus{} for $Q_{\mathrm{dip}}$ with
+$\sin\theta\cos\phi$, $W^+$), the shower reduces this to \stCorrQzShowerNoHadronisationplus{} and
+\stCorrQdipShowerNoHadronisationplus, and hadronisation removes it almost completely
+(\stCorrQzShowerAndHadronisationplus{} and \stCorrQdipShowerAndHadronisationplus). The charge of the hadrons in the jet
+retains little of the charges of the two quarks, which is why the odd parameters are hard to measure
+(Section~\ref{sec:est:charge}).
 \end{itemize}
-The parton shower is thus the main source of dilution, through the soft radiation that moves energy in and out of the jet.
+The parton shower is thus the main source of dilution of the energy flow, through the radiation that moves energy in and
+out of the jet; for the charge flow it is the hadronisation.
+
+\begin{table}[htbp]
+\centering
+\caption{Correlation of each observable with its harmonic at each simulation stage, $200\leq\ptW<450\GeV$,
+$|\eta_W|<2.4$, $W$ jets matched to the hadronic $W$ with the $b$ quark outside: the energy-flow observables for both
+$W$ charges, the charge flow ($\kappa=0.5$) per charge. Two partons: the two decay quarks about the true $W$ direction;
+the next three stages from the same LHE events, with the hard-process decay angles as truth; detector level: the 2024
+pilot, contained or not, with the generator-level $W$ after the shower as truth (the pilot has no hard-process record),
+which is why its correlations are not comparable with those of the contained jets in Table~\ref{tab:fscorr}.}
+\label{tab:stagecorr}
+\resizebox{\textwidth}{!}{\input{stages_table_corr.tex}}
+\end{table}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/stages_scatter_P2.pdf}
-\caption{$\hat P_2$ against the true $P_2(\cos\theta)$ for $W$ jets at four stages (columns: the two decay partons, the jet
-after the parton shower without hadronisation, the jet of hadrons, the reconstructed jet of the 2024 pilot) in three bins of
+\caption{$\hat P_2$ against the true $P_2(\cos\theta)$ for $W$ jets at five stages (columns: the two decay partons, the jet
+after final-state radiation without hadronisation, the same with hadronisation, the full generator-level jet with ISR and
+MPI, the reconstructed jet of the 2024 pilot) in three bins of
 the true $\ptW$ (rows); colour: probability density; points: mean of $\hat P_2$ in bins of $P_2$; dashed: $y=x$; $r$: the
 correlation. $W$ jets matched to the hadronic $W$, $b$ quark outside the jet, $|\eta_W|<2.4$.}
 \label{fig:stagesP2}
@@ -118,15 +66,15 @@ correlation. $W$ jets matched to the hadronic $W$, $b$ quark outside the jet, $|
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.49\textwidth]{figures/stages_scatter_cos2phi.pdf}
-\includegraphics[width=0.49\textwidth]{figures/stages_scatter_D_cos.pdf}
-\caption{As Figure~\ref{fig:stagesP2} for $g_{\cos2\phi}$ against $\cos2\phi$ (left) and $g_{c\cos\phi}$ against
-$\cos\theta\cos\phi$ (right).}
+\includegraphics[width=\textwidth]{figures/stages_scatter_cos2phi.pdf}\\[6pt]
+\includegraphics[width=\textwidth]{figures/stages_scatter_D_cos.pdf}
+\caption{As Figure~\ref{fig:stagesP2} for $g_{\cos2\phi}$ against $\cos2\phi$ (top) and $g_{c\cos\phi}$ against
+$\cos\theta\cos\phi$ (bottom).}
 \label{fig:stagesD}
 \end{figure}
 
 \paragraph{Distributions.} The method uses the means of the observables, but their distributions show what the means
-summarise. Figure~\ref{fig:stagesdist} shows the distribution of $\hat P_2$ at the four stages and its change under the
+summarise. Figure~\ref{fig:stagesdist} shows the distribution of $\hat P_2$ at the five stages and its change under the
 FSR scale variation, and Figure~\ref{fig:stagespol} the hadron-level distributions of $\hat P_2$ and $g_{\cos2\phi}$ for a
 purely longitudinal and a transverse $W$ (the unpolarized sample reweighted). The distributions are not harmonics, and
 need not be: the decay distribution is a sum of harmonics (Section~\ref{sec:sim:decay}), and the observables are
@@ -139,7 +87,7 @@ for the binned fits of Section~\ref{sec:methods}.
 \centering
 \includegraphics[width=0.49\textwidth]{figures/stages_dist_P2.pdf}
 \includegraphics[width=0.49\textwidth]{figures/stages_fsr_P2.pdf}
-\caption{Left: distribution of $\hat P_2$ of $W$ jets at the four stages (unit area; lower pad: ratio to hadron level).
+\caption{Left: distribution of $\hat P_2$ of $W$ jets at the five stages (unit area; lower pad: ratio to hadron level).
 Right: hadron-level distribution of $\hat P_2$ with the FSR renormalisation scale varied by factors 2 and 1/2 (event
 weights of the same events; lower pad: ratio to the nominal, without errors because the events are shared; the nominal's
 statistical errors are shown in the upper pad). $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$.}
@@ -159,7 +107,8 @@ charges, $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$; lower pad: ratio. Statistical er
 \paragraph{A requirement on $\hat P_2$?} Figure~\ref{fig:stagesP2} suggests that $\hat P_2$ tracks $P_2(\cos\theta)$ well
 above $\hat P_2\approx-0.4$ and poorly below. The correlation is indeed \stPTwoCorrAbove{} for $\hat P_2>-0.4$
 (\stPTwoCutFrac\% of the jets) and \stPTwoCorrBelow{} below, but requiring $\hat P_2>-0.4$ does not improve the precision
-($\sigma(\rhoz)=\stPTwoSigCut$ with and \stPTwoSigAll{} without the requirement, per $100\fbinv$, both charges): the jets
+($\sigma(\rhoz)=\stPTwoSigCut$ with and \stPTwoSigAll{} without the requirement, per $100\fbinv$, mean of the two charges;
+all $W$ jets of \code{TTsemi\_ext1} without event selection or mass window, data term, plain information): the jets
 below the threshold carry little information, but what they carry is used correctly by the response, while the requirement
 would add a decay-dependent selection.
 
@@ -185,7 +134,7 @@ $E[g\,|\,h]$ averages differently over different kinematics, which is part of th
 \centering
 \caption{Linearity of the observables in their leading-order target harmonics ($W$ jets, $200<\ptW<450\GeV$, $|\eta_W|<2.4$,
 both charges, generator level): correlation $r$, correlation ratio $\eta$, linearity $r^2/\eta^2$, slope and intercept of
-the least-squares line, and the $\chi^2$ of the line against the 40-bin profile. Superscript $x$: finite-boost forms.}
+the least-squares line, and the $\chi^2$ of the line against the 40-bin profile. ``(finite boost)'': finite-boost forms.}
 \label{tab:linearity}
 \resizebox{\textwidth}{!}{\input{linearity_table.tex}}
 \end{table}
@@ -205,47 +154,68 @@ The definition of the observables leaves choices: the particle weights (energy, 
 angular distance (three-dimensional angle or distance in $(\eta,\phi)$), the particles (all, charged only, above a momentum
 threshold), a restriction to the core of the jet, and the small-angle or finite-boost forms. Table~\ref{tab:variants}
 compares the variants by three criteria (\code{make\_estimators.py}; generator-level selection with the mass window,
-hard-process truth, debiased information): the statistical precision relative to the nominal, the shift of the fit when the
-response is computed with the FSR scale varied, and the shift when the pseudo-data are the same LHE events showered with
-other seeds (a measure of the statistical noise of the comparison), with CP5-CR2 or with Herwig~7.
+hard-process truth, debiased information, the 4M-event nominal sample and its variations from the same LHE events): the
+statistical precision relative to the nominal, the shift of the fit when the response is computed with the FSR scale
+varied, and the shift when the pseudo-data are the same LHE events showered with other seeds (a null test: it must be
+compatible with zero), with CP5-CR2, with Herwig~7 or with the Vincia shower.
 
 \begin{table}[htbp]
 \centering
 \caption{Variants of the energy-flow observables ($W$ jets after the generator-level selection with the mass window,
-$200\leq\ptW<450\GeV$, \code{TTsemi}): statistical precision relative to the nominal for $\rhoz$ / $\Re\rho_{+-}$; largest
+$200\leq\ptW<450\GeV$, 4M-event nominal sample, both charge configurations pooled, so that each shift of the nominal row
+is close to the mean of the two per-charge shifts of Table~\ref{tab:systhad}): statistical precision relative to the nominal for $\rhoz$ / $\Re\rho_{+-}$; largest
 shift of $\rhoz$ / $\Re D$ when the response is computed with the FSR scale varied by factors 2 and 1/2; shift of
-$\Re\rho_{+-}$ / $\Re D$ for the same LHE events showered with other seeds, CP5-CR2 or Herwig~7 (nominal response of the
-same variant). ``MC uncertainty'': standard deviation of the nominal row's shifts over 30 Poisson replicas with one weight
+$\rhoz$ / $\Re\rho_{+-}$ / $\Re D$ for the same LHE events showered with other seeds, CP5-CR2, Herwig~7 or Vincia (nominal
+response of the same variant). ``MC uncertainty'': standard deviation of the nominal row's shifts over 30 Poisson replicas with one weight
 per LHE event, common to the nominal and the varied sample; the rows are fits of the same events and are strongly
 correlated.}
 \label{tab:variants}
 \resizebox{\textwidth}{!}{\input{estimators_table_even.tex}}
 \end{table}
 
-The conclusions, which settle the choice of the observables:
+The reseed column is compatible with zero within the MC uncertainty of the comparison (\estHadreseedRhoZeroErr{} on the
+shift of $\rhoz$, \estHadreseedReDErr{} on that of $\Re D$), so the other columns resolve model differences of a few
+$10^{-3}$; all rows are fits of the same events, so their shifts are strongly correlated. The largest shift between generators of
+the nominal is that of $\rhoz$ under Herwig~7 (the FSR scale variation shifts it more), \estHadHerwigRhoZero{} $\pm$ \estHadHerwigRhoZeroErr{} (CP5-CR2:
+\estHadCPFiveCRtwoRhoZero; Vincia: \estHadVinciaRhoZero), several statistical standard deviations per $100\fbinv$.
+Row by row:
 \begin{itemize}
-\item \emph{Particle weights.} Transverse-momentum weights give the same precision as energy weights and, in the azimuthal
-reference of the laboratory, behave identically under the model variations; energy weights are kept, because the
-leading-order relations Eq.~\eqref{eq:exact} hold for them. Powers of the energy ($E^{0.5}$, $E^2$) lose precision.
-\item \emph{Particle thresholds.} Thresholds up to $2\GeV$ cost no precision and remove the softest particles, which are
-the least well modelled and the most affected by pileup at detector level; $1\GeV$ is chosen.
-\item \emph{All particles or charged only.} Charged particles alone lose precision on $\rhoz$ (their FSR shift is not
-significantly different, Table~\ref{tab:variants}); all particles are used, with the detector response to neutral particles controlled at detector level.
-\item \emph{Three-dimensional angles or $(\eta,\phi)$ distances.} They are equivalent in precision; the three-dimensional
-angles are kept because the relations Eq.~\eqref{eq:exact} are exact in them.
-\item \emph{Core restriction.} A core cut loses precision; none is used.
-\item \emph{Small-angle or finite-boost forms.} Equivalent here; the finite-boost forms are exact for two partons and are
-preferred at low boost.
+\item \emph{Particle weights.} Transverse-momentum weights give the same precision as energy weights. Their shifts under
+CP5-CR2 and Herwig~7 are smaller, their shifts under the FSR scale and Vincia larger. Energy weights are kept, because the
+leading-order relations Eq.~\eqref{eq:exact} hold for them.
+\item \emph{Three-dimensional angles or $(\eta,\phi)$ distances.} Equivalent in precision; with energy weights the
+$(\eta,\phi)$ distances shift more under CP5-CR2 and Herwig~7. The three-dimensional angles are kept.
+\item \emph{Particle thresholds.} Thresholds of $1$ and $2\GeV$ cost no precision and remove the Herwig~7 and CP5-CR2
+shifts of $\rhoz$, but nearly triple its Vincia shift and increase that of $\Re D$.
+\item \emph{Charged particles only.} They lose precision on $\rhoz$ and have a larger FSR shift. With $z$ normalised to the
+jet energy instead of the sum over the charged particles, every energy-flow observable becomes proportional to the
+charged energy fraction of the jet, which varies from event to event and between generators (its median is higher in
+Herwig~7 than in Pythia); the precision on $\rhoz$ is then about half, and the Herwig~7 shift of $\Re D$ is far outside the
+physical range, i.e. outside the linear regime of the fit. This variant is not usable.
+\item \emph{$z$ normalised to the jet energy} (particles above $1\GeV$, or the larger regions below) gives no
+improvement over the normalisation to the particles used.
+\item \emph{Larger regions about the axis} ($R<1.0$, $1.2$, $1.5$, and an event-adaptive region that extends to the next
+jet): they lose precision, increasingly with $R$; their Vincia and Herwig~7 shifts of $\rhoz$ grow with $R$, and their FSR shift decreases only at
+$R<1.5$. The region $R<0.8$, which differs from the AK8 constituents only at the edge, keeps the precision and has a smaller
+Herwig~7 shift than the nominal. The precision lost outweighs these changes, so larger regions are not used.
+\item \emph{Two exclusive-$k_{\mathrm T}$ subjets as the quark directions} (the jet declustered into two subjets, their
+axes and energies used as two particles): the same precision as the nominal, an FSR shift several times smaller, the
+same Herwig~7 shift of $\rhoz$ and a larger Vincia one, and smaller shifts of $\Re D$. Their finite-boost form, in contrast, is
+strongly FSR dependent.
+\item \emph{Small-angle or finite-boost forms.} The finite-boost form of the nominal has larger FSR, CP5-CR2 and Herwig~7
+shifts; the small-angle form is kept.
+\item \emph{A requirement $\hat P_2>-0.4$} (it removes the most symmetric decays, $\cos\theta\approx0$) costs a little
+precision and reduces the FSR shift of $\rhoz$ several-fold and its Herwig~7 shift, but increases its Vincia shift (last
+row of Table~\ref{tab:variants}).
 \end{itemize}
-The model shifts of $\Re D$ are of the same size as their MC uncertainty (row ``MC uncertainty'' of
-Table~\ref{tab:variants}: \estHadreseedReDErr{} on the shift of $\Re D$ between two showers of the same events with
-different random seeds, column ``reseed''); all rows are fits of the same events, so their shifts move together. At the
-size of this sample they therefore do not discriminate between the variants; the comparison of the model sensitivity is repeated with the large template samples in
-Section~\ref{sec:syst}. None of the variants removes the sensitivity to the shower and hadronisation models, which therefore has to be handled as
-a systematic uncertainty with in-situ constraints (Section~\ref{sec:syst}). The FSR shifts of this table are also within about
-one and a half MC standard deviations; the large template sample resolves them and shows that with the mass window the
-response depends on the FSR scale, because the window acceptance depends on how much energy radiation moves out of the jet,
-and that depends on the decay asymmetry (Section~\ref{sec:syst}).
+The two-subjet observables are therefore the most promising alternative to the nominal energy flow: equal precision and
+a much smaller dependence on the FSR scale, but not on the shower model as a whole; the choice of the nominal is open
+(Section~\ref{sec:plan}). No variant reduces all model shifts at once: the variants that reduce the Herwig~7 shift of $\rhoz$
+increase its Vincia shift or leave it unchanged. None of the
+variants removes the dependence on the shower and hadronisation models, which is handled as a systematic uncertainty with
+in-situ constraints (Section~\ref{sec:syst}). With the mass window the response of the nominal depends on the FSR scale,
+because the window acceptance depends on how much energy radiation moves out of the jet, and that depends on the decay
+asymmetry (Section~\ref{sec:syst}).
 
 \subsection{Charge-flow observables and the odd parameters}
 \label{sec:est:charge}
@@ -257,10 +227,50 @@ decay partons is an excellent analyser for $\Delta$ ($r=\chargeAPartonDeltaplus$
 $\cos\theta$, and a good one for $S$ ($r=\chargeAPartonReSplus$). After hadronisation, the jet charge keeps no measurable
 information on $\Delta$ ($r=\chargeAJetDeltaplus\pm\chargeAErrJetDeltaplus$ for the $W^+$ at $\kappa=0.5$) and a small
 but significant amount on $S$ ($r=\chargeAJetReSplus\pm\chargeAErrJetReSplus$ for $\Re S$), that is a fraction $r^2$ of a
-few $10^{-3}$ of the information; the same observables permuted across jets give $r$ compatible with zero
+few tenths of a per cent of the information; the same observables permuted across jets give $r$ compatible with zero
 ($\chargeACtrlReSplus\pm\chargeAErrCtrlReSplus$ for $\Re S$), as they must. The charge flow is not infrared and
 collinear safe~\cite{Krohn:2012fg}: after hadronisation the charges of the partons are carried by the hadrons only
 statistically.
+
+\paragraph{Charge weights and momentum thresholds.} The one-point charge correlator measured with DELPHI open
+data~\cite{Zhang:2026vdo} weights each charged track by its charge alone (no momentum weight) and uses only tracks with
+$\pt>2\GeV$, because the charge-symmetric tracks of soft fragmentation add to the fluctuations of the observable without
+adding to its mean. The same choices help here. Table~\ref{tab:estodd} gives the precision on $\Delta$ and $\Re S$ for
+charge weights $Q\,z^\kappa$ with several $\kappa$ and particle thresholds (\code{make\_estimators.py}, both $W$ charges,
+all eight parameters free), each with its no-information control, the same fit with the charge observables permuted
+across jets. Every control has no information, so the finite precisions on $\Re S$ are information carried by the
+charge. They improve from \estOddSigReSPlus{} for the nominal $\kappa=0.5$ to about 0.04 for the unweighted charge
+($\kappa=0$) of the particles above $1$--$2\GeV$, the same for both $W$ charges. For $\Delta$ the finite values of the
+nominal $\kappa=0.5$ are template noise that passes the criterion (they move between the charges when the template
+sample changes, Section~\ref{sec:methods}); the unweighted charge above $2$--$4\GeV$ gives smaller values that agree
+between the two $W$ charges, which are independent events, but whether they are information has not been tested in the
+same way. These variants exist only in the reseeded sample. Table~\ref{tab:eststage} shows where
+the information is lost: the precision on the odd parameters relative to that with the true angles worsens by a small
+factor in the parton shower and by more than an order of magnitude in the hadronisation, which agrees with the
+correlations of Table~\ref{tab:stagecorr}. For $\Re S$ this is a measured loss (its charge-permuted control has no
+information, Table~\ref{tab:estodd}); for $\Delta$ the values after hadronisation correspond to $\sigma(\Delta)$ of the size
+of its physical range, i.e.\ no information (Section~\ref{sec:methods}), and the ratio only says that the information on
+$\Delta$ is lost in the hadronisation.
+
+\begin{table}[htbp]
+\centering
+\caption{Precision per $100\fbinv$ on $\Delta$ / $\Re S$ for charge-flow observables with charge weights $Q\,z^\kappa$,
+particle thresholds, and the charges of two exclusive-$k_{\mathrm T}$ subjets, per $W$ charge (generator-level selection
+with the mass window, $200<\ptW<450\GeV$, 4M-event nominal sample or, where marked, its reseeded shower; all eight
+parameters free; in brackets the same with the charge observables permuted across jets; $\infty$: no information).}
+\label{tab:estodd}
+\input{estimators_table_odd.tex}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Precision of the E1C observables relative to the precision with the true decay angles, per simulation stage, from
+the same LHE events (generator-level selection with the mass window, $200<\ptW<450\GeV$): partons without shower, with
+final-state radiation, with hadronisation, and the full nominal with initial-state radiation and multiparton
+interactions; even parameters for both charges, odd parameters per charge.}
+\label{tab:eststage}
+\input{estimators_table_stage.tex}
+\end{table}
 
 Identifying the charm quark of $W\to c\bar s$ (\chargeCSFractionplus\% of the hadronic decays) tells the fermion from the
 antifermion directly: with ideal identification and the true angles $r=\chargeACharmDeltaplus$ for every odd parameter.

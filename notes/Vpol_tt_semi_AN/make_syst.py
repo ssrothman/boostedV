@@ -1,22 +1,23 @@
 """Dependence of the hadronic-W measurement on the parton shower and hadronisation models, tt l+jets at generator level
 (Section "Systematic uncertainties").
 
-Nominal: TTsemi with the generator-level selection with the mass window (ttcommon.loadHP: leading jet, window), W jets
+Nominal: the 4M-event set (make_estimators.NOMINAL, ten LHE samples pooled) with the generator-level selection with the mass window (ttcommon.loadHP: leading jet, window), W jets
 (matched, b outside) with 200 <= pT_W < 450 GeV, |eta_W| < 2.4, the seven energy-flow observables (E3d), the five even
 parameters fitted with the odd ones fixed; response from the nominal sample reweighted with the hard-process decay angles,
-reference = the production rho (ttcommon.productionRhoHP). Variations:
+reference = the mean production rho of the ten samples (ttcommon.productionRhoHP). Variations:
 - FSR and ISR renormalisation scales x2 and x1/2 (shower weights of the same events): the response is recomputed with the
   weights and applied to the nominal pseudo-data, shift = fit - nominal fit;
 - the same LHE events showered with other seeds (statistical reference), the CP5 eigentunes, CP5-CR1, CP5-CR2, without
-  colour reconnection, without MPI, and Herwig 7: the variation is fitted as pseudo-data with the nominal response,
+  colour reconnection, without MPI, Herwig 7 and Vincia: the variation is fitted as pseudo-data with the nominal response,
   shift = fit(variation) - fit(nominal).
 MC uncertainty of each shift: Poisson bootstrap (NBOOT replicas) with the same weight for a given LHE event in the nominal and
-the varied sample (paired through ttcommon.loadHP's lheRow), so that the shared events cancel.
+the varied sample (paired through the LHE event: lheRow offset per sample by lheOffsets), so that the shared events
+cancel.
 Shifts are also given in units of the statistical precision per ttcommon.LUMI of the nominal (debiased information).
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this directory>).
-Inputs: vpolcommon.RECORDS/TTsemi{,_<variation>}_{jets,variants,tt}.npz and the hard-process truth TTsemi_lhe.npz (the
-variations' *_lhe.npz link to it: same LHE events).
+Environment: coffea container on condor (submit_an.py --lazy) or mambaforge dev (PYTHONPATH=<repo>/analysis:
+<repo>/analysis/studies/vpol:<this directory>). Inputs: vpolcommon.RECORDS/TTsemi_tmpl{0..9}_r4{,_<variation>}_{jets,
+variants,tt,lhe}.npz.
 Outputs: syst_table_had.tex, numbers_syst.tex.
 """
 import os
@@ -29,15 +30,16 @@ import ttcommon as tc
 import vpolcommon as vc
 from bvana import polar
 
-NOMINAL = 'TTsemi'
+NOMINAL = me.NOMINAL
 SHOWERS = [('reseed', 'other seeds'), ('CP5up', 'CP5 up'), ('CP5down', 'CP5 down'), ('CP5CR1', 'CP5-CR1'),
-           ('CP5CR2', 'CP5-CR2'), ('CRoff', 'no colour reconnection'), ('MPIoff', 'no MPI'), ('Herwig', 'Herwig 7')]
+           ('CP5CR2', 'CP5-CR2'), ('CRoff', 'no colour reconnection'), ('MPIoff', 'no MPI'), ('Herwig', 'Herwig 7'),
+           ('vincia1', 'Vincia')]
 WEIGHTS = [('fsr.murfac=2.0', 'FSR $\\mu_R\\times2$'), ('fsr.murfac=0.5', 'FSR $\\mu_R\\times\\frac12$'),
            ('isr.murfac=2.0', 'ISR $\\mu_R\\times2$'), ('isr.murfac=0.5', 'ISR $\\mu_R\\times\\frac12$')]
 KEYS = {'FSR $\\mu_R\\times2$': 'FsrUp', 'FSR $\\mu_R\\times\\frac12$': 'FsrDown', 'ISR $\\mu_R\\times2$': 'IsrUp',
         'ISR $\\mu_R\\times\\frac12$': 'IsrDown', 'other seeds': 'Reseed', 'CP5 up': 'CpUp', 'CP5 down': 'CpDown',
         'CP5-CR1': 'CRone', 'CP5-CR2': 'CRtwo', 'no colour reconnection': 'CRoff', 'no MPI': 'MPIoff',
-        'Herwig 7': 'Herwig'}           # macro names (letters only)
+        'Herwig 7': 'Herwig', 'Vincia': 'Vincia'}           # macro names (letters only)
 NBOOT = 50
 SHOW = (0, 1, 3)        # rho_00, Re rho_+-, Re D
 
@@ -45,19 +47,33 @@ SHOW = (0, 1, 3)        # rho_00, Re rho_+-, Re D
 WINDOW = True
 
 
-def wJets(sample):
-    path = os.path.join(vc.RECORDS, sample + '_jets.npz')
-    if not os.path.exists(path):
-        return None
-    d = tc.loadHP(sample, selection=('leading', WINDOW))
-    k = d['matched'] & (d['dRb'] > 0.8) & (d['hp_Wh_pt'] >= tc.PT_RANGE[0]) & (d['hp_Wh_pt'] < tc.PT_RANGE[1]) & \
-        (np.abs(d['hp_Wh_eta']) < 2.4)
-    d = {key: x[k] for key, x in d.items()}
-    g = me.cols(d, 'E3d', me.EVEN_EST, slice(None))
-    ok = np.all(np.isfinite(g), axis=0)
-    d = {key: x[ok] for key, x in d.items()}
-    d['g'] = g[:, ok]
-    return d
+def lheOffsets():
+    """First global LHE index of each nominal sample: an LHE event is OFFSET[i] + its row in sample i, the same in every
+    variation (showered from the same LHE events)."""
+    n = [len(tc.loadLHE(smp)['weight']) for smp in NOMINAL]
+    return np.concatenate([[0], np.cumsum(n)])
+
+
+def wJets(tag, offsets):
+    """W jets of the 4M-event set of a variation (tag '' = the nominal), pooled over its samples with each sample's
+    yield divided by their number; None if a sample is missing."""
+    names = me.sampleSet(tag)
+    parts = []
+    for i, smp in enumerate(names):
+        if not os.path.exists(vc.fetch(smp + '_jets.npz')):
+            return None
+        d = tc.loadHP(smp, selection=('leading', WINDOW))
+        m = tc.lheMap(smp, NOMINAL[i]) if tag else None
+        k = d['matched'] & (d['dRb'] > 0.8) & (d['hp_Wh_pt'] >= tc.PT_RANGE[0]) & (d['hp_Wh_pt'] < tc.PT_RANGE[1]) & \
+            (np.abs(d['hp_Wh_eta']) < 2.4)
+        g = me.cols(d, 'E3d', me.EVEN_EST, k)
+        ok = np.all(np.isfinite(g), axis=0)
+        sel = np.flatnonzero(k)[ok]
+        parts.append({'g': g[:, ok], 'thetaStar': d['thetaStar'][sel], 'phiStar': d['phiStar'][sel],
+                      'w': d['w'][sel] / len(names), 'V_id': d['V_id'][sel],
+                      'PSWeight': d['PSWeight'][sel] if 'PSWeight' in d else np.ones((len(sel), 1)),
+                      'lheRow': offsets[i] + (d['lheRow'][sel] if m is None else m[d['lheRow'][sel]])})
+    return {key: np.concatenate([p_[key] for p_ in parts], axis=1 if key == 'g' else 0) for key in parts[0]}
 
 
 def fit(resp, g, w, fixed):
@@ -66,32 +82,25 @@ def fit(resp, g, w, fixed):
 
 
 def main():
-    """Usage: make_syst.py [nominal tag ...]: default TTsemi with all SHOWERS (outputs syst_table_had.tex,
-    numbers_syst.tex, macros syst*); with arguments, that nominal and those variation tags (outputs
-    syst_table_had_<nominal>.tex, numbers_syst_<nominal>.tex, macros systLarge*). --nowindow: the selection without the
-    mass window and only the weight variations (suffix _nowindow, macro prefix systNoWin / systLargeNoWin)."""
+    """Usage: make_syst.py [--nowindow]: the 4M-event nominal set and all SHOWERS (outputs syst_table_had.tex,
+    numbers_syst.tex, macros syst*); --nowindow: the selection without the mass window and only the weight variations
+    (suffix _nowindow, macro prefix systNoWin)."""
     import sys
-    global NOMINAL, SHOWERS, WINDOW
+    global SHOWERS, WINDOW
     suffix, prefix = '', 'syst'
     if '--nowindow' in sys.argv:
-        sys.argv.remove('--nowindow')
         WINDOW = False
         SHOWERS = []
         suffix, prefix = '_nowindow', 'systNoWin'
-    if len(sys.argv) > 1:
-        NOMINAL = sys.argv[1]
-        SHOWERS = [(t, l) for t, l in SHOWERS if t in sys.argv[2:]]
-        suffix, prefix = '_' + NOMINAL + suffix, 'systLarge' + prefix[4:]
     numbers, rows = {}, []
-    nom = wJets(NOMINAL)
-    names = vc.meta(NOMINAL)['psWeightNames']
+    offsets = lheOffsets()
+    nom = wJets('', offsets)
+    names = vc.meta(NOMINAL[0])['psWeightNames']
     rng = np.random.default_rng(23)
-    with np.load(os.path.join(vc.RECORDS, NOMINAL + '_lhe.npz')) as f:
-        nLhe = len(f['weight'])                   # every LHE event, also those the nominal selection misses
-    boots = rng.poisson(1.0, (NBOOT, nLhe)).astype(float)
+    boots = rng.poisson(1.0, (NBOOT, offsets[-1])).astype(float)    # every LHE event, also those not selected
     byCharge = {}
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
-        r0 = tc.productionRhoHP(NOMINAL, sgn)
+        r0 = np.mean([tc.productionRhoHP(smp, sgn) for smp in NOMINAL], axis=0)
         t0 = polar.paramsToTheta(r0)
         fixed = dict(zip(polar.ODD, t0[5:]))
         k = np.sign(nom['V_id']) == sgn
@@ -115,7 +124,7 @@ def main():
                 bs.append(fit(polar.responseMatrix(g, th, ph, one, r0, wb * pw), g, wb, fixed) - fit(rb, g, wb, fixed))
             res.append((lab, shift, np.std(bs, axis=0, ddof=1)))
         for tag, lab in SHOWERS:
-            v = wJets(NOMINAL + '_' + tag)
+            v = wJets(tag, offsets)
             if v is None:
                 continue
             kv = np.sign(v['V_id']) == sgn
@@ -143,6 +152,11 @@ def main():
     for lab, (sp, ep) in byCharge['plus'].items():
         sm, em = byCharge['minus'][lab]
         numbers['%s%sChargeDiff' % (prefix, KEYS[lab])] = '%.1f' % (abs(sp[0] - sm[0]) / np.hypot(ep[0], em[0]))
+        wp, wm = 1 / ep[0] ** 2, 1 / em[0] ** 2           # inverse-variance mean of the two charges (rho_00)
+        comb, combErr = (wp * sp[0] + wm * sm[0]) / (wp + wm), 1 / np.sqrt(wp + wm)
+        numbers['%s%sRhoZeroComb' % (prefix, KEYS[lab])] = '%+.4f' % comb
+        numbers['%s%sRhoZeroCombErr' % (prefix, KEYS[lab])] = '%.4f' % combErr
+        numbers['%s%sRhoZeroCombSig' % (prefix, KEYS[lab])] = '%.1f' % (abs(comb) / combErr)
     with open('syst_table_had%s.tex' % suffix, 'w') as f:
         f.write('%% Generated by make_syst.py; do not edit.\n\\begin{tabular}{llccc}\n\\toprule\n')
         f.write('$W$ & variation & $\\rhoz$ & $\\Re\\rho_{+-}$ & $\\Re D$ \\\\\n\\midrule\n')

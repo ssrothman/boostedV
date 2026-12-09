@@ -31,7 +31,9 @@ Set by the user in `notes/Vpol_AN/human-review-2.md` and the answers of 2026-12-
   - private generator-level MC wherever detector simulation is not needed;
   - never fill the EOS quota (check `eosquota`, `eosquota -g lpcpfnano` before submitting).
   - On 2026-12-02, after cleanup: user space 1.57 of 2.00 TB; group entry 20.8 TB (group node 97% of 350 TB).
-  - Generator-level outputs stay on `/uscms_data/d3/srothman/vpolgen` (NFS).
+  - Generator-level outputs: `/uscms_data/d3/srothman/vpolgen` (NFS, 200 GB quota) and, for the large samples (4M
+    events per sample, user decision 2026-12-05), EOS `/store/user/srothman/vpolrecords` via xrootd; AN scripts that
+    read them run on condor (`submit_an.py`).
 
 ## Conventions
 - Production configs `simulation/configs/Vpol_tt_semi_<step>.yaml`, manifests

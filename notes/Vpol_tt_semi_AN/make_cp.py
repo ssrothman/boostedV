@@ -29,7 +29,7 @@ def mirror(P):
 
 
 def main():
-    d = dict(np.load(os.path.join(vc.RECORDS, SAMPLE + '_lhe.npz')))
+    d = dict(np.load(vc.fetch(SAMPLE + '_lhe.npz')))
     W, f = L.p4(d, 'Wh'), L.p4(d, 'Wh_f')
     th, ph = spin.helicityAnglesP4(W, f)
     # the map on the events: image W = mirror(W), image fermion = mirror(antifermion)

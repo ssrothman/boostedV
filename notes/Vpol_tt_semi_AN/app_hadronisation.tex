@@ -1,0 +1,35 @@
+\section{Hadronisation and the uncontained \texorpdfstring{$W$}{W} decays}
+\label{app:hadronisation}
+The correlation of the energy-flow observables with their harmonics is higher after hadronisation than for the partons
+after the final-state shower (Table~\ref{tab:stagecorr}, Section~\ref{sec:est:stages}): hadronisation does not dilute the
+information but restores part of it. This appendix locates the effect.
+
+\paragraph{Setup.} The two samples are the same LHE events showered with final-state radiation only (\code{stageFSR},
+partons) and with final-state radiation and hadronisation (\code{stageHad}), the ten samples of the 4M-event set. $W$ jets
+are selected at both stages (matched to the hadronic $W$, $b$ quark outside, $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$), and
+only the LHE events selected at both stages are compared, so that the selection is the same; the truth is the
+hard-process decay angle, identical at both stages (\code{make\_stages.py}, \code{hadronisationTest}). A $W$ decay is
+\emph{contained} when both decay quarks lie within $\Delta R=0.8$ of the jet axis.
+
+\paragraph{Result.} For decays contained at both stages (\stHadContFrac\% of the events) the correlation of $\hat P_2$ with
+$P_2(\cos\theta)$ is the same before and after hadronisation (\stHadContCorrFSR{} and \stHadContCorrHad). The whole gain
+comes from the other decays, in which one quark is outside the jet: their correlation rises from \stHadUncontCorrFSR{} to
+\stHadUncontCorrHad. More than half of them are asymmetric decays (\stHadUncontAsym\% have $P_2(\cos\theta)>0.5$), for which
+$\hat P_2$ saturates
+(Figure~\ref{fig:stagesP2}). What hadronisation restores is the angular spread of the jet, not its energy: of the jets
+below $60\GeV$ in mass at parton level, \stHadMassUp\% are above it after hadronisation (\stHadMassDown\% of the others
+move the other way), while the jet $\pt$ is unchanged (median ratio after/before hadronisation \stHadPtRatio).
+
+\paragraph{Interpretation.} In the Lund string model of Pythia, a colour singlet $q\bar q'$ pair hadronises as a string
+stretched between the quark and the antiquark (through any gluons radiated by them), and particle production is enhanced
+in the angular region between colour-connected partons, the string effect~\cite[Sections~4.1.3 and
+7.1]{Bierlich:2022pfr}. The hadronic $W$ is such a colour singlet. When the softer quark is outside the jet, the parton-level jet holds only the harder quark and its radiation, and carries
+almost no information on the decay angle; after hadronisation, part of the hadrons of the string between the two quarks
+fall inside the jet, and the jet regains part of the angular pattern. That the string effect is what restores the
+information here is an inference from the observations above, not isolated directly. A test would compare a hadronisation model without strings (the cluster model of Herwig~7,
+showered and hadronised in separate stages as here), or the hadron distribution in angle between the two quarks.
+
+\paragraph{Consequence.} The uncontained decays are where the hadronisation model enters the response most directly: their
+information depends on how hadrons fill the region between the quarks, which the comparison with an alternative
+hadronisation model (Herwig~7, Section~\ref{sec:syst}) probes; a selection that reduces the
+fraction of uncontained decays (Section~\ref{sec:sel:cont}) reduces the weight of these events in the measurement.

@@ -20,13 +20,22 @@ SAMPLES = {'nominal': 'TTsemi', 'reseed': 'TTsemi_reseed', 'CP5-CR2': 'TTsemi_CP
 
 def loadTT(sample):
     """Event-level tt truth (vpolio.ttRecords) with 'w' (events per vc.LUMI), or None."""
-    p = os.path.join(vc.RECORDS, sample + '_tt.npz')
+    p = vc.fetch(sample + '_tt.npz')
     if not os.path.exists(p):
         return None
     with np.load(p) as f:
         d = {k: f[k] for k in f.files}
+    vc.release(p)
     m = vc.meta(sample)
     d['w'] = np.full(len(d['event']), m['sigma_pb'] * 1e3 * vc.LUMI / m['nEvents'])
+    return d
+
+
+def loadLHE(sample):
+    p = vc.fetch(sample + '_lhe.npz')
+    with np.load(p) as f:
+        d = {k: f[k] for k in f.files}
+    vc.release(p)
     return d
 
 
@@ -35,8 +44,7 @@ def loadJets(sample, variants=True):
     Vpol AN), joined with the event-level truth (prefix tt_) and the estimator variants."""
     d = vc.loadSample(sample)
     if variants:
-        v = vc.loadSample(sample, 'variants')
-        d.update({k: x for k, x in v.items() if k not in ('event', 'jetIdx', 'w')})
+        mergeAligned(d, sample)
     t = loadTT(sample)
     k = vc.bosonJets('TTsemi', d) & (d['V_pt'] >= PT_RANGE[0]) & (d['V_pt'] < PT_RANGE[1]) & \
         (np.abs(d['V_eta']) < 2.4)
@@ -95,13 +103,26 @@ MU_PT, EL_PT = 27.0, 33.0     # offline lepton thresholds of the detector-level 
 WINDOW = (65.0, 105.0)        # soft-drop mass window
 
 
+def mergeAligned(d, sample):
+    """Adds the row-aligned records of the jets to d: the estimator variants, and where they exist (generator records v2)
+    the wide-region/two-subjet variants (_wide) and the three-subjet records (_top3, keys prefixed top3_)."""
+    for kind, prefix in (('variants', ''), ('wide', ''), ('top3', 'top3_')):
+        v = vc.loadSample(sample, kind)
+        if v is None:
+            if kind == 'variants':
+                raise FileNotFoundError('%s: no variants records' % sample)
+            continue
+        if not (np.array_equal(v['event'], d['event']) and np.array_equal(v['jetIdx'], d['jetIdx'])):
+            raise ValueError('%s: %s rows not aligned with the jets' % (sample, kind))
+        d.update({prefix + k: x for k, x in v.items() if k not in ('event', 'jetIdx', 'w')})
+
+
 def loadAllJets(sample, variants=True):
     """All recorded jets (the two leading AK8 jets with pT > vpolio.PT_MIN) joined with the event-level truth (prefix
     tt_) and, optionally, the estimator variants; events without tt truth are dropped."""
     d = vc.loadSample(sample)
     if variants:
-        v = vc.loadSample(sample, 'variants')
-        d.update({k: x for k, x in v.items() if k not in ('event', 'jetIdx', 'w')})
+        mergeAligned(d, sample)
     t = loadTT(sample)
     pos = np.searchsorted(t['event'], d['event'])
     ok = (pos < len(t['event'])) & (t['event'][np.minimum(pos, len(t['event']) - 1)] == d['event'])
@@ -167,10 +188,11 @@ def loadHP(sample, variants=True, selection=('leading', True)):
     if selection is not None:
         k = genSelection(d, *selection)
         d = {key: x[k] for key, x in d.items()}
-    lhe = dict(np.load(os.path.join(vc.RECORDS, sample + '_lhe.npz')))
-    me = os.path.join(vc.RECORDS, sample + '_me.npz')
+    lhe = loadLHE(sample)
+    me = vc.fetch(sample + '_me.npz')
     if os.path.exists(me):
         m = dict(np.load(me))
+        vc.release(me)
         mass = lambda P: np.sqrt(np.maximum(P[0] ** 2 - (P[1:] ** 2).sum(axis=0), 0))
         if len(m['all']) != len(lhe['weight']) or not np.allclose(m['Wh_mass'], mass(lheTruth.p4(lhe, 'Wh')), atol=1e-6):
             raise ValueError(sample + ': ME weights not aligned with the LHE truth')
@@ -192,6 +214,7 @@ def loadHP(sample, variants=True, selection=('leading', True)):
     W = lheTruth.p4(lhe, 'Wh')[:, li]
     d['hp_Wh_pt'] = np.hypot(W[1], W[2])
     d['hp_Wh_eta'] = np.arcsinh(W[3] / d['hp_Wh_pt'])
+    d['hp_Wh_phi'] = np.arctan2(W[2], W[1])
     for key in ('me_T', 'me_L'):
         if key in lhe:
             d[key] = lhe[key][li]
@@ -204,7 +227,7 @@ def productionRhoHP(sample, sgn, ptRange=PT_RANGE, etaRange=(0.0, 2.4), weights=
     of all events of the sample (lab helicity frame), in a pT and |eta| range; weights: per-LHE-event weights (e.g. the
     ME weights of a polarized hypothesis)."""
     import lheTruth
-    lhe = dict(np.load(os.path.join(vc.RECORDS, sample + '_lhe.npz')))
+    lhe = loadLHE(sample)
     W, f = lheTruth.p4(lhe, 'Wh'), lheTruth.p4(lhe, 'Wh_f')
     pt = np.hypot(W[1], W[2])
     aeta = np.abs(np.arcsinh(W[3] / pt))
@@ -219,7 +242,7 @@ def _hpAngles(sample, sgn, ptRange=PT_RANGE):
     """Hard-process lab helicity angles of the hadronic and the leptonic W, for all events with the hadronic W of charge
     sgn in ptRange and |eta| < 2.4 (before any selection on the decays)."""
     import lheTruth
-    lhe = dict(np.load(os.path.join(vc.RECORDS, sample + '_lhe.npz')))
+    lhe = loadLHE(sample)
     W = lheTruth.p4(lhe, 'Wh')
     pt = np.hypot(W[1], W[2])
     k = (np.sign(lhe['Wh_id']) == sgn) & (pt >= ptRange[0]) & (pt < ptRange[1]) & (np.abs(np.arcsinh(W[3] / pt)) < 2.4)
@@ -244,7 +267,7 @@ def hpByEvent(sample, events):
     """Hard-process lab helicity angles (theta, phi) of the hadronic W for the record events `events` (vpolio event
     index), via lheTruth.match; nan where the event is not matched."""
     import lheTruth
-    lhe = dict(np.load(os.path.join(vc.RECORDS, sample + '_lhe.npz')))
+    lhe = loadLHE(sample)
     tt = loadTT(sample)
     iL, iT = lheTruth.match(lhe, tt)
     th, ph = spin.helicityAnglesP4(lheTruth.p4(lhe, 'Wh')[:, iL], lheTruth.p4(lhe, 'Wh_f')[:, iL])
@@ -260,3 +283,17 @@ def _hpRho(sample, sgn):
     """Production spin params of the hadronic W of charge sgn, all pT, |eta| < 2.4, hard process."""
     th, ph, _, _ = _hpAngles(sample, sgn, (0.0, np.inf))
     return spin.extract(th, ph, 1.0)[0]
+
+
+def lheMap(smp, nominal):
+    """Row of the nominal sample's LHE record for each row of `smp`'s (the same LHE events; the order differs when a
+    sample was merged with other groups or without some chunks): matched on hard-process momenta."""
+    a, b = loadLHE(nominal), loadLHE(smp)
+    if len(a['lheIndex']) == len(b['lheIndex']) and np.array_equal(a['lheIndex'], b['lheIndex']):
+        return None
+    key = lambda d: [tuple(r) for r in np.round(np.stack([d[c] for c in ('th_px', 'Wh_px', 'tl_py', 'Wl_pz')], axis=1), 3)]
+    pos = {k: i for i, k in enumerate(key(a))}
+    out = np.array([pos.get(k, -1) for k in key(b)])
+    if np.any(out < 0):
+        raise RuntimeError('%d LHE events of %s not in %s' % (np.sum(out < 0), smp, nominal))
+    return out

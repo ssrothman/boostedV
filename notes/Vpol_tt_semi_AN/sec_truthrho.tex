@@ -12,13 +12,16 @@ the decays; \code{make\_truth.py}). The $W^+$ and the $W^-$ have the same $\rhoz
 \truthDeltaFirstBinMinus) and $\Re S$, as the CP relation of Section~\ref{sec:formalism:cp} requires; pooled, $\Delta$ would
 cancel (\truthDeltaFirstBinTTsemi). The laboratory $\rhoz$ differs from the top-frame longitudinal fraction
 $F_0\approx0.7$ because the two frames differ by an event-dependent rotation; Appendix~\ref{app:top} shows that the
-laboratory density matrix is predicted from $(F_0,F_-,F_+)$ and the top kinematics. All imaginary parts are compatible
-with zero, as expected at LO.
+laboratory density matrix is predicted from $(F_0,F_-,F_+)$ and the top kinematics, to a few thousandths in $\rhoz$
+(with a significant offset at the precision of the 4M-event set). All imaginary parts are compatible
+with zero, as expected at LO. The 4M-event set is used because its generation requirement (hadronic-$W$ $\pt>180\GeV$)
+leaves every bin from $200\GeV$ unbiased; \code{TTsemi\_ext1} requires top $\pt>200\GeV$, which removes from the
+$200$--$300\GeV$ bin the $W$ bosons of softer tops, whose $\rhoz$ is higher, and gives a lower $\rhoz$ there.
 
 \begin{table}[htbp]
 \centering
 \caption{Production density matrix of the hadronic $W$ per charge and $\ptW$ bin, $|\eta_W|<2.4$ (generator level, LO,
-hard-process truth, \code{TTsemi\_ext1}), with the statistical uncertainties of the sample (\code{make\_truth.py}).}
+hard-process truth, the 4M-event set), with the statistical uncertainties of the sample (\code{make\_truth.py}).}
 \label{tab:truth}
 \resizebox{\textwidth}{!}{\input{truth_table.tex}}
 \end{table}
@@ -61,9 +64,81 @@ one because it needs no assignment.
 \caption{Production density matrix of the hadronic $W$ ($200\leq\ptW<450\GeV$, $|\eta_W|<2.4$, hard-process truth,
 \code{TTsemi\_chain}) with the $x$ axis toward the beam on the $W$'s side and toward the $b$ quark of the same top, per
 charge, and the statistical precision of the five even parameters per $100\fbinv$ from the energy-flow observables of the
-$W$ jets (debiased information, \code{make\_xaxis.py}).}
+$W$ jets (all $W$ jets of \code{TTsemi\_chain} without event selection or mass window, data term, debiased information,
+\code{make\_xaxis.py}; Table~\ref{tab:precconv} relates it to the other configurations).}
 \label{tab:xaxis}
 \resizebox{\textwidth}{!}{\input{xaxis_table.tex}}
+\end{table}
+
+\paragraph{Other frames: interference, spin correlations and entanglement.} Table~\ref{tab:framesrho} compares six frames
+for both $W$ bosons of the event (\code{make\_frames\_rho.py}; hard-process truth, $200\leq\ptW<450\GeV$,
+$|\eta_W|<2.4$, \frNEvents{} events): the laboratory, the $t\bar t$ rest frame (MadGraph's frame F) and the rest frame of
+the $W$'s own top as the origin of the boost to the $W$ rest frame, each with $x$ toward the beam or toward a top-decay
+direction (the $b$ quark of the same top, or the other top). Three results:
+\begin{itemize}
+\item The off-diagonal (interference) part of $\rho$ is largest with $x$ toward the $b$ quark, in the laboratory and in the
+$t\bar t$ frame alike: its norm $\sqrt{\sum_{i\neq j}|\rho_{ij}|^2}$ is $\frHadIntLabBplus$ against $\frHadIntLabBeamplus$
+with $x$ toward the beam for the hadronic $W^+$, and $\frLepIntLabBplus$ against $\frLepIntLabBeamplus$ for the leptonic
+$W^-$ of the same events.
+\item In the top rest frame $\rho$ is diagonal to the precision of the simulation (norm $\frHadIntTopBeamplus\pm
+\frHadIntErrTopBeamplus$): with $z$ along the $W$ in the top rest frame and the top spin summed, each $W$ helicity is
+produced together with a different top spin projection on the $W$ axis, so interference between $W$ helicities requires a
+polarized top. Its off-diagonal elements would therefore measure the top polarization transverse to the $W$ direction,
+which the Standard Model predicts to be small; its diagonal gives the helicity fractions $F_0=\frRhoZeroTopBeamplus$ and
+$F_\pm$ from $\Delta$.
+\item The connected correlations of the joint matrix, the $W$--$W$ spin correlation, are largest in the $t\bar t$ frame with
+$x$ toward the beam (norm $\frConnTtBeamplus\pm\frConnErrTtBeamplus$, against $\frConnLabBeamplus$ in the laboratory, and
+$\frConnTopBeamplus$ in the top frame with $x$ toward the beam, where it equals its null test
+$\frConnCtrlTopBeamplus$), far above the null test with the leptonic $W$ of another event
+($\frConnCtrlTtBeamplus$, Table~\ref{tab:framesctrl}). None of the frames shows entanglement with the Peres criterion: the
+smallest eigenvalue of the partial transpose is positive in the laboratory and $t\bar t$ frames with $x$ toward the beam
+($\frPtMinLabBeamplus\pm\frPtMinErrLabBeamplus$), zero within its uncertainty with $x$ toward the $b$ quark
+($\frPtMinLabBplus\pm\frPtMinErrLabBplus$, null test $\frPtMinCtrlLabBplus$), and the negative values in the top frames
+($\frPtMinTopBeamplus\pm\frPtMinErrTopBeamplus$) are reproduced by the separable null test
+($\frPtMinCtrlTopBeamplus\pm\frPtMinCtrlErrTopBeamplus$): the smallest eigenvalue of a statistically noisy matrix is
+biased low, and in the top frame $\rho_{++}$ of the $W^+$ is close to zero, which puts even a product state at the
+boundary.
+\end{itemize}
+The frame with the largest interference ($x$ toward the $b$ quark) is the one the measurement already provides as an
+alternative to the beam frame; the $t\bar t$ frame maximises the correlations but requires the reconstructed $t\bar t$
+system, whose resolution enters every event's frame. These are truth-level statements: the precision achievable in each
+frame at detector level is not evaluated here.
+
+\begin{table}[htbp]
+\centering
+\caption{Density matrix of the hadronic $W$ (selected parameters), the norm of the interference (off-diagonal) part of the
+hadronic and the leptonic $W$, the norm of the connected correlations of the joint matrix, and the smallest eigenvalue
+of its partial transpose, in six frames (origin of the boost / reference of the $x$ axis), per charge configuration.
+Hard-process truth of the 4M-event set, hadronic $W$ with $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$; the leptonic $W$ of
+the same events without any requirement on its kinematics (mostly at lower $\pt$, hence its small interference norm);
+uncertainties: bootstrap (statistical).}
+\label{tab:framesrho}
+\resizebox{\textwidth}{!}{\input{frames_rho_table.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Null test of Table~\ref{tab:framesrho}: the hadronic $W$ paired with the leptonic $W$ of another event (a
+separable joint state with the same statistics).}
+\label{tab:framesctrl}
+\input{frames_rho_ctrl.tex}
+\end{table}
+
+\paragraph{Fiducial target.} Table~\ref{tab:truthfid} compares the inclusive target with the fiducial one
+(Section~\ref{sec:method:target}). The fiducial requirements raise $\rhoz$, by
+$\truthFidShiftRhoZeroPlus\pm\truthFidShiftRhoZeroErrPlus$ at $200$--$300\GeV$ ($W^+$; $\truthFidShiftRhoZeroMinus$ for the
+$W^-$) and by several hundredths above $300\GeV$. The lepton requirement alone accounts for a small part of this
+($\truthFidLepShiftRhoZeroPlus$ at $200$--$300\GeV$); most comes from the angular requirements. That the $b$ requirement dominates, because
+the angle between the $b$ quark and the $W$ in the laboratory is correlated with the $W$'s helicity in the top decay, is
+an inference. This difference is computed from the hard process and depends on its modelling (Section~\ref{sec:syst:model}).
+
+\begin{table}[htbp]
+\centering
+\caption{Inclusive and fiducial targets (the production-level requirements of Section~\ref{sec:method:target} on the lepton and the $b$ quarks) of the hadronic $W$ per
+charge and $\ptW$ bin, $|\eta_W|<2.4$, and their difference with its statistical uncertainty (hard-process truth of the
+4M-event set, \code{make\_truth.py}).}
+\label{tab:truthfid}
+\resizebox{\textwidth}{!}{\input{truth_table_fid.tex}}
 \end{table}
 
 \paragraph{Leptonic $W$ and the joint matrix.} The leptonic $W$ of the same charge has the same density matrix as the
@@ -75,12 +150,18 @@ deviation of \calibMaxPull$\sigma$ (Table~\ref{tab:calib}, \code{make\_calib.py}
 The identity does not survive the selection of the \emph{other} $W$. The measurement of the hadronic $W$ requires a
 charged lepton from the other top, and that of the leptonic $W$ requires a hadronic $W$ jet from the other top; those
 requirements do not act on the measured $W$'s decay, but they select its production kinematics through the correlation of
-the two tops (and its spin through the $t\bar t$ spin correlation). At hard-process level (lepton $\pt>27\GeV$,
-$|\eta|<2.4$; other $W$ with $\pt>200\GeV$, $|\eta|<2.4$, both quarks within $\Delta R=0.8$ and its $b$ quark outside),
+the two tops (and its spin through the $t\bar t$ spin correlation). At hard-process level (\code{TTsemi\_ext1}, $200\leq\ptW<450\GeV$; lepton $\pt>27\GeV$,
+$|\eta|<2.4$ for every flavour, unlike the fiducial target of Section~\ref{sec:method:target}; other $W$ with $\pt>200\GeV$, $|\eta|<2.4$, both quarks within $\Delta R=0.8$ and its $b$ quark outside),
 the lepton requirement moves $\rhoz$ of the hadronic $W^+$ by $\calibSelShiftHadplus$ and the jet requirement moves $\rhoz$
 of the leptonic $W^+$ by $\calibSelShiftLepplus$, and the two density matrices then differ: $\chi^2=\calibSelChiTwo$ for 16
-comparisons, largest deviation \calibSelMaxPull$\sigma$ (Table~\ref{tab:calibsel}). The consequence for the use of the
-leptonic $W$ is discussed in Section~\ref{sec:plan}. The joint matrix and its connected correlations are given with the precision of the measurement
+comparisons, largest deviation \calibSelMaxPull$\sigma$ (Table~\ref{tab:calibsel}). A symmetric requirement restores the
+equality: if the other $W$ must pass the same function of its two decay products whatever its decay mode (both within
+$\Delta R=0.8$ of it with $\pt>27\GeV$, the neutrino counting as a decay product, and its $b$ quark outside), the
+requirement has the same acceptance for a hadronic and a leptonic decay, because both decay fermions are left-handed and
+have the same angular distribution. Then $\chi^2=\calibSymChiTwo$ for \calibSymNdf{} comparisons (largest deviation
+\calibSymMaxPull$\sigma$, Table~\ref{tab:calibsym}). The cost is the hadronic sample: requiring a contained, boosted
+leptonic $W$ keeps \calibSymFracHadplus\% of the events that the lepton requirement alone keeps. The consequence for the
+use of the leptonic $W$ is discussed in Section~\ref{sec:plan}. The joint matrix and its connected correlations are given with the precision of the measurement
 in Section~\ref{sec:precision}.
 
 \begin{table}[htbp]
@@ -100,4 +181,12 @@ charge) has $\pt>200\GeV$, $|\eta|<2.4$, both quarks within $\Delta R=0.8$ of it
 on the measured $W$'s own decay are not applied (the response accounts for them).}
 \label{tab:calibsel}
 \resizebox{\textwidth}{!}{\input{calib_table_sel.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{As Table~\ref{tab:calib}, with a symmetric requirement on the other $W$: both of its decay products (the
+neutrino included) within $\Delta R=0.8$ of it with $\pt>27\GeV$, and its $b$ quark outside $\Delta R=0.8$.}
+\label{tab:calibsym}
+\resizebox{\textwidth}{!}{\input{calib_table_sym.tex}}
 \end{table}

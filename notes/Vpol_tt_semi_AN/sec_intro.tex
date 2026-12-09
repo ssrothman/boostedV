@@ -29,6 +29,11 @@ decay products measures the five parameters of $\rho$ that do not require distin
 works in the $W$ rest frame. This note uses laboratory-frame one-point energy correlators of the jet constituents (E1C
 moments, Section~\ref{sec:est}), whose means are, at leading order, exactly the harmonics of the decay distribution, and
 which need neither the $W$ rest frame nor a jet-substructure clustering.
+The single jet is the boosted topology. The quarks of a $W$ with transverse momentum $\pt$ are separated by
+$\Delta R\approx 2m_W/\pt$, which exceeds the jet radius 0.8 below $\pt\approx 200\GeV$. There the two quarks form two
+separate jets (the resolved topology), whose axes estimate the quark directions directly, as in the classic analyses of
+top-quark decays. At high top-quark $\pt$ the $b$ quark joins the $W$ jet as well (the boosted-top topology). The note
+treats the three topologies as exclusive categories (Section~\ref{sec:sel}).
 
 \paragraph{The channel.} The predecessor study of this project (\code{Vpol}, \code{notes/Vpol\_AN/}) compared the
 processes with boosted hadronic $W$ bosons and found semileptonic $t\bar t$ to be the only one with a large and pure
@@ -54,17 +59,19 @@ each with its full covariance matrix, including the imaginary parts, which the S
 (``unblinding''), which is not done. Its foundation is a set of generator-level simulations, validated to the precision
 needed (Section~\ref{sec:sim}); the event selection is designed with a 2024 full-simulation pilot covering about 2\% of
 the relevant simulated samples (Section~\ref{sec:sel}). Projected uncertainties are quoted per $100\fbinv$ unless stated
-otherwise: statistical uncertainties scale as $1/\sqrt L$. The cross sections used to normalise the backgrounds are
-listed in Appendix~\ref{app:xsec}, where those still missing are identified.
+otherwise: statistical uncertainties scale as $1/\sqrt L$. The cross sections used to normalise the simulated samples
+are listed in Appendix~\ref{app:xsec}.
 
 \paragraph{Structure.} Section~\ref{sec:formalism} introduces the spin-density matrix, its parameters and their
 interpretation, the decay distribution, the joint matrix of the two $W$ bosons and the CP relation between the $W^+$ and
 the $W^-$. Section~\ref{sec:sim} describes the simulation and the tests that establish it as a reliable foundation:
-polarized samples, the truth definition, the shower and hadronisation models. Section~\ref{sec:sel} defines the event
-selection, at generator and detector level, and the backgrounds. Section~\ref{sec:truthrho} gives the density matrices
-predicted in the selected phase space. Section~\ref{sec:method} explains the measurement method: what is measured, why its
-expectation is linear in $\rho$, how the response is obtained from the simulation by reweighting, and how it is validated.
-Section~\ref{sec:est} defines the observables of the hadronic $W$ and follows them through the simulation stages.
-Section~\ref{sec:methods} compares extraction methods. Section~\ref{sec:precision} gives the projected precision for the
-three targets. Section~\ref{sec:merged} discusses the fully merged top regime, Section~\ref{sec:syst} the systematic
-uncertainties, and Section~\ref{sec:plan} the measurement plan.
+polarized samples, the truth definition, the shower and hadronisation models, and the generator-level selection.
+Section~\ref{sec:est} defines the observables of the hadronic $W$. Section~\ref{sec:method} explains the measurement
+method: what is measured, why its expectation is linear in $\rho$, how the response is obtained from the simulation by
+reweighting, how it is validated, and how the precision is computed. Section~\ref{sec:esteval} follows the observables
+through the simulation stages and settles their variants. Section~\ref{sec:truthrho} gives the density matrices
+predicted in the selected phase space. Section~\ref{sec:sel} defines the detector-level selection, the categories and
+the backgrounds. Section~\ref{sec:methods} compares extraction methods. Section~\ref{sec:precision} gives the projected
+precision for the three targets. Section~\ref{sec:merged} discusses the fully merged top regime,
+Section~\ref{sec:resolved} the resolved category, Section~\ref{sec:syst} the systematic uncertainties, and
+Section~\ref{sec:plan} the measurement plan.

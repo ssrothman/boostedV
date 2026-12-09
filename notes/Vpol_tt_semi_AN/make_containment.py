@@ -11,6 +11,7 @@ outside the jet, true W pT 200-450 GeV, |eta_W| < 2.4). Response from even event
 (debiased information of bvana.polar for the precision).
 The degeneracy of the uncontained rate with rho_00 in the means of the energy flow, and with the jet masses and M2 pT^2
 added as observables (window, all W jets): containment_table_mass.tex.
+The configuration of the measurement (full selection with the lepton, all candidates, 4M-event set): measurementConfig.
 Outputs: containment_table.tex, containment_table_mass.tex, numbers_containment.tex, <figures>/containment_fraction, containment_costheta (.pdf/.png).
 """
 import os
@@ -29,6 +30,7 @@ SAMPLE = 'TTsemi_chain'
 EST = ('P2', 'cos2phi', 'sin2phi', 'sDcos', 'sDsin', 'D_cos', 'D_sin')
 PT_EDGES = np.array([200, 225, 250, 280, 320, 370, 450])
 WINDOW = (65.0, 105.0)
+MEAS_SAMPLES = ['TTsemi_tmpl%d_r4' % k for k in range(10)]   # the 4M-event set (measurementConfig)
 
 
 def frac(k, sub, w):
@@ -56,6 +58,59 @@ def floating(g, th, ph, w, u, r0, t0, cov, rng, nboot=30):
     sig = polar.precisionFromInformation(info)
     # an unconstrained rate is not a floating rate: the parameters degenerate with it are then unconstrained too
     return sig[:len(idx)] if np.isfinite(sig[-1]) else np.full(len(idx), np.inf)
+
+
+def measurementConfig(numbers, samples=MEAS_SAMPLES):
+    """The uncontained W jets in the configuration of the measurement: the full generator-level selection (leading jet,
+    lepton requirement), all candidates (W jets and others), the 4M-event set. Their fraction among all candidates and
+    among the matched W jets, without and with the window; the window pass rates of uncontained and contained W jets;
+    and, in the window, the shift of rho_00 for a +20% rate of the uncontained W jets (response from even events,
+    pseudo-data from odd ones) and the rate knowledge that keeps it below half a standard deviation, per 100 fb^-1 and
+    for the full Run 3 luminosity (the requirement scales with the statistical sigma, as 1/sqrt(L))."""
+    cols = ['w', 'matched', 'dRb', 'contained', 'jet_sdMass', 'hp_Wh_pt', 'hp_Wh_eta', 'V_id', 'event', 'thetaStar',
+            'phiStar'] + ['jet_all_' + e for e in EST]
+    parts = []
+    for smp in samples:                  # only the columns used, one sample at a time (memory)
+        q = tc.loadHP(smp, selection=('leading', False))
+        parts.append({c: q[c] for c in cols})
+        parts[-1]['w'] = parts[-1]['w'] / len(samples)
+        del q
+    d = {k: np.concatenate([q[k] for q in parts]) for k in cols}
+    del parts
+    g = np.array([d['jet_all_' + e] for e in EST], dtype=float)
+    ok = np.all(np.isfinite(g), axis=0) & (d['hp_Wh_pt'] >= 200) & (d['hp_Wh_pt'] < 450) & (np.abs(d['hp_Wh_eta']) < 2.4)
+    d = {k: v[ok] for k, v in d.items()}
+    g = g[:, ok]
+    wjet = d['matched'] & (d['dRb'] > 0.8)
+    unc = wjet & ~d['contained']
+    win = (d['jet_sdMass'] > WINDOW[0]) & (d['jet_sdMass'] < WINDOW[1])
+    w = d['w']
+    for name, sel in (('NoWin', np.ones(len(w), bool)), ('Win', win)):
+        numbers['contMeasUncFracAll' + name] = '%.1f' % (100 * frac(sel, unc, w)[0])
+        numbers['contMeasUncFracW' + name] = '%.1f' % (100 * frac(sel & wjet, unc, w)[0])
+    numbers['contMeasWindowEffUnc'] = '%.0f' % (100 * frac(unc, win, w)[0])
+    numbers['contMeasWindowEffCont'] = '%.0f' % (100 * frac(wjet & ~unc, win, w)[0])
+    lumiTotal = float(anNumbers.readNumbers(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                          'numbers_lumi.tex'))['lumiTotal'])
+    for sgn, ch in ((1, 'plus'), (-1, 'minus')):
+        k = win & (np.sign(d['V_id']) == sgn)
+        r0 = tc.productionRhoHP(samples[0], sgn)
+        t0 = polar.paramsToTheta(r0)
+        th, ph, wt, gk, uk = d['thetaStar'][k], d['phiStar'][k], w[k], g[:, k], unc[k]
+        A = d['event'][k] % 2 == 0
+        resp = polar.responseMatrix(gk[:, A], th[A], ph[A], np.ones(A.sum()), r0, wt[A])
+        gB, wB = gk[:, ~A], wt[~A]
+        dg = gB - np.average(gB, axis=1, weights=wB)[:, None]
+        cov = (dg * wB) @ dg.T / wB.sum() / wt.sum()
+        fixed = dict(zip(polar.ODD, t0[5:]))
+        sig = np.sqrt(np.diag(polar.projectedCov(resp, t0, cov, polar.EVEN)))
+        base = polar.fitTheta(*polar.meanAndCov(gB, wB), resp, polar.EVEN, fixed=fixed)[0]
+        val = polar.fitTheta(*polar.meanAndCov(gB, wB * np.where(uk[~A], 1.2, 1.0)), resp, polar.EVEN, fixed=fixed)[0]
+        pull = (val[0] - base[0]) / sig[0]
+        numbers['contMeasBiasRhoZero' + ch] = '%+.1f' % pull
+        req = 0.5 * 20 / abs(pull)
+        numbers['contMeasRateReq' + ch] = '%.1f' % req
+        numbers['contMeasRateReqRun' + ch] = '%.1f' % (req / np.sqrt(lumiTotal / tc.LUMI))
 
 
 def main():
@@ -90,6 +145,7 @@ def main():
         numbers['contUncFracHigh' + name] = '%.0f' % (100 * hi)
     numbers['contWindowEffUnc'] = '%.0f' % (100 * frac(unc, win, w)[0])
     numbers['contWindowEffCont'] = '%.0f' % (100 * frac(~unc, win, w)[0])
+    measurementConfig(numbers)
     # decay angle of contained and uncontained jets
     edges = np.linspace(-1, 1, 21)
     ax_ = hist.axis.Regular(20, -1, 1)
@@ -134,9 +190,9 @@ def main():
                     sigF = floating(gk[:, A], th[A], ph[A], wt[A], unc[k][A], r0, t0, cov, rng)
                     if selName == 'window':
                         flowWin[ch] = (sig[0], sigF[0])
-                    floatCell = '$%.4f$' % sigF[0] if np.isfinite(sigF[0]) else 'unconstr.'
+                    floatCell = '$%.4f$' % sigF[0] if np.isfinite(sigF[0]) else 'no inf.'
                     numbers['contSigFloat%s%s' % (selName.capitalize(), ch)] = (
-                        '%.4f' % sigF[0] if np.isfinite(sigF[0]) else 'unconstrained')
+                        '%.4f' % sigF[0] if np.isfinite(sigF[0]) else 'no information')
                 if subName == 'all':
                     uB = unc[k][~A]
                     base = polar.fitTheta(*polar.meanAndCov(gB, wB), resp, polar.EVEN,
@@ -176,9 +232,9 @@ def main():
         for name, G in (('energy flow', g[:, k]), ('energy flow and jet masses', np.vstack([g[:, k], extra[:, k]]))):
             if name == 'energy flow':          # the same configuration as the window row of the main table
                 fix, flo = flowWin[ch]
-                cells += ['$%.4f$' % fix, '$%.4f$' % flo if np.isfinite(flo) else 'unconstr.']
+                cells += ['$%.4f$' % fix, '$%.4f$' % flo if np.isfinite(flo) else 'no inf.']
                 numbers['contDegFlowFixed' + ch] = '%.4f' % fix
-                numbers['contDegFlowFloat' + ch] = '%.4f' % flo if np.isfinite(flo) else 'unconstrained'
+                numbers['contDegFlowFloat' + ch] = '%.4f' % flo if np.isfinite(flo) else 'no information'
                 continue
             gB, wB = G[:, ~A], wt[~A]
             dg = gB - np.average(gB, axis=1, weights=wB)[:, None]
@@ -187,10 +243,10 @@ def main():
             reps = polar.responseReplicas(G[:, A], th[A], ph[A], np.ones(A.sum()), r0, wt[A], nboot=30, rng=rng)
             fix = polar.precisionFromInformation(polar.debiasedInformation(resp, reps, t0, cov, polar.EVEN))[0]
             flo = floating(G[:, A], th[A], ph[A], wt[A], unc[k][A], r0, t0, cov, rng)[0]
-            cells += ['$%.4f$' % fix, '$%.4f$' % flo if np.isfinite(flo) else 'unconstr.']
+            cells += ['$%.4f$' % fix, '$%.4f$' % flo if np.isfinite(flo) else 'no inf.']
             key = 'Mass' if 'masses' in name else 'Flow'
             numbers['contDeg%sFixed%s' % (key, ch)] = '%.4f' % fix
-            numbers['contDeg%sFloat%s' % (key, ch)] = '%.4f' % flo if np.isfinite(flo) else 'unconstrained'
+            numbers['contDeg%sFloat%s' % (key, ch)] = '%.4f' % flo if np.isfinite(flo) else 'no information'
         mrows.append('$W^%s$ & %s \\\\' % ('+-'[sgn < 0], ' & '.join(cells)))
     with open('containment_table_mass.tex', 'w') as f:
         f.write('%% Generated by make_containment.py; do not edit.\n\\begin{tabular}{lcccc}\n\\toprule\n')

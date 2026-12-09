@@ -7,37 +7,36 @@ once it is answered and record the answer in `Vpol_tt_semi_JOURNAL.md`.
 - [Open](#open)
 
 ## Open
-1. **Full-sim pilot (`simulation/configs/Vpol_tt_semi_pilot.yaml`): missing 2024 recommendations.** Meanwhile:
-   - no MET XY shift: JME publishes none for 2024 (optional per the JME MET page); Type-1 with V5 JEC and JER is applied;
-   - muons: MuonScaRe with the 2024 file on the PF momentum only; no high-pT (TuneP, kappa_b) regime, because our
-     `MuonCorrectionProducer` has kappa_b tables for 2022–2023 only. Muons above 200 GeV are uncorrected;
-   - electron energy smearing (EGM `SmearAndSyst`, 2024 file) in MC only, as for 2022; the data scale is not implemented.
-   Is this acceptable for the pilot, or do you want any of these before scaling out?
-2. **Pilot skim and content choices** (loose, the analysis optimises later): events passing the reco or the gen
-   ℓ+MET channel (no MET or m_T cut, ℓ pT > 27/33 GeV) and with a reco or gen AK8 jet above 180 GeV (MiniAOD JECs);
-   no JES/JER jet-table variations (offline from rawPt, area, Rho, jerFactor); no QCD (1/400 MuEnriched 470–600 events
-   pass); the ext1/ext2 TTtoLNu2Q datasets left out. Change any of these?
-3. **Lepton dressing in the full-sim pilot.** The pilot runs with `dressing: none`: with FSR dressing, the muon SF and
-   objectTables producers match the dressed lepton to the nearest same-charge muon within ΔR 0.5, which can be a soft
-   muon (a 1.4 GeV muon instead of the selected 43 GeV one in a DY event; also latent in the ZX_careful fsr-dressed
-   productions, recorded in `simulation/JOURNAL.md`). Fixing the matching (match to the dressed lepton's source
-   pointer) is a CMSSW change. Should it be fixed before the scaled-up production? Meanwhile: undressed leptons.
-4. **Scale-out of the full simulation.** After the pilot: which fraction next (the pilot is 2%)? The template-level
-   studies of this round are at generator level and do not need it. Meanwhile: no further full-simulation production.
-6. **Use of the leptonic W as a test of the hadronic response** (AN Sections "Truth" and "Measurement plan",
-   `make_calib.py`). The hadronic and leptonic W of the same charge have equal density matrices only without a selection
-   on the other top. With the other W's selection (lepton cuts for the hadronic measurement; jet requirements for the
-   leptonic one, hard-process proxy) they differ: chi2 44 for 16, rho_00 of the leptonic W moves by +0.030, i.e.
-   several sigma per 100 fb⁻¹. Options: (a) compare each measurement with its own prediction and test the difference
-   against the predicted difference (model-dependent through the two-top kinematics); (b) a common selection on both
-   tops' kinematics that restores the equality (costs events); (c) drop the leptonic W as a test and keep it as a
-   measurement only. Meanwhile: the AN states the finding and quotes the hadronic measurement without any leptonic
-   constraint.
-7. **Threshold of the "constrained" criterion** (`bvana.polar.precisionFromInformation`; AN, Method, statistical
-   precision). A direction counts as constrained when its debiased information exceeds the template-noise information
-   it was corrected for. A null toy (reviewer) shows this is a test at about √(K/2) noise standard deviations: false
-   positives of a few % per parameter at K = 8–12 observables (one seen in the 64 control parameters, the expected rate),
-   none at K ≥ 47, and parameters with information near the noise term pass only sometimes (e.g. W⁻ floating uncontained
-   rate, W⁺ Re S with the quadratic moments). Options: keep it and label near-threshold results (current); calibrate the
-   threshold to a fixed false-positive rate from the null spread (≈ noise·√(2/K)) or from repeated permutation controls;
-   enlarge the templates so the noise term shrinks. Meanwhile: current criterion, behaviour stated in the AN.
+4. **Scale-out of the full simulation** (user 2026-12-05: "run the pilot and then we can discuss"). The pilot (2% of the
+   files) is complete and analysed (AN Section "Full-simulation pilot"; detector-level categories). Proposal and
+   numbers: in the round-4 report. Meanwhile: no further full-simulation production.
+8. **QCD multijet background.** The pilot has no QCD sample: in a 400-event test of QCD PT-470to600 MuEnriched, 1 event
+   passed the skim (lepton or generator lepton, and an AK8 jet above 180 GeV), too few to estimate the contribution after
+   the full selection (isolated tight lepton, b tag, W-mass window). Options: (a) a small QCD MuEnriched/EMEnriched
+   production (pT-binned, the skim keeps ~0.25%) in the scale-out; (b) a data-driven estimate from the non-isolated
+   lepton sideband (the standard for l+jets); (c) both, (a) to validate (b). Meanwhile: not included; the AN says so.
+9. **Cross section of TTtoLNu2Q_Bin-Mtt-700to1000** (`analysis/xsec.yaml`: 73.25 pb, user-given 2026-12-03, NLO from
+   powheg). The stitching (`make_fullsim.stitchSamples`) measures the inclusive (NNLO+NNLL, l+jets) in-window yield to be
+   k = 0.534 of the slice's prediction, i.e. 39.1 pb; 73.25 pb x 0.439 (the l+jets branching fraction) = 32.2 pb would
+   give k = 1.21, a typical NNLO/NLO factor. Is 73.25 pb the all-decay cross section of the slice? Meanwhile: the slice is
+   normalised to the inclusive in-window yield, so the analysis does not depend on the value; the AN cross-section table
+   still lists 73.25 pb.
+
+11. **FSR dependence without the mass window** (round-4 results review, item 5). Combined over the charges, FSR μR×2
+   moves ρ00 by +0.0045 ± 0.0018 (2.5 MC σ) without the window. Test: a sample of the same LHE events showered with the
+   varied scale, rather than reweighted (a new generator production). Meanwhile: the AN quotes the number as suggested,
+   not established.
+12. **Foundation systematics: two open choices** (user 2026-12-08: "Don't settle here. Record the options in the note";
+    "Show for a few values"). The AN's Table `tab:foundation` (`make_foundation.py`) gives every option and the total for
+    each combination:
+    - factorisation test: (A) TTsemi_W0 (truncated, ρ00 in frame F ~3σ below the untruncated sample) pooled with
+      TTsemi_W0_notrunc, 0.0091; (B) TTsemi_W0_notrunc alone, 0.0145 (200-replica MC errors);
+    - assumed data–simulation difference of the laboratory ρ00 for the production-model term: 0.02, 0.05, 0.10.
+    Totals 0.0107 (A, 0.02) to 0.0236 (B, 0.10), i.e. 2.2–4.9σ of the statistics at 310 fb⁻¹ (bias coefficient 0.18
+    from the independent-halves test, spin-1 term included; 2026-12-08).
+13. **Pythia recoil default of the generator-level nominal** (fresh reader, item 22). Our nominal Pythia 8.317 uses
+    `TimeShower:recoilStrategyRF = 0`. CMSSW 14_0 ships Pythia 8.309, whose default `recoilToColoured = on` is option 1, and
+    the CMS settings don't override it. So the 2024 full simulation probably uses option 1. Switching our nominal to option 1
+    shifts ρ00 by +0.016 ± 0.004 (1.6σ per 100 fb⁻¹; AN Appendix "Shower recoil"). Open: confirm the GEN release of the
+    Summer24 samples (McM), and decide whether to re-shower the generator-level nominal with option 1.
+

@@ -11,11 +11,27 @@ soft-drop mass window $65$--$105\GeV$ (Section~\ref{sec:sel:det}). The leptonic 
 constraint for the neutrino (Appendix~\ref{app:nu}). The data are split by the lepton charge (the two charge configurations,
 measured separately; Section~\ref{sec:formalism:cp}), by lepton flavour, and in bins of the hadronic-$W$ $\pt$ and $|\eta|$
 (Section~\ref{sec:truthrho}). Above a top $\pt$ of about $450\GeV$ the fully merged regime adds the $W$ found inside the top
-jet (Section~\ref{sec:merged}).
+jet (Section~\ref{sec:merged}). Below a $W$ $\pt$ of about $250\GeV$ the resolved category (the $W$ as two AK4 jets next to a
+$b$-tagged jet, Section~\ref{sec:resolved}) carries most of the information; it is in the measurement's scope, but its
+shower-model shifts are an order of magnitude larger than its statistical precision, so it enters only once they are
+constrained. The three categories are exclusive (Section~\ref{sec:sel:cat}).
 
-\paragraph{Observables and fit.} Hadronic $W$: the seven energy-flow E1C observables (energy weights, particles above
-$1\GeV$, three-dimensional angles; Section~\ref{sec:est:variants}), and for the odd parameters the charge-flow observables
-and, when available, subjet charm tags. Leptonic $W$: the eight dual functions of its decay angles. Joint matrix: their
+\paragraph{Observables and fit.} Hadronic $W$: the seven energy-flow E1C observables of the nominal definition used in
+Sections~\ref{sec:methods}--\ref{sec:syst} (energy weights, all particles, three-dimensional angles, small-angle forms;
+Section~\ref{sec:est:variants}). Two alternatives with a much smaller dependence on the FSR scale, the dominant model
+uncertainty, are candidates for the nominal and will be decided before the final templates: the observables of the two
+exclusive-$k_{\mathrm T}$ subjets (equal precision) and the requirement $\hat P_2>-0.4$ (a small loss of precision);
+Table~\ref{tab:variants}. The even parameters are fitted with the odd ones fixed to the simulation; the dependence of the
+energy-flow means on $\Delta$ through the acceptance (Section~\ref{sec:methods}) makes this a model dependence of
+$\drespSlopeMeasplus$ ($W^+$; $\drespSlopeMeasminus$ for the $W^-$) in $\rhoz$ per unit $\Delta$ in the measurement's
+configuration (energy flow, odd parameters fixed; Section~\ref{sec:methods} quotes $\drespSlopeplus$ for the fit with
+energy and charge flow and all parameters free), evaluated by varying the fixed
+$\Delta$ by the difference between the predictions with the measured and the simulated helicity fractions
+(Appendix~\ref{app:top}: \fdDeltaDiff, which with this slope moves $\rhoz$ by \fdDelta, Section~\ref{sec:syst:foundation}). Alternatively $\Delta$ can be fixed from the data: the leptonic $W$ of
+the other top measures it to $\sigma(\Delta)=\precLepTopDeltaplus$ per $100\fbinv$ (Table~\ref{tab:precsingle}), and CP relates
+it to the $\Delta$ of the hadronic $W$ of the opposite charge (Section~\ref{sec:formalism:cp}), within the selection effects
+of Section~\ref{sec:truthrho}. For the odd parameters: the charge-flow observables and, when available, subjet
+charm tags. Leptonic $W$: the eight dual functions of its decay angles. Joint matrix: their
 products. The parameters follow from the fit of Section~\ref{sec:method} with the response from the simulation reweighted to
 the hypothesis, per category and bin, with the backgrounds as additional categories with fitted normalisations
 (Section~\ref{sec:sel:bkg}) and the nuisance parameters of Section~\ref{sec:syst}. The choice between the fit of means and a
@@ -25,8 +41,9 @@ binned fit of the observables' distributions follows Section~\ref{sec:methods}.
 \begin{enumerate}[label=(\alph*)]
 \item \emph{The hadronic $W$} is measured in its own right, with the simulated response and the systematic uncertainties
 of Section~\ref{sec:syst} (shower, hadronisation, the mass-window acceptance, the uncontained category, the production
-model). Its precision is limited by the modelling of the parton shower and hadronisation (shifts of five to ten statistical
-standard deviations between realistic models, Section~\ref{sec:syst}), which is to be constrained in situ
+model, and the foundation tests of the method, \fdTotalATwo--\fdTotalBTen{} in $\rhoz$ depending on two open choices,
+Section~\ref{sec:syst:foundation}). Its precision is limited by the modelling of the parton shower and hadronisation (shifts of five to ten statistical
+standard deviations between realistic models and scale variations, Section~\ref{sec:syst}), which is to be constrained in situ
 with the distributions of the same jets (the jet mass and substructure observables that respond to the FSR scale, and the
 periphery flow that responds to colour reconnection). That such a constraint reaches the needed precision is not
 yet shown: it requires a fit with shower-model nuisance parameters and templates of these distributions.
@@ -42,10 +59,13 @@ same density matrix (Table~\ref{tab:calib}). With the selection of the other $W$
 the jet requirements on the other top move $\rhoz$ of the leptonic $W$ by about $\calibSelShiftLepplus$, several statistical
 standard deviations per $100\fbinv$ (Section~\ref{sec:truthrho}, Table~\ref{tab:calibsel}). The comparison of (a) and (b)
 is therefore not an equality but a comparison of each with the simulation's prediction for its own selection, and the
-difference between those predictions depends on the modelling of the correlated kinematics of the two tops. How to use the
-leptonic $W$ under these conditions (a test of the difference of the two measurements against the predicted difference,
-or a common selection that restores the equality, for example with requirements on both tops' kinematics only) is an open
-design decision. The hadronic measurement (a) is quoted without any constraint from the leptonic one.
+difference between those predictions depends on the modelling of the correlated kinematics of the two tops. A symmetric
+requirement on the other $W$ restores the equality ($\chi^2=\calibSymChiTwo$ for \calibSymNdf{} comparisons,
+Table~\ref{tab:calibsym}) but keeps only \calibSymFracHadplus\% of the hadronic sample. The plan is therefore to quote
+both measurements with the selection that is best for each, and to use the symmetric subset as a cross-check in which the
+two must agree without relying on the modelling of the two tops' correlated kinematics; the comparison of each full
+measurement with its own prediction is a further cross-check. The hadronic measurement (a) is quoted without any
+constraint from the leptonic one.
 
 \paragraph{CP.} The two charge configurations are related by CP (Section~\ref{sec:formalism:cp}). They are measured
 separately; the CP-averaged parameters and the CP-odd combinations are derived from the two measurements with their
@@ -57,12 +77,71 @@ at generator level per $100\fbinv$ and per charge configuration, with the templa
 $\sigma(\rhoz)=\precLepTopRhoZeroplus$ with the top-mass choice of the neutrino solution (generator-level missing momentum
 and $b$ quarks), with the imaginary parts degraded only for the smaller-$|p_z^\nu|$ choice; the odd parameters of the
 hadronic $W$ are not measured with useful precision by the jet charge and need charm tagging; of the 64 correlations,
-\precJointENUncplus{} are unconstrained and \precJointENSigplus{} connected correlation of the simulation reaches three
-standard deviations ($W^+_{\mathrm{had}}$; data statistics only). These precisions assume that the rate of the uncontained
-$W$ jets is known to about \contRateReqWindowplus\% (Section~\ref{sec:sel:cont}); with the rate free, $\sigma(\rhoz)$ of the
-hadronic $W$ grows by about an order of magnitude.
+\precJointENUncplus{} have no information, and the number of connected correlations of the simulation that reach three
+standard deviations is \precJointENSigplus{} ($W^+_{\mathrm{had}}$; with the template statistics). These precisions assume that the rate of the uncontained
+$W$ jets is known to about \contMeasRateReqplus\% per $100\fbinv$, \contMeasRateReqRunplus\% for the full Run~3 luminosity
+(Section~\ref{sec:sel:cont}); with the rate free and the jet masses
+added as observables, $\sigma(\rhoz)$ of the hadronic $W$ grows from \contDegMassFixedplus{} to \contDegMassFloatplus{}
+($W^+$, Table~\ref{tab:contmass}). These are generator-level precisions, normalised to the LO cross section, without detector efficiencies or backgrounds:
+at the NNLO cross section they would be \gapNNLOGain{} times smaller, the pilot keeps \gapSelEffNNLOplus{} of the signal at
+equal normalisation, and together the detector-level statistical precision is about \gapEffScaleplus{} times the quoted
+one; the pilot's backgrounds raise $\sigma(\rhoz)$ of the
+contained $W$ jets from \bkgSigSigplus{} to \bkgSigBkgplus{} at known normalisation and to \bkgSigConstrainedplus{} with the
+normalisations constrained only by the jet-mass shapes (Section~\ref{sec:sel:bkg}).
+
+\paragraph{Uncertainty budget.} Table~\ref{tab:budget} collects the terms for $\rhoz$ of the hadronic $W^+$
+(\code{make\_budget.py}). At detector level the statistical term grows by a factor of \budDetFactor{} (efficiency and
+backgrounds at known normalisation), to \budStatDetRun{} for \lumiTotal$\fbinv$. The shower and hadronisation model is an order of magnitude larger (\budShower, unconstrained), and the background
+normalisations, if only the jet-mass shapes constrain them, are as large as the statistics; neither has a demonstrated
+constraint. The measurement is statistically limited only if
+the in-situ constraint of the shower model reaches about the statistical term (a reduction by an order of magnitude) and
+the backgrounds, above all the other jets of $t\bar t$, are constrained to the per-cent level
+(Section~\ref{sec:sel:bkg}); the inclusive target in addition needs the production model of the fiducial--inclusive
+difference. No total is given while these terms are open.
+
+\begin{table}[htbp]
+\centering
+\caption{Uncertainty budget of $\rhoz$ of the hadronic $W^+$ per charge configuration, at $100\fbinv$ and
+\lumiTotal$\fbinv$ (\code{make\_budget.py}). Statistical rows: energy-flow observables, even parameters, data and
+template terms; at detector level both scaled by the pilot's efficiency and background-subtraction factor (an
+approximation for the template term). Background normalisations: from a fit of the jet-mass shapes with every
+normalisation free, the uncontained $W$ jets included (a data constraint, scaling with the luminosity; their separate
+requirement is in Section~\ref{sec:sel:cont}). Shower model: the largest of the Herwig~7 and FSR
+shifts. Foundation tests: the smallest and largest options of Table~\ref{tab:foundation} (which expresses them in units of the
+data term for \lumiTotal$\fbinv$, while the statistical rows here include the template term). Production model: the
+fiducial--inclusive difference at $200$--$300\GeV$ at its full size, for the inclusive target only.}
+\label{tab:budget}
+\resizebox{\textwidth}{!}{\input{budget_table.tex}}
+\end{table}
+
+\paragraph{The detector-level response.} The measurement's templates are the CMS full simulation (POWHEG with Pythia~8),
+not the LO MadGraph decay chains on which the foundation tests of this note are done, and the pilot NANO stores the
+$W$ after the shower, not the hard-process record the method prescribes (Section~\ref{sec:method:rw}). The plan is to
+add the hard-process (LHE) particles of the top decays to the NANO and to build the response with them; until then the
+post-shower $W$ is usable: for the selected $W$ jets in the window it shifts the laboratory $\rhoz$ by
+\rcDRhoZeroNominal{} in the nominal shower and between \rcDRhoZeroHerwig{} and \rcDRhoZeroGlobal{} over the recoil options
+(Appendix~\ref{app:recoil}; for all hadronic $W$ of the unpolarized sample $\tdShiftChain\pm\tdShiftErrChain$,
+Section~\ref{sec:sim:truth}), which would be carried as an uncertainty. The full simulation probably uses a different Pythia recoil default than the generator-level studies (option~1
+against option~0, a shift of $\rcShiftRhoZeroRecoilRF$ in $\rhoz$; Appendix~\ref{app:recoil}), to be confirmed; whether
+the generator-level nominal is then changed to match is open. On the POWHEG templates the following tests are
+to be repeated: the spin-1 form of the decay distribution (Section~\ref{sec:sim:decay}), the reweighting tests with
+polarized states (Section~\ref{sec:method:rwtest}; POWHEG has no polarized syntax, so with matrix-element weights of its
+events), and the closure tests (Section~\ref{sec:methods}).
 
 \paragraph{What remains before unblinding.} The production of the full simulation beyond the pilot, with the cross sections
 of Appendix~\ref{app:xsec}; the background normalisation and its control regions; the in-situ constraints of the shower
 model and their validation on the simulation; subjet charm tagging; NLO $t\bar t$ for the production model; the detector
-systematic uncertainties; and the offline 2025 and 2026 luminosity when their normalisation is released.
+systematic uncertainties; the confidence intervals with more toys per tested value (each critical value from 200 toys
+moves the coverage by about 3\%) and their coverage test for the odd parameters (Section~\ref{sec:method:stat}); the
+size of the production-model dependence of the quark-dependent selection efficiency (Section~\ref{sec:methods}); the offline 2025 and 2026 luminosity
+when their normalisation is released; the background constraint, above all of the other jets of $t\bar t$, whose
+normalisation and observable means must be known to the per-cent level (Section~\ref{sec:sel:bkg}); the hard-process
+record in the NANO and the tests on the POWHEG templates (above); larger untruncated polarized samples and a larger
+unpolarized decay-chain sample for the factorisation test, which today contributes \fdFactA--\fdFactB{}
+(\fdFactARel--\fdFactBRel$\sigma$ at \lumiTotal$\fbinv$, Section~\ref{sec:syst:foundation}): its MC uncertainty falls as
+the inverse square root of both samples, so about \fdSampleFactor{} times the present samples on both sides would bring
+the MC uncertainty below $0.5\sigma$; the choice between the two factorisation options and the assumed production-model difference
+(Section~\ref{sec:syst:foundation}, both open); the sideband constraint of the uncontained rate
+(Section~\ref{sec:syst}); the choice between the nominal and the two-subjet observables (Section~\ref{sec:est:variants});
+the cause of the instability of the quadratic-moment replica fits (Section~\ref{sec:methods}); and the baseline
+$(\ptW,|\eta_W|)$ binning (Section~\ref{sec:precision}).

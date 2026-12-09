@@ -4,8 +4,8 @@ simulated truth; (2) the neutrino longitudinal momentum of the leptonic W: decay
 power. Per charge because Delta (and the analysing power of the reconstructed leptonic-W angle, whose fermion is the
 neutrino for W+ and the charged lepton for W-) differ between W+ and W-.
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis). Inputs: vpolcommon.RECORDS/../ntuples/TTsemi/*.root (truth
-tops with b and W, W decay products).
+Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this
+directory>). Inputs: vpolcommon.RECORDS/<sample>_lhe.npz of the 4M-event set (hard-process tops, Ws and fermions).
 (1) For an unpolarized top the W density matrix in the W helicity frame reached through the top rest frame (axis z' =
 W direction there) is diag(F+, F0, F-). The laboratory frame of the AN is reached by a pure boost from the laboratory;
 the two W rest frames differ by a rotation, under which z' points opposite to the top's direction in the laboratory-path
@@ -16,21 +16,18 @@ lepton projection L_P (transverse only). Projected sigma(rho_00) and sigma(Delta
 the response method (estimators P2(cos), cos of the fermion), equal yields, relative to the true angles.
 Outputs: top_table.tex, nu_table.tex, numbers_top.tex.
 """
-import glob
-import os
-
-import awkward as ak
 import numpy as np
-import uproot
 
 import anNumbers
+import lheTruth
+import ttcommon as tc
 import vpolcommon as vc
 from bvana import polar, spin
 from bvana.frames import axisKinematics
 
-NTUPLES = os.path.join(os.path.dirname(vc.RECORDS), 'ntuples')
 MW, MT = 80.4, 172.5
 EDGES = (200, 300, 450, 700)
+SAMPLES = ['TTsemi_tmpl%d_r4' % k for k in range(10)]   # the 4M-event set (hadronic W pT > 180 GeV at generation)
 # W+ helicity fractions in the top rest frame (FR, F0, FL); for W- from tbar, FL <-> FR (CP).
 F_NNLO = (0.0017, 0.687, 0.311)          # Czarnecki, Korner, Piclum (as quoted in 2005.03799, Sec. 1)
 F_MEAS = (1 - 0.693 - 0.315, 0.693, 0.315)  # ATLAS+CMS 8 TeV combination (2005.03799)
@@ -46,25 +43,23 @@ def boostTo(p, ref):
     return np.concatenate([E[None], p[1:] + ((g - 1) * bp / b2 - g * p[0]) * beta])
 
 
-def truthWs(sample):
-    """Per W (hadronic and leptonic) with the top of the same sign: four-vectors (E, px, py, pz) of W, fermion,
-    antifermion, top, b; W id, kind, and the W (pt, eta, phi)."""
-    files = sorted(glob.glob(os.path.join(NTUPLES, sample, '*.root')))
-    ev = uproot.concatenate([f + ':Events' for f in files], [k for k in uproot.open(files[0])['Events'].keys()
-                                                              if k.startswith('Truth_')], library='ak')
+def truthWs(samples):
+    """Per W (hadronic and leptonic) with the top of the same sign, from the LHE records of the samples: four-vectors
+    (E, px, py, pz) of W, fermion, antifermion (W - fermion), top, b (top - W); W id, kind (0 hadronic, 1 leptonic), the
+    fermion id class d1Id (12 for a neutrino, 11 otherwise, leptonic W only) and the W (pt, eta, phi)."""
     out = []
-    for sign in (1, -1):
-        isW = (ev.Truth_id == 24 * sign) & (ev.Truth_kind <= 1)
-        isT = (ev.Truth_id == 6 * sign) & (ev.Truth_kind == 3)
-        ok = (ak.sum(isW, axis=1) == 1) & (ak.sum(isT, axis=1) == 1)
-        f = lambda name, m: ak.to_numpy(ak.flatten(ev[name][m][ok])).astype(float)
-        P = lambda pre, m: spin.p4(f('Truth_%sPt' % pre if pre else 'Truth_pt', m), f('Truth_%sEta' % pre if pre else
-                                   'Truth_eta', m), f('Truth_%sPhi' % pre if pre else 'Truth_phi', m),
-                                   f('Truth_%sMass' % pre if pre else 'Truth_mass', m))
-        out.append({'W': P('', isW), 'f': P('d1', isW), 'fb': P('d2', isW), 't': P('', isT), 'b': P('d1', isT),
-                    'id': f('Truth_id', isW), 'kind': f('Truth_kind', isW), 'd1Id': f('Truth_d1Id', isW),
-                    'pt': f('Truth_pt', isW), 'eta': f('Truth_eta', isW), 'phi': f('Truth_phi', isW),
-                    'topPt': f('Truth_pt', isT)})
+    for smp in samples:
+        lhe = tc.loadLHE(smp)
+        for side, kind, top in (('Wh', 0, 'th'), ('Wl', 1, 'tl')):
+            W, f, t = lheTruth.p4(lhe, side), lheTruth.p4(lhe, side + '_f'), lheTruth.p4(lhe, top)
+            ident = lhe[side + '_id'].astype(float)
+            pt = np.hypot(W[1], W[2])
+            out.append({'W': W, 'f': f, 'fb': W - f, 't': t, 'b': t - W, 'id': ident,
+                        'kind': np.full(len(ident), float(kind)),
+                        # the fermion of a leptonic W+ is the neutrino, of a W- the charged lepton
+                        'd1Id': np.where((kind == 1) & (ident > 0), 12.0, 11.0),
+                        'pt': pt, 'eta': np.arcsinh(W[3] / pt), 'phi': np.arctan2(W[2], W[1]),
+                        'topPt': np.hypot(t[1], t[2])})
     return {k: np.concatenate([o[k] for o in out], axis=-1) for k in out[0]}
 
 
@@ -175,7 +170,8 @@ def neutrinoStudy(d, rows, label, withTop, charge):
         else:
             cells.append('-- & --')
     rightSmall = np.mean(np.abs(cands['small'] - nu[3]) <= np.abs(np.where(cands['small'] == pz1, pz2, pz1) - nu[3]))
-    rows.append('%s & %d & %.2f & %.2f & %s \\\\' % (label, lepW.sum(), cplx.mean(), rightSmall, ' & '.join(cells)))
+    rows.append('%s & %d & %.0f\\%% & %.0f\\%% & %s \\\\' % (label, lepW.sum(), 100 * cplx.mean(), 100 * rightSmall,
+                                                         ' & '.join(cells)))
     return cplx.mean(), rightSmall, res
 
 
@@ -183,8 +179,9 @@ def main():
     numbers = {}
     rng = np.random.default_rng(3)
     trows = []
-    maxPull = 0.0
-    d = truthWs('TTsemi')
+    maxPull = maxPullBin = 0.0
+    pullsMC, offRho, pullsBin = [], [], []          # simulation minus prediction (simulation's F): pulls of all comparisons, rho_00 offsets
+    d = truthWs(SAMPLES)
     had = d['kind'] == 0
     cT = topFrameCos(d)
     th, ph = anglesIn(d['f'], d)
@@ -203,11 +200,20 @@ def main():
             # F0 in this bin, from the top-frame angle (the same for W+ and W-)
             F0bin = spin.extract(np.arccos(cT[k]), rng.uniform(-np.pi, np.pi, k.sum()), 1.0)
             cells = ['$%+.3f$' % truth[i] for i in SHOWN] + ['$%.3f \\pm %.3f$' % (F0bin[0][1], np.sqrt(F0bin[1][1, 1]))]
+            # the simulation's F of this bin, from its W+ (the W- fractions follow by CP, as predictLab assumes)
+            kb = had & (d['pt'] >= lo) & (d['pt'] < hi) & (np.abs(d['eta']) < 2.4) & (d['id'] > 0)
+            rb = spin.extract(np.arccos(cT[kb]), rng.uniform(-np.pi, np.pi, kb.sum()), 1.0)[0]
+            prBin = predictLab(d, k, (rb[0], rb[1], rb[2]))
+            for i in SHOWN:
+                maxPullBin = max(maxPullBin, abs(prBin[i] - truth[i]) / tErr[i])
+                pullsBin.append((truth[i] - prBin[i]) / tErr[i])
             for F in (Fmc, F_NNLO, F_MEAS):
                 pr = predictLab(d, k, F)
                 if F is Fmc:
                     for i in SHOWN:
                         maxPull = max(maxPull, abs(pr[i] - truth[i]) / tErr[i])
+                        pullsMC.append((truth[i] - pr[i]) / tErr[i])
+                    offRho.append((truth[0] - pr[0], tErr[0]))
                 cells += ['$%+.3f$' % pr[i] for i in SHOWN]
             trows.append('%s & %d--%d & %d & %s \\\\' % (clab, lo, hi, k.sum(), ' & '.join(cells)))
             if lo == 200:
@@ -217,8 +223,22 @@ def main():
                 pr = predictLab(d, k, F_MEAS)
                 numbers['topPredMeasRhoZero' + ckey] = '%.3f' % pr[0]
                 numbers['topPredMeasDelta' + ckey] = '%+.3f' % pr[polar.THETA.index('Delta')]
+                numbers['topPredNNLORhoZero' + ckey] = '%.3f' % predictLab(d, k, F_NNLO)[0]
+                for F, key in ((Fmc, 'Sim'), (F_MEAS, 'MeasFine')):
+                    numbers['topPred%sDelta%s' % (key, ckey)] = '%+.4f' % predictLab(d, k, F)[polar.THETA.index('Delta')]
         trows.append('\\addlinespace')
     numbers['topMaxPull'] = '%.1f' % maxPull
+    numbers['topMaxPullBinF'] = '%.1f' % maxPullBin
+    pm = np.array(pullsMC)
+    numbers['topChiTwo'], numbers['topNdf'] = '%.0f' % np.sum(pm ** 2), '%d' % len(pm)
+    numbers['topPullMean'], numbers['topPullWidth'] = '%+.2f' % pm.mean(), '%.2f' % pm.std(ddof=1)
+    o, e = np.array(offRho).T
+    wt = 1 / e ** 2                   # error-weighted: the low-pT bins dominate, as they do the measurement
+    numbers['topRhoZeroOffset'] = '%+.4f' % (np.sum(wt * o) / wt.sum())
+    numbers['topRhoZeroOffsetErr'] = '%.4f' % (1 / np.sqrt(wt.sum()))
+    numbers['topRhoZeroOffsetPositive'] = '%d' % int(np.sum(o > 0))
+    numbers['topChiTwoBinF'] = '%.0f' % np.sum(np.array(pullsBin) ** 2)
+    numbers['topRhoZeroOffsetN'] = '%d' % len(offRho)
     with open('top_table.tex', 'w') as f:
         f.write('%% Generated by make_top.py; do not edit.\n\\begin{tabular}{llr' + 'c' * 13 + '}\n\\toprule\n')
         f.write(' & & & \\multicolumn{4}{c}{simulation} & \\multicolumn{3}{c}{pred., $F$ of simulation} & '
@@ -227,11 +247,13 @@ def main():
                 ' & '.join(['$\\rhoz$', '$\\Re D$', '$\\Delta$'] * 3) + ' \\\\\n\\midrule\n')
         f.write('\n'.join(trows[:-1]) + '\n\\bottomrule\n\\end{tabular}\n')
 
-    nrows = []
+    nrows, worst = [], []
     for charge, clab, ckey, _ in vc.CHARGES:
-        c, rs, _ = neutrinoStudy(d, nrows, 'leptonic ' + clab, True, charge)
+        c, rs, res = neutrinoStudy(d, nrows, 'leptonic ' + clab, True, charge)
+        worst.append(max(res[n][i] / res['true'][i] for n in ('small', 'top') for i in (0, 1)))
         numbers['nuComplex' + ckey] = '%.0f' % (100 * c)
         numbers['nuSmallRight' + ckey] = '%.0f' % (100 * rs)
+    numbers['nuMaxLoss'] = '%.0f' % (100 * (max(worst) - 1))
     with open('nu_table.tex', 'w') as f:
         f.write('%% Generated by make_top.py; do not edit.\n\\begin{tabular}{lrcc' + 'cc' * 3 + '}\n\\toprule\n')
         f.write(' & & & & \\multicolumn{2}{c}{smaller $|p_z|$} & \\multicolumn{2}{c}{$m_t$ constraint} & '

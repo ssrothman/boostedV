@@ -22,6 +22,24 @@ the detector; it can be compared directly with any calculation of $W$ production
 (for example, a jet whose mass is near the $W$ mass is more often found when both quarks are inside it, which depends on
 $\cos\theta$), and the method below corrects for it.
 
+Two versions of the target are measured, which differ in how the other top decayed. The \emph{inclusive} target takes
+all $W$ bosons of the bin, whatever the other top did. The \emph{fiducial} target takes the hadronic $W$ in events that pass the
+requirements of the generator-level selection (\code{ttcommon.genSelection}, Section~\ref{sec:sel:gen}) that act on the
+production rather than on the $W$ decay, applied to the hard-process particles with the $W$ direction in place of the jet
+axis: the charged lepton (muon $\pt>27\GeV$, $|\eta|<2.4$; electron $\pt>33\GeV$, $|\eta|<2.5$ outside the
+barrel--endcap gap) at $\Delta R>0.8$ from the $W$; a top-decay $b$ quark with $\pt>30\GeV$, $|\eta|<2.5$ at
+$\Delta R>0.8$ from the $W$; and neither $b$ quark within $\Delta R=0.8$ of it. The samples contain electrons and muons in
+equal shares with the same (massless) kinematics, and the records do not keep the flavour, so the lepton requirement
+enters as the acceptance averaged over the two flavours. The selection applies these requirements, so the fiducial
+target is the one the data measure most directly (the
+remaining requirements act on the $W$ decay and are corrected by the response): in the measurement its response is
+built with the fiducial production density matrix as reference (the studies of this note use the inclusive one). The inclusive target is reached by adding the simulated
+difference between the two, which comes from the correlation of the two tops' kinematics and spins
+(a few hundredths in $\rhoz$, measured in Section~\ref{sec:truthrho}, Table~\ref{tab:truthfid}); its modelling is a
+production-model uncertainty of the inclusive target only (Section~\ref{sec:syst:model}). The fiducial target depends on
+the production-level requirements of the selection, which a calculation can apply; the inclusive one can be compared with any calculation of $W$
+production.
+
 \subsection{Why the mean of any observable is a known function of $\rho$}
 \label{sec:method:linear}
 Write an event as $(\Phi,\Omega,X)$: the production kinematics $\Phi$ (the $W$ momentum, the tops, everything that is
@@ -53,16 +71,36 @@ selected fraction $E_\rho[s]$ (the case $g=1$). The mean of $g$ over the selecte
 parameters $\xi$ of $\rho$,
 \begin{equation}
 \label{eq:response}
-\langle g_k\rangle_\xi=\frac{E_\xi[g_k\,s]}{E_\xi[s]}=\frac{c_k+\sum_aR_{ka}\xi_a}{1+\sum_a a_a\xi_a},
+\langle g_k\rangle_\xi=\frac{E_\xi[g_k\,s]}{E_\xi[s]}=\frac{c_k+\sum_jR_{kj}\xi_j}{1+\sum_j \varepsilon_j\xi_j},
 \end{equation}
-with three sets of constants: $c_k$, the mean at $\xi=0$; $R_{ka}$, the \emph{response}, how much the numerator changes
-per unit of parameter $a$; and $a_a$, the relative change of the number of selected events per unit of parameter $a$
-(the decay-dependent acceptance). This is the central equation of the method. Three remarks:
+with three sets of constants: $c_k$, the mean at $\xi=0$; $R_{kj}$, the \emph{response}, how much the numerator changes
+per unit of parameter $j$; and $\varepsilon_j$, the relative change of the number of selected events per unit of parameter
+$j$ (the decay-dependent acceptance). The point $\xi=0$ is not a zero matrix: by Eq.~\eqref{eq:theta} it is
+$\rho=\mathrm{diag}(\frac12,0,\frac12)$, a transverse $W$ with equal fractions of the two helicities and no
+interference, a physical state of unit trace; it serves only as the origin of the parametrisation, so $c_k$ is the mean
+of $g_k$ for such $W$ bosons and the denominator is the selected yield relative to theirs.
+
+The steps from Eq.~\eqref{eq:lin} to Eq.~\eqref{eq:response} are the following. Write the decay distribution as
+$W_\xi(\Omega)=w_0(\Omega)+\sum_j\xi_jw_j(\Omega)$, with $w_0$ the distribution at $\xi=0$ and $w_j$ the change per unit of
+$\xi_j$ (Section~\ref{sec:formalism:joint}). If every $W$ in the bin has the same $\rho$, inserting this in
+Eq.~\eqref{eq:lin} gives
+\begin{equation}
+\label{eq:linderiv}
+E_\xi[g_k\,s]=\underbrace{\int\!d\Phi\,p(\Phi)\!\int\!d\Omega\,w_0G_k}_{N_0c_k}
++\sum_j\xi_j\underbrace{\int\!d\Phi\,p(\Phi)\!\int\!d\Omega\,w_jG_k}_{N_0R_{kj}},
+\end{equation}
+and the same with $g=1$ for $E_\xi[s]=N_0(1+\sum_j\varepsilon_j\xi_j)$; the ratio is Eq.~\eqref{eq:response}. If instead
+$\rho$ varies with the production kinematics, $\xi(\Phi)=\bar\xi+\delta\xi(\Phi)$ with $\bar\xi$ the average over the bin,
+the numerator becomes $N_0(c_k+\sum_jR_{kj}\bar\xi_j)+\sum_j\int d\Phi\,p(\Phi)\,\delta\xi_j(\Phi)\,\int d\Omega\,w_jG_k$:
+the last term is a covariance over the bin between the local deviation of $\rho$ and the local response
+$\int d\Omega\,w_jG_k$. It vanishes when the response does not depend on $\Phi$ within the bin, and it is the same in data
+and simulation when $\delta\xi(\Phi)$ is; otherwise it is the production-model dependence discussed below.
+This is the central equation of the method. Three remarks:
 \begin{itemize}
 \item It holds for \emph{any} observable $g$: the observable does not need to be linear in the harmonic it is designed
 to estimate, or to have any particular distribution. All the non-linearities of $g$ as a function of the decay angles,
 the dilution by the shower and the detector, the correlations between observables and the cross-talk between parameters
-are inside the constants $(c,R,a)$. The linearity in $\rho$ comes from quantum mechanics (probabilities are linear in the
+are inside the constants $(c,R,\varepsilon)$. The linearity in $\rho$ comes from quantum mechanics (probabilities are linear in the
 density matrix) and from the factorisation assumption, not from the design of $g$. How well $g$ tracks its harmonic
 determines how \emph{precise} the measurement is (through the size of $R$ relative to the spread of $g$), not whether it
 is \emph{accurate}.
@@ -73,7 +111,7 @@ measurement (Section~\ref{sec:syst}).
 $\Phi$ in the same way in the data as in the simulation. Otherwise the mean of $g$ depends on the whole function
 $\rho(\Phi)$, not only on its average over the bin, unless $G$ does not depend on $\Phi$. This \emph{production-model
 dependence} is reduced by narrow bins in the variables on which $G$ depends most (the $W$ transverse momentum and
-pseudorapidity) and is quantified with samples of different production structure (Section~\ref{sec:sim:pol}).
+pseudorapidity) and is quantified with samples of different production structure (Section~\ref{sec:method:rwtest}).
 \end{itemize}
 
 \subsection{The response from the simulation: reweighting the decays}
@@ -90,7 +128,7 @@ and nothing else would have changed, because the production $p(\Phi)$ and the ev
 do not depend on $\rho$ (Eq.~\eqref{eq:factor}). The weighted simulated sample is therefore a sample of events with density
 matrix $\rho$: weighted averages of $g\,s$ and of $s$ estimate the numerator and the denominator of
 Eq.~\eqref{eq:response} for that $\rho$ (importance sampling). Evaluating them for $\xi=0$ and for each unit vector
-$\xi=e_a$ gives $c$, $R$ and $a$ (\code{bvana.polar.responseMatrix}; \code{bvana.joint.ratioTemplates} for the joint
+$\xi=e_a$ gives $c$, $R$ and $\varepsilon$ (\code{bvana.polar.responseMatrix}; \code{bvana.joint.ratioTemplates} for the joint
 matrix of two $W$ bosons, with the product of the two decay distributions). The reweighting does not change the simulated
 events, it changes how much each counts; ``reweighting with the true decay angles'' means that the weight is a function of
 the generated decay angles of the event only.
@@ -118,7 +156,8 @@ correct average density matrix but the production kinematics of the unpolarized 
 events isolates the effect of the production, with almost no statistical noise (both are weightings of the same events;
 the uncertainties of the differences come from a bootstrap of the events, 200 replicas). Two decay-angle weightings are
 compared with the exact one (Table~\ref{tab:rwdist}, \code{make\_polsim.py}); each comparison is the $\chi^2$ of the
-unit-area histograms in 20 quantile bins, whose expectation is 20 if the two weightings give the same distribution.
+unit-area histograms in 20 quantile bins, whose expectation is 19 (one degree of freedom is used by the normalisation)
+if the two weightings give the same distribution.
 \begin{itemize}
 \item \emph{Uniform decay-angle weights} to the polarized density matrix in frame F. By construction they must reproduce
 the frame-F decay angles, and they do ($\chi^2=\psChiLongUniformcosFplus$ and $\psChiLongUniformphiFplus$ for
@@ -147,8 +186,10 @@ and hence the leptonic decay;
 \item several distributions of the hadronic side show moderate excesses: the laboratory $\cos\theta$
 ($\chi^2=\psChiLongLocalcoslabplus$ and \psChiLongLocalcoslabminus), the $W$ direction in the top frame
 (\psChiLongLocalcostopplus{} and \psChiLongLocalcostopminus), and most $W^-$ distributions between 25 and 35. The local
-weight is an approximation (narrow width, unpolarized top, helicity fractions measured from the sample), and these
-residuals are its size; they are not resolved further here.
+weight is an approximation (narrow width, unpolarized top, helicity fractions measured from the sample). These excesses,
+three to four standard deviations in a validation, are a finding: the local weight does not reproduce the longitudinal
+sample exactly. Their likely origin is the unpolarized-top approximation, the same that fails for the leptonic side; this
+is an inference, and the local weight is not used for the measurement until it is understood.
 \end{itemize}
 \end{itemize}
 The uniform weights show that the jet observables follow the production kinematics; the local weights show that once the
@@ -159,10 +200,25 @@ approximation. A test that does not rely on any reweighting, with independently 
 weights, but not that the shower of a polarized $W$ is the shower of an unpolarized $W$ with the same decay angles, because
 both share one shower per event. The directly generated longitudinal sample (\code{TTsemi\_W0}, MadGraph's \{0\} decay
 chain, showered independently) is compared with the unpolarized sample weighted with $|M_0|^2/|M|^2$
-(Table~\ref{tab:rwfact}); the direct longitudinal sample is consistent with its definition (Section~\ref{sec:sim:pol}).
+(Table~\ref{tab:rwfact}). The direct longitudinal sample is not exactly longitudinal: its $\rhoz$ in frame F is
+\psRhoZeroLongDirectplus{} ($W^+$) and \psRhoZeroLongDirectminus{} ($W^-$), against \mgLongNotrunc{} for the untruncated
+sample, which the weight truncation explains (Section~\ref{sec:sim:pol}).
 The $\chi^2$ values range from \psFactMin{} to \psFactMax{} for an expectation of about 19: within the statistics of these
 samples (\psFactNDirect{} $W$ jets in the direct sample) the jet observables of a polarized $W$ are those of the reweighted
-unpolarized $W$.
+unpolarized $W$. A shape test does not say to what level in $\rhoz$ this holds. Fitting both with the response of the unpolarized
+sample, as the measurement fits (the even parameters, the odd ones fixed at their value for a longitudinal $W$, zero;
+energy and charge flow), does. With the direct side pooling \code{TTsemi\_W0} and the independent, untruncated
+\code{TTsemi\_W0\_notrunc} (each weighted to half the cross section), the direct minus the weighted sample gives
+$\Delta\rhoz=\psFactFitRhoZeroplus\pm\psFactFitRhoZeroErrplus$ ($W^+$) and $\psFactFitRhoZerominus\pm\psFactFitRhoZeroErrminus$
+($W^-$), and the largest difference of an even parameter is \psFactFitMaxSignifplus{} and \psFactFitMaxSignifminus{} MC
+standard deviations. With the untruncated sample alone, free of the truncation bias but smaller, it gives
+$\psFactNtFitRhoZeroplus\pm\psFactNtFitRhoZeroErrplus$ and $\psFactNtFitRhoZerominus\pm\psFactNtFitRhoZeroErrminus$, largest
+differences \psFactNtFitMaxSignifplus{} and \psFactNtFitMaxSignifminus{} MC standard deviations. Which of the two the
+uncertainty carries is open (Section~\ref{sec:syst:foundation}). No departure from
+factorisation is seen, to an MC precision of about one statistical standard deviation of the measurement per
+$100\fbinv$ ($\sigma(\rhoz)=\methSigLinearMomentsRhoZeroplus$). The extraction bias below (Table~\ref{tab:rwfit}) fits the
+weighted samples, which share the showers of the templates, and therefore tests the production-model dependence of the
+reweighting, not the factorisation.
 
 \begin{table}[htbp]
 \centering
@@ -187,8 +243,19 @@ $\psBiasRhoZeroTransInclminus\pm\psBiasRhoZeroMcTransInclminus$ ($W^-$), about a
 four $\ptW$ bins the bias is $\psBiasRhoZeroTransPtplus\pm\psBiasRhoZeroMcTransPtplus$ and
 $\psBiasRhoZeroTransPtminus\pm\psBiasRhoZeroMcTransPtminus$, with three $|\eta_W|$ bins
 $\psBiasRhoZeroTransEtaplus\pm\psBiasRhoZeroMcTransEtaplus$ and
-$\psBiasRhoZeroTransEtaminus\pm\psBiasRhoZeroMcTransEtaminus$; the reductions by binning are within about two MC standard
-deviations and are not established.
+$\psBiasRhoZeroTransEtaminus\pm\psBiasRhoZeroMcTransEtaminus$. All rows are fits of the same events, so the MC uncertainty
+of their difference is smaller than that of either row, and it is not computed here; the binned responses also show
+smaller MC uncertainties than the inclusive one. The cause is that the templates and the pseudo-data share their events,
+and a finer-binned response follows the pseudo-data's fluctuations more closely, so they cancel in the bias. With
+independent events (templates from the even, pseudo-data and truth from the odd LHE events, each half bootstrapped on its
+own) the binned MC uncertainty is no longer smaller: the bias is $\psSplitBiasInclplus\pm\psSplitMcInclplus$ inclusive and
+$\psSplitBiasPtplus\pm\psSplitMcPtplus$ in $\ptW$ bins ($W^+$; $\psSplitBiasInclminus\pm\psSplitMcInclminus$ and
+$\psSplitBiasPtminus\pm\psSplitMcPtminus$ for the $W^-$). The shared-event bootstrap therefore understates the MC
+uncertainty of the binned values, which are not used, and on independent events the binned and inclusive biases are not
+distinguishable at this MC precision: whether binning reduces the bias is not established. The inclusive MC uncertainty of
+the shared-event fit may be understated in the same way; the inclusive bias of the transverse state is three to six times it for the two charges, so its significance does not
+depend on the uncertainty being exact (on independent halves it is $\psSplitBiasInclplus\pm\psSplitMcInclplus$ and
+$\psSplitBiasInclminus\pm\psSplitMcInclminus$, about three MC standard deviations each), but its size is known only to that MC precision.
 \item \emph{Longitudinal state} ($\rhoz=\psTruthRhoZeroLongplus$): the bias is
 $\psBiasRhoZeroLongInclplus\pm\psBiasRhoZeroMcLongInclplus$ and $\psBiasRhoZeroLongInclminus\pm\psBiasRhoZeroMcLongInclminus$.
 \item The other parameters are biased by less than about three statistical standard deviations per $100\fbinv$
@@ -197,15 +264,35 @@ $\psBiasRhoZeroLongInclplus\pm\psBiasRhoZeroMcLongInclplus$ and $\psBiasRhoZeroL
 inclusive response.
 \end{itemize}
 The bias is expected to scale with the difference between the production structure of the data and that of the
-simulation (the reweighting is exact where the density matrix does not vary within the bin). This scaling is not tested
-here with intermediate states; Section~\ref{sec:syst} treats the bias as a systematic uncertainty, and the measurement
-reduces it by iterating the templates to the measured density matrices.
+simulation (the reweighting is exact where the density matrix does not vary within the bin). Two intermediate states
+test this, the longitudinal and transverse matrix-element weights mixed on either side of the simulation. On the
+transverse side, where the bias is established, the state with $\rhoz=\psTruthRhoZeroMixTplus$ (a change of
+$\psMixTChangeplus$) has a bias of $\psBiasRhoZeroMixTInclplus\pm\psBiasRhoZeroMcMixTInclplus$ ($W^+$;
+$\psBiasRhoZeroMixTInclminus\pm\psBiasRhoZeroMcMixTInclminus$ for the $W^-$), and the linear interpolation from the
+transverse state predicts it to within $\psMixTLinDevplus\pm\psMixTLinDevErrplus$ ($W^+$;
+$\psMixTLinDevminus\pm\psMixTLinDevErrminus$). The two charges are independent samples and deviate the same way:
+combined $\psMixTLinDevComb\pm\psMixTLinDevCombErr$ (with the shared-event bootstrap, which may understate these
+uncertainties, see below), so the bias there is about \psMixTBiasOverLin{} times the linear
+prediction: closer to the simulation the bias is smaller than the straight line from the transverse state predicts,
+so the bound below, linear in the change, is conservative on this side. On the longitudinal side
+($\rhoz=\psTruthRhoZeroMixplus$, a change of $\psMixChangeplus$) the bias is
+$\psBiasRhoZeroMixInclplus\pm\psBiasRhoZeroMcMixInclplus$ ($W^+$; $\psBiasRhoZeroMixInclminus\pm\psBiasRhoZeroMcMixInclminus$),
+not established, so the interpolation there ($\psMixLinDevplus\pm\psMixLinDevErrplus$) cannot tell a linear bias from
+none. These MC uncertainties come from the bootstrap of the matrix-element-weighted
+sample, which the ten-sample test of Section~\ref{sec:syst:shower} does not cover (the 4M-event set has no matrix-element
+weights). The bias is not odd in the change, however: the bias is negative on both sides, up to \fdBiasPerChange{} times the
+change towards the transverse state and smaller, and not significant, towards the longitudinal one. For a departure $\delta$ of
+the data from the simulated $\rhoz$ the bias is therefore at most about \fdBiasPerChange{} times $|\delta|$ (from the
+independent halves above, with their MC uncertainty, the larger charge), which
+Section~\ref{sec:syst:foundation} carries as an uncertainty. Iterating the templates to the measured density matrices would
+not remove it, because the reweighting with one density matrix per bin leaves the production dependence within the bin
+that of the simulation (Section~\ref{sec:method:rw}); Section~\ref{sec:syst} treats the bias as a systematic uncertainty.
 
 \begin{table}[htbp]
 \centering
 \caption{The unpolarized sample reweighted with decay-angle weights to the polarized density matrices (uniform: frame-F
 density matrix of the polarized state; local: the top-decay weight, longitudinal state only) compared with the exact
-matrix-element weighting of the same events: $\chi^2$ of the unit-area histograms (20 quantile bins, expectation 20;
+matrix-element weighting of the same events: $\chi^2$ of the unit-area histograms (20 quantile bins, expectation 19;
 uncertainties of the differences from 200 bootstrap replicas of the events). Hard-process truth; jet observables
 of $W$ jets with $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$.}
 \label{tab:rwdist}
@@ -228,9 +315,9 @@ three $|\eta_W|$ bins.}
 With the observed means $\bar g_k$ of $K$ observables and their covariance $C$, Eq.~\eqref{eq:response} multiplied by its
 denominator is linear in $\xi$:
 \begin{equation}
-\bar g_k\Big(1+\sum_aa_a\xi_a\Big)=c_k+\sum_aR_{ka}\xi_a
+\bar g_k\Big(1+\sum_j\varepsilon_j\xi_j\Big)=c_k+\sum_jR_{kj}\xi_j
 \quad\Longleftrightarrow\quad
-\sum_a\left(R_{ka}-\bar g_ka_a\right)\xi_a=\bar g_k-c_k.
+\sum_j\left(R_{kj}-\bar g_k\varepsilon_j\right)\xi_j=\bar g_k-c_k.
 \end{equation}
 This linear form gives a starting point by generalised least squares, but not the fit: the measured means
 $\bar g_k$ appear on the left, so their noise enters the design matrix and biases the solution by an amount that grows
@@ -254,22 +341,110 @@ bootstrap replicas of the simulated sample (Poisson weights). Second, and more s
 $\hat J=J+\delta J$ has the expectation $J^TC^{-1}J+E[\delta J^TC^{-1}\delta J]$, and the second term is positive. For a
 parameter that the observables do not measure at all ($J=0$), the noise alone gives a finite projected precision, of the
 size of the simulation noise. We remove this bias by estimating the second term from the bootstrap replicas of the
-response and subtracting it (\code{bvana.polar.debiasedInformation}). The subtracted term also sets the scale of the
-noise: a direction in parameter space counts as constrained only if its debiased information exceeds the noise
-information it was corrected for; otherwise the parameters along it are reported as unconstrained, one at a time, and the
-others are quoted with them fixed (\code{precisionFromInformation}). This is a test at about two standard deviations of
-the noise, not calibrated further: in toys with no information it declares a parameter constrained in a few per cent of
-cases for 8 to 12 observables and almost never for many more, and a parameter whose information is close to the noise
-term passes only sometimes. The no-information controls of Section~\ref{sec:methods} show one such false positive, at
-the expected rate; results near the threshold are labelled as such. In toy studies with observables
+response and subtracting it (\code{bvana.polar.debiasedInformation}). A parameter is reported as having no information by the following rule (\code{polar.precisionFromInformation}).
+With $\hat I$ the debiased information of the free parameters and $N$ the template-noise information subtracted from
+it, a direction $v$ counts as constrained only if its debiased information exceeds that noise, $v^T(\hat I-N)v>0$, i.e.
+if the raw information $\hat I+N$ is at least twice the noise: the margin keeps directions whose debiased information is a
+fluctuation of the noise subtraction from counting as measured. Let $M=\hat I-N$ have eigenvalues $\lambda_k$ and unit
+eigenvectors $v_k$; the weight of parameter $a$ on the directions without information is
+$w_a=\sum_{k:\lambda_k\leq0}v_{k,a}^2$. While some $w_a>0.01$, the parameter with the largest $w_a$ is reported as having no
+information and removed (the others are then quoted with it fixed), and $M$ is recomputed for the rest; the tables show
+it as ``no inf.'' or $\infty$. The 1\% threshold removes a parameter once more than 1\% of the squared length of its unit vector lies in the
+unconstrained directions. Toys at the template-to-data ratio of the 4M-event set (\niRatio; \code{make\_noinfo.py},
+\niToys{} toys per point, odd estimators carrying an amount of their harmonic) measure the verdicts: without information
+every odd parameter is declared unconstrained (\niNoInfoFracZero\%); with a raw information of \niRawOverNoiseA,
+\niRawOverNoiseB{} and \niRawOverNoiseC{} times the noise, \niNoInfoFracA\%, \niNoInfoFracB\% and \niNoInfoFracC\% of them
+are declared without information (\niVerdictsZero{} verdicts per point). No false ``information'' verdict occurs in these toys,
+which bounds its rate below \niFalseInfoLimit\% (95\% confidence); the rule gives up a parameter whose information is only a
+few times the template noise, and near that threshold the verdict depends on the fluctuation of the template sample
+(for example $\Delta$, Section~\ref{sec:methods}). Near that threshold the verdict itself fluctuates with the simulated sample
+(Section~\ref{sec:methods}); such a parameter is quoted only by its interval, and the even parameters are fitted with the
+odd ones fixed, so that their precision does not depend on the verdict. The debiased information gives the expected precision where the observables constrain a parameter; it does not by itself
+give a reliable statement where they barely do, nor does it respect the bounds of a density matrix. The measurement
+therefore quotes confidence intervals (below). In toy studies with observables
 that carry no information on three of the parameters, the naive projection gives them a finite precision while the
 debiased information correctly reports them as unconstrained; with information, the debiased precision agrees with the one
 obtained from a twenty times larger simulated sample (\code{test\_polar.TestTemplateNoise}).
 
+\paragraph{Confidence intervals in the physical region.} A density matrix is positive semidefinite, which bounds every
+parameter (for example $0\leq\rhoz\leq1$, $|\Re\rho_{+-}|\leq\frac12$, $|\Re D|\leq1/\sqrt2$, $|\Delta|\leq1$) and
+couples them (the triangle-type inequalities $|\rho_{\lambda\lambda'}|^2\leq\rho_{\lambda\lambda}\rho_{\lambda'\lambda'}$).
+Near these bounds, and for parameters the observables barely constrain, a Gaussian uncertainty is not a valid
+confidence statement: it can give a precise-looking result where the data carry no information. The intervals are
+therefore constructed in the physical region (\code{bvana.intervals}):
+\begin{itemize}
+\item the fit is restricted to positive semidefinite matrices by writing $\rho=LL^\dagger/\operatorname{tr}(LL^\dagger)$ with
+$L$ lower triangular, which covers every density matrix;
+\item frequentist: the profile likelihood ratio $q(v)$ of each parameter (the others fitted, within the physical region),
+with a Neyman construction ordered by $q$ (the Feldman--Cousins construction~\cite{Feldman:1997qc} with nuisance
+parameters profiled): at each tested value the critical value is the quantile of $q$ in pseudo-experiments drawn from the
+response at that value and fitted with a Poisson replica of the simulated sample, so that the template noise enters the
+interval; the ends are interpolated between the tested values (the construction reproduces Table~X of
+Ref.~\cite{Feldman:1997qc} in a unit test);
+\item Bayesian: the posterior with a prior flat in the eight parameters over the physical region (the uniform measure on
+density matrices), sampled by Metropolis; central credible intervals, and their coverage in pseudo-experiments.
+\end{itemize}
+The likelihood is Gaussian in the observable means, with the covariance of the data and of the simulated sample. Both
+constructions give intervals that never leave the physical region and that widen to the physical range for a parameter
+without information, instead of a spurious constraint. Table~\ref{tab:intervals} gives the expected intervals per
+$100\fbinv$ for the generator-level selection (\code{make\_intervals.py}, the 4M-event nominal sample). For the even
+parameters from the energy flow the intervals are nearly Gaussian (68\% half-width of $\rhoz$ \intEvenRhoZeroplusFCHalf{}
+against the data-only Gaussian $\sigma$ \intEvenRhoZeroplusGauss{}; the difference is the template noise); for the odd
+parameters with the charge flow they are wide (68\% half-width of $\Re S$ \intAllReSplusFCHalf). With all eight parameters free the intervals of $\rhoz$ are most likely shaped by its correlation with $\Delta$
+and the physical bound $|\Delta|\leq1-\rhoz$: the bound cuts the correlated direction, so the FC 68\% half-width of
+$\rhoz$ (\intAllRhoZeroplusFCHalf) is narrower than the data-only Gaussian $\sigma$ (\intAllRhoZeroplusGauss) that
+ignores it, and the Bayesian interval is not centred on the generated value. For $\Delta$ the
+Gaussian $\sigma$ (\intAllDeltaplusGauss{} for the $W^+$) exceeds the physical bound $|\Delta|\leq\rho_{++}+\rho_{--}=
+1-\rhoz$, and the 95\% intervals extend to that bound: the data do not constrain $\Delta$ beyond the physical
+region, and the intervals say so instead of reporting a spurious constraint. Because $q$ rises steeply at that bound, which
+lies inside one step of the grid of tested values, $\Delta$ is also tested at $|\Delta|=0.42$, $0.44$, $0.46$ and $0.48$, so
+that its interval ends are not set by the grid spacing. The Bayesian intervals cover the generated
+value in \intEvenRhoZeroplusCover\% of the pseudo-experiments for $\rhoz$; over the \intCoverN{} parameters and
+configurations the coverage has mean \intCoverMean\% and spread \intCoverSpread\%, against 68\% and a binomial
+uncertainty of 3.3\% per value from 200 pseudo-experiments, from \intCoverMin\% to \intCoverMax\%. The spread is that
+of the statistics; the largest value is three standard deviations from 68\%, which occurs by chance about once in
+fifteen sets of this size. A central credible interval with a flat prior has no guaranteed frequentist coverage, so the
+agreement is a check of the likelihood rather than a requirement.
+
+The Feldman--Cousins construction is tested on \intFCCoverNPE{} pseudo-experiments per parameter, drawn and fitted exactly as the toys
+of the construction (data covariance about the response of all events, each fitted with a template replica), at the
+generated value and at a value half a step of the grid away from it; each gets its full interval from the toys, so the
+test covers the grid, the interpolation of the ends and the hull, but not the difference between the templates and an
+independent sample (that is the closure of Section~\ref{sec:methods}). For the \intFCCoverN{} even parameters and charges
+the 68\% intervals cover in \intFCCoverMean\% of the pseudo-experiments on average at the generated value
+(\intFCCoverMin--\intFCCoverMax\%) and in \intFCCoverMidMean\% half a grid step away
+(\intFCCoverMidMin--\intFCCoverMidMax\%), with an uncertainty of about \intFCCoverErrTyp\% per value: the binomial term of the pseudo-experiments and, in quadrature, that of the
+critical value, the 68\% quantile of \intFCCoverToys{} toys, whose accepted fraction scatters by $\sqrt{0.68\cdot0.32/\intFCCoverToys}=\intFCCoverToyErr\%$.
+The lowest value ($\Im D$ of the $W^+$ at the generated value, \intEvenImDplusFCCover\%) is two and a half standard
+deviations from 68\%, unremarkable among twenty; its cause is a low fluctuation of the critical value at that grid value
+(the 68\% quantile of its toys is \intFCCoverLowCrit, against \intFCCoverLowCritNbr{} on average at the neighbouring values), and the same parameter half a step
+away covers in \intEvenImDplusFCCoverMid\%. The construction, including its interpolation
+between grid values, gives the stated coverage for these parameters. It is not verified for the configuration with all
+eight parameters free, where the odd parameters lie near the boundary or carry little information and the construction
+matters most: a fit there takes about half a minute, so the same test would need of the order of a day of computing per
+parameter; it is left for the final configuration of the measurement.
+
+\begin{table}[htbp]
+\centering
+\caption{Expected 68\% and 95\% confidence intervals (Feldman--Cousins construction in the physical region, template
+noise included) and 68\% Bayesian credible intervals per $100\fbinv$, per $W$ charge, for the energy-flow observables
+(even parameters; odd fixed) and the energy- and charge-flow observables (all eight); generated values: the production
+density matrix; the coverage of the 68\% Feldman--Cousins intervals at the generated value in \intFCCoverNPE{} pseudo-experiments
+(even parameters only, ``--'' where not computed; uncertainty including that of the critical values) and of the Bayesian intervals in 200; and the physical range of each
+parameter. The ``Gaussian $\sigma$'' column counts only the data statistics (debiased information); the intervals also
+include the template noise, so a wider interval does not by itself indicate non-Gaussian behaviour. Generator level,
+$200\leq\ptW<450\GeV$, $|\eta_W|<2.4$.}
+\label{tab:intervals}
+\resizebox{\textwidth}{!}{\input{intervals_table.tex}}
+\end{table}
+
 As a control, every precision quoted for the parameters that are hard to measure (the odd parameters of the hadronic $W$
 and the correlations of the joint matrix) is compared with the same computation on observables from which the
 information has been removed (for example, the charges of the jet constituents randomly permuted between jets). A
-correct method must find no precision there.
+correct method must find no precision there, and in this note it finds none: every such control has no information
+(Tables~\ref{tab:methsig}, \ref{tab:estodd} and~\ref{tab:precsingle}, and the joint-matrix control of
+Table~\ref{tab:precjoint}). A finite precision with an information-free control can still be a noise fluctuation that
+passes the criterion; for $\Delta$ this is shown by exchanging the template sample (Section~\ref{sec:methods}).
 
 The simulated samples used for the response should be much larger than the data. For the even parameters a sample
 of the same size as the data increases the statistical uncertainty by about $\sqrt2$; for parameters whose response is
@@ -277,7 +452,13 @@ small compared with the spread of the observables (the odd parameters with the j
 stronger, because the noise of the response must also be small compared with the response itself. The template samples of
 Section~\ref{sec:sim:samples} are only \precTemplRatioplus{} times the expected yield per $100\fbinv$, and the template
 term is \precTemplFracRhoZeroplus\% of the variance of $\rhoz$ (Section~\ref{sec:precision}); for the full Run~3 data set
-larger samples are needed.
+larger samples are needed. At detector level the templates are the CMS full simulation, which is larger: the nominal
+semileptonic $t\bar t$ samples (\code{TTtoLNu2Q\_TuneCP5\_13p6TeV\_powheg-pythia8}, DAS, 2026-12-08) have about
+$9\times10^8$ events for 2022--2023 and $8.8\times10^8$ for 2024, the latter standing in for 2024--2026 until later
+campaigns exist. With 405.7\,pb for $t\bar t\to\ell$+jets (\code{analysis/xsec.yaml}, NNLO+NNLL), 2024--2026 (\lumiTwentyFour{}, \lumiTwentyFive{} and
+\lumiTwentySix$\fbinv$) correspond to about $10^8$ events, so the full simulation is about nine times the data there
+(before any correction for negative generator weights), and the template term is correspondingly smaller than at
+generator level.
 
 \subsection{Validation strategy}
 \label{sec:method:validation}
@@ -288,17 +469,27 @@ $100\fbinv$ rather than well below it, which limits what they can exclude.
 \item \emph{The algebra} (unit tests \code{analysis/tests/test\_polar.py}, \code{test\_joint.py}): toy decays of random
 single and joint density matrices, with decay-dependent acceptance and smeared observables, are fitted with responses
 from independent toys; the pulls must have zero mean and unit width, and negative controls (a wrong truth, a missing
-acceptance term) must fail.
+acceptance term) must fail. They do (the unit tests pass, and each negative control fails).
 \item \emph{The decay distribution} of the simulation must be the spin-1 form with $l\leq2$ and nothing else, and the
-polarized samples must be as polarized as they are defined to be (Section~\ref{sec:sim}).
+polarized samples must be as polarized as they are defined to be (Section~\ref{sec:sim}). Result: the higher moments are
+compatible with zero for the $W^+$ ($\chi^2=\stHigherChiplus$ for \stHigherNdfplus{} moments) and marginally so for the $W^-$
+($\chi^2=\stHigherChiminus$, probability \stHigherProbminus; effect of the moments on $\rhoz$ at most \srShiftRelplus{}
+statistical standard deviations), and the polarized samples are
+exact once MadGraph's weight truncation is removed (Section~\ref{sec:sim:pol}).
 \item \emph{The reweighting and the factorisation assumption} (Section~\ref{sec:method:rwtest}): the decay-angle weights
 must reproduce the decay distributions of the exactly polarized samples (they do, and they do not reproduce the production,
 which is the production-model dependence); the jet observables of an independently showered polarized sample must agree
-with those of the weighted unpolarized one.
+with those of the weighted unpolarized one. Result: they do, in shape and in the fitted $\rhoz$, to about one
+statistical standard deviation of the measurement per $100\fbinv$ (carried as an uncertainty,
+Section~\ref{sec:syst:foundation}).
 \item \emph{Closure}: pseudo-data from simulated events independent of those used for the response, reweighted to
 density matrices away from the simulated one, are fitted; the distribution of pulls over all parameters and many
 pseudo-experiments must have zero mean and unit width, and the residuals must not depend on the distance from the
-simulated density matrix (Section~\ref{sec:methods}).
+simulated density matrix (Section~\ref{sec:methods}). Result: the pulls have unit width and a small bias of the
+estimator (below a tenth of its uncertainty), the template term is consistent with independent template sets to about a
+quarter, and the residual
+slopes are compatible with zero.
 \item \emph{Production-model dependence}: the exactly polarized samples, which have a different production structure,
-fitted with the response of the unpolarized sample (Section~\ref{sec:method:rwtest}).
+fitted with the response of the unpolarized sample (Section~\ref{sec:method:rwtest}). Result: a bias of up to
+\fdBiasPerChange{} times the change of $\rhoz$ (independent halves, with the MC uncertainty), carried as an uncertainty (Section~\ref{sec:syst:foundation}).
 \end{enumerate}

@@ -22,3 +22,28 @@ def writeNumbers(path, numbers, source):
         lines.append('\\newcommand{\\%s}{%s}' % (name, text))
     with open(path, 'w') as f:
         f.write('\n'.join(lines) + '\n')
+
+
+def readNumbers(*paths):
+    """{name: value} of the macros in generated numbers files (values as strings, braces inside a value kept)."""
+    out = {}
+    for p in paths:
+        with open(p) as f:
+            text = f.read()
+        for m in re.finditer(r'\\newcommand\{\\(\w+)\}\{', text):
+            depth, j = 1, m.end()
+            while depth:
+                depth += {'{': 1, '}': -1}.get(text[j], 0)
+                j += 1
+            out[m.group(1)] = text[m.end():j - 1]
+    return out
+
+
+def power10(x):
+    """x rounded to one significant digit as LaTeX: 10^{e} or m\\times10^{e}."""
+    import math
+    e = math.floor(math.log10(abs(x)))
+    m = round(abs(x) / 10 ** e)
+    if m == 10:
+        m, e = 1, e + 1
+    return '\\ensuremath{%s10^{%d}}' % ('' if m == 1 else '%d\\times' % m, e)

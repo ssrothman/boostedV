@@ -24,8 +24,8 @@ SAMPLES = {'TTsemi_chain': 'Chain', 'TTsemi_W0': 'Long', 'TTsemi_WT': 'Trans'}
 def main():
     numbers = {}
     for s, key in SAMPLES.items():
-        lhe = dict(np.load(os.path.join(vc.RECORDS, s + '_lhe.npz')))
-        tt = dict(np.load(os.path.join(vc.RECORDS, s + '_tt.npz')))
+        lhe = dict(np.load(vc.fetch(s + '_lhe.npz')))
+        tt = dict(np.load(vc.fetch(s + '_tt.npz')))
         iL, iT = L.match(lhe, tt)
         th, _ = spin.helicityAnglesP4(L.p4(lhe, 'Wh')[:, iL], L.p4(lhe, 'Wh_f')[:, iL])
         cL, cS = np.cos(th), tt['Wh_cosTheta'][iT]

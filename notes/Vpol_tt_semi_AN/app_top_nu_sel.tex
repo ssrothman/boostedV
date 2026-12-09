@@ -6,17 +6,25 @@ laboratory helicity frame is reached by a pure boost; the frame reached through 
 which $z'$ is the direction opposite to the top in the $W$ rest frame reached from the laboratory. A diagonal matrix about $z'$
 equals $F_0+\tfrac12(F_+-F_-)\,\hat n\cdot\boldsymbol J+[\tfrac12(F_++F_-)-F_0](\hat n\cdot\boldsymbol J)^2$ with $\hat n=z'$, so
 the laboratory density matrix in a bin is the average of this expression over the $W$ bosons (\code{make\_top.py}).
-Table~\ref{tab:top} compares the prediction with the simulation per $W$ charge: with the simulation's own $F$ (inclusive
-$F_0=\topFzeroMC$) the largest deviation is \topMaxPull$\sigma$ over $\rhoz$, $\Re D$ and $\Delta$. With the NNLO
+Table~\ref{tab:top} compares the prediction with the simulation per $W$ charge. With the simulation's own $F$ (inclusive
+$F_0=\topFzeroMC$) the prediction reproduces the pattern (the rise of $\rhoz$ with $\ptW$, the sign and size of $\Delta$
+and $\Re D$) but not to the precision of the 4M-event sample: over the \topNdf{} comparisons of $\rhoz$, $\Re D$ and
+$\Delta$, $\chi^2=\topChiTwo$, the pulls have mean $\topPullMean$ and width \topPullWidth, and the simulated $\rhoz$ lies
+above the prediction in \topRhoZeroOffsetPositive{} of the \topRhoZeroOffsetN{} bins, by $\topRhoZeroOffset\pm\topRhoZeroOffsetErr$ (error-weighted mean).
+With the $F$ of each $\ptW$ bin instead of the inclusive one $\chi^2=\topChiTwoBinF$ for the same \topNdf{} comparisons and the
+largest deviation is unchanged (\topMaxPullBinF$\sigma$), so the offset does not come from the rise of $F_0$ with $\ptW$. The prediction assumes an unpolarized top; that the offset
+comes from the polarization of the tops in a bin of the $W$ momentum (the selection of a $W$ direction selects the top
+spin), which the local weights of Section~\ref{sec:method:rwtest} also miss, is an inference. With the NNLO
 prediction~\cite{Czarnecki:2010gb} or the ATLAS and CMS combination~\cite{CMS:2020ezf} the predicted $\rhoz$ for
-$200<\ptW<300\GeV$ is \topPredMeasRhoZeroPlus{} ($W^+$, measured $F$) against \topTruthRhoZeroPlus{} $\pm$
+$200<\ptW<300\GeV$ is \topPredNNLORhoZeroPlus{} (NNLO) and \topPredMeasRhoZeroPlus{} ($W^+$, measured $F$) against \topTruthRhoZeroPlus{} $\pm$
 \topTruthRhoZeroErrPlus{} in the LO simulation, and $\Delta=\topPredMeasDeltaPlus$ against \topTruthDeltaPlus. The laboratory
-density matrix of the $W$ in $t\bar t$ is therefore predicted from published top measurements and the top kinematics.
+density matrix of the $W$ in $t\bar t$ is therefore predicted from published top measurements and the top kinematics to
+within the offset above, $\topRhoZeroOffset\pm\topRhoZeroOffsetErr$ in $\rhoz$.
 
 \begin{table}[htbp]
 \centering
 \caption{Laboratory helicity-frame $\rhoz$, $\Re D$ and $\Delta$ of hadronic $W$ bosons in $t\bar t$ per charge ($|\eta_W|<2.4$,
-generator level): simulation, top-rest-frame $F_0$ in the bin, and the prediction from $(F_0,F_-,F_+)$ of the simulation, of the
+generator level, hard-process truth of the 4M-event set): simulation, top-rest-frame $F_0$ in the bin, and the prediction from $(F_0,F_-,F_+)$ of the simulation, of the
 NNLO calculation and of the ATLAS and CMS combination.}
 \label{tab:top}
 \resizebox{\textwidth}{!}{\input{top_table.tex}}
@@ -30,22 +38,26 @@ complex~\cite{ATLAS:2019bsc}; a random choice~\cite{ATLAS:2025mlt}; and the lept
 but gives no azimuth~\cite{CMS:2011kaj,CMS:2021icx}. In $t\bar t$ the top-mass constraint with the $b$ jet chooses the solution.
 Table~\ref{tab:nu} compares them for the leptonic $W$ with $200<\pt^W<450\GeV$ at generator level (true neutrino $\vec
 p_{\mathrm T}$ as missing momentum, true $b$): the solutions are complex in \nuComplexPlus\% of the events ($W^+$), the smaller
-$|p_z|$ is the better one in \nuSmallRightPlus\%, and the precision on $\rhoz$ and $\Delta$ is up to about 10\% worse than with
-the true neutrino (Table~\ref{tab:nu}). These two parameters hide the main difference between the choices: the smaller
+$|p_z|$ is the better one in \nuSmallRightPlus\%, and the precision on $\rhoz$ and $\Delta$ from $\cos\theta$ alone is at most \nuMaxLoss\% worse
+than with the true neutrino (Table~\ref{tab:nu}, a two-parameter fit). These two parameters hide the main difference between the choices: the smaller
 $|p_z|$ degrades the imaginary parts by a large factor, while the top-mass choice does not (Table~\ref{tab:precsingle}). At detector level the missing-momentum resolution will dominate.
 
 \begin{table}[htbp]
 \centering
-\caption{Leptonic $W$ in semileptonic $t\bar t$ ($200<\pt^W<450\GeV$, generator level) per charge: fraction of events with
+\caption{Leptonic $W$ in semileptonic $t\bar t$ ($200<\pt^W<450\GeV$, generator level, hard-process truth of the 4M-event set) per charge: fraction of events with
 complex solutions, fraction in which the smaller $|p_z|$ is closer to the truth, and the statistical precision on $\rhoz$ and
-$\Delta$ relative to the true neutrino, for the smaller $|p_z|$, the top-mass constraint and $L_P$.}
+$\Delta$ relative to the true neutrino, for the smaller $|p_z|$, the top-mass constraint and $L_P$. The precision here
+is that of a two-parameter fit ($\rhoz$ and $\Delta$ from $P_2(\cos\theta)$ and $\cos\theta$ only; data term, plain
+information, all leptonic $W$ in the window without a selection), which isolates the resolution of $\cos\theta$; the
+precisions of Table~\ref{tab:precsingle} fit all eight parameters with the template term after the selection, so their
+ratios differ.}
 \label{tab:nu}
 \input{nu_table.tex}
 \end{table}
 
 \section{Selecting $t\bar t$ for $W$ jets}
 \label{app:ttsel}
-Resolved $W$ jets are required to be away from both $b$ quarks, which at high top $\pt$ removes the merged tops. The merged
+Boosted $W$ jets (the $b$ outside) are required to be away from both $b$ quarks, which at high top $\pt$ removes the merged tops. The merged
 regime (Section~\ref{sec:merged}) selects the top jet and identifies the $W$ inside; top taggers such as the
 HEPTopTagger~\cite{Plehn:2010st} cluster three subjets and require one pair at the $W$ mass ($R_{\min}<m_{23}/m_{123}<R_{\max}$
 with $R_{\min,\max}=(0.85,1.15)\,m_W/m_t$). The subjet requirements cut on the $W$ decay (an asymmetric decay can fail the

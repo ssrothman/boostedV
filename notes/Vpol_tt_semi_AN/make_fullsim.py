@@ -1,13 +1,16 @@
-"""Detector level from the 2024 full-simulation pilot (production 20261202_vpolttsemi-pilot2): selection and purity of the
+"""Detector level from the 2024 full-simulation pilot (production 20261202_vpolttsemi-pilot2; TWminustoLNu2Q from
+20261204_vpolttsemi-pilot3, SAMPLE_TAG): selection and purity of the
 hadronic-W jets for two choices of the candidate jet, the composition of the tt candidates, the detector cost of the
 estimators, the leptonic W with the reconstructed neutrino, and the projected precision.
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis). Inputs: /uscms_data/d3/srothman/vpolgen/reco/<tag>/<sample>/
+Environment: mambaforge dev (PYTHONPATH=<repo>/analysis; about 10 GB as a script). Inputs: /uscms_data/d3/srothman/vpolgen/reco/<tag>/<sample>/
 nano_*.npz (analysis/studies/vpol/ttRecoRecords.py via submit_ttreco.py), analysis/xsec.yaml. Event weight: genWeight x
-pileup weight x sigma L / (sum of genEventSumw of the processed files), L = ttcommon.LUMI; samples without a cross section
-(W+jets, DY) are listed by their unnormalised selected counts.
-Candidate jet: the leading AK8 jet with pT > 200 GeV, |eta| < 2.4, tight ID, lepton-cleaned (records of TAG), or the
-leading such jet without a medium b-tagged AK4 jet within Delta R 0.8 (records of TAG + '_bveto').
+pileup weight x sigma L / (sum of genEventSumw of the processed files), L = ttcommon.LUMI. A sample without records is left out (stderr).
+tt l+jets: the inclusive sample combined with the m_tt-binned sample (pilot3) for generator m_tt 700-1000 GeV
+(stitchSamples: the slice normalised to the inclusive in-window yield after the skim, each sample weighted by its
+effective number of events).
+Candidate jet: the leading AK8 jet with pT > 200 GeV, |eta| < 2.4, tight ID, lepton-cleaned (records of the sample's tag), or
+the leading such jet without a medium b-tagged AK4 jet within Delta R 0.8 (records of the tag + '_bveto').
 Selections (cumulative): 'base' one muon or electron (Selection_W*) and the candidate; '+b' at least one AK4 jet outside
 the AK8 jet with UParT score above the 2024 medium working point (0.1272, BTV correctionlib
 Run3-24CDEReprocessingFGHIPrompt-Summer24-NanoAODv15/2026-10-20, UParTAK4_wp_values) and no such jet inside it; '+m'
@@ -22,6 +25,7 @@ Outputs: fullsim_table_cutflow.tex, fullsim_table_choice.tex, fullsim_table_corr
 """
 import glob
 import os
+import sys
 
 import numpy as np
 import yaml
@@ -32,6 +36,7 @@ import vpolcommon as vc
 from bvana import polar, spin
 
 TAG = '20261202_vpolttsemi-pilot2'
+SAMPLE_TAG = {'TWminustoLNu2Q': '20261204_vpolttsemi-pilot3'}   # samples not read from TAG
 RECO = os.environ.get('VPOL_RECO', '/uscms_data/d3/srothman/vpolgen/reco')
 XSEC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'analysis', 'xsec.yaml')
 BWP = 0.1272
@@ -59,11 +64,17 @@ TOP_HAD, TOP_LEP = (120.0, 250.0), (110.0, 250.0)     # reconstructed top-mass w
 EST = [('P2', r'$\hat P_2$', 'P2'), ('cos2phi', r'$\widehat{\cos2\phi}$', 'cos2'), ('D_cos', r'$\hat D_{\cos}$', 'cc')]
 
 
+KEEP = None     # optional predicate on column names: load() keeps only those, to save memory
+
+
 def load(sample, tag=TAG):
     files = sorted(glob.glob(os.path.join(RECO, tag, sample, 'nano_*.npz')))
     if not files:
         return None
-    parts = [dict(np.load(f)) for f in files]
+    parts = []
+    for f in files:
+        with np.load(f) as z:
+            parts.append({k: z[k] for k in z.files if k == 'fileSumw' or KEEP is None or KEEP(k)})
     sumw = sum(float(p['fileSumw'][0]) for p in parts)
     keys = [k for k in parts[0] if k != 'fileSumw']
     d = {k: np.concatenate([p[k] for p in parts]) for k in keys}
@@ -108,17 +119,60 @@ def harmonics(d, k):
     return {'P2': (3 * c * c - 1) / 2, 'cos2': np.cos(2 * p), 'cc': c * np.cos(p)}
 
 
-def weighted(tag, xs):
+def weighted(suffix, xs):
     data = {}
     for sample, key, lab in SAMPLES:
-        d = load(sample, tag)
+        d = load(sample, SAMPLE_TAG.get(sample, TAG) + suffix)
         if d is None:
+            print('make_fullsim: no records for %s%s, left out' % (sample, suffix), file=sys.stderr)
             continue
         d['w'] = d['genWeight'] * d['puWeight'] * xs[key]['xsec'] * 1e3 * tc.LUMI / d['sumw'] if key is not None \
             else np.ones(len(d['event']))
         d['cuts'] = cuts(d)
         data[sample] = d
+    stitch(data, suffix, xs)
     return data
+
+
+SLICE = ('TTtoLNu2Q_Mtt-700to1000', '20261204_vpolttsemi-pilot3', 'TTtoLNu2Q_Bin-Mtt-700to1000_powheg', (700.0, 1000.0))
+STITCH = {}
+
+
+def stitch(data, suffix, xs):
+    """Combines the inclusive tt l+jets sample with the m_tt-binned one (SLICE) in the slice's generator m_tt range."""
+    name, tag, key, (lo, hi) = SLICE
+    if 'TTtoLNu2Q' not in data:
+        return
+    sl = load(name, tag + suffix)
+    if sl is None or 'gen_mtt' not in data['TTtoLNu2Q']:
+        print('make_fullsim: no m_tt slice or no gen_mtt, not stitched', file=sys.stderr)
+        return
+    sl['w'] = sl['genWeight'] * sl['puWeight'] * xs[key]['xsec'] * 1e3 * tc.LUMI / sl['sumw']
+    sl['cuts'] = cuts(sl)
+    data['TTtoLNu2Q'], info = stitchSamples(data['TTtoLNu2Q'], sl, lo, hi)
+    STITCH.update(info)
+
+
+def stitchSamples(d, sl, lo, hi):
+    """In the window lo <= gen_mtt < hi both samples are kept, the slice normalised to the inclusive in-window yield
+    (factor k: the slice cross section need not match the inclusive one's normalisation) and each weighted by its share
+    of the effective number of events; outside, the inclusive sample alone. Returns the merged records and
+    {k, kErr, fracIn, nSlice, nInclIn}."""
+    inW = (d['gen_mtt'] >= lo) & (d['gen_mtt'] < hi)
+    neff = lambda w: w.sum() ** 2 / (w ** 2).sum()
+    wIn = d['w'][inW]
+    k = wIn.sum() / sl['w'].sum()
+    nI, nS = neff(wIn), neff(sl['w'])
+    info = dict(k=k, kErr=k * np.sqrt(1 / nI + 1 / nS), fracIn=wIn.sum() / d['w'].sum(), nSlice=len(sl['w']),
+                nInclIn=int(inW.sum()))
+    wIncl = np.where(inW, d['w'] * nI / (nI + nS), d['w'])
+    wSl = sl['w'] * k * nS / (nI + nS)
+    keys = [x for x in d if x in sl and isinstance(d[x], np.ndarray) and d[x].shape[:1] == d['w'].shape[:1]]
+    merged = {x: np.concatenate([d[x], sl[x]]) for x in keys if x not in ('cuts', 'w')}
+    merged['w'] = np.concatenate([wIncl, wSl])
+    merged['cuts'] = {c: np.concatenate([d['cuts'][c], sl['cuts'][c]]) for c in d['cuts']}
+    merged['sumw'], merged['nFiles'] = d['sumw'], d['nFiles'] + sl['nFiles']
+    return merged, info
 
 
 def purity(data):
@@ -135,8 +189,14 @@ def purity(data):
 def main():
     xs = yaml.safe_load(open(XSEC))
     numbers = {}
-    data = weighted(TAG, xs)
-    dataV = weighted(TAG + '_bveto', xs)
+    data = weighted('', xs)
+    if STITCH:
+        numbers['fsStitchK'] = '%.3f' % STITCH['k']
+        numbers['fsStitchKErr'] = '%.3f' % STITCH['kErr']
+        numbers['fsStitchFracIn'] = '%.1f' % (100 * STITCH['fracIn'])
+        numbers['fsStitchNSlice'] = '%d' % STITCH['nSlice']
+        numbers['fsStitchNInclIn'] = '%d' % STITCH['nInclIn']
+    dataV = weighted('_bveto', xs)
     pur, comp, tot = purity(data)
     purV, compV, totV = purity(dataV)
     # cutflow (leading-jet choice)
@@ -145,7 +205,8 @@ def main():
         if sample not in data:
             continue
         d = data[sample]
-        cells = [('%.0f' % d['w'][d['cuts'][n]].sum()) if key is not None else '(%d)' % d['cuts'][n].sum()
+        cells = [('%.0f' % (d['w'][d['cuts'][n]].sum() + 0.0) if abs(d['w'][d['cuts'][n]].sum()) >= 0.5 else '0')
+                 if key is not None else '(%d)' % d['cuts'][n].sum()
                  for n in CUTS]
         rows.append('%s & %d & %s \\\\' % (lab, d['nFiles'], ' & '.join(cells)))
     rows.append('\\midrule')
@@ -232,4 +293,5 @@ def main():
 
 
 if __name__ == '__main__':
+    KEEP = lambda k: not k.startswith(('truth_', 'jet_charged_', 'top3_', 'ak4_'))   # columns this script never reads
     main()

@@ -1,7 +1,7 @@
 \section{Luminosity}
 \label{app:lumi}
-The integrated luminosity of the certified Run~3 data is computed with \code{brilcalc} (brilws~3.9.4, the recipe of the Beam Radiation Instrumentation and Luminosity (BRIL) project of
-the \code{cms-datasets} skill), for the golden JSON files of the CMS data
+The integrated luminosity of the certified Run~3 data is computed with \code{brilcalc} (brilws~3.9.4, installed with the recipe of the Beam Radiation Instrumentation and Luminosity (BRIL)
+project), for the golden JSON files of the CMS data
 certification (\code{/cvmfs/cms-griddata.cern.ch/cat/metadata/DC/}, dated directories pinned in \code{make\_lumi.py}):
 \begin{center}
 \begin{tabular}{llr}
@@ -33,11 +33,16 @@ Table~\ref{tab:xsec} lists the full-simulation samples of the measurement with t
 (\code{analysis/xsec.yaml}, which cites the source of each value; \code{make\_xsec.py}). The $m_{t\bar t}$ slice of
 semileptonic $t\bar t$ is normalised with the NLO cross section of its POWHEG generation, and the $W$+jets and Drell--Yan
 samples in bins of the boson $\pt$ with the NLO cross sections of their MadGraph5\_aMC@NLO generation; these values were
-provided by the analysts and are to be checked against the generator group's cross-section database.
+given by the analysis team as the generator cross sections of the samples (\code{analysis/xsec.yaml} records the source
+and date of each) and are to be checked against the generator group's cross-section database. The slice value in particular is not consistent with the inclusive
+sample: the stitching factor $k=\fsStitchK$ of Section~\ref{sec:sim:full} means that the slice's nominal cross section is
+almost twice what the inclusive NNLO-normalised sample contains in the same $m_{t\bar t}$ range, too large for a
+higher-order correction. Its cause (decay modes, a generator-level filter, or the cross-section value itself) is not yet
+known; the stitching normalises the slice to the inclusive sample, so the detector-level yields do not depend on it.
 
 \begin{table}[htbp]
 \centering
-\caption{Full-simulation samples (RunIII2024Summer24 MiniAODv6) and their cross sections; ``missing'': not yet available.}
+\caption{Full-simulation samples (RunIII2024Summer24 MiniAODv6) and their cross sections.}
 \label{tab:xsec}
 \resizebox{\textwidth}{!}{\input{xsec_table.tex}}
 \end{table}

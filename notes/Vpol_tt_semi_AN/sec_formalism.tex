@@ -18,12 +18,14 @@ A $W$ boson produced in a hard process is in a superposition of its three helici
 projection on its direction of flight). If $\mathcal M_\lambda(\Phi)$ is the amplitude to produce it with helicity
 $\lambda$ together with the rest of the event in a configuration $\Phi$, the state of the $W$ alone, after summing over
 everything that is not observed (the spins and colours of the other particles, and the kinematics within the phase-space
-region considered), is described by the $3\times3$ spin-density matrix
+region considered; collectively $\Phi$), is described by the $3\times3$ spin-density matrix
 \begin{equation}
 \label{eq:rhodef}
-\rho_{\lambda\lambda'} = \frac{\sum \mathcal M_\lambda\,\mathcal M^*_{\lambda'}}{\sum_\lambda\sum|\mathcal M_\lambda|^2},
+\rho_{\lambda\lambda'} = \frac{\sum_{\Phi} \mathcal M_\lambda(\Phi)\,\mathcal M^*_{\lambda'}(\Phi)}
+{\sum_{\Phi}\sum_{\lambda''}|\mathcal M_{\lambda''}(\Phi)|^2},
 \end{equation}
-where the sums run over the unobserved quantities. Three properties follow from the definition and hold for every
+where $\sum_\Phi$ stands for the sums and phase-space integrals over the unobserved quantities, and the denominator,
+which also sums over the helicity, normalises the trace to one. Three properties follow from the definition and hold for every
 physical $\rho$:
 \begin{itemize}
 \item it is Hermitian, $\rho_{\lambda'\lambda}=\rho^*_{\lambda\lambda'}$, so it has $3+3\times2=9$ real entries;
@@ -44,20 +46,23 @@ $\xi=(\rhoz,\Re\rho_{+-},\Im\rho_{+-},\Re D,\Im D,\Delta,\Re S,\Im S)$,
 \begin{equation}
 \label{eq:theta}
 \rho=\begin{pmatrix}
-\frac{1-\rhoz+\Delta}{2} & \frac{S+D}{2} & \Re\rho_{+-}+i\Im\rho_{+-}\\[2pt]
+\frac{1-\rhoz+\Delta}{2} & \frac{S+D}{2} & \rho_{+-}\\[2pt]
 \frac{S^*+D^*}{2} & \rhoz & \frac{S-D}{2}\\[2pt]
-\Re\rho_{+-}-i\Im\rho_{+-} & \frac{S^*-D^*}{2} & \frac{1-\rhoz-\Delta}{2}
-\end{pmatrix},\qquad
-D=\rho_{+0}-\rho_{0-},\quad S=\rho_{+0}+\rho_{0-},\quad \Delta=\rho_{++}-\rho_{--},
+\rho_{+-}^* & \frac{S^*-D^*}{2} & \frac{1-\rhoz-\Delta}{2}
+\end{pmatrix}
 \end{equation}
-in the basis $(+,0,-)$. The parametrisation is linear and complete: every Hermitian matrix of unit trace has exactly one
+in the basis $(+,0,-)$, with the complex combinations and the net helicity
+\begin{equation}
+\label{eq:thetadefs}
+D=\rho_{+0}-\rho_{0-},\qquad S=\rho_{+0}+\rho_{0-},\qquad \Delta=\rho_{++}-\rho_{--}.
+\end{equation} The parametrisation is linear and complete: every Hermitian matrix of unit trace has exactly one
 set of $\xi$, and the decay distribution (Section~\ref{sec:formalism:decay}) is linear in $\xi$. The combinations
 $D$ and $S$ are chosen because they separate into the two classes of observables of a hadronic decay
 (Section~\ref{sec:formalism:flows}). Table~\ref{tab:params} lists the parameters with their meaning, discussed in
 Section~\ref{sec:formalism:interp}. Other parametrisations in use are equivalent: the eight Gell-Mann matrices
 $\lambda_i$, $\rho=\tfrac13\mathbf 1+\tfrac12\sum_ia_i\lambda_i$, as in Ref.~\cite{Ashby-Pickering:2022umy}, or the
 spherical-tensor (multipole) decomposition $\rho=\tfrac13\mathbf 1+(\text{rank }1)+(\text{rank }2)$ used in
-Ref.~\cite{Gao:2026hoj}; our $\xi$ is a fixed linear transformation of either.
+Gao et al.~\cite{Gao:2026hoj}; our $\xi$ is a fixed linear transformation of either.
 
 \subsection{The helicity frame}
 \label{sec:formalism:frame}
@@ -80,8 +85,9 @@ beam on the $W$'s side, this symmetry maps a $W$ at $\eta_W$ onto one at $-\eta_
 forward and backward $W$ bosons can be combined. At $\eta_W=0$ the two beam directions are equivalent and the elements
 odd under $x\to-x$ ($\Re D$, $\Im D$, $\Re S$, $\Im S$) vanish.
 
-Two other frames appear in this note. MadGraph defines the helicity of a polarized $W$ in the rest frame of the two
-incoming partons, which at leading order is the $t\bar t$ rest frame (Section~\ref{sec:sim:pol}); and the Standard Model
+Two other frames appear in this note. MadGraph defines the helicity of a polarized $W$ in the frame set by its
+\code{me\_frame} parameter, by default the rest frame of the two incoming partons~\cite{BuarqueFranzosi:2019boy}
+(App.~A.3 there), which for our decay chains is the $t\bar t$ rest frame (Section~\ref{sec:sim:pol}); and the Standard Model
 prediction for a $W$ from a top decay is simplest in the top rest frame, where $\rho$ is diagonal
 (Appendix~\ref{app:top}). An alternative $x$ axis, along the $b$ quark of the same top, is studied in
 Section~\ref{sec:truthrho}.
@@ -123,7 +129,7 @@ of Section~\ref{sec:method} rests.
 \item \emph{Completeness with $l\leq2$.} The products of two spin-1 rotation functions contain only spherical harmonics
 with $l\leq2$, so Eq.~\eqref{eq:W} contains the nine harmonics $Y_{lm}$, $l\leq2$, and no others: one constant and eight
 harmonics with one coefficient each, the eight parameters. The moments of the decay angles with $l=3,4$ vanish for any
-$\rho$; Section~\ref{sec:sim:truth} verifies this in the simulation.
+$\rho$; Section~\ref{sec:sim:decay} verifies this in the simulation.
 \item \emph{Parity split.} The five parameters in the first line multiply harmonics even under the exchange of fermion
 and antifermion ($\theta\to\pi-\theta$, $\phi\to\phi+\pi$), the three in the second line harmonics odd under it.
 Measuring the odd ones requires telling the fermion from the antifermion.
@@ -224,9 +230,13 @@ lepton therefore measures all eight parameters of the leptonic $W$, the odd ones
 reconstructed (Appendix~\ref{app:nu}).
 
 \paragraph{Joint density matrix.} The two spins together are a $9\times9$ density matrix $\rho_{12}$: Hermitian with unit
-trace, it has $81-1=80$ real parameters. With the matrices $B_0=\rho(\xi=0)$ and $B_a=\rho(\xi=e_a)-B_0$ for
-$a=1,\dots,8$ (so that $\rho=B_0+\sum_a\xi_aB_a$ for any $\xi$), which together span the Hermitian $3\times3$
-matrices,
+trace, it has $81-1=80$ real parameters. To write it in the parameters already used for one $W$, note that
+Eq.~\eqref{eq:theta} is linear in the eight parameters $\xi$ of Section~\ref{sec:formalism:rho}: it can be written
+$\rho=B_0+\sum_{a=1}^8\xi_aB_a$ with fixed $3\times3$ matrices, $B_0=\rho(\xi=0)$ (the matrix with all parameters zero)
+and $B_a=\rho(\xi=e_a)-B_0$ (the coefficient matrix of $\xi_a$; for example $B_{\rhoz}=\mathrm{diag}(-\frac12,1,
+-\frac12)$). The nine matrices $B_0,\dots,B_8$ are a basis of the Hermitian $3\times3$ matrices, so their tensor products
+$B_a\otimes B_b$ are a basis of the Hermitian $9\times9$ matrices, and every joint matrix can be expanded in them, as Ref.~\cite{Ashby-Pickering:2022umy} (Eq.~2.7) does with the Gell-Mann
+matrices:
 \begin{equation}
 \label{eq:joint}
 \rho_{12}=\sum_{a,b=0}^{8}\Theta_{ab}\,B_a\otimes B_b,\qquad \Theta_{00}=1,\quad \Theta_{a0}=\xi_a^{\mathrm{had}},\quad
@@ -238,15 +248,32 @@ remaining 64 $\Theta_{ab}$ ($a,b\geq1$) describe the correlations between the tw
 the joint matrix is therefore exactly the same as measuring the $8+8$ parameters of the two single-$W$ matrices and the
 64 correlations; the targets of this note are (a) the eight parameters of the hadronic $W$, (b) the eight of the
 leptonic $W$ and (c) all 80 of the joint matrix, each with its full covariance, (a) and (b) being quoted also separately
-from their own fits. The \emph{connected} correlations $\Theta_{ab}-\Theta_{a0}\Theta_{0b}$ vanish when the joint state
-is a product of the two single-$W$ states; non-zero connected correlations are the spin correlation of the two $W$
-bosons, inherited from the spin correlation of the top quarks and from the top decays.
+from their own fits. If the two spins were uncorrelated, the joint state would be the product
+$\rho_{12}=\rho^{\mathrm{had}}\otimes\rho^{\mathrm{lep}}=\sum_{ab}\xi^{\mathrm{had}}_a\xi^{\mathrm{lep}}_b\,B_a\otimes B_b$
+(with $\xi_0=1$), i.e.\ $\Theta_{ab}=\Theta_{a0}\Theta_{0b}$. The \emph{connected} correlations
+$\Theta_{ab}-\Theta_{a0}\Theta_{0b}$ therefore vanish for a product state, and non-zero connected correlations are the spin
+correlation of the two $W$ bosons, inherited from the spin correlation of the top quarks and from the top decays.
 
 The joint decay distribution is linear in $\Theta$,
 $W(\Omega_1,\Omega_2)=\sum_{ab}\Theta_{ab}\,w_a(\Omega_1)\,w_b(\Omega_2)$, with $w_a$ the decay distribution of $B_a$.
-With dual functions $f_a$, linear combinations of the nine harmonics with $l\leq2$ defined by $\int f_aw_b\,d\Omega=
-\delta_{ab}$, every parameter is a mean, $\Theta_{ab}=\langle f_a(\Omega_1)f_b(\Omega_2)\rangle$, exactly and for every
-$\rho_{12}$ (\code{bvana.joint}; unit tests check the duality, the reconstruction of $\rho_{12}$ and of its partial traces,
+The \emph{dual functions} $f_a$ are the functions that project out one parameter: linear combinations of the nine
+harmonics with $l\leq2$ defined by $\int f_a\,w_b\,d\Omega=\delta_{ab}$ ($a,b=0,\dots,8$; $f_0=1$). Because the decay
+distribution of one $W$ is $\sum_b\xi_bw_b$, the mean of $f_a$ over decays is $\langle f_a\rangle=\xi_a$. For $A_f=1$,
+with $c=\cos\theta$, $s=\sin\theta$,
+\begin{equation}
+\label{eq:dual}
+\begin{gathered}
+f_{\rhoz}=2-5c^2,\qquad f_{\Re\rho_{+-}}=\tfrac52s^2\cos2\phi,\qquad f_{\Im\rho_{+-}}=-\tfrac52s^2\sin2\phi,\\
+f_{\Re D}=5\sqrt2\,sc\cos\phi,\qquad f_{\Im D}=-5\sqrt2\,sc\sin\phi,\\
+f_\Delta=-2c,\qquad f_{\Re S}=-\sqrt2\,s\cos\phi,\qquad f_{\Im S}=\sqrt2\,s\sin\phi
+\end{gathered}
+\end{equation}
+(\code{bvana.joint.dualFunctions}). They are, up to normalisation, the Wigner $P$ symbols of
+Ref.~\cite{Ashby-Pickering:2022umy}, where each parameter of one or two decaying spin-1 particles is likewise a sample
+average of $P$ symbols (Eqs.~4.17 and 5.20 there). That reference assumes no selection of the
+decays (its Sec.~8.1); with a selection the averages are biased, which is why this note extracts the parameters with
+a response from the simulation (Section~\ref{sec:method}). The same holds for two decays: $\Theta_{ab}=\langle f_a(\Omega_1)f_b(\Omega_2)\rangle$,
+exactly and for every $\rho_{12}$ (\code{bvana.joint}; unit tests check the duality, the reconstruction of $\rho_{12}$ and of its partial traces,
 the extraction from toy decays of random joint matrices, and the template fit of Section~\ref{sec:method}, each with a
 negative control).
 
@@ -287,8 +314,9 @@ different probability because of the valence quarks. The relation therefore hold
 $q\bar q$ fraction times the resulting asymmetry. Table~\ref{tab:cp} tests it in the simulation with the hard-process
 decay angles of \cpNEvents{} events: the CP-odd combinations (the sums of the parameters predicted to change sign and the
 differences of those predicted equal) are compatible with zero ($\chi^2=\cpChiTwo$ for 8 combinations, largest deviation
-\cpMaxPull$\sigma$), while the
-parameters predicted to change sign are large ($\Delta=\cpDeltaPlus$ for the $W^+$ and $\cpDeltaMinus$ for the $W^-$).
+\cpMaxPull$\sigma$). The test is only as sensitive as the uncertainties of Table~\ref{tab:cp}, which are of the size of
+the expected precision of the measurement: it excludes CP-odd combinations larger than a few times these uncertainties,
+not small ones. The parameters predicted to change sign, in contrast, are large ($\Delta=\cpDeltaPlus$ for the $W^+$ and $\cpDeltaMinus$ for the $W^-$).
 The imaginary parts vanish in this leading-order simulation, so for them the test is trivially passed.
 
 The CP relation has three uses. It halves the number of independent parameters in a fit that assumes CP (the two
@@ -300,7 +328,7 @@ the two charges separately and reports both the CP-averaged and the CP-odd combi
 \begin{table}[htbp]
 \centering
 \caption{Test of the CP relation Eq.~\eqref{eq:cp} for the hadronic $W$ ($200\leq\ptW<450\GeV$, $|\eta_W|<2.4$, hard-process
-decay angles, laboratory helicity frame; \code{make\_cp.py}): parameters of the $W^+$ and the $W^-$, and the CP-odd
+decay angles of \code{TTsemi\_chain}, laboratory helicity frame; \code{make\_cp.py}): parameters of the $W^+$ and the $W^-$, and the CP-odd
 combination (difference for the parameters predicted equal, sum for those predicted opposite) with its significance.}
 \label{tab:cp}
 \resizebox{\textwidth}{!}{\input{cp_table.tex}}
@@ -348,7 +376,7 @@ are carried by the hadrons only statistically, and the charge analysing power is
 (Section~\ref{sec:est:charge}). Identifying the flavour of the decay quarks (for example the charm quark of
 $W\to c\bar s$) tells the fermion from the antifermion directly and is the other route to the odd parameters.
 
-Gao et al.\ also express the energy flow in terms of rest-frame structure functions and the frame of the detector pair;
+Gao et al.~\cite{Gao:2026hoj} also express the energy flow in terms of rest-frame structure functions and the frame of the detector pair;
 their rank language and our parameters $\xi$ are related by a fixed linear map (Table~\ref{tab:params}, column
 ``Rank''). We use the rank language for interpretation and the parameters $\xi$, in which the decay distribution has
 one parameter per harmonic, for the fit.
