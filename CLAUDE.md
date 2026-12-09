@@ -45,7 +45,7 @@ figures comment in the root `.gitignore`. Earlier studies (frozen): Vpol (`Vpol.
 ## Environments
 | Environment | Setup | For |
 |---|---|---|
-| mambaforge `dev` | `source /uscms/home/srothman/nobackup/mambaforge/bin/activate dev` | `bvana`, `cmsplot`, analysis and plotting scripts and tests, `correction summary`, `brilcalc` |
+| mambaforge `dev` | `source /uscms/home/srothman/nobackup/mambaforge/bin/activate dev` | `bvana`, `cmsplot`, analysis and plotting scripts and tests, `correction summary` |
 | cmsenv | `cd /uscms_data/d3/srothman/eecdev/CMSSW_15_0_22/src && eval $(scramv1 runtime -sh)` | scram, cmsRun, `test_analysisConfig`, `edmProvDump`; with `source /cvmfs/cms.cern.ch/common/crab-setup.sh` after it: `status.py`, `merge.py`, crab |
 | coffea container | `/cvmfs/unpacked.cern.ch/registry.hub.docker.com/coffeateam/coffea-almalinux9:2026.11.0-py3.13` (`IMAGE` in `analysis/condor.py`) | every analysis condor job |
 | LCG view | `source /cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh` | generator jobs (`analysis/studies/vpol/gen/`) |
@@ -56,7 +56,9 @@ container or an LCG view.
 
 ## Resources
 - Batch work follows `general-kit:batch-jobs`; the budget of the approved plan is the limit for submissions without
-  asking.
+  asking, and the permission lists of the project skills are stricter where they say so (productions and analysis
+  condor runs: ask every time).
+- `brilcalc` is `~/.local/bin/brilcalc` on the brilconda Python of cvmfs (recipe: `make_lumi.py` of the AN).
 - EOS is read only through xrootd (`root://cmseos.fnal.gov//store/...`), never through the FUSE mount (a hook
   enforces it). Check `eosquota` (and `eosquota -g lpcpfnano`) before a production; never fill a quota.
 - The home area has a 3 GB quota: scratch and downloads go to `/uscms_data/d3/srothman/vpolgen/scratch_claude/`.

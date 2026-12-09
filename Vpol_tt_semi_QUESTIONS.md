@@ -45,5 +45,9 @@ once it is answered and record the answer in `Vpol_tt_semi_JOURNAL.md`.
 Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), newest last: what, why.
 - 2026-12-09: the process registry lives in `analysis/bvana/processes.yaml` (inside the package, so `bvana.plotting`
   finds it wherever bvana is installed); `simon-cmsplot` is a submodule at the repository root.
-- 2026-12-09: `quick.py` stamps are per script and cover the script, the `make_*.py` it imports, the other modules of
-  the AN directory and the libraries; a subsample mode for slow scripts comes with the records package (iteration five).
+- 2026-12-09: `quick.py` stamps are per script and cover what the job receives (`quickstamp.SHIPPED`) except the
+  other `make_*.py`, the hand-written sections and the script's own outputs; upstream generated numbers that a script
+  names are covered. Not covered: the record files, and which arguments or mode were run (printed at submission). A
+  subsample mode for slow scripts comes with the records package (iteration five).
+- 2026-12-09: the pre-commit hook checks the working tree, not the staged content (accepted: the check is about the
+  repository's state, and a partial commit is rare here).

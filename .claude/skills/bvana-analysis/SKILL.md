@@ -56,7 +56,7 @@ uproot's XRootD reads can fail in this env (`TypeError: integer argument expecte
 scratch, or use the CMSSW python with `handler=uproot.source.xrootd.XRootDSource`.
 
 ## Procedure
-1. **Config:** start from the closest file in `analysis/configs/` (the settled selection: CLAUDE.md, *Project roles*);
+1. **Config:** start from the closest file in `analysis/configs/` (settled selections of earlier studies: the paragraph under CLAUDE.md, *Project roles*);
    expression levels decide what a region cut drops (README table).
 2. **Smoke test** on one local NANO: `python3 run.py CONFIG --files NAME=nano.root -o scratch.coffea` (xrdcp a merged
    file first); check the cutflow and a histogram before a full run.

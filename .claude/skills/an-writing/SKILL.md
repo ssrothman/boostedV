@@ -29,10 +29,13 @@ Each round starts from the outline the study's current objectives call for (stat
 into it, rewritten or dropped, and generated files and scripts that no longer feed the note are deleted with them.
 
 ## Known-answer runs
-`python3 quick.py make_X.py [--args ...]` (dev env) runs a script to the end in a scratch copy of `<AN>` and lists the
-`.tex` files it wrote; read them against the method card's prediction. It stamps the code state, and `submit_an.py`
-refuses a script without a current stamp (`--skip-quick "<reason>"` overrides and is recorded in the job directory).
-A script too slow for it needs a subsample mode (`VPOL_QUICK` is set in the run).
+`python3 quick.py make_X.py [--args ...]` runs a script to the end as its condor job would (a scratch copy of what the
+job receives, the coffea image) and lists the `.tex` files it wrote; read them against the method card's prediction.
+It stamps the code state (the script, what it imports, its inputs in the repository, the libraries), and
+`submit_an.py` refuses a script without a current stamp (`--skip-quick "<reason>"` overrides and is recorded in the
+job directory) and prints the arguments of the quick run next to the submitted ones: a mode that the quick run did
+not exercise is not validated. A script too slow for it needs reduced arguments or a subsample mode (`VPOL_QUICK`
+is set in the run).
 
 ## Long scripts on condor
 A `make_*.py` that runs longer than a few minutes goes to condor with `<AN>/submit_an.py` (its docstring has the

@@ -1,6 +1,7 @@
 # Workflow upgrade (step 3 of `Vpol_tt_semi_step_5.md`): proposal
 
-Status 2026-12-09: proposal, nothing below is applied. Drafts: `workflow_upgrade/user_CLAUDE.md` (for
+Status 2026-12-09: proposal, applied on `study/vpol-step5` except F (library, in iteration five); review in
+`reviews/20261209-workflow-upgrade.md`. Drafts: `workflow_upgrade/user_CLAUDE.md` (for
 `~/.claude/CLAUDE.md`), `workflow_upgrade/project_CLAUDE.md` (for boostedV). Evidence: `workflow_upgrade/
 review_history.md`, `workflow_upgrade/code_reuse.md` (two audit agents; headline counts spot-checked).
 

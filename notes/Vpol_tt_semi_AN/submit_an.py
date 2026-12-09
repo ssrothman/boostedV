@@ -4,12 +4,12 @@ Environment: system python3 on an LPC interactive node. Usage:
     python3 submit_an.py <make_script.py> --samples S1 [S2 ...] [--args ...] [--memory MB]
     [--reco TAG ...] [--kinds jets variants ...] [--lazy] [--skip-quick REASON]
 A script is submitted only after a local known-answer run with the current code (python3 quick.py <make_script.py>,
-which writes the stamp checked here); --skip-quick records a reason in the job directory instead.
+which writes the stamp checked here); the arguments of that run are printed next to the submitted ones, and
+--skip-quick records a reason in the job directory instead.
 The record files <sample>_*.npz and _meta.json of the listed samples (symlinks resolved; samples without records on
 NFS are taken from EOSDIR as they are, e.g. submit_templates.py --eos productions) and, with --reco, the
 detector-level records RECO/<tag>/<sample>/nano_*.npz (as reco/<tag>/..., VPOL_RECO in the job) are staged to EOSDIR with xrdcp
-(skipped when EOS has a file of the same size that is not older); the job receives the code (analysis/bvana, analysis/studies/vpol,
-notes/Vpol_tt_semi_AN, cmsplot), copies the records from EOS with the grid proxy, runs the script with
+(skipped when EOS has a file of the same size that is not older); the job receives the code (quickstamp.SHIPPED), copies the records from EOS with the grid proxy, runs the script with
 VPOL_RECORDS and AN_FIGURES pointing into the job directory, and returns the *.tex files the script wrote (newer than
 the job start) and the figures in condor/an/<script>_<submission time>/out.tar. Unpack with
     tar -xf out.tar -C <tmp>; cp <tmp>/*.tex <this directory>; cp <tmp>/figures/* <anPaths.FIGURES>
@@ -51,8 +51,8 @@ while read f; do
 done < "$list"
 if [ -n "$LAZY" ]; then export VPOL_EOS=%s%s; fi
 export VPOL_RECORDS=$PWD/records AN_FIGURES=$PWD/figures VPOL_RECO=$PWD/records/reco
-export PYTHONPATH=$PWD/analysis:$PWD/analysis/studies/vpol:$PWD/simon-cmsplot/src:$PWD/notes/Vpol_tt_semi_AN
-cd notes/Vpol_tt_semi_AN
+export PYTHONPATH=%s
+cd %s
 touch .start
 # out.tar is written even when the script fails: without it condor holds the job instead of ending it with the error.
 status=0
@@ -62,7 +62,7 @@ cd ../..
 cp -r figures out/
 tar -cf out.tar -C out .
 exit $status
-''' % (EOS, EOSDIR, EOS, EOSDIR)
+''' % (EOS, EOSDIR, EOS, EOSDIR, ':'.join('$PWD/' + p for p in quickstamp.PYTHONPATH), quickstamp.AN)
 
 
 def main():
@@ -83,15 +83,17 @@ def main():
     logs = os.path.join('/uscms_data/d3/srothman/vpolgen/condor/an', '%s_%s' % (name, time.strftime('%Y%m%d_%H%M%S')))
     stamp = quickstamp.current(a.script)
     if stamp is None and not a.skip_quick:
-        raise SystemExit('no quick.py stamp of %s for the current code: run `python3 quick.py %s` (dev env) and read '
+        raise SystemExit('no quick.py stamp of %s for the current code: run `python3 quick.py %s` and read '
                          'its outputs, or give --skip-quick "<reason>"' % (name, os.path.basename(a.script)))
     os.makedirs(logs, exist_ok=True)
+    quick = 'quick run with arguments %s (%d s)' % (stamp['args'], stamp['seconds']) if stamp else \
+        'quick run skipped: ' + a.skip_quick
+    print('%s; submitted arguments %s' % (quick, a.args))
     with open(os.path.join(logs, 'quick.txt'), 'w') as f:
-        f.write('quick run: %s\n' % (stamp if stamp else 'skipped: ' + a.skip_quick))
+        f.write('%s\nsubmitted arguments %s\n%s\n' % (quick, a.args, stamp or ''))
     code = os.path.join(logs, 'code.tgz')
-    subprocess.run(['tar', '-czf', code, '-C', REPO, '--exclude=__pycache__', '--exclude=*.pdf', '--exclude=.latex-build',
-                    'analysis/bvana', 'analysis/condor.py', 'analysis/xsec.yaml', 'analysis/studies/vpol', 'simon-cmsplot/src/cmsplot',
-                    'notes/Vpol_tt_semi_AN'], check=True)
+    subprocess.run(['tar', '-czf', code, '-C', REPO] + ['--exclude=' + x for x in quickstamp.EXCLUDE] +
+                   ['--exclude=*' + x for x in quickstamp.EXCLUDE_EXT] + list(quickstamp.SHIPPED), check=True)
     files, eosOnly, staged = [], [], 0
     for smp in a.samples:
         local = [f for kind in a.kinds for f in glob.glob(os.path.join(RECORDS, '%s_%s.npz' % (smp, kind)))]

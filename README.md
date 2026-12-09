@@ -28,7 +28,8 @@ In the mambaforge `dev` env, `pip install --no-deps -e .` makes `bvana` and `uti
 `pip install --no-deps -e simon-cmsplot` (a submodule) makes `cmsplot` importable; which environment each part needs:
 CLAUDE.md, *Environments*. Once per clone: `git submodule update --init`, `git config core.hooksPath .githooks` (the
 pre-commit hook runs `tools/check_docs.py`), and `claude plugin install cms-kit@simon-claude-marketplace --scope
-project`.
+project` and the same for `general-kit` (the EOS FUSE block and the safe-command approvals are plugin hooks: a clone
+without the plugins has neither; check with `claude plugin list`).
 
 ## Tooling
 How to work is in the user-level `~/.claude/CLAUDE.md`; the project facts are in `CLAUDE.md`. Procedures live in

@@ -35,8 +35,8 @@ Every tracked module parameter is set from the analysis YAML (no `fillDescriptio
    python cff (e.g. `JetSetup/python/eecJets_cff.py`, `EventSelection/python/eventSelection_cff.py`);
    `configs/analysisConfig.py` `crossCheck` if it refers to other keys;
 3. the value in `default.yaml` and the study's base configuration, then `python3 generate.py --what configs` from
-   `simulation/` (it derives the study's configs from the base; CLAUDE.md, *Project roles*) and `--check`; a new NANO
-   table or column also goes in `simulation/NANO.md`;
+   `simulation/` (it regenerates the ZX_careful configs only; the current study's configs, CLAUDE.md, *Project roles*, are
+   edited by hand) and `--check`; a new NANO table or column also goes in `simulation/NANO.md`;
 4. a run of `test_analysisConfig`; a parameter passed through unchanged needs no test of its own.
 
 ## POG corrections

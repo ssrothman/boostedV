@@ -1,14 +1,17 @@
-"""Known-answer run of an AN script before it goes to condor: runs make_X.py locally to the end, in a scratch copy of
-this directory so that no generated file of the AN is overwritten, and stamps the code state (quickstamp) so that
+"""Known-answer run of an AN script before it goes to condor: runs make_X.py locally to the end as the condor job of
+submit_an.py would (a scratch copy of what the job receives, in the repository layout; the coffea image; the job's
+PYTHONPATH), so that no generated file of the AN is overwritten, and stamps the code state (quickstamp) so that
 submit_an.py accepts the script.
 
-Environment: mambaforge dev, on an interactive node. Usage:
-    python3 quick.py make_X.py [--limit SECONDS] [--args <script arguments>]
-The script runs with VPOL_QUICK=1 (scripts and loaders may use it to read a subsample), VPOL_RECORDS as it is set, and
-AN_FIGURES in the scratch directory. Outputs: the .tex and diag_*.npz files the script wrote, listed with their scratch
-paths, to be read against the prediction of the method card; a stamp in quickstamp.STAMPS when the script exits 0
-within the limit. A script that cannot finish within the limit is not ready for a quick run: give it a subsample mode,
-or submit with `submit_an.py --skip-quick "<reason>"`.
+Environment: system python3 on an LPC interactive node (apptainer). Usage:
+    python3 quick.py make_X.py [--limit SECONDS] [--no-container] [--args <script arguments>]
+The script runs with VPOL_QUICK=1 (scripts and loaders may use it to read a subsample), VPOL_RECORDS and VPOL_RECO as
+they are set (default: the NFS records) and AN_FIGURES in the scratch directory; --no-container uses the calling
+interpreter instead of the image. Outputs: the .tex and diag_*.npz files the script wrote, listed with their scratch
+paths, to be read against the prediction of the method card; a stamp in quickstamp.STAMPS, with the arguments of the
+run, when the script exits 0 within the limit and no source changed during the run. A script that cannot finish within
+the limit is not ready for a quick run: give it a subsample mode or reduced arguments, or submit with
+`submit_an.py --skip-quick "<reason>"`.
 """
 import argparse
 import glob
@@ -21,33 +24,44 @@ import time
 
 import quickstamp
 
+sys.path[:0] = [quickstamp.REPO, os.path.join(quickstamp.REPO, 'analysis')]
+from condor import IMAGE  # noqa: E402
+
 SCRATCH = '/uscms_data/d3/srothman/vpolgen/scratch_claude'
+RECORDS = '/uscms_data/d3/srothman/vpolgen/records'
+RECO = '/uscms_data/d3/srothman/vpolgen/reco'
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('script')
     ap.add_argument('--limit', type=int, default=900, help='wall-time limit in seconds')
+    ap.add_argument('--no-container', action='store_true', help='run with this interpreter, not in the coffea image')
     ap.add_argument('--args', nargs=argparse.REMAINDER, default=[])
     a = ap.parse_args()
-    here, repo = quickstamp.HERE, quickstamp.REPO
+    repo, name = quickstamp.REPO, os.path.basename(a.script)
+    code = quickstamp.codeHash(name)
     os.makedirs(SCRATCH, exist_ok=True)
-    work = tempfile.mkdtemp(prefix='quick_%s_' % os.path.splitext(os.path.basename(a.script))[0], dir=SCRATCH)
-    for f in glob.glob(os.path.join(here, '*.py')) + glob.glob(os.path.join(here, '*.tex')):
-        shutil.copy(f, work)
+    work = tempfile.mkdtemp(prefix='quick_%s_' % os.path.splitext(name)[0], dir=SCRATCH)
+    for path in quickstamp.SHIPPED:
+        for f in quickstamp.shippedFiles(path):
+            os.makedirs(os.path.dirname(os.path.join(work, f)), exist_ok=True)
+            shutil.copy2(os.path.join(repo, f), os.path.join(work, f))
+    an = os.path.join(work, quickstamp.AN)
     env = dict(os.environ, VPOL_QUICK='1', AN_FIGURES=os.path.join(work, 'figures'),
-               PYTHONPATH=os.pathsep.join([os.path.join(repo, 'analysis'), os.path.join(repo, 'analysis/studies/vpol'),
-                                           os.path.join(repo, 'simon-cmsplot/src'), work]))
+               VPOL_RECORDS=os.environ.get('VPOL_RECORDS', RECORDS), VPOL_RECO=os.environ.get('VPOL_RECO', RECO),
+               PYTHONPATH=os.pathsep.join(os.path.join(work, p) for p in quickstamp.PYTHONPATH))
     os.makedirs(env['AN_FIGURES'])
+    cmd = [sys.executable] if a.no_container else ['apptainer', 'exec', '-B', '/uscms_data', '-B', '/cvmfs', IMAGE,
+                                                   'python3']
     start = time.time()
     try:
-        status = subprocess.run([sys.executable, os.path.basename(a.script)] + a.args, cwd=work, env=env,
-                                timeout=a.limit).returncode
+        status = subprocess.run(cmd + [name] + a.args, cwd=an, env=env, timeout=a.limit).returncode
     except subprocess.TimeoutExpired:
         raise SystemExit('quick run exceeded %d s: no stamp written (%s)' % (a.limit, work))
     seconds = time.time() - start
-    outputs = sorted(f for f in glob.glob(os.path.join(work, '*.tex')) + glob.glob(os.path.join(work, 'diag_*.npz'))
-                     if os.path.getmtime(f) >= start)
+    outputs = sorted(f for f in glob.glob(os.path.join(an, '*.tex')) + glob.glob(os.path.join(an, 'diag_*.npz'))
+                     if os.path.getmtime(f) >= start - 1)
     print('exit %d after %.0f s; outputs:' % (status, seconds))
     for f in outputs:
         print('  ' + f)
@@ -55,8 +69,10 @@ def main():
         raise SystemExit('quick run failed: no stamp written')
     if not outputs:
         raise SystemExit('quick run wrote no .tex or diag_*.npz: no stamp written')
-    quickstamp.write(a.script, a.args, round(seconds), outputs)
-    print('stamp: ' + quickstamp.stampPath(a.script))
+    if quickstamp.codeHash(name) != code:
+        raise SystemExit('a source of %s changed during the run: no stamp written, run again' % name)
+    quickstamp.write(name, code, a.args, round(seconds), outputs)
+    print('stamp: ' + quickstamp.stampPath(name))
 
 
 if __name__ == '__main__':
