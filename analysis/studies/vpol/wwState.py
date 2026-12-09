@@ -5,14 +5,16 @@ Environment: mambaforge dev or the coffea container (numpy, bvana). Usage:
     python3 wwState.py <out.npz> <sample>_lhe.npz [...] [--max N]
 Inputs: records of lheTruth.py (with in1_id, in2_id). Output: for every frame of ttspin.FRAMES and every bin of BINS,
 keys '<frame>|<bin>|n' (events), 'theta' and 'cov' (joint.truthTheta of the events) and 'rho' (the mean predicted
-state); for every mode of MODES and bin, 'witness|<mode>|<bin>' = (events, sum of the predicted eigenvalue, sum and
-sum of squares of the event-dependent witness of ttspin.witness evaluated on the decay angles).
+state); for every initial-state treatment ('truth': the event's own, 'mix': the probability of gluon fusion given
+beta, |cos Theta| and |y(tt)|, from the same records), mode of MODES and bin, 'witness|<initial>|<mode>|<bin>' = sums
+over events of (1, lam, w, w^2, h, h lam, h w, h^2 w^2) with lam and w the predicted eigenvalue and the estimator of
+ttspin.witness on the decay angles, and h = max(0, -lam)/Var(w) the weight of the weighted mean.
 """
 import argparse
 
 import numpy as np
 
-from bvana import joint, ttspin
+from bvana import joint, spin, ttspin
 
 import lheTruth
 
@@ -58,6 +60,34 @@ def mass(P):
     return np.sqrt(np.maximum(P[0] ** 2 - np.sum(P[1:] ** 2, axis=0), 0))
 
 
+GG_EDGES = (np.linspace(0, 1, 26), np.linspace(0, 1, 6), np.array([0, 0.5, 1.0, 1.5, 2.0, 10.0]))
+
+
+def production(top, antitop):
+    """(beta, |cos Theta|, |y|) of the tt system from the top four-vectors."""
+    tt = top + antitop
+    t = spin.boost(top, tt[1:] / tt[0])
+    p = np.linalg.norm(t[1:], axis=0)
+    return p / t[0], np.abs(t[3]) / p, np.abs(0.5 * np.log((tt[0] + tt[3]) / (tt[0] - tt[3])))
+
+
+def ggIndex(top, antitop):
+    return tuple(np.clip(np.searchsorted(e, x, side='right') - 1, 0, len(e) - 2)
+                 for e, x in zip(GG_EDGES, production(top, antitop)))
+
+
+def ggTable(records, nmax):
+    """Fraction of gluon fusion in the bins of GG_EDGES, from the records."""
+    num, den = [np.zeros([len(e) - 1 for e in GG_EDGES]) for _ in range(2)]
+    for fn in records:
+        d = np.load(fn)
+        sl = slice(0, nmax)
+        idx = ggIndex(lheTruth.p4(d, 'th')[:, sl], lheTruth.p4(d, 'tl')[:, sl])
+        np.add.at(den, idx, 1)
+        np.add.at(num, idx, (d['in1_id'][sl] == 21) & (d['in2_id'][sl] == 21))
+    return np.where(den > 0, num / np.maximum(den, 1), num.sum() / den.sum())
+
+
 def unit(x):
     return x / np.linalg.norm(x, axis=0)
 
@@ -70,7 +100,9 @@ def main():
     a = ap.parse_args()
     acc = {(f, b): dict(n=0, sx=np.zeros(81), sxx=np.zeros((81, 81)), rho=np.zeros((9, 9), complex))
            for f in ttspin.FRAMES for b in BINS}
-    wit = {(m, b): np.zeros(4) for m in MODES for b in BINS}
+    wit = {(i, m, b): np.zeros(8) for i in ('truth', 'mix') for m in MODES for b in BINS}
+    table = ggTable(a.records, a.max)
+    T = ttspin.secondMoments()
     for fn in a.records:
         d = np.load(fn)
         n = len(d['weight']) if a.max is None else min(a.max, len(d['weight']))
@@ -99,13 +131,16 @@ def main():
                     s['rho'] += rho[m].sum(axis=0)
                 if f != 'top':
                     continue
-                th = ttspin.theta(rho)
                 yes = np.ones(len(gg), bool)
-                for mode, (op, om) in zip(MODES, ((yes, yes), (~hadPlus, hadPlus), (~yes, ~yes))):
-                    lam, c = ttspin.witness(th, ttspin.measurable(op, om))
-                    w = np.sum(c.reshape(-1, 81) * x.T, axis=1)
-                    for b, m in masks.items():
-                        wit[(mode, b)] += [m.sum(), lam[m].sum(), w[m].sum(), np.sum(w[m] ** 2)]
+                mixed = ttspin.predictWW(kin, table[ggIndex(top, antitop)], tr, mass(top), mass(Wp))
+                for initial, th in (('truth', ttspin.theta(rho)), ('mix', ttspin.theta(mixed))):
+                    for mode, (op, om) in zip(MODES, ((yes, yes), (~hadPlus, hadPlus), (~yes, ~yes))):
+                        lam, c = ttspin.witness(th, ttspin.measurable(op, om))
+                        w = np.sum(c.reshape(-1, 81) * x.T, axis=1)
+                        h = np.maximum(-lam, 0) / ttspin.witnessVariance(c, th, T)
+                        cols = np.array([np.ones(len(w)), lam, w, w ** 2, h, h * lam, h * w, (h * w) ** 2])
+                        for b, m in masks.items():
+                            wit[(initial, mode, b)] += cols[:, m].sum(axis=1)
     out = {}
     for (f, b), s in acc.items():
         n = max(s['n'], 1)
@@ -114,7 +149,7 @@ def main():
         out[key + 'n'], out[key + 'theta'] = s['n'], mean.reshape(9, 9)
         out[key + 'cov'] = (s['sxx'] / n - np.outer(mean, mean)) / n
         out[key + 'rho'] = s['rho'] / n
-    out.update({'witness|%s|%s' % k: v for k, v in wit.items()})
+    out.update({'witness|%s|%s|%s' % k: v for k, v in wit.items()})
     np.savez_compressed(a.out, **out)
 
 

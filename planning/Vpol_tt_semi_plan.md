@@ -147,7 +147,8 @@ What the abstracts suggest, **none of it verified** (no full text read), and how
 - *cost*: local or a few AN condor jobs; no new production.
 
 ### WP2b Entanglement of the W pair: method after the first result
-First result of WP2 (200k inclusive hard-process events, `analysis/studies/vpol/wwState.py`; 4M-event run pending):
+First result of WP2 (100k to 200k inclusive hard-process events, `analysis/studies/vpol/wwState.py`; 4M-event run
+pending):
 the LO prediction of `bvana.ttspin` describes the MadGraph decay angles (χ² per parameter about 1 in the 80 parameters
 per frame and bin), and the bin-averaged W pair state is separable in every basis for inclusive and m(tt̄) bins.
 - *definition*: for each event with kinematics ξ = (β, cos Θ, initial state, the two W directions q₁, q₂ in their
@@ -160,29 +161,70 @@ per frame and bin), and the bin-averaged W pair state is separable in every basi
   (Λ⊗1)ρ(ξ) or of its partial transpose, whichever eigenvalue λ(ξ) is lower (for the transpose, the partial
   transpose of the projector), expressed as coefficients c_ab(ξ) = Tr[P B_a⊗B_b], zero for the dropped indices.
   Estimator: w = Σ_ab c_ab(ξ) f_a(Ω₁) f_b(Ω₂) with f the dual functions of the decay angles (E[f_a f_b | ξ] =
-  Θ_ab(ξ) for any state), and its mean over the events of a region. Statement tested: if the conditional state
+  Θ_ab(ξ) for any state), and its mean over the events of a region, unweighted or with a weight h(ξ) ≥ 0 that
+  depends on ξ only (h = max(0, −λ)/Var(w|ξ), the variance from the prediction; any such weight keeps the
+  statement). ξ contains observable quantities only: the initial state is not one, so ρ(ξ) is the mixture of the
+  gg and qq̄ states with the probability of gluon fusion given (β, |cos Θ|, |y(tt̄)|) and their decay rates into the
+  event's W directions. Statement tested: if the conditional state
   ρ_true(ξ) is separable for every ξ, then E[w] ≥ 0, whatever the prediction used to build c (the prediction decides
   the power, not the validity). A negative mean rejects "separable at every ξ". The statement is the same in every
   choice of triads (a local rotation per event).
-- *binned alternative* (transparent, closer to the tt̄ analyses): the bin-averaged state in bins where it stays
-  entangled: at threshold in the basis with z = q and x toward the other W's direction, in bins of the angle between
-  the two W; at high m(tt̄) and central production in the {n, r, k} basis in bins of the two W directions; single
-  cone pairs in a fixed basis. Each bin is its own state; witness values of bins are combined, states are not.
-- *prediction* (LO, hard process, 200k events): E[w] = E[λ] = −0.164 for m(tt̄) < 400 GeV with the rank-1 parameters
-  of both W (measured −0.160 ± 0.009), −0.067 with those of the leptonic W only (measured −0.070 ± 0.008), −0.034
-  with neither (measured −0.013 ± 0.012: no sensitivity); inclusive −0.057 and −0.021; m(tt̄) > 800 GeV and
-  |cos Θ| < 0.4: −0.171 and −0.067. Per-event rms of w: 1.3 to 1.9.
+  What it is about: the spin state of the W pair given the W directions, which with the b momenta fixed is, at LO,
+  the tt̄ spin state seen through the decays; it is a statement that the entanglement is carried by the W bosons after
+  the decays, not that the W pair with the b quarks and the W directions integrated out is entangled (the first
+  result says that state is separable). The truth-level statement holds under three conditions: c depends on ξ
+  only, no selection depends on the decay angles, the dual functions are exact.
+- *binned alternative* (transparent, closer to the tt̄ analyses): the bin-averaged matrix in bins where it stays
+  entangled: at threshold with z = q and x toward the other W's direction (both q in laboratory-aligned components
+  of their parents' rest frames, reached by pure boosts from the tt̄ frame; undefined only for parallel or
+  antiparallel W, a set of measure zero), in bins of the angle between the two W; at high m(tt̄) and central
+  production in the {n, r, k} basis in bins of the two W directions; single cone pairs in a fixed basis. A bin average
+  in event-dependent triads is a "fictitious state" in the sense of the tt̄ literature (arXiv:2407.01672): a negative
+  partial transpose of it shows that some state in the bin is entangled, no more. The witness of each bin is fixed
+  in advance from the prediction (the smallest eigenvalue of a measured matrix is biased negative); witness values
+  of bins are combined, matrices are not.
+- *prediction* (LO, hard process, 100k inclusive events; mean predicted eigenvalue, then the estimator on the
+  events; "truth" uses each event's own initial state and is a reference only, "mixture" is the method):
+  | region | rank-1 parameters of | truth: E[λ], measured | mixture: E[λ], measured | mixture, weighted: measured |
+  |---|---|---|---|---|
+  | all | both W | −0.057, −0.055 ± 0.005 | −0.030, −0.033 ± 0.004 | −0.128 ± 0.013 (10.2σ) |
+  | all | leptonic W | −0.021, −0.021 ± 0.004 | −0.009, −0.011 ± 0.004 | −0.050 ± 0.013 (3.9σ) |
+  | all | neither | −0.002, −0.006 ± 0.008 | +0.008, +0.001 ± 0.008 | −0.014 ± 0.023 (0.6σ) |
+  | m(tt̄) < 400 GeV | both W | −0.164, −0.142 ± 0.013 | −0.092, −0.093 ± 0.012 | −0.138 ± 0.017 (8.1σ) |
+  | m(tt̄) < 400 GeV | leptonic W | −0.067, −0.054 ± 0.012 | −0.031, −0.033 ± 0.010 | −0.051 ± 0.016 (3.2σ) |
+  | m(tt̄) < 400 GeV | neither | −0.034, −0.001 ± 0.017 | −0.010, −0.003 ± 0.017 | −0.006 ± 0.028 (0.2σ) |
+  | high mass, central (845 events) | both W | −0.169, −0.249 ± 0.066 | −0.169, −0.246 ± 0.066 | −0.245 ± 0.071 |
+  | high mass, central | leptonic W | −0.066, −0.165 ± 0.057 | −0.065, −0.164 ± 0.057 | −0.137 ± 0.063 |
+  | high mass, central | neither | −0.032, −0.232 ± 0.082 | −0.030, −0.205 ± 0.083 | −0.192 ± 0.097 |
+
+  (high mass, central: m(tt̄) > 800 GeV and cos Θ within ±0.4.) The unknown initial state halves the signal except
+  at high mass, where gg dominates. The weight gains a factor of about 1.3 in significance inclusively. With neither
+  W's rank-1 parameters the prediction is small and the 100k-event measurement cannot resolve it at threshold.
+  **Open before anything is built on it**: at high mass the "neither" measurement is 2.4σ below its prediction and
+  the others 1.2 to 1.7σ below, all in the same direction (845 events); the 4M-event run decides whether the
+  prediction fails there.
 - *validation*: non-negativity of Σ c_ab Θ_ab on random product states for every pattern of dropped parameters
-  (seen to fail when a wrong set of indices is dropped); E[w] = E[λ] on the MadGraph events (independent of the
-  prediction's code only through the events); a sample without tt̄ spin correlation (reweighted, WP3) must give
-  E[w] ≥ 0 within its uncertainty, and so must events with the two W taken from different events; the binned
-  alternative on the same events.
-- *open, for later work packages*: the dependence of ξ on reconstructed quantities (the witness built from
-  reconstructed ξ is still valid if c depends only on ξ_reco and the null is "separable at every ξ_reco", which bin
-  migration of a separable state cannot violate, to be checked); the energy-flow estimators replace f_a for the
-  hadronic W (their expectation is linear in Θ through the response, so c is composed with the response);
-  backgrounds and wrong assignments are separable admixtures only if they carry no spin correlation of their own.
-- *reuse*: `bvana.ttspin` (correlationLO, rhoWW, predictWW, measurable, witness), `bvana.joint` (dual functions).
+  (seen to fail when a wrong set of indices is dropped); E[w] = E[λ] on the MadGraph events. Null controls that sit
+  at the edge of the separable set, generated by reweighting the events' decay angles: (a) for each event the
+  product state that minimises its witness (expectation 0: the control that exposes a mis-scaled response, seen to
+  fail for a 5% scale defect of the hadronic rank-2 terms); (b) a classically correlated state on the boundary of
+  the positive-partial-transpose set; (c) no tt̄ spin correlation and (d) the two W from different events, which sit
+  deep inside (E[w] about +0.18) and only test gross errors. Each control is run through the same chain as the
+  result, at every level (hard process, particle, detector).
+- *beyond truth level* (WP3 to WP5; the truth-level argument does not carry over by itself):
+  the witness is tight (its minimum over product states is 0), so any mis-scaling of the measured correlations
+  moves a separable state below zero (a 10% over-correction of the hadronic rank-2 terms gives −0.02, 15% of the
+  signal). Therefore: (i) the detector-level statement is a test of "separable at truth level, folded through the
+  response" with the response uncertainty in the null, calibrated by control (a) folded through the same
+  simulation; (ii) a selection that depends on the decay angles (lepton and jet thresholds, containment) makes the
+  expectation a ratio, not linear in Θ: the witness is then built for the locally filtered state (a product filter
+  keeps separable states separable) or events are weighted by 1/ε where ε > 0 everywhere, to be decided in WP5 from
+  the measured efficiency; (iii) errors of ξ that depend on the decay angles (neutrino solution, jet assignment) are
+  not migrations of a fixed state and are part of the folded null; (iv) backgrounds and wrong assignments are not
+  spin-1 states and can give w < 0 on their own: they are subtracted with their uncertainty, not treated as a
+  separable admixture.
+- *reuse*: `bvana.ttspin` (correlationLO, rhoWW, predictWW, measurable, witness, witnessVariance), `bvana.joint`
+  (dual functions).
 - *cost*: minutes locally per 200k events; one condor job of under an hour for 4M.
 
 ### WP3 Observables and their calibration (objective 2)

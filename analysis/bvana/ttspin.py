@@ -164,11 +164,15 @@ def frameTriads(kin, frame):
 
 def predictWW(kin, gg, triads, mt=172.5, mW=80.4):
     """LO W pair state (n, 9, 9), normalised per event, in the given triads (frameTriads) for events with the
-    kinematics of kinematics() and the initial state gg (bool)."""
-    C = correlationLO(kin['beta'], kin['cosTheta'], gg)
+    kinematics of kinematics(); gg: the probability of gluon fusion given the production kinematics (1 or 0, or
+    True or False, for a known initial state). The two initial states are mixed with their decay rates into the
+    event's W directions."""
     t0 = frameTriads(kin, 'top')
     inBasis = lambda t: np.einsum('nac,njc->naj', t, kin['basis'])
-    rho = rhoWW(C, inBasis(t0[0]), inBasis(t0[1]), mt, mW)
+    p = np.asarray(gg, float)[:, None, None]
+    rho = sum(w * rhoWW(correlationLO(kin['beta'], kin['cosTheta'], g), inBasis(t0[0]), inBasis(t0[1]), mt, mW,
+                        normalise=False) for w, g in ((p, True), (1 - p, False)))
+    rho = rho / np.trace(rho, axis1=-2, axis2=-1)[..., None, None]
     return rotateWW(rho, rotation(t0[0], triads[0]), rotation(t0[1], triads[1]))
 
 
@@ -217,3 +221,26 @@ def witness(th, keep=None):
     W = np.where((l2[:, 0] < l1[:, 0])[:, None, None], P2, P1)
     c = np.real(np.einsum('nij,abji->nab', W, K)) * k
     return np.minimum(l1[:, 0], l2[:, 0]), c
+
+
+def secondMoments(pMinus=1.0, nTheta=24, nPhi=48):
+    """T (9, 9, 9): integral of f_a f_c w_e over the decay angles (f the dual functions, w the basis densities of
+    bvana.joint), so that E[f_a f_c] = sum_e theta_e T[a, c, e] for one boson."""
+    x, wx = np.polynomial.legendre.leggauss(nTheta)
+    phi = (np.arange(nPhi) + 0.5) * 2 * np.pi / nPhi
+    T, P = np.meshgrid(np.arccos(x), phi, indexing='ij')
+    wgt = np.outer(wx, np.full(nPhi, 2 * np.pi / nPhi))
+    f, w = joint.dualFunctions(T, P, pMinus), joint.basisDensities(T, P, pMinus)
+    return np.einsum('aij,cij,eij,ij->ace', f, f, w, wgt)
+
+
+def witnessVariance(c, th, T=None):
+    """Variance (n,) of the single-event estimator sum_ab c_ab f_a f_b for events whose state is Theta th (n, 9, 9)."""
+    T = secondMoments() if T is None else T
+    second = np.empty(len(c))
+    for lo in range(0, len(c), 5000):
+        cc, tt = c[lo:lo + 5000], th[lo:lo + 5000]
+        left = np.einsum('nab,ace->nbce', cc, T)
+        right = np.einsum('ncd,nef,bdf->ncbe', cc, tt, T)
+        second[lo:lo + 5000] = np.einsum('nbce,ncbe->n', left, right)
+    return second - np.sum(c * th, axis=(1, 2)) ** 2
