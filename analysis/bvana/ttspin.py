@@ -140,19 +140,21 @@ def minPartialTranspose(rho, d=3):
     return np.linalg.eigvalsh((r + np.conj(r.T)) / 2)[0]
 
 
-FRAMES = ('top', 'topBeam', 'fixed', 'tt', 'lab')
+FRAMES = ('top', 'topBeam', 'pair', 'fixed', 'tt', 'lab')
 
 
 def frameTriads(kin, frame):
     """Triads (n, 3, 3) of the W+ and the W- (laboratory-aligned components, in each W rest frame of kinematics()):
     'top': z = q, x toward the parent's direction in the tt frame (+k for the top, -k for the antitop);
-    'topBeam': z = q, x toward the beam; 'fixed': (n, r, k) for both; 'tt', 'lab': z = the helicity axis of that
+    'topBeam': z = q, x toward the beam; 'pair': z = q, x toward the q of the other W; 'fixed': (n, r, k) for both; 'tt', 'lab': z = the helicity axis of that
     frame, x toward the beam."""
     out = []
     for key, sign in (('p', 1.0), ('m', -1.0)):
         d = kin[key]
         if frame == 'fixed':
             out.append(kin['basis'])
+        elif frame == 'pair':
+            out.append(triad(d['q'], kin['m' if key == 'p' else 'p']['q']))
         elif frame == 'top':
             out.append(triad(d['q'], sign * kin['basis'][:, 2].T))
         else:

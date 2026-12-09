@@ -32,6 +32,15 @@ BINS = {
     'mtt<400,W back to back': lambda v: (v['mtt'] < 400) & (v['cqq'] < -0.5),
     'mtt<400,W parallel': lambda v: (v['mtt'] < 400) & (v['cqq'] > 0.5),
 }
+HIGH = lambda v: (v['mtt'] >= 800) & (np.abs(v['cosTheta']) < 0.4)
+# the angle between the two W in four bins, at threshold
+BINS.update({'mtt<400,cos(W,W) bin %d' % i: (lambda v, i=i: (v['mtt'] < 400) & (v['iqq'] == i)) for i in range(4)})
+# the two W directions in 2 x 2 bins each of (cos to k, azimuth about k), at threshold and at high mass
+BINS.update({'%s,W dirs %d,%d' % (r, i, j): (lambda v, i=i, j=j, sel=sel: sel(v) & (v['gp'] == i) & (v['gm'] == j))
+             for r, sel in (('mtt<400', lambda v: v['mtt'] < 400), ('high', HIGH)) for i in range(4) for j in range(4)})
+# cone pairs at threshold: W+ within cos > 0.5 of +axis, W- of -axis
+BINS.update({'mtt<400,cones %s' % a: (lambda v, a=a: (v['mtt'] < 400) & (v['c' + a][0] > 0.5) & (v['c' + a][1] < -0.5))
+             for a in ('n', 'r', 'k', 'beam')})
 
 
 def events(d, sl):
@@ -72,6 +81,10 @@ def main():
             qp, qm = unit(kin['p']['q']), unit(kin['m']['q'])
             v = dict(mtt=mass(top + antitop), cosTheta=kin['cosTheta'], cq1=np.sum(qp * k, axis=0),
                      cq2=np.sum(qm * k, axis=0), cqq=np.sum(qp * qm, axis=0))
+            comp = [np.einsum('nac,cn->an', kin['basis'], q) for q in (qp, qm)]         # along (n, r, k)
+            v.update(cn=[c[0] for c in comp], cr=[c[1] for c in comp], ck=[c[2] for c in comp], cbeam=[qp[2], qm[2]],
+                     iqq=np.minimum(((v['cqq'] + 1) * 2).astype(int), 3))
+            v['gp'], v['gm'] = [2 * (c[2] > 0) + (c[1] > 0) for c in comp]
             masks = {b: sel(v) for b, sel in BINS.items()}
             for f in ttspin.FRAMES:
                 tr = ttspin.frameTriads(kin, f)
