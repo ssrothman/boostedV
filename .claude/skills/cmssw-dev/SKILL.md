@@ -56,6 +56,11 @@ Every tracked module parameter is set from the analysis YAML (no `fillDescriptio
 4. a run of `test_analysisConfig` (it checks that every tracked parameter is set from the YAML); a parameter passed
    through unchanged needs no test of its own.
 
+## Review
+A nontrivial change is closed by a `reviewer` pass run as a file dialogue (CLAUDE.md, workflow step 6; procedure and
+file names in the an-writing skill, *Reviews*): findings in a review file, inline `> Claude:` replies, follow-ups by the
+same agent until it marks every item resolved.
+
 ## Commits
 A requested commit that touches a package covers both repos: commit in the submodule (conventional commit, author
 simon.rothman@cern.ch, `Assisted-by` trailer), then the boostedV pointer bump (`chore: bump <Pkg> (<what>)`, or inside

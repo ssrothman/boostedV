@@ -32,10 +32,10 @@ cd /uscms_data/d3/srothman/boostedV/simulation/production
   first tarball, so rebuilt libraries need a new tag (submit.py refuses a changed code state).
 
 ## Procedure
-1. **Manifest.** Steps of the current study (CLAUDE.md): write `make_step<N>_samples.py`, add it to `manifestSteps` in
-   `simulation/generate.py`,
-   run `python3 generate.py --what manifests`, then `--check` (also `--what configs` if the analysis YAML changed) and
-   `python3 -m unittest test_generate`. Hand-written manifests: follow the README's manifest fields. Size jobs with
+1. **Manifest.** Generated chains (ZX_careful): write `make_step<N>_samples.py`, add it to `manifestSteps` in
+   `simulation/generate.py`, run `python3 generate.py --what manifests`, then `--check` (also `--what configs` if the
+   analysis YAML changed) and `python3 -m unittest test_generate`. Hand-written manifests (Vpol_tt_semi): follow the
+   README's manifest fields. Size jobs with
    *Job sizing* below. Commit everything first: submissions record provenance and refuse a dirty tree.
 2. **Dry run:** `./submit.py MANIFEST --tag YYYYMMDD_<desc> --dryrun [--only NAME ...]` (goes to `work/dryrun/`). CRAB:
    every test job must exit 0; its runtime estimates come from a tiny test and mean nothing. Report and ask to submit.
@@ -71,7 +71,10 @@ Logs: condor `work/<tag>/<sample>/logs/job_<cluster>_<proc>.{out,err}`; CRAB `cr
 `condor_*` wrappers have no shebang (run via `sh`); cluster ids are unique only per schedd, so `condor_q`/`condor_rm`
 need `-name <schedd>` (recorded in `condor.json`) and the cluster id goes before `-af`; schedds do not mount
 `/cvmfs/cms-griddata` and transfer inputs only at job start, which is why submit.py snapshots job inputs. The CMSSW
-python's uproot needs `handler=uproot.source.xrootd.XRootDSource` for EOS.
+python's uproot needs `handler=uproot.source.xrootd.XRootDSource` for EOS. `xrdfs ls -l`/`stat` print EOS times in UTC
+(CST + 6 h). `JobPrio` orders jobs only within one schedd. `condor.log` contains binary bytes: `grep -a`. A job can upload
+its output and then never exit (seen: 7 h at 7% CPU): check whether its output is already on EOS before treating it as
+slow, and `condor_rm` it if so.
 
 ## Job sizing
 Measured with `configs/default.yaml` (re-measure when the configuration changes much, e.g. constituents stored):
@@ -80,6 +83,16 @@ Measured with `configs/default.yaml` (re-measure when the configuration changes 
 - Data: 9.4 ms per event on an LPC worker (Run2022F Muon), ~67k events per file, so 8 files ≈ 1.5 h.
 - Start-up ~2.5 min per job (GlobalTag from Frontier, tarball). Histogram output ~55–60 MB per job; NANO ~1 kB per
   input event with constituents. Max RSS 2.3 GB seen with constituents (TT job 176: 4.7 GB).
+- **Large submissions:**
+  - Start a self-paced `/loop` (loop skill) right after submitting. Each tick checks progress, idle and held jobs, run
+    time and CPU efficiency against the expectation, and the outputs; merge or collect as units complete.
+  - Request the minimum resources, sized from measured use: the peak memory and disk of a test job or of finished jobs
+    (condor.log `MemoryUsage`, `Disk (KB)`) with a margin of about 2×, never a round guess. An out-of-memory job costs
+    more than the margin.
+  - When many jobs stay idle, run `condor_q -better-analyze` on one. If they match only slots that would have to be
+    drained, or few slots pass the memory or disk step, lower the request toward measured use × 2
+    (`condor_qedit ... RequestMemory|RequestDisk`) and fix the default where it is set. If the pool is simply full, order
+    the queue with `JobPrio` so that complete units (samples, tags) finish first.
 - Aim for 1–2 h jobs, and always split into several parallel short jobs rather than one long job, also for a small
   pilot (`maxJobs: N` runs only the first N jobs): a long job loses everything to one failure and hides slow input.
 - Inputs not at FNAL stream over xrootd at a few % CPU efficiency. Check `rucio replica list file` for the first files;
