@@ -244,3 +244,51 @@ def witnessVariance(c, th, T=None):
         right = np.einsum('ncd,nef,bdf->ncbe', cc, tt, T)
         second[lo:lo + 5000] = np.einsum('nbce,ncbe->n', left, right)
     return second - np.sum(c * th, axis=(1, 2)) ** 2
+
+
+def witnessOperator(c):
+    """O (n, 9, 9) with Tr(O rho) = sum_ab c_ab Theta_ab(rho) for every W pair state rho."""
+    B = joint.basis()
+    dual = np.einsum('ab,bij->aij', np.linalg.inv(np.einsum('aij,bji->ab', B, B).real), B)
+    return np.einsum('nab,aij,bkl->nikjl', c, dual, dual).reshape(-1, 9, 9)
+
+
+def tightProduct(O, rng, starts=4, iterations=40):
+    """Product states |a>|b> (two arrays (n, 3)) minimising <ab|O|ab>, and the minimum (n,): alternating lowest
+    eigenvectors from several random starts. For a witness the minimum is its tightness (0: a separable state on
+    its boundary)."""
+    n = O.shape[0]
+    O4 = O.reshape(n, 3, 3, 3, 3)
+    best = [None, None, np.full(n, np.inf)]
+    for _ in range(starts):
+        a = rng.normal(size=(n, 3)) + 1j * rng.normal(size=(n, 3))
+        a /= np.linalg.norm(a, axis=1)[:, None]
+        for _ in range(iterations):
+            OB = np.einsum('ni,nikjl,nj->nkl', a.conj(), O4, a)
+            b = np.linalg.eigh((OB + OB.conj().transpose(0, 2, 1)) / 2)[1][:, :, 0]
+            OA = np.einsum('nk,nikjl,nl->nij', b.conj(), O4, b)
+            val, vec = np.linalg.eigh((OA + OA.conj().transpose(0, 2, 1)) / 2)
+            a = vec[:, :, 0]
+        better = val[:, 0] < best[2]
+        best = [np.where(better[:, None], x, y) if y is not None else x for x, y in ((a, best[0]), (b, best[1]))] + \
+            [np.minimum(val[:, 0], best[2])]
+    return best
+
+
+def sampleDecay(rho, rng, pMinus=1.0):
+    """Decay angles (theta, phi), one pair per state of rho (n, 3, 3), drawn from spin.decayDistribution."""
+    n = rho.shape[0]
+    theta, phi = np.empty(n), np.empty(n)
+    todo = np.arange(n)
+    bound = 3 / (4 * np.pi) * np.linalg.eigvalsh(rho)[:, -1]
+    d = spin.d1
+    while len(todo):
+        t, p = np.arccos(rng.uniform(-1, 1, len(todo))), rng.uniform(-np.pi, np.pi, len(todo))
+        lam = np.array([1, 0, -1])[:, None]
+        D = np.exp(-1j * lam * p)[:, None] * d(t)                       # [l][s][n]
+        dens = sum(P * np.real(np.einsum('in,nij,jn->n', np.conj(D[:, si]), rho[todo], D[:, si]))
+                   for si, P in ((0, 1 - pMinus), (2, pMinus))) * 3 / (4 * np.pi)
+        ok = rng.uniform(0, 1, len(todo)) * bound[todo] < dens
+        theta[todo[ok]], phi[todo[ok]] = t[ok], p[ok]
+        todo = todo[~ok]
+    return theta, phi

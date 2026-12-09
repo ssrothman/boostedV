@@ -9,7 +9,10 @@ keys '<frame>|<bin>|n' (events), 'theta' and 'cov' (joint.truthTheta of the even
 state); for every initial-state treatment ('truth': the event's own, 'mix': the probability of gluon fusion given
 beta, |cos Theta| and |y(tt)|, from the same records), mode of MODES and bin, 'witness|<initial>|<mode>|<bin>' = sums
 over events of (1, lam, w, w^2, h, h lam, h w, h^2 w^2) with lam and w the predicted eigenvalue and the estimator of
-ttspin.witness on the decay angles, and h = max(0, -lam)/Var(w) the weight of the weighted mean. With --sums the
+ttspin.witness on the decay angles, and h = max(0, -lam)/Var(w) the weight of the weighted mean; for the mixture,
+'control|<mode>|<bin>' = sums of (1, w, w^2, w' - w, (w' - w)^2, minimum) for the null control on the witness's boundary: decay
+angles drawn from the product state that minimises each event's witness (ttspin.tightProduct; its minimum is the
+last sum), w' with the rank-2 terms of the hadronic W scaled by 1.05 (the planted defect the control must see). With --sums the
 file holds the sums of one job ('n', 'sx', 'sxx', 'rho' as sums; the gluon-fusion table as counts) and --merge adds
 such files into the output above (the table then comes from each job's own records).
 """
@@ -109,6 +112,9 @@ def main():
            for f in ttspin.FRAMES for b in BINS}
     wit = {(i, m, b): np.zeros(8) for i in ('truth', 'mix') for m in MODES for b in BINS}
     table = ggTable(a.records, a.max)
+    control = {(m, b): np.zeros(6) for m in MODES for b in BINS}
+    rng = np.random.default_rng(1)
+    rank2 = np.isin(np.arange(9), [1, 2, 3, 4, 5])
     T = ttspin.secondMoments()
     for fn in a.records:
         d = np.load(fn)
@@ -149,15 +155,28 @@ def main():
                         cols = np.array([np.ones(len(w)), lam, w, w ** 2, h, h * lam, h * w, (h * w) ** 2])
                         for b, m in masks.items():
                             wit[(initial, mode, b)] += cols[:, m].sum(axis=1)
+                        if initial != 'mix':
+                            continue
+                        sa, sb, low = ttspin.tightProduct(ttspin.witnessOperator(c), rng, starts=3, iterations=25)
+                        g = [joint.dualFunctions(*ttspin.sampleDecay(np.einsum('ni,nj->nij', v_, v_.conj()), rng), 1.0)
+                             for v_ in (sa, sb)]
+                        wc = np.einsum('an,nab,bn->n', g[0], c, g[1])
+                        had = np.where(hadPlus[:, None, None], rank2[None, :, None], rank2[None, None, :])
+                        wd = wc + 0.05 * np.einsum('an,nab,bn->n', g[0], c * had, g[1])
+                        cols = np.array([np.ones(len(wc)), wc, wc ** 2, wd - wc, (wd - wc) ** 2, low])
+                        for b, m in masks.items():
+                            control[(mode, b)] += cols[:, m].sum(axis=1)
     out = {'%s|%s|%s' % (f, b, k): v for (f, b), s in acc.items() for k, v in s.items()}
     out.update({'witness|%s|%s|%s' % k: v for k, v in wit.items()})
+    out.update({'control|%s|%s' % k: v for k, v in control.items()})
     np.savez_compressed(a.out, **(out if a.sums else finish(out)))
 
 
 def finish(sums):
     """The output of the module docstring from summed job contents."""
-    out = {k: v for k, v in sums.items() if k.startswith('witness')}
-    for key in {k.rsplit('|', 1)[0] for k in sums if not k.startswith('witness')}:
+    done = ('witness', 'control')
+    out = {k: v for k, v in sums.items() if k.startswith(done)}
+    for key in {k.rsplit('|', 1)[0] for k in sums if not k.startswith(done)}:
         n = max(int(sums[key + '|n']), 1)
         mean = sums[key + '|sx'] / n
         out[key + '|n'], out[key + '|theta'] = sums[key + '|n'], mean.reshape(9, 9)

@@ -177,6 +177,35 @@ class WitnessTest(unittest.TestCase):
             np.testing.assert_allclose(np.sum(c * th, axis=(1, 2)), lam, atol=1e-10)
 
 
+    def test_tightControl(self):
+        """The product state on the witness's boundary has expectation 0, computed from the operator and from decay
+        angles drawn from the state; a 5% scale error of the rank-2 terms of the W+ moves it below zero."""
+        rng = np.random.default_rng(6)
+        q, _ = sphere(4, 6)
+        i, j = [x.ravel() for x in np.meshgrid(np.arange(q.shape[1]), np.arange(q.shape[1]), indexing='ij')]
+        C = ttspin.correlationLO(0.25, 0.3, True)
+        th = ttspin.theta(ttspin.rhoWW(C, anchored(q[:, i], 1.0), anchored(q[:, j], -1.0), MT, MW))
+        n = th.shape[0]
+        lam, c = ttspin.witness(th, ttspin.measurable(np.zeros(n, bool), np.ones(n, bool)))
+        O = ttspin.witnessOperator(c)
+        rho = ttspin.joint.rho12(th[0])
+        self.assertAlmostEqual(np.trace(O[0] @ rho).real, lam[0])
+        a, b, val = ttspin.tightProduct(O, rng)
+        self.assertGreater(val.min(), -1e-9)
+        self.assertLess(val.max(), 1e-3)
+        rep = 400
+        ra = np.repeat(np.einsum('ni,nj->nij', a, a.conj()), rep, axis=0)
+        rb = np.repeat(np.einsum('ni,nj->nij', b, b.conj()), rep, axis=0)
+        f1 = ttspin.joint.dualFunctions(*ttspin.sampleDecay(ra, rng), 1.0)
+        f2 = ttspin.joint.dualFunctions(*ttspin.sampleDecay(rb, rng), 1.0)
+        cc = np.repeat(c, rep, axis=0)
+        w = np.einsum('an,nab,bn->n', f1, cc, f2)
+        self.assertLess(abs(w.mean()), 4 * w.std() / np.sqrt(len(w)))
+        scale = np.ones(9)
+        scale[1:6] = 1.05
+        shift = np.einsum('an,nab,bn->n', f1 * (scale - 1)[:, None], cc, f2)
+        self.assertLess(shift.mean(), -4 * shift.std() / np.sqrt(len(w)))
+
     def test_variance(self):
         """The variance of the estimator against a weighted Monte Carlo over the decay angles."""
         rng = np.random.default_rng(4)
