@@ -57,3 +57,8 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   `planning/library_audit.md` until the library work package is done.
 - 2026-12-09: the pre-commit hook checks the working tree, not the staged content (accepted: the check is about the
   repository's state, and a partial commit is rare here).
+- 2026-12-09: untruncated inclusive LHE samples `TTsemi_incl_notrunc<i>` (400k events each, about 0.4 CPU-h and
+  0.3 GB of NFS each; one pilot, then at most four more) are generated as a diagnostic of WP2, although the plan
+  defers the generator-level budget: the 4M-event inclusive sample has helicity fractions of the W outside the
+  physical region (journal 2026-12-09, iteration five), and only a sample without MadGraph's weight truncation can
+  tell whether the truncation is the cause. No shower, no EOS.

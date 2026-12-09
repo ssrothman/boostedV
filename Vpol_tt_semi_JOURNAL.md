@@ -10,6 +10,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-05 Review round 4](#2026-12-05-review-round-4)
 - [2026-12-08 Round 4 closing reviews](#2026-12-08-round-4-closing-reviews)
 - [2026-12-09 Iteration five: workflow upgrade](#2026-12-09-iteration-five-workflow-upgrade)
+- [2026-12-09 Iteration five: plan, literature, W pair at the hard process](#2026-12-09-iteration-five-plan-literature-w-pair-at-the-hard-process)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -347,3 +348,52 @@ Steps 1–3 of `Vpol_tt_semi_step_5.md`; the proposal and its drafts are in git 
   closed after two follow-ups.
 - **Open, for the user after the merge:** `git config core.hooksPath .githooks`; `claude plugin install` of both
   plugins in the main checkout; `pip install --no-deps -e simon-cmsplot` in the dev env; merging `workflow-v2`.
+
+## 2026-12-09 Iteration five: plan, literature, W pair at the hard process
+- **Plan** `planning/Vpol_tt_semi_plan.md` approved by the user (its *Decisions*); design check
+  `reviews/20261209-iteration5-design.md` (21 items, closed).
+- **Literature** (WP1, 50 papers, 139 quotes verified): `literature/surveys/vpol-iteration5.md`. No measurement of
+  entanglement or spin correlation through top decays exists (proposals only: arXiv:2307.06991, 2401.10988); no
+  boosted hadronic W polarisation is measured; energy-only correlators see ranks 0 and 2 only (arXiv:2512.16985).
+  SMEFT: Re c_tW is the only operator linear in F₀; multiboson operators do not enter QCD tt̄ at tree level (my
+  reasoning, to be shown as null tests in WP6).
+- **Library** `bvana/ttspin.py` (tests `test_ttspin`, 16, known answers; planted defects seen for both decay-map
+  signs, the polarisation-vector sign, the gg C_nn formula, the set of rank-1 indices; not seen: the sign of the gg
+  C_rk term, which only the comparison with events checks): LO tt̄ spin density matrix, decay maps to the W pair,
+  frames, the event-dependent witness with its variance, the boundary product state and decay-angle sampling.
+- **Bin-averaged W pair states are separable** in every frame for inclusive and m(tt̄) bins (as arXiv:2401.10988).
+  Entanglement survives in an event-dependent witness (WP2b of the plan; design check
+  `reviews/20261209-ww-witness-design.md`, 7 items, closed) and in a few binnings (pair frame at threshold: −0.046
+  predicted, −0.048 ± 0.002 measured on the 4M events).
+- **Witness, 4M inclusive events** (`wwState.py`, one condor job per sample, `records/wwState_incl_v5.npz`;
+  known-answer run before submission: 100k events locally, E[w] = E[λ] within 1σ). With the unobservable initial
+  state mixed: all events −0.0300 ± 0.0009 (predicted −0.0299) with both W, −0.0094 ± 0.0006 (−0.0090) with the
+  rank-1 parameters of the leptonic W only; weighted means 67σ and 28σ from zero. All six mass bins within 1.4σ of
+  the prediction in these two modes; the 1.2–2.4σ deviations of the first 100k events at high mass were a
+  fluctuation (now +0.4σ on 32k events). Open: with neither W's rank-1 parameters the weighted values are 2.1–2.4σ
+  less negative than predicted.
+- **Null control** (product state on the witness boundary per event, angles drawn from it): zero within 1.6σ in
+  all 18 cells; a planted 5% scale error of the hadronic rank-2 terms shifts it by −0.0038 (both W), 13% of the
+  signal. The detector-level statement has to carry the response uncertainty in the null.
+- **The inclusive MadGraph sample does not follow its own matrix element in the W decay angle.** In the top frame
+  (z along the W) the 4M events give ρ₀₀ = 0.6998 ± 0.0005 and an apparent ρ₊₊ = −0.0017 ± 0.0002 (from ⟨cos θ⟩ and
+  ⟨cos² θ⟩; per-sample scatter confirms the errors). LO with the b mass and each event's masses: 0.6973 and
+  +0.0004. A negative ρ₊₊ is impossible for any W spin state. The χ² of the 80 parameters against LO (135/80 in the
+  top frame) is in four of them (ρ₀₀ and Δ of each W: 55.8/4); the 64 two-W elements agree (p = 0.06–0.77 in five
+  frames, 0.007 in the pair frame). Checked and excluded: duplicated events (none in 4M), cuts on the decay products
+  (pT down to 0.04 GeV, |η| to 8), fermion masses, the scale (a function of the top kinematics only), the frame
+  chain (two constructions agree to 1e-12), any dependence on m_W, m_t, m(tt̄), pT, rapidity, azimuth, sample, decay
+  mode or charge, Not excluded but not supported either: the weight truncation of the unweighting, the mechanism
+  found in round four for the polarized samples (there the unpolarized chain was unaffected at ±0.003). The
+  untruncated pilot `TTsemi_incl_notrunc0` (400k events) gives ρ₊₊ = −0.0020 ± 0.0007: as the nominal sample, 3.3σ
+  from the physical value; four more untruncated samples are running to settle it. MadGraph's standalone matrix element, with the W decay
+  rotated over a quadrature grid and everything else fixed, is physical: ρ₊₊ = +0.00037 for every event, and
+  ρ₀₀ = 0.6973 ± 0.0003 over 80k events. So the amplitude and the LO formula agree, and the unweighted events deviate from
+  both: an artifact of the event generation. The shape: the decay angle is depleted at both ends
+  by the same absolute amount (3.8% ± 0.5% of the density where the fermion is along the b, 0.4% ± 0.2% at the
+  other end). The samples with the hadronic-W pT requirement (`tmpl`) differ: ρ₀₀ = 0.6930 ± 0.0009 on the hadronic
+  side (0.6914 ± 0.0030 untruncated), 0.6970 ± 0.0009 on the leptonic side, ρ₊₊ = +0.0011 ± 0.0003; not understood
+  (a real off-shell effect of the requirement is possible). Scripts of this investigation were scratch; the
+  untruncated sample's record is `scratch_claude/TTsemi_incl_notrunc0_lhe.npz`.
+- **Open:** whether the truncation is the cause of the generation artifact (2M untruncated events), whether it explains the "neither" mode (for the user: whether
+  to study generator settings); controls (b) to (d); the single-W top-frame result for the note waits for that.

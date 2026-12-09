@@ -94,6 +94,7 @@ SAMPLES = {
     'TTsemi_WT_notrunc': (ttChain('{T}'), None, {}, WHAD_PT_CUT),
     'TTsemi_W0_notrunc': (ttChain('{0}'), None, {}, WHAD_PT_CUT),
     'TTsemi_chain_notrunc': (ttChain(''), None, {}, WHAD_PT_CUT),
+    **{'TTsemi_incl_notrunc%d' % i: (ttChain(''), None, {}) for i in range(5)},
 }
 OUTPUT_OPTIONS = {'TTsemi_WT_nohr': ' --hel_recycling=False', 'TTsemi_W0_nohr': ' --hel_recycling=False'}
 FILTER = {'ZllVqq_ZZ': (1, 1), 'WlnVqq_WW': (1, 1), 'TTsemi': (1, 1), 'TTsemi_ext1': (1, 1), 'TTsemi_pt450': (1, 1), 'VBS_ZllVqq_ZZ': (1, 1), 'VBS_WlnVqq_WW': (1, 1)}
