@@ -2,7 +2,7 @@
 
 Source: `Vpol_tt_semi_step_5.md` (step 4 there). Status: **for the user's approval; nothing below is started except
 the first library functions of WP0 and the metadata-only literature discovery.** The method cards were design-checked
-(`reviews/20261209-iteration5-design.md`, 17 items) and revised. Estimates of cost are estimates.
+(`reviews/20261209-iteration5-design.md`, 21 items) and revised. Estimates of cost are estimates.
 
 ## Contents
 - [Objectives](#objectives)
@@ -33,11 +33,16 @@ the first library functions of WP0 and the metadata-only literature discovery.**
   widths) each decay t → Wb is an invertible local map of the top spin onto two of the three W helicity states. So,
   at each point of phase space, the WW state is entangled exactly where the tt̄ state is, and in the top-rest-frame
   helicity basis it is a two-qubit state. The iteration measures the known tt̄ entanglement in new variables, with
-  a computable prediction; it does not look for a new entanglement.
+  a computable prediction; it does not look for a new entanglement. **What is open is whether it survives the
+  average over a bin**: a W helicity basis turns with each event's W direction, and in a toy of the decay map
+  (singlet tt̄ state) the state is entangled event by event and separable once integrated over the W directions.
+  The choice of basis and of bins in the W direction decides the result, and is the first thing WP2 computes.
 - The **top rest frame** joins the laboratory helicity frame. There the single-W matrix is diagonal for unpolarized
   tops: one known number (F₀) and nulls. With F_R = 0 the three rank-1 parameters of the hadronic W follow from the
-  rank-2 ones, so in that frame energy flow fixes the whole hadronic matrix under a stated assumption that the
-  leptonic W tests.
+  rank-2 ones, so in that frame energy flow fixes the whole hadronic matrix under a stated assumption: no
+  right-handed b (it fails for O_φtb and O_bW, so WP6 does not use it when they float), with an SM bias of the
+  order of F_R = 0.0017 at NNLO. It is tested on the leptonic W of the same charge (ℓ⁺ events for a hadronic W⁺
+  of ℓ⁻ events), or in the same events through the CP map.
 - The **leptonic W calibrates the hadronic one in data**, by decay-mode independence: the production state of a W⁺
   does not know how either W decays, so a hadronic W⁺ (ℓ⁻ events) and a leptonic W⁺ (ℓ⁺ events) have the same
   matrix before selection. The selection on the partner W breaks this through the spin correlation; the size of that
@@ -100,8 +105,11 @@ What the abstracts suggest, **none of it verified** (no full text read), and how
   ρ(W_had), ρ(W_lep) (8 parameters each) and the joint 9×9 ρ_WW (80), in
   (i) the laboratory helicity frame of each W (as now);
   (ii) the top-rest-frame helicity frame: z along the W in its top's rest frame, reached by the boost chain
-  laboratory → tt̄ → top → W; x in the plane of z and the top's direction in the tt̄ frame (a physical direction, so
-  that correlations survive the bin average; alternatives compared as part of in-scope item A);
+  laboratory → tt̄ → top → W (the parent of the W⁺ is the top, of the W⁻ the antitop); x in the plane of z and the
+  parent's direction in the tt̄ frame, on the side of the parent, degenerate when the W is emitted along its
+  parent (high W momentum), where the bins must say what is done;
+  (ii′) a fixed basis: each W state mapped back through its decay map to the {k, r, n} basis of its parent, which
+  is the tt̄ spin state measured with the W decays as analysers, and does not turn with the W direction;
   (iii) for the tops, the {k, r, n} helicity basis of the spin-correlation literature, with the antitop convention
   of the reference used stated.
   Derived: the connected correlations Θ_ab − Θ_a0 Θ_0b; in frame (ii) the two-qubit state on the supported
@@ -114,6 +122,11 @@ What the abstracts suggest, **none of it verified** (no full text read), and how
   quantities at a point of phase space, (b) the statement "this bin contains entangled states", which follows from
   a non-positive partial transpose of the average in any one frame (so the best frame gives a lower bound, and no
   frame excludes it), and (c) the support statements of frame (ii). Objective 1d is answered with these.
+- *first result, before any test is designed on it*: from the analytic prediction below, the smallest
+  partial-transpose eigenvalue of the bin-averaged state in frames (i), (ii) and (ii′), for the planned bins and
+  for bins in the W direction relative to {k, r, n} (in the toy, entanglement survives in frame (ii) only when the
+  W direction is confined transverse to the anchor). The frame and the bins of the entanglement measurement are
+  chosen from this, and it answers in-scope item A for the correlations.
 - *prediction*: per event, ρ_WW ∝ (K₁⊗K₂) ρ_tt̄ (K₁⊗K₂)† with K the decay map (W⁺ helicities −1 and 0, W⁻ helicities 0
   and +1) and ρ_tt̄ the analytic LO spin matrix of gg and qq̄ → tt̄ at the event's kinematics. Entanglement where the
   tt̄ state has it (threshold; high m(tt̄) and central production), diluted by the bin average. Single W in frame
@@ -152,7 +165,8 @@ What the abstracts suggest, **none of it verified** (no full text read), and how
 - *validation*: the exactly polarized samples (`TTsemi_W0`, `TTsemi_WT`) as known truths; the no-information
   control; for the calibration, at truth level, the W⁺ matrix after the full ℓ⁻ selection against the W⁺ matrix
   after the full ℓ⁺ selection, per bin (the method's irreducible systematic), repeated with the tt̄ spin correlation
-  removed and doubled by reweighting (the assumption must survive or the test must expose it), and a planted
+  scaled between the SM state and the uncorrelated state by reweighting (a physical family; scaling it up is
+  not, near threshold) (the assumption must survive or the test must expose it), and a planted
   response defect that is not a scale (non-diagonal, p_T-dependent). Compared as a second route: hadronic W⁺ against
   leptonic W⁻ in the same events through the CP map of the AN.
 - *reuse*: `bvana.polar`, `bvana.frames`, `bvana.eecext`, the variation samples of round 4. New: charge flow,
@@ -173,25 +187,33 @@ What the abstracts suggest, **none of it verified** (no full text read), and how
 - *cost*: the existing pilot; more full simulation is decision 4.
 
 ### WP5 Extraction, statistics and systematics
-- *definition*: a binned likelihood with templates linear in the parameters, template statistics included,
+- *definition*: a binned likelihood with templates linear in the parameters (for WP6: normalized, ratios of
+  quadratics in the coefficients), template statistics included,
   nuisances for the observable modelling (WP3), the selection and backgrounds (WP4) and the production modelling
   (matrix-element scales, PDF, top mass, top-p_T modelling, matching); intervals for the parameters in the physical
-  region (`bvana.intervals`). Entanglement: a test statistic that is linear or polynomial in the measured
-  parameters (the witness, or p₂² − p₃), with unbiased estimators, tested against the least favourable separable
-  state (the separable state nearest to the expectation), by pseudo-experiments. No Bayesian statement on
-  entanglement: under the flat prior on the physical region a 3×3 state is separable-like (positive partial
+  region (`bvana.intervals`). Entanglement: a test statistic that depends only on measured parameters: a
+  linear witness, chosen on a simulated sample independent of the one that gives its expectation (the only
+  admissible choice in frame (i) with energy flow, since the moments involve the unmeasured rank-1 parameters);
+  the moments (p₂² − p₃, unbiased estimators) in frame (ii) or with charge flow. The null is the set of states
+  with positive partial transpose; the least favourable point depends on the statistic, so the size of the test
+  is scanned over points of the boundary of that set (found by a semidefinite program for the witness; for the
+  moments the boundary states whose partial transpose has a flat spectrum, such as pure product states), by
+  pseudo-experiments. No Bayesian statement on entanglement: under the flat prior on the physical region a 3×3 state is separable-like (positive partial
   transpose) with probability 0.0002, so the prior would decide.
 - *prediction*: the round-4 precisions for the single-W parameters within the change of binning.
 - *validation*: coverage of the parameter intervals at the SM point and at a boundary point of the physical region;
-  size of the entanglement test at the least favourable separable point and its power at the SM point; closure on
+  size of the entanglement test over the scanned boundary points and its power at the SM point; closure on
   an independent sample.
 - *cost*: AN condor jobs, each after a `quick.py` run.
 
 ### WP6 New physics (objective 3)
 - *definition*: per-event weights from the ratio of LO matrix elements of the full chain pp → tt̄ → bℓν b̄qq̄′ at the
   LHE momenta, with at most one operator insertion per amplitude, so that the weight is w₀ + Σ cᵢ wᵢ + Σ cᵢcⱼ wᵢⱼ
-  exactly; the top width is kept fixed, which changes only the normalization and drops out of the normalized
-  matrices (stated where rates are used). Operators: O_tW (real and imaginary) at the decay vertex; O_tG (real and
+  exactly. Its c² term is then not the full Λ⁻⁴ term: the interference of a double insertion (O_tW at both decay
+  vertices) with the SM amplitude is of the same order and is left out, which matters where the effect is purely
+  quadratic (Im C_tW in a single-W matrix) and is said there; for O_φtb and O_bW that term vanishes with a
+  massless b. The top width is kept fixed: the templates of WP5 are normalized per bin, so they are ratios of
+  quadratics in c, and no rate information is used. Operators: O_tW (real and imaginary) at the decay vertex; O_tG (real and
   imaginary) and a representative four-quark set, including a chiral one that polarizes the tops, in production.
   O_φq3 only rescales the vertex and is the null test; O_φtb and O_bW interfere in proportion to m_b and are quoted
   with quadratic sensitivity only. Figure of merit: the expected χ² of each operator with the covariance of WP5,
@@ -257,5 +279,6 @@ No submission beyond AN condor jobs before the pilot numbers are reported and th
 
 ## Order
 WP0 and WP1 first, in parallel; WP2 next (no production): its filtered-tt̄ comparison validates the frames that
-everything else uses, and its two open surprises decide whether the top frame can serve as a reference; then WP3
+everything else uses, its per-bin prediction fixes the frame and bins of the entanglement measurement, and its
+two open surprises decide whether the top frame can serve as a reference; then WP3
 and WP6 with their pilots; WP4 and WP5; WP7 throughout, closing with the reviews.

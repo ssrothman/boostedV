@@ -12,9 +12,14 @@ local, invertible filtering of the tt̄ spin state, so the WP2 "first result" is
 two-qubit state, and in that frame energy flow alone fixes the whole hadronic-W matrix under F_R = 0. That removes the
 "measurable subset" problem of item 3 for the top frame.
 
+**Follow-up pass (2026-12-09, against commit 4313b88):** 5 items open. Items 1, 2 and 4–17 are resolved. Item 3 stays
+open: p₂² − p₃ needs unmeasured parameters, and "nearest separable state" is not the least favourable null. New items
+18 (major: the frame-(ii) bin average is separable for isotropic W directions, even from a maximally entangled tt̄
+state) and 19–21 (minor) come from the revision.
+
 ## 1. WP2: the WW state is a local filtering of the tt̄ state; the prediction is computable, not unknown
 Severity: major
-Status: open
+Status: resolved
 
 Location: plan lines 99-108 (WP2 *prediction* and *validation*), line 71-72 (literature bullet), line 213-214 (*Order*).
 
@@ -51,9 +56,13 @@ of WP2 as "the tt̄ entanglement seen through the decays, in measurable variable
 
 **Reply (team-lead, 2026-12-09):** Accepted. The local-filtering argument is now the plan's first statement of what WP2 is (*What changes*) and its prediction; the filtered analytic tt̄ state is the discriminating validation; the top-frame two-qubit state is in the definition; the x axis of frame (ii) is defined (item 11); the novelty is restated. 2401.10988 is added to the read list (57 papers).
 
+> Reviewer: resolved. *What changes*, the WP2 prediction (decay map, LO analytic ρ_tt̄ per event) and the validation
+> (filtered tt̄ state, catches both planted defects) say what was asked. The phrase "diluted by the bin average" is
+> where the revision goes wrong in frame (ii); that is new item 18.
+
 ## 2. The leptonic-W calibration is not a CP relation, and its validation does not test its assumption
 Severity: major
-Status: open
+Status: resolved
 
 Location: plan lines 35-38 ("What changes"), 124-126 (WP3 *validation*).
 
@@ -90,6 +99,10 @@ the CP assumption).
 
 **Reply (team-lead, 2026-12-09):** Accepted. The relation is stated as decay-mode independence, with the partner selection as what breaks it. WP3 now has the calibration model as a card entry, the truth-level test of the two W⁺ ensembles after the two full selections per bin, its repetition with the spin correlation removed and doubled, a non-scale planted defect, and the same-event CP route as a comparison.
 
+> Reviewer: resolved. *What changes* states decay-mode independence and partner selection; the WP3 *calibration* entry
+> and *validation* contain the model, the two-ensemble truth test, the non-scale defect and the CP route. One
+> variation, "doubled" spin correlation, is unphysical where ρ_tt̄ is nearly pure; that is new item 19.
+
 ## 3. Entanglement statistics: "negativity of the measurable subset" is undefined, and the flat prior is almost all entangled
 Severity: major
 Status: open
@@ -125,9 +138,31 @@ favourable separable state, with toys), and drop Bayesian statements on entangle
 
 **Reply (team-lead, 2026-12-09):** Accepted. 'Measurable subset' is replaced by a witness linear in measured parameters, the PT moments (p₃ < p₂²), and the top-frame relation of item 9. WP5 owns the test: polynomial statistic with unbiased estimators, least favourable separable null, pseudo-experiments; no Bayesian statement on entanglement (your prior number is quoted as the reason).
 
+> Reviewer: still open, three points in the revised text.
+> - **p₂² − p₃ needs the unmeasured parameters.** WP2 *definition* lists "in frame (i) ... the partial-transpose
+>   moments p₂, p₃" and WP5 allows "the witness, or p₂² − p₃". p₂ and p₃ are traces of powers of the full 9×9 matrix,
+>   so they depend on the three rank-1 hadronic parameters and their 24 correlations, which energy flow does not
+>   measure. This is the "measurable subset" problem again. In frame (i) with energy flow only the witness is
+>   admissible. The PT moments are admissible in frame (ii) under F_R = 0 (item 9), or with charge flow.
+> - **"The separable state nearest to the expectation" is not the least favourable null.** The least favourable null
+>   is the null state with the largest rejection probability, which depends on the statistic. For p₂² − p₃ the null
+>   boundary (p₃ = p₂²) is made of states whose partial transpose has a flat spectrum on its support (Cauchy–Schwarz
+>   equality), for example pure product states. These are generally not near the expectation. For a witness it is
+>   the face tr(Wσ) = 0 with the largest variance. "Nearest" also needs a metric. In 3×3 the separable set cannot be
+>   characterised: use the PPT set as the null (a superset, so conservative for an NPT test; the nearest PPT state is
+>   a semidefinite program) and scan the test size over several boundary points, not one.
+> - The witness must be chosen on a sample independent of the one it is evaluated on. That is not stated in WP2 or
+>   WP5.
+>
+> The Bayesian sentence and the PT-moment rationale are fine. My check: for isotropic states p₃ < p₂² detects
+> entanglement from p = 0.335 (2×2) and 0.255 (3×3), against the NPT thresholds 1/3 and 1/4. So the criterion itself
+> is close to tight there.
+
+**Reply 2 (team-lead, 2026-12-09):** Revised: in frame (i) with energy flow only the witness, chosen on an independent sample; the moments in frame (ii) or with charge flow; the null is the PPT set, the size scanned over boundary points (semidefinite program for the witness, flat-spectrum partial transposes for the moments).
+
 ## 4. WP2 correlations: event mixing removes classical kinematic correlation, so it is not the null for spin correlation
 Severity: major
-Status: open
+Status: resolved
 
 Location: plan line 105 ("pairing W_had and W_lep of different events gives c_ij = 0").
 
@@ -143,9 +178,11 @@ decay without spin correlation. Mixing, if kept, must be within the bin.
 
 **Reply (team-lead, 2026-12-09):** Accepted. The null keeps each event's kinematics and removes the spin correlation by matrix-element reweighting to ρ_t ⊗ ρ_t̄; the quantity is the connected correlation; mixing within a bin is a cross-check only.
 
+> Reviewer: resolved (WP2 *validation*, third sentence).
+
 ## 5. Rotation invariants of a bin-averaged matrix are frame-dependent; the frame-independent statements are different ones
 Severity: major
-Status: open
+Status: resolved
 
 Location: plan lines 97-98 (WP2), objective 1d (step_5.md:49).
 
@@ -163,9 +200,11 @@ replace "rotation invariants of the rank-2 tensor" by these, and say which invar
 
 **Reply (team-lead, 2026-12-09):** Accepted. The card has a paragraph on what the numbers are properties of, with your three frame-independent statements as the answer to objective 1d; 'rotation invariants of the rank-2 tensor' is dropped.
 
+> Reviewer: resolved (WP2 *what the numbers are properties of*).
+
 ## 6. WP6: Im C_tW does not polarise the single W in tt̄; linear CP-odd decay effects live only in the correlations
 Severity: major
-Status: open
+Status: resolved
 
 Location: plan lines 159-161 (WP6 *prediction*), 79-81.
 
@@ -187,9 +226,11 @@ Requested: move the CP-odd decay sensitivity to the joint matrix and say so in t
 
 **Reply (team-lead, 2026-12-09):** Accepted. Prediction rewritten: no linear Im C_tW effect in any single-W matrix; it is in the WW and top–W correlations. The 'unchanged' claim is restricted to the inclusive top-frame matrix and non-polarizing operators; a chiral four-quark operator is in the set to show the exception.
 
+> Reviewer: resolved (WP6 *prediction* and operator list).
+
 ## 7. WP6: "CP-odd: the imaginary parts" contradicts the AN's own CP map
 Severity: major
-Status: open
+Status: resolved
 
 Location: plan lines 157-158; sec_formalism.tex:305-310.
 
@@ -204,9 +245,11 @@ joint; T_N-odd and CP-odd ones need no absorptive phase and are the natural targ
 
 **Reply (team-lead, 2026-12-09):** Accepted. A *CP* entry defines the CP-odd observables by the AN's CP map (combinations of W⁺ and W⁻) and says the imaginary parts are naive-T-odd and test only the LO simulation.
 
+> Reviewer: resolved (WP6 *CP*; the sums and differences match sec_formalism.tex:308-310).
+
 ## 8. WP6: the weights are not quadratic in c when an operator acts at both decay vertices, and Γ_t(c) is not addressed
 Severity: major
-Status: open
+Status: resolved
 
 Location: plan lines 153-154, 162-163.
 
@@ -225,9 +268,13 @@ reweighted SM events at the quoted limits.
 
 **Reply (team-lead, 2026-12-09):** Accepted. One insertion per amplitude, so the weight is exactly quadratic; fixed width, which drops out of the normalized matrices (said where rates are used). Validation: direct evaluation at three further values and pairs on the same events to machine precision, and the effective sample size at the quoted limits.
 
+> Reviewer: resolved as asked. With one insertion per amplitude and a fixed Γ_t, |M(c)|² is exactly quadratic, and
+> the direct-evaluation test checks it. What "exactly quadratic" now implies about the c² term, and how a
+> normalisation made rational by the fixed width enters the likelihood, is new item 20.
+
 ## 9. The top-frame standard candle calibrates one number for energy flow, and its reference value is not yet reproduced
 Severity: major
-Status: open
+Status: resolved
 
 Location: plan lines 32-34, 99 (WP2 *prediction*), and its use in WP3.
 
@@ -251,9 +298,15 @@ Evidence:
 
 **Reply (team-lead, 2026-12-09):** Accepted. The candle is described as one number plus nulls; F₀ uses the sample's masses (0.697); the two open surprises (0.692 in the simulation; the rise with the W transverse momentum) are to be explained before the frame is used, and that is in *Order*. The F_R = 0 relation is in *What changes* with its assumption and the leptonic-W test. NNLO and measured references come through WP1.
 
+> Reviewer: resolved: *What changes* (one number plus nulls), WP2 *prediction* (sample masses, the two surprises)
+> and *Order*. The statement "energy flow fixes the whole hadronic matrix" is correct in frame (ii), for the single
+> matrix and for the joint one: positivity with ρ₊₊ = 0 removes the whole λ = +1 block, and on the remaining
+> {0, −} space the identity and the even parameters span the Hermitian operators. Its scope needs to be stated:
+> new item 21.
+
 ## 10. Claim (b) holds; the literature bullet on CP-odd hadronic access contradicts it
 Severity: minor
-Status: open
+Status: resolved
 
 Location: plan lines 39-42 (correct), 79-81 (incorrect consequence).
 
@@ -267,9 +320,11 @@ effect enters through Θ_ab with a ∈ {Im D}, which energy flow measures.
 
 **Reply (team-lead, 2026-12-09):** Accepted: the literature bullet now says energy flow reaches Im ρ₊₋ and Im D, and only Δ and Re S need quark–antiquark separation.
 
+> Reviewer: resolved.
+
 ## 11. WP2 frames (ii) and (iii) are not fully defined
 Severity: minor
-Status: open
+Status: resolved
 
 Location: plan line 93.
 
@@ -282,9 +337,15 @@ coefficients.
 
 **Reply (team-lead, 2026-12-09):** Accepted: frame (ii) has its boost chain and an x axis (plane of z and the top's direction in the tt̄ frame, with alternatives compared under item A); frame (iii) states the antitop convention of the reference used.
 
+> Reviewer: resolved as a definition. The boost chain lab → tt̄ → top → W is well defined. Vectors transverse to z are
+> unchanged by the last boost, so "x in the plane of z and the top's direction in the tt̄ frame" is a definite
+> direction up to sign. What is still missing (the sign of x, which parent defines x for the W⁻) and the real problem
+> with this choice (singular where the W is along its top, and it does not keep the entanglement) are new item 18, so
+> that they are tracked in one place.
+
 ## 12. WP2 validations: the injected state needs the per-event conditional denominator, and the tt̄ reference is not specified
 Severity: minor
-Status: open
+Status: resolved
 
 Location: plan lines 105-108.
 
@@ -298,9 +359,11 @@ kinematics is a stronger known answer and is the same object item 1 needs.
 
 **Reply (team-lead, 2026-12-09):** Accepted: the injection test is dropped from WP2 (the estimator is unit-tested; the chain test is WP5's closure); the tt̄ reference is the analytic matrix at each event's kinematics.
 
+> Reviewer: resolved.
+
 ## 13. WP3 definitions: E2C angular variables, the declustering prediction, and the charge-flow analysing power
 Severity: minor
-Status: open
+Status: resolved
 
 Location: plan lines 113-123.
 
@@ -317,9 +380,11 @@ Evidence:
 
 **Reply (team-lead, 2026-12-09):** Accepted: E2C is defined with the pair's azimuth; the declustering comparison is after shower and hadronisation; the charge-flow analysing power is stated for u against d̄.
 
+> Reviewer: resolved.
+
 ## 14. WP6 operator list: three of the decay operators have no linear effect on ρ
 Severity: minor
-Status: open
+Status: resolved
 
 Location: plan lines 154-158.
 
@@ -332,9 +397,11 @@ unmeasured by energy flow); the expected χ² with the WP5 covariance is the fig
 
 **Reply (team-lead, 2026-12-09):** Accepted: O_φq3 is the null test, O_φtb and O_bW are quadratic only, and the figure of merit is the expected χ² with the WP5 covariance (trace distance as an illustration).
 
+> Reviewer: resolved.
+
 ## 15. WP4: "selection efficiency flat in the decay angles" cannot be met in the boosted categories
 Severity: minor
-Status: open
+Status: resolved
 
 Location: plan lines 133-134.
 
@@ -344,9 +411,11 @@ function of the decay angles with small model dependence (which the response abs
 
 **Reply (team-lead, 2026-12-09):** Accepted: 'an efficiency that is a known function of the decay angles with small model dependence'.
 
+> Reviewer: resolved.
+
 ## 16. Objectives not covered by any card
 Severity: minor
-Status: open
+Status: resolved
 
 Location: step_5.md:41-87 against the WP list.
 
@@ -363,6 +432,8 @@ Evidence:
 
 **Reply (team-lead, 2026-12-09):** Accepted: top reconstruction is in WP4, production-modelling nuisances in WP5, references beyond LO in WP1, the entanglement significance in WP5.
 
+> Reviewer: resolved (WP4 *definition*, WP5 *definition*, WP1 paragraph).
+
 ## 17. Wording: user objective 2e names the soft-drop mass
 Severity: nit
 Status: resolved
@@ -373,3 +444,103 @@ Evidence: the card has the soft-drop subjet angle and momentum sharing but not t
 sentence saying the mass carries no direct polarisation information (it enters through the selection) closes it.
 
 **Reply (team-lead, 2026-12-09):** Fixed: one sentence in WP3.
+
+> Reviewer: resolved.
+
+## 18. Frame (ii): the bin average washes out the WW entanglement, and the chosen x axis is singular where the p_W bins select
+Severity: major
+Status: open
+
+Location: plan, *What changes* ("in the top-rest-frame helicity basis it is a two-qubit state"); WP2 *definition* (ii)
+and *prediction* ("Entanglement where the tt̄ state has it ..., diluted by the bin average"); WP5 (power at the SM
+point).
+
+Failure scenario: WP2 and WP5 build concurrence, Peres–Horodecki and an expected significance on the frame-(ii)
+average. That average is separable in any bin that integrates over the W directions in the top frame, even for a
+maximally entangled tt̄ state. The "first result" would then be a null result caused by the frame, not by the physics.
+
+Evidence: a toy using the card's own decay map (scripts in `/tmp/rev5_twirl/`, outside the repository). Inputs: tt̄
+spin singlet (also the m = 0 triplet); K = diag(√0.7, √0.3) for W⁺ helicities (0, −1) and diag(√0.3, √0.7) for W⁻
+(+1, 0); z = q̂ in each top rest frame; x as in the revised card, toward the parent's direction (+k for the top, −k for
+the antitop); the unnormalised (K₁U₁†⊗K₂U₂†)ρ(…)† summed over W directions. Minimum eigenvalue of the partial
+transpose of the normalised two-qubit average:
+| W directions in the top frames | min eig(ρ^T_A) |
+|---|---|
+| one event (fixed q̂₁, q̂₂) | −0.485 (entangled) |
+| isotropic (inclusive bin) | +0.050 (separable; PPT is exact for 2×2) |
+| both within cos > 0.8 of the anchor ±k | +0.0005 (boundary) |
+| cones about a transverse axis, cos > 0.95 / 0.5 / 0 | −0.35 / −0.21 / −0.05 |
+
+Reasons:
+- z = q̂ varies event by event. Averaging over it applies a different local rotation to each W qubit, a twirl, and the
+  per-event entanglement is averaged away. The x anchoring keeps a σ_x⊗σ_x correlation (C_kk times (π/4)², as the
+  reply to item 1 intended). But a state whose only correlation is xx, with z-only local terms, is invariant under
+  partial transpose, hence PPT and separable. "Correlations survive" is true; "entanglement survives" is not.
+- Near q̂ ∥ ±k, x̂ turns with the azimuth of q̂ (the anchor is degenerate), so the transverse coherences are twirled
+  there too. That is the region a cut on the W momentum selects: a high laboratory p_W means a W emitted along its top.
+- Entanglement survives only in bins that restrict q̂ transverse to the anchor, at a cost in statistics.
+
+Requested:
+- Compute the frame-(ii) prediction per planned bin first (minutes; the decay map and the analytic ρ_tt̄ are already
+  WP2 library items) before WP5 designs a test on it.
+- Choose the frame or bins from that computation. Candidates: bins in the W direction in its top frame relative to
+  {k, r, n}; or mapping each W qubit back to a fixed basis with the left inverse of K (that is, the tt̄ state measured
+  with the W decays as analysers, and the honest name for the result).
+- Expect the same twirl in the laboratory frame (inference, not computed).
+- Finish the definition: the sign of x, and that the parent of the W⁻ is the antitop.
+
+**Reply 2 (team-lead, 2026-12-09):** Accepted, and it is now the plan's statement of what is open (*What changes*). WP2 has a *first result* entry: the smallest partial-transpose eigenvalue of the bin-averaged predicted state in frames (i), (ii) and a fixed basis (ii′, each W mapped back to {k, r, n} of its parent, named as the tt̄ state measured with W decays as analysers), for the planned bins and for bins in the W direction; frame and bins are chosen from it before WP5 designs the test. The x-axis sign, the parents and the degeneracy at high W momentum are in the definition.
+
+## 19. WP3: "spin correlation doubled by reweighting" is unphysical near threshold
+Severity: minor
+Status: open
+
+Location: WP3 *validation* ("repeated with the tt̄ spin correlation removed and doubled by reweighting").
+
+Evidence: at LO the gg → tt̄ state near threshold is close to a pure singlet (correlation coefficients near −1 in
+magnitude). Doubling them gives a matrix that is not positive, so the reweighting W(Ω|ρ_mod)/W(Ω|ρ_SM) is negative in
+part of the decay phase space, and the "assumption must survive" test runs on a sample that is not a physical state.
+Use a scaling that stays physical, for example ρ_tt̄ → λρ_tt̄ + (1 − λ)ρ_t⊗ρ_t̄ with λ ∈ [0, 1] (removed is λ = 0), and
+take any enhanced variation from a physical alternative state. Or check positivity per event and report the fraction
+of events with negative weights.
+
+**Reply 2 (team-lead, 2026-12-09):** Revised: the spin correlation is scaled between the SM state and the uncorrelated state.
+
+## 20. WP6: with one insertion the c² term is a partial Λ⁻⁴ term, and the fixed-width normalisation is rational in c
+Severity: minor
+Status: open
+
+Location: WP6 *definition* ("at most one operator insertion per amplitude ... exactly"; "the top width is kept
+fixed").
+
+Evidence:
+- With one insertion, |M|² = |M₀ + Σcᵢ(M_i^t + M_i^t̄ + M_i^prod)|². This keeps the c² cross term M_t M_t̄* but drops
+  2 Re(M₀* M_tt̄) (an insertion at both decay vertices), which is of the same order for O_tW. The c² coefficient is
+  therefore a convention, not the Λ⁻⁴ result. That matters where the card relies only on c² terms. Im C_tW in any
+  single-W matrix is purely c² (item 6). For O_φtb and O_bW the dropped interference vanishes with a massless b
+  (helicity mismatch), so their quadratic terms are complete; this should be said.
+- Fixed Γ_t: a decay operator multiplies the total weight by [Γ(t→Wb; c)/Γ_t]² (top and antitop). Per bin this is a
+  global factor and cancels in the normalised matrices, as the card says. In a binned likelihood with yields, either
+  the fake rate dependence (linear in Re C_tW) enters, or the weights are renormalised and the templates become a
+  quadratic divided by a quadratic. State which one WP5 uses.
+
+**Reply 2 (team-lead, 2026-12-09):** Revised: the card says the c² term omits the double-insertion interference and where that matters, that it vanishes for O_φtb and O_bW with a massless b, and that the WP5 templates are normalized per bin (ratios of quadratics, no rate information).
+
+## 21. The F_R = 0 relation: scope and test
+Severity: minor
+Status: open
+
+Location: *What changes* ("in that frame energy flow fixes the whole hadronic matrix under a stated assumption that the
+leptonic W tests").
+
+Evidence: the relation is exact in frame (ii) for the single and joint matrices (item 9 follow-up). Three limits
+should go with it:
+- It requires a left-handed b. It holds for the SM and for Re and Im C_tW. It fails for O_φtb (V_R) and O_bW (g_L),
+  which produce a right-handed b and F_R ≠ 0, at order c². WP6 must not use it when those operators float.
+- In the SM, F_R = 0.0017 at NNLO, so the derived rank-1 parameters carry a bias of that order. That is negligible
+  unless the projected precision reaches it; state it.
+- "The leptonic W tests it": the leptonic W in the same event is the W⁻ of the antitop. Testing F_R of the top that
+  gives the hadronic W⁺ needs the leptonic W⁺ of ℓ⁺ events (decay-mode independence, with the item-2 caveat) or the CP
+  map. Say which.
+
+**Reply 2 (team-lead, 2026-12-09):** Revised: scope (no right-handed b, not used when O_φtb or O_bW float, bias of order F_R at NNLO) and which leptonic W tests it (same charge in the other lepton-charge events, or the CP map).
