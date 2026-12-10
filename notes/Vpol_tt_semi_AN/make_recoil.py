@@ -20,7 +20,8 @@ import numpy as np
 
 import anNumbers
 import make_estimators as me
-from bvana import polar, spin
+import records as rec
+from bvana import closure, polar, spin
 
 VARIATIONS = [('', 'Pythia CP5 (nominal)'), ('recoilRF1', 'Pythia, RF recoil option 1'),
               ('noMEC', 'Pythia, no ME corrections'), ('globalRecoil', 'Pythia, global recoil'),
@@ -47,31 +48,31 @@ def wShift(d, k):
 def main():
     numbers, rows = {}, []
     d = me.withVariants('', hp=True)
-    k = me.selection(d, 'E3d', me.EVEN_EST)
-    g = me.cols(d, 'E3d', me.EVEN_EST, k)
+    k = rec.selection(d, 'E3d', rec.EVEN_EST)
+    g = rec.cols(d, 'E3d', rec.EVEN_EST, k)
     w = d['w'][k]
-    r, _ = me.halves(None)
-    v0 = me.fitShift(d, k, g, w, w, r)
+    r, _ = rec.halves(None)
+    v0 = rec.fitShift(d, k, g, w, w, r)
     rng = np.random.default_rng(41)
     for tag, lab in VARIATIONS:
         dv = d if tag == '' else me.withVariants(tag, hp=True)
         if dv is None:
             continue
-        kv = me.selection(dv, 'E3d', me.EVEN_EST)
+        kv = rec.selection(dv, 'E3d', rec.EVEN_EST)
         dpt, ang = wShift(dv, kv) if 'V_pt_shower' in dv else (np.nan, np.nan)
         thS, phS = dv['thetaStar_shower'][kv], dv['phiStar_shower'][kv]
         thH, phH = dv['thetaStar'][kv], dv['phiStar'][kv]
         dRho = spin.extract(thS, phS, 1.0)[0][1] - spin.extract(thH, phH, 1.0)[0][1]
-        sh = me.fitShift(d, k, g, w, w, r, dv, kv, me.cols(dv, 'E3d', me.EVEN_EST, kv)) - v0 if tag else np.zeros(5)
+        sh = rec.fitShift(d, k, g, w, w, r, dv, kv, rec.cols(dv, 'E3d', rec.EVEN_EST, kv)) - v0 if tag else np.zeros(5)
         err = np.zeros(5)
         if tag:
             reps = []
             for _ in range(NBOOT):
-                b = me.lheBootstrap([d['lheRow'], dv['lheRow']], rng)
+                b = closure.pairedPoisson([d['lheRow'], dv['lheRow']], rng)
                 wb = w * b(d['lheRow'][k])
                 dvb = dict(dv, w=dv['w'] * b(dv['lheRow']))
-                reps.append(me.fitShift(d, k, g, wb, wb, r, dvb, kv, me.cols(dv, 'E3d', me.EVEN_EST, kv)) -
-                            me.fitShift(d, k, g, wb, wb, r))
+                reps.append(rec.fitShift(d, k, g, wb, wb, r, dvb, kv, rec.cols(dv, 'E3d', rec.EVEN_EST, kv)) -
+                            rec.fitShift(d, k, g, wb, wb, r))
             err = np.std(reps, axis=0, ddof=1)
         idx = [polar.EVEN.index(p) for p in SHOW]
         cells = ['%.3f' % dpt, '%.1f' % (1000 * ang), '%+.4f' % dRho] + \

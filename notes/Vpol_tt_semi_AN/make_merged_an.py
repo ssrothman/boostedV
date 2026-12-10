@@ -1,7 +1,7 @@
 """The fully merged regime: the hadronic W inside a merged top jet, against resolved W jets, in tt l+jets with top
 pT > 450 GeV at generator level.
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis). Inputs: vpolcommon.RECORDS/TTsemi_pt450_merged.npz
+Environment: mambaforge dev (PYTHONPATH=<repo>/analysis). Inputs: records.RECORDS/TTsemi_pt450_merged.npz
 (analysis/studies/vpol/make_merged.py), TTsemi_pt450_jets.npz, _variants.npz, _tt.npz, _truth.npz, _meta.json.
 Categories per hadronic top (|eta_W| < 2.4): 'merged' (an AK8 jet holds the b and both W quarks: the W candidate is a
 pair of its three exclusive kT subjets, chosen by the pair mass closest to M_W, or as the two subjets away from the
@@ -9,7 +9,7 @@ true b: an ideal subjet b tag) and 'resolved' (an AK8 W jet with the b outside, 
 Per category and W charge: the fraction of tops, the purity of the W candidate (both subjets on the W quarks), the
 correlation of the estimators with their true harmonics, and the statistical precision of the even parameters (odd fixed)
 (linear moments, response by reweighting the hard-process decay angles (ttcommon.hpByEvent) with the charge's production
-rho of all hadronic W with |eta| < 2.4 as reference; debiased information of bvana.polar) per ttcommon.LUMI.
+rho of all hadronic W with |eta| < 2.4 as reference; debiased information of bvana.polar) per records.LUMI.
 Outputs: merged_table.tex, numbers_merged.tex, <figures>/merged_fraction.pdf/png (fraction of hadronic tops per
 category against the top pT; binomial errors).
 """
@@ -21,28 +21,17 @@ import numpy as np
 import anNumbers
 import anPaths
 import cmsplot
-import make_estimators as me
+import records as rec
 import ttcommon as tc
 import vpolcommon as vc
 from bvana import polar
 
 SAMPLE = 'TTsemi_pt450'
 TOP_BINS = [450, 550, 700, 1000, 1500]
-EVEN = ('P2', 'cos2phi', 'sin2phi', 'sDcos', 'sDsin', 'D_cos', 'D_sin')
-NAMES = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\\Im D$', '$\\Delta$', '$\\Re S$',
-         '$\\Im S$']
-
-
-def loadMerged():
-    with np.load(vc.fetch(SAMPLE + '_merged.npz')) as f:
-        d = {k: f[k] for k in f.files}
-    m = vc.meta(SAMPLE)
-    d['w'] = np.full(len(d['event']), m['sigma_pb'] * 1e3 * vc.LUMI / m['nEvents'])
-    return d
 
 
 def precision(g, th, ph, w, rgen, event, rng=np.random.default_rng(31)):
-    """Debiased precision (bvana.polar) of the even parameters, odd ones fixed, at the yield per ttcommon.LUMI; response
+    """Debiased precision (bvana.polar) of the even parameters, odd ones fixed, at the yield per records.LUMI; response
     from all candidates. Returns 8 values, nan for the odd parameters (not fitted)."""
     free = polar.EVEN
     ok = np.all(np.isfinite(g), axis=0) & np.isfinite(th) & np.isfinite(ph)
@@ -50,19 +39,17 @@ def precision(g, th, ph, w, rgen, event, rng=np.random.default_rng(31)):
     one = np.ones(len(w))
     resp = polar.responseMatrix(g, th, ph, one, rgen, w)
     reps = polar.responseReplicas(g, th, ph, one, rgen, w, nboot=30, rng=rng)
-    dg = g - np.average(g, axis=1, weights=w)[:, None]
-    cov = (dg * w) @ dg.T / w.sum() / w.sum()
-    sig = polar.precisionFromInformation(polar.debiasedInformation(resp, reps, polar.paramsToTheta(rgen), cov, free))
+    sig = polar.precisionFromInformation(polar.debiasedInformation(resp, reps, polar.paramsToTheta(rgen),
+                                                                   polar.dataCov(g, w), free))
     return np.concatenate([sig, np.full(8 - len(sig), np.nan)])
 
 
 def main():
     cmsplot.style()
-    m = loadMerged()
-    tt = tc.loadTT(SAMPLE)
-    jets = vc.loadSample(SAMPLE)
-    v = vc.loadSample(SAMPLE, 'variants')
-    jets.update({k: x for k, x in v.items() if k not in ('event', 'jetIdx', 'w')})
+    m = rec.load(SAMPLE, 'merged')
+    tt = rec.loadTT(SAMPLE)
+    jets = rec.loadSample(SAMPLE)
+    rec.mergeAligned(jets, SAMPLE)
     numbers, rows = {}, []
     # fractions per top pT (all hadronic tops with |eta_W| < 2.4)
     inAcc = np.abs(tt['Wh_eta']) < 2.4
@@ -94,7 +81,7 @@ def main():
         km = (np.sign(m['tt_Wh_id']) == sgn) & (np.abs(m['tt_Wh_eta']) < 2.4)
         thM, phM = tc.hpByEvent(SAMPLE, m['event'][km])
         for choice, name in (('mass', 'merged, $m_{jj}$ closest to $M_W$'), ('bTruth', 'merged, ideal subjet $b$ tag')):
-            g = np.concatenate([np.array([m['%s__%s' % (choice, e)][km] for e in EVEN]),
+            g = np.concatenate([np.array([m['%s__%s' % (choice, e)][km] for e in rec.EVEN_EST]),
                                 np.array([m['%s__Q_%s' % (choice, e)][km] for e in polar.CHARGE_ESTIMATORS])])
             c = np.cos(thM)
             okc = np.isfinite(c) & np.isfinite(g[0])
@@ -102,7 +89,7 @@ def main():
             cats.append((name, g, thM, phM, m['w'][km], m['event'][km], m['%s_correct' % choice][km].mean(), r,
                          km.sum()))
         kr = res & (np.sign(jets['V_id']) == sgn) & ~np.isin(jets['event'], m['event'])
-        gR = np.concatenate([me.cols(jets, 'E3d', me.EVEN_EST, kr), me.cols(jets, 'Qk0.5', polar.CHARGE_ESTIMATORS,
+        gR = np.concatenate([rec.cols(jets, 'E3d', rec.EVEN_EST, kr), rec.cols(jets, 'Qk0.5', polar.CHARGE_ESTIMATORS,
                                                                             kr)])
         thR, phR = tc.hpByEvent(SAMPLE, jets['event'][kr])
         c = np.cos(thR)
@@ -136,12 +123,10 @@ def main():
                 numbers['merged%sPurity%s' % (key, charge)] = '%.0f' % (100 * pur)
             numbers['merged%sCorrPTwo%s' % (key, charge)] = '%.2f' % r
         rows.append('\\addlinespace')
-    with open('merged_table.tex', 'w') as f:
-        f.write('%% Generated by make_merged_an.py; do not edit.\n\\resizebox{\\textwidth}{!}{\\begin{tabular}{llrcc' +
-                'c' * 8 + '}\n\\toprule\n')
-        f.write('$W_h$ & category & jets & purity & $r(\\hat P_2)$ & \\multicolumn{8}{c}{$\\sigma$ (%g fb$^{-1}$)} '
-                '\\\\\n & & & & & %s \\\\\n\\midrule\n' % (tc.LUMI, ' & '.join(NAMES)))
-        f.write('\n'.join(rows[:-1]) + '\n\\bottomrule\n\\end{tabular}}\n')
+    anNumbers.writeTable('merged_table.tex', 'llrcc' + 'c' * 8,
+                         '$W_h$ & category & jets & purity & $r(\\hat P_2)$ & \\multicolumn{8}{c}{$\\sigma$ (%g fb$^{-1}$)} '
+                         '\\\\\n & & & & & %s \\\\' % (rec.LUMI, ' & '.join(rec.THETA_TEX)), rows[:-1], __file__,
+                         resize=True)
     anNumbers.writeNumbers('numbers_merged.tex', numbers, __file__)
 
 

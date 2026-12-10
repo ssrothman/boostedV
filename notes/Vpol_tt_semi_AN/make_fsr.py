@@ -20,6 +20,7 @@ import numpy as np
 
 import anNumbers
 import make_estimators as me
+import records as rec
 import vpolcommon as vc
 from bvana import polar
 
@@ -43,14 +44,14 @@ def main():
         models[tag] = (dz, kz)
     d = models[''][0]
     k = vc.channelSelection(ch, d) & vc.bosonJets(ch, d) & (d['V_pt'] >= PT[0]) & (d['V_pt'] < PT[1])
-    g = me.cols(d, 'E3d', me.EVEN_EST, slice(None))
+    g = rec.cols(d, 'E3d', rec.EVEN_EST, slice(None))
     k &= np.all(np.isfinite(g), axis=0) & np.isfinite(d['halo__zsum'])
     r = vc.productionRho(ch, vc.load(ch, 'truth'), *PT)[0]
     w = d['w'][k]
     names = vc.meta(ch)['psWeightNames']
     wUp, wDn = (w * d['PSWeight'][k, names.index(n)] for n in ('fsr.murfac=0.5', 'fsr.murfac=2.0'))
     G = g[:, k]
-    v = {lab: me.fitShift(d, k, G, w, ww, r) for lab, ww in (('up', wUp), ('dn', wDn))}
+    v = {lab: rec.fitShift(d, k, G, w, ww, r) for lab, ww in (('up', wUp), ('dn', wDn))}
     dRho = (v['up'][0] - v['dn'][0]) / 2
     numbers['fsrDRho' + ch] = '%.3f' % abs(dRho)
     for lab, f in OBS:

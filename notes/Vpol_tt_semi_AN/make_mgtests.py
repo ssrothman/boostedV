@@ -7,7 +7,7 @@ unpolarized samples without truncation, and the nominal unpolarized chain (TTsem
 meta.json); and the exactness of MadGraph's polarized matrix elements (gen/me_purity.py).
 
 Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this directory>).
-Inputs: vpolcommon.RECORDS/TTsemi_WT_lhe.npz and me_purity.json; /uscms_data/d3/srothman/vpolgen/<variant>/Events/run_01/
+Inputs: records.RECORDS/TTsemi_WT_lhe.npz and me_purity.json; /uscms_data/d3/srothman/vpolgen/<variant>/Events/run_01/
 unweighted_events.lhe.gz for the variants (100k-200k events each) and the *_notrunc samples; the records
 TTsemi_tmpl{0,1,3}_lhe.npz.
 Outputs: numbers_mgtests.tex.
@@ -20,7 +20,7 @@ import numpy as np
 
 import anNumbers
 import lheTruth as L
-import vpolcommon as vc
+import records as rec
 from bvana import polar, spin
 
 VARIANTS = {'TTsemi_WT_rep': 'Rep', 'TTsemi_WT_sde2': 'Sde', 'TTsemi_WT_cut120': 'Cut', 'TTsemi_WT_nohr': 'Nohr',
@@ -69,7 +69,7 @@ def shapeChi2(d, transverse):
 
 def main():
     numbers = {}
-    d = dict(np.load(vc.fetch('TTsemi_WT_lhe.npz')))
+    d = rec.loadLHE('TTsemi_WT')
     for frame, key in (('F', 'F'), ('top', 'Top'), ('lab', 'Lab')):
         v, e = rho00(d, frame)
         numbers['mgFrame' + key] = '%.3f' % v
@@ -95,15 +95,14 @@ def main():
         v, e = rho00(lhe(s), 'F')
         numbers['mg' + key] = '%.4f' % v
         numbers['mgErr' + key] = '%.4f' % e
-    v, e = rho00({k: np.concatenate([x[k] for x in [dict(np.load(vc.fetch(c + '_lhe.npz')))
-                                                         for c in CHAIN]]) for k in d}, 'F')
+    v, e = rho00({k: np.concatenate([x[k] for x in [rec.loadLHE(c) for c in CHAIN]]) for k in d}, 'F')
     numbers['mgChainTrunc'], numbers['mgErrChainTrunc'] = '%.4f' % v, '%.4f' % e
-    sig = {k: vc.meta(s)['sigma_pb'] for k, s in (('L', 'TTsemi_W0'), ('T', 'TTsemi_WT'), ('All', 'TTsemi_chain'))}
+    sig = {k: rec.meta(s)['sigma_pb'] for k, s in (('L', 'TTsemi_W0'), ('T', 'TTsemi_WT'), ('All', 'TTsemi_chain'))}
     for k in ('L', 'T', 'All'):
         numbers['mgSigma' + k] = '%.2f' % sig[k]
     numbers['mgRatioT'] = '%.3f' % (sig['T'] / sig['All'])
     numbers['mgRatioL'] = '%.3f' % (sig['L'] / sig['All'])
-    pur = json.load(open(vc.fetch('me_purity.json')))
+    pur = json.load(open(rec.fetch('me_purity.json')))
     numbers['mgMeExactT'] = anNumbers.power10(pur['T'])
     numbers['mgMeExactL'] = anNumbers.power10(pur['L'])
     numbers['mgMePoints'] = '%d' % pur['T_points']

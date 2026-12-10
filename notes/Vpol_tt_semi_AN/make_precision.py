@@ -29,7 +29,7 @@ import sys
 import numpy as np
 
 import anNumbers
-import make_estimators as me
+import records as rec
 import ttcommon as tc
 from bvana import joint, polar, spin
 
@@ -257,8 +257,8 @@ def main():
     numbers, rows, jrows, oddAll, binRows = {}, [], [], [], []
     d = load()
     numbers['precNTempl'] = '%d' % len(d['w'])
-    E = me.cols(d, 'E3d', me.EVEN_EST, slice(None))
-    Q = me.cols(d, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))
+    E = rec.cols(d, 'E3d', rec.EVEN_EST, slice(None))
+    Q = rec.cols(d, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))
     thl, phl = tc.leptonicAngles(d, 'small')
     ok = np.all(np.isfinite(E), axis=0) & np.all(np.isfinite(Q), axis=0) & np.isfinite(thl) & np.isfinite(phl)
     d = {k: v[ok] for k, v in d.items()}
@@ -407,7 +407,7 @@ def closerAngles(d):
     lep, nu, _, nuIsF = tc.leptonicSide(d)
     pz1, pz2, _ = neutrino.solutions(lep, nu[1], nu[2], tc.MW)
     nr = neutrino.p4(nu[1], nu[2], np.where(np.abs(pz1 - nu[3]) < np.abs(pz2 - nu[3]), pz1, pz2))
-    return tc.anglesOf(lep + nr, np.where(nuIsF, nr, lep))
+    return spin.helicityAnglesP4(lep + nr, np.where(nuIsF, nr, lep))
 
 
 def fmtRange(x):

@@ -3,7 +3,7 @@ generator-level one for the same population (make_containment, contSigRhoZeroWin
 calculation of make_containment repeated with one detector-level condition at a time, per W charge:
   nominal   as make_containment (templates: even events of TTsemi_chain; data yield of that sample);
   plain     the same without debiasing (sigma from the projected covariance, no template noise subtracted);
-  sel       the data yield scaled to that of the same jets after the generator-level event selection (ttcommon.loadHP:
+  sel       the data yield scaled to that of the same jets after the generator-level event selection (records.loadHP:
             genSelection with the window; contained W jets of the charge, hard-process W in PT_RANGE and |eta| < 2.4);
   yield     the data yield scaled to the detector-level yield (fsYield<ch>Mass);
   templ     in addition, the templates subsampled to the detector-level template count (half of fsNJets<ch>Mass, the even
@@ -21,6 +21,7 @@ import numpy as np
 
 import anNumbers
 import make_containment as mc
+import records as rec
 import ttcommon as tc
 from bvana import polar, spin
 
@@ -39,9 +40,7 @@ def sigmas(g, th, ph, wt, A, r0, t0, yieldScale, rng, nTempl=None):
     T = np.zeros(len(A), bool)
     T[idx] = True
     resp = polar.responseMatrix(g[:, T], th[T], ph[T], np.ones(T.sum()), r0, wt[T])
-    gB, wB = g[:, ~A], wt[~A]
-    dg = gB - np.average(gB, axis=1, weights=wB)[:, None]
-    cov = (dg * wB) @ dg.T / wB.sum() / (wt.sum() * yieldScale)
+    cov = polar.dataCov(g[:, ~A], wt[~A], nData=wt.sum() * yieldScale)
     reps = polar.responseReplicas(g[:, T], th[T], ph[T], np.ones(T.sum()), r0, wt[T], nboot=30, rng=rng)
     deb = polar.precisionFromInformation(polar.debiasedInformation(resp, reps, t0, cov, polar.EVEN))
     plain = np.sqrt(np.diag(polar.projectedCov(resp, t0, cov, polar.EVEN)))
@@ -55,12 +54,12 @@ def main():
     fs = anNumbers.readNumbers('numbers_fullsim.tex')
     kNorm = XS_NNLO_EMU / float(anNumbers.readNumbers('numbers_gensamples.tex')['gsXsecIncl'])
     d = tc.loadJets(mc.SAMPLE, variants=False)
-    g = np.array([d['jet_all_' + e] for e in mc.EST], dtype=float)
+    g = np.array([d['jet_all_' + e] for e in rec.EVEN_EST], dtype=float)
     ok = np.all(np.isfinite(g), axis=0)
     d = {k: v[ok] for k, v in d.items()}
     g = g[:, ok]
-    win = (d['jet_sdMass'] > mc.WINDOW[0]) & (d['jet_sdMass'] < mc.WINDOW[1])
-    hp = tc.loadHP(mc.SAMPLE, variants=False)
+    win = (d['jet_sdMass'] > rec.WINDOW[0]) & (d['jet_sdMass'] < rec.WINDOW[1])
+    hp = rec.loadHP(mc.SAMPLE, variants=False)
     numbers, rng = {}, np.random.default_rng(41)
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         k = win & d['contained'] & (np.sign(d['V_id']) == sgn)
@@ -71,7 +70,7 @@ def main():
         A = d['event'][k] % 2 == 0
         detYield, detTempl = float(fs['fsYield%sMass' % ch]), int(fs['fsNJets%sMass' % ch]) // 2
         scale = detYield / wt.sum()
-        inWin = (hp['hp_Wh_pt'] >= tc.PT_RANGE[0]) & (hp['hp_Wh_pt'] < tc.PT_RANGE[1]) & (np.abs(hp['hp_Wh_eta']) < 2.4)
+        inWin = (hp['hp_Wh_pt'] >= rec.PT_RANGE[0]) & (hp['hp_Wh_pt'] < rec.PT_RANGE[1]) & (np.abs(hp['hp_Wh_eta']) < 2.4)
         selYield = hp['w'][hp['contained'] & (np.sign(hp['V_id']) == sgn) & inWin].sum()
         deb, plain, _ = sigmas(gk, th, ph, wt, A, r0, t0, 1.0, rng)
         debS = sigmas(gk, th, ph, wt, A, r0, t0, selYield / wt.sum(), rng)[0]

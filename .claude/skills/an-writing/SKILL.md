@@ -35,7 +35,8 @@ It stamps the code state (the script, what it imports, its inputs in the reposit
 `submit_an.py` refuses a script without a current stamp (`--skip-quick "<reason>"` overrides and is recorded in the
 job directory) and prints the arguments of the quick run next to the submitted ones: a mode that the quick run did
 not exercise is not validated. A script too slow for it needs reduced arguments or a subsample mode (`VPOL_QUICK`
-is set in the run).
+is set in the run; the loaders of `analysis/studies/vpol/records.py` then read the events with event % 10 == 0,
+weights scaled by 10).
 
 ## Long scripts on condor
 A `make_*.py` that runs longer than a few minutes goes to condor with `<AN>/submit_an.py` (its docstring has the

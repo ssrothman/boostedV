@@ -3,19 +3,17 @@ products) decay angles of the same events. The shower moves the W (it absorbs th
 its top), and the decay products move with it, so the helicity angles change.
 
 Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this directory>).
-Inputs: vpolcommon.RECORDS/<sample>_{lhe,tt}.npz for the samples of SAMPLES (events paired by lheTruth.match).
+Inputs: records.RECORDS/<sample>_{lhe,tt}.npz for the samples of SAMPLES (events paired by lheTruth.match).
 Per sample: the fraction of events paired, the median and 99% quantile of |Delta cos theta| (lab helicity frame), and
 the shift of rho_00 (lab frame, both charges) from the hard-process to the shower-level angles, with its statistical
 uncertainty from the paired differences.
 Outputs: numbers_truthdef.tex.
 """
-import os
-
 import numpy as np
 
 import anNumbers
 import lheTruth as L
-import vpolcommon as vc
+import records as rec
 from bvana import spin
 
 SAMPLES = {'TTsemi_chain': 'Chain', 'TTsemi_W0': 'Long', 'TTsemi_WT': 'Trans'}
@@ -24,8 +22,8 @@ SAMPLES = {'TTsemi_chain': 'Chain', 'TTsemi_W0': 'Long', 'TTsemi_WT': 'Trans'}
 def main():
     numbers = {}
     for s, key in SAMPLES.items():
-        lhe = dict(np.load(vc.fetch(s + '_lhe.npz')))
-        tt = dict(np.load(vc.fetch(s + '_tt.npz')))
+        lhe = rec.loadLHE(s)
+        tt = rec.loadTT(s)
         iL, iT = L.match(lhe, tt)
         th, _ = spin.helicityAnglesP4(L.p4(lhe, 'Wh')[:, iL], L.p4(lhe, 'Wh_f')[:, iL])
         cL, cS = np.cos(th), tt['Wh_cosTheta'][iT]

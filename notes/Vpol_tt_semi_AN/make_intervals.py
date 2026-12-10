@@ -31,8 +31,8 @@ import os
 import numpy as np
 
 import anNumbers
-import make_estimators as me
 import make_precision as mp
+import records as rec
 import ttcommon as tc
 from bvana import intervals, polar
 
@@ -149,8 +149,8 @@ CONFS = {'Even': polar.EVEN, 'All': polar.THETA}
 def data(samples, ch):
     mp.TEMPLATES = samples
     d = mp.load()
-    E = me.cols(d, 'E3d', me.EVEN_EST, slice(None))
-    Q = me.cols(d, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))
+    E = rec.cols(d, 'E3d', rec.EVEN_EST, slice(None))
+    Q = rec.cols(d, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))
     ok = np.all(np.isfinite(E), axis=0) & np.all(np.isfinite(Q), axis=0)
     sgn = 1 if ch == 'plus' else -1
     k = ok & (np.sign(d['V_id']) == sgn)

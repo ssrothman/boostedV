@@ -49,7 +49,7 @@ import numpy as np
 import anNumbers
 import anPaths
 import cmsplot
-import make_estimators as me
+import records as rec
 import ttcommon as tc
 from bvana import intervals, joint, polar, spin
 
@@ -84,8 +84,8 @@ def load(samples):
 
 
 def linear(d):
-    return np.concatenate([me.cols(d, 'E3d', me.EVEN_EST, slice(None)),
-                           me.cols(d, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))])
+    return np.concatenate([rec.cols(d, 'E3d', rec.EVEN_EST, slice(None)),
+                           rec.cols(d, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))])
 
 
 def quadratic(g):
@@ -94,7 +94,7 @@ def quadratic(g):
 
 
 def features(d):
-    extra = [me.cols(d, 'Qk%g' % k, polar.CHARGE_ESTIMATORS, slice(None)) for k in (0.3, 1.0)]
+    extra = [rec.cols(d, 'Qk%g' % k, polar.CHARGE_ESTIMATORS, slice(None)) for k in (0.3, 1.0)]
     kin = np.array([d['jet_pt'], d['jet_eta'], d['jet_mass'], d['jet_sdMass'], d['jet_all_M2']], dtype=float)
     return np.concatenate([linear(d)] + extra + [kin])
 

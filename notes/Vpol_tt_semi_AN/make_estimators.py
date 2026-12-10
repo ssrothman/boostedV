@@ -4,13 +4,13 @@ finite-boost forms, charge-weight exponents) by statistical precision and by sen
 hadronisation model.
 
 Environment: coffea container (condor, submit_an.py) or mambaforge dev (PYTHONPATH=<repo>/analysis:
-<repo>/analysis/studies/vpol:<this directory>). Inputs: vpolcommon.RECORDS/TTsemi_tmpl{0..9}_r4[_<variation>]_{jets,
+<repo>/analysis/studies/vpol:<this directory>). Inputs: records.RECORDS/TTsemi_tmpl{0..9}_r4[_<variation>]_{jets,
 variants,wide,tt,lhe}.npz (the 4M-event nominal and its variations from the same LHE events; slim_records.py).
 Variants that exist only in the variation samples (added after the nominal production) are evaluated on the reseeded
 nominal.
-Method: W jets among the candidates of the generator-level selection (ttcommon.genSelection: leading jet, soft-drop mass
-window), 200 < pT_W < 450 GeV; nominal sample with the hard-process truth (ttcommon.loadHP), response reference = the
-production rho (ttcommon.productionRhoHP); statistical precision at the expected yield per vpolcommon.LUMI = 100 fb^-1
+Method: W jets among the candidates of the generator-level selection (records.genSelection: leading jet, soft-drop mass
+window), 200 < pT_W < 450 GeV; nominal sample with the hard-process truth (records.loadHP), response reference = the
+production rho (records.productionRhoHP); statistical precision at the expected yield per records.LUMI = 100 fb^-1
 (LO cross section, generator level) from the debiased information (bvana.polar, 20 template replicas).
 - Even (energy-flow) variants: both W charges pooled (the energy flow does not distinguish q from qbar, so the pooled
   reweighting is exact for these estimators). FSR: response recomputed with the shower weights (x2, x1/2), largest shift
@@ -22,7 +22,6 @@ production rho (ttcommon.productionRhoHP); statistical precision at the expected
 Outputs: estimators_table_even.tex, estimators_table_odd.tex, estimators_table_stage.tex, numbers_estimators.tex,
 <figures>/estimators_lo_gamma.pdf/png.
 """
-import os
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -30,11 +29,11 @@ import numpy as np
 import anNumbers
 import anPaths
 import cmsplot
-import ttcommon as tc
+import records as rec
 import vpolcommon as vc
-from bvana import polar
+from bvana import closure, polar
+from records import EVEN_EST, cols, fitShift, hasCols, selection
 
-EVEN_EST = ('P2', 'cos2phi', 'sin2phi', 'sDcos', 'sDsin', 'D_cos', 'D_sin')
 EXACT_EST = ('P2x', 'cos2phi', 'sin2phi', 'sDx_cos', 'sDx_sin', 'Dx_cos', 'Dx_sin')
 SHOW = ('rho_00', 'Re_rho_pm', 'Re_D')
 # (label, column prefix, estimator names); the first is the nominal of the AN
@@ -73,10 +72,7 @@ ODD_VARIANTS = [('$\\kappa=%g$' % k, 'Qk%g' % k) for k in (0.0, 0.2, 0.3, 0.5, 0
     ('$\\kappa=0.5$, $\\pt$ weights', 'Qk0.5ptw'), ('$\\kappa=0$, $\\pt>1\\GeV$', 'Qk0pt1'),
     ('$\\kappa=0$, $\\pt>2\\GeV$', 'Qk0pt2'), ('$\\kappa=0$, $\\pt>4\\GeV$', 'Qk0pt4'),
     ('two subjets, subjet charges', 'decl2Q')]
-# the 4M-event nominal (ten LHE samples) and its variations, each showered from the same LHE events
-NOMINAL = ['TTsemi_tmpl%d_r4' % k for k in range(10)]
-CH = NOMINAL[0]
-PT = (200, 450)
+CH = rec.NOMINAL_4M[0]
 HAD = (('reseed', 'reseed'), ('CP5CR2', 'CP5-CR2'), ('Herwig', 'Herwig 7'), ('vincia1', 'Vincia'))
 
 
@@ -85,77 +81,13 @@ def hadKey(tag):
     return {'CP5CR2': 'CPFiveCRtwo', 'vincia1': 'Vincia'}.get(tag, tag)
 
 
-def sampleSet(tag):
-    return [n + ('_' + tag if tag else '') for n in NOMINAL]
-
-
 def usedPrefixes():
     return {v[1] for v in EVEN_VARIANTS} | {v[1] for v in ODD_VARIANTS} | {'E3d', 'Qk0.5'}
 
 
 def withVariants(tag, hp=False):
-    """withVariantsOne pooled over the sample set of a variation (tag '' = nominal), with each sample's yield divided by
-    the number of samples and lheRow offset per sample (unique, and the same for the nominal and its variations); only
-    the columns of the variants used here are kept."""
-    names = sampleSet(tag)
-    keep = usedPrefixes()
-    parts = []
-    for i, n in enumerate(names):
-        d = withVariantsOne(n, hp)
-        if d is None:
-            return None
-        d = {k: v for k, v in d.items() if '__' not in k or k.split('__')[0] in keep}
-        d['w'] = d['w'] / len(names)
-        if 'lheRow' in d:
-            m = tc.lheMap(n, sampleSet('')[i]) if tag else None
-            d['lheRow'] = (d['lheRow'] if m is None else m[d['lheRow']]) + i * 10 ** 7
-        parts.append(d)
-    keys = set.intersection(*(set(p) for p in parts))
-    return {k: np.concatenate([p[k] for p in parts]) for k in keys}
-
-
-def withVariantsOne(sample, hp=False):
-    """Candidate jets of the generator-level selection (ttcommon.genSelection: leading jet, mass window) with the
-    estimator variants; hp: joined with the hard-process truth (ttcommon.loadHP), else with the shower-level angles
-    (enough for samples that only provide observables, e.g. variations showered from the nominal LHE events)."""
-    import os
-    if not os.path.exists(vc.fetch(sample + '_variants.npz')):
-        return None
-    if hp:
-        d = tc.loadHP(sample)
-        d['V_pt_shower'], d['V_eta_shower'], d['V_phi_shower'] = d['V_pt'], d['V_eta'], d['V_phi']
-        d['V_pt'], d['V_eta'] = d['hp_Wh_pt'], d['hp_Wh_eta']
-        return d
-    d = tc.loadAllJets(sample)
-    k = tc.genSelection(d)
-    return {key: x[k] for key, x in d.items()}
-
-
-def selection(d, prefix, names, charge=None):
-    """Contained-or-not W jets of one charge (None: both) in PT with finite estimators (the candidates are already
-    selected; non-W candidates are excluded here: this table compares observables, not backgrounds)."""
-    k = d['matched'] & (d['dRb'] > 0.8) & vc.chargeMask(d, charge) & (d['V_pt'] >= PT[0]) & (d['V_pt'] < PT[1]) & \
-        (np.abs(d['V_eta']) < 2.4)
-    return k & np.all(np.isfinite(cols(d, prefix, names, slice(None))), axis=0)
-
-
-def halves(t, charge=None):
-    """Production rho of the hadronic W (hard process, all events in PT; charge None: both pooled), twice (the response
-    reference and the truth of stat(), which are the same production)."""
-    if charge is None:
-        rs = [np.mean([tc.productionRhoHP(n, c, PT) for n in NOMINAL], axis=0) for c in (1, -1)]
-        r = 0.5 * (rs[0] + rs[1])
-    else:
-        r = np.mean([tc.productionRhoHP(n, charge, PT) for n in NOMINAL], axis=0)
-    return r, r
-
-
-def hasCols(d, prefix, names):
-    return all('%s__%s' % (prefix, e) in d for e in names)
-
-
-def cols(d, prefix, names, k):
-    return np.array([d['%s__%s' % (prefix, e)][k] for e in names], dtype=float)
+    """records.withVariants with only the columns of the variants used here."""
+    return rec.withVariants(tag, hp, keep=usedPrefixes())
 
 
 def stat(d, k, g, rA, rB, free, fixed, rng=np.random.default_rng(17)):
@@ -163,29 +95,8 @@ def stat(d, k, g, rA, rB, free, fixed, rng=np.random.default_rng(17)):
     th, ph, pm, w = d['thetaStar'][k], d['phiStar'][k], d['pMinus'][k] if 'pMinus' in d else np.ones(k.sum()), d['w'][k]
     resp = polar.responseMatrix(g, th, ph, pm, rA, w)
     reps = polar.responseReplicas(g, th, ph, pm, rA, w, nboot=20, rng=rng)
-    dg = g - np.average(g, axis=1, weights=w)[:, None]
-    cov = (dg * w) @ dg.T / w.sum() / w.sum()
-    return polar.precisionFromInformation(polar.debiasedInformation(resp, reps, polar.paramsToTheta(rB), cov, free))
-
-
-def fitShift(d, k, g, w, wResp, r, dv=None, kv=None, gv=None):
-    """Fit of the even parameters with the response from weights wResp; pseudo-data: (dv, kv, gv) or the nominal."""
-    pm = np.ones(k.sum())
-    resp = polar.responseMatrix(g, d['thetaStar'][k], d['phiStar'][k], pm, r, wResp)
-    if dv is None:
-        gbar, cov = polar.meanAndCov(g, w)
-    else:
-        gbar, cov = polar.meanAndCov(gv, dv['w'][kv])
-    t = polar.paramsToTheta(r)
-    return polar.fitTheta(gbar, cov, resp, polar.EVEN, dict(zip(polar.ODD, t[5:])))[0]
-
-
-def lheBootstrap(rows, rng):
-    """A function returning one Poisson weight per LHE event for arrays of lheRow (the same for the nominal and its
-    variations, which share the LHE events); rows: every lheRow that will be looked up."""
-    ids = np.unique(np.concatenate(rows))
-    b = rng.poisson(1.0, len(ids)).astype(float)
-    return lambda r: b[np.searchsorted(ids, r)]
+    return polar.precisionFromInformation(polar.debiasedInformation(resp, reps, polar.paramsToTheta(rB),
+                                                                    polar.dataCov(g, w), free))
 
 
 def fsrErrors(d, k, g, w, r, psNames, nboot=30):
@@ -193,7 +104,7 @@ def fsrErrors(d, k, g, w, r, psNames, nboot=30):
     rng = np.random.default_rng(29)
     fsr = []
     for _ in range(nboot):
-        b = lheBootstrap([d['lheRow']], rng)
+        b = closure.pairedPoisson([d['lheRow']], rng)
         wb = w * b(d['lheRow'][k])
         v0 = fitShift(d, k, g, wb, wb, r)
         fsr.append([fitShift(d, k, g, wb, wb * d['PSWeight'][k, psNames.index(nm)], r) - v0
@@ -209,7 +120,7 @@ def varErrors(d, k, g, w, r, dv, prefix, names, nboot=30):
     kv = selection(dv, prefix, names)
     var = []
     for _ in range(nboot):
-        b = lheBootstrap([d['lheRow'], dv['lheRow']], rng)
+        b = closure.pairedPoisson([d['lheRow'], dv['lheRow']], rng)
         wb = w * b(d['lheRow'][k])
         dvb = dict(dv, w=dv['w'] * b(dv['lheRow']))
         var.append(fitShift(d, k, g, wb, wb, r, dvb, kv, cols(dv, prefix, names, kv)) - fitShift(d, k, g, wb, wb, r))
@@ -247,8 +158,7 @@ def main():
 
     # even-parameter variants (charges pooled); the variations are loaded one at a time (memory)
     d = withVariants('', hp=True)
-    t = None
-    rA, rB = halves(t)
+    rA, rB = rec.halves()
     r = rA
     psNames = vc.meta(CH)['psWeightNames']
     iRD = polar.EVEN.index('Re_D')
@@ -310,7 +220,7 @@ def main():
         f.write('\n'.join(rows) + '\n\\bottomrule\n\\end{tabular}\n')
 
     # odd-parameter variants, per W charge: precision on Delta and Re S, all eight parameters fitted
-    halvesQ = {c: halves(t, c) for c, *_ in vc.CHARGES}
+    halvesQ = {c: rec.halves(c) for c, *_ in vc.CHARGES}
     reseed = None                     # loaded only if a variant exists only in the reseeded sample
     orows = []
     for lab, prefix in ODD_VARIANTS:
@@ -342,7 +252,7 @@ def main():
         orows.append('%s & %s \\\\' % (lab, ' & '.join(cells)))
     with open('estimators_table_odd.tex', 'w') as f:
         f.write('%% Generated by make_estimators.py; do not edit.\n\\begin{tabular}{lcc}\n\\toprule\n')
-        f.write(' & \\multicolumn{2}{c}{$\\sigma(\\Delta)$ / $\\sigma(\\Re S)$ (control), $%d<\\pt^W<%d\\GeV$} \\\\\n' % PT)
+        f.write(' & \\multicolumn{2}{c}{$\\sigma(\\Delta)$ / $\\sigma(\\Re S)$ (control), $%d<\\pt^W<%d\\GeV$} \\\\\n' % rec.PT_RANGE)
         f.write('Charge weights & ' + ' & '.join(q[1] for q in vc.CHARGES) + ' \\\\\n\\midrule\n')
         f.write('\n'.join(orows) + '\n\\bottomrule\n\\end{tabular}\n')
 
@@ -362,7 +272,7 @@ def main():
             # contained decays only: at parton level an uncontained decay leaves a one-parton jet, whose estimators
             # are 0/0 (no angular information)
             k = selection(ds, 'E3d', EVEN_EST, charge) & ds['contained'].astype(bool) & np.all(np.isfinite(g), axis=0)
-            hA, hB = halves(t, charge)
+            hA, hB = rec.halves(charge)
             c, sn, p_ = ds['cosTheta'][k], np.sin(ds['thetaStar'][k]), ds['phiStar'][k]
             ideal = np.array([(3 * c * c - 1) / 2, np.cos(2 * p_), np.sin(2 * p_), sn * c * np.cos(p_),
                               sn * c * np.sin(p_), c, sn * np.cos(p_), sn * np.sin(p_)])

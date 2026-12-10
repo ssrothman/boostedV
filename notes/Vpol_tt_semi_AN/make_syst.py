@@ -25,12 +25,12 @@ import os
 import numpy as np
 
 import anNumbers
-import make_estimators as me
+import records as rec
 import ttcommon as tc
 import vpolcommon as vc
 from bvana import polar
 
-NOMINAL = me.NOMINAL
+NOMINAL = rec.NOMINAL_4M
 SHOWERS = [('reseed', 'other seeds'), ('CP5up', 'CP5 up'), ('CP5down', 'CP5 down'), ('CP5CR1', 'CP5-CR1'),
            ('CP5CR2', 'CP5-CR2'), ('CRoff', 'no colour reconnection'), ('MPIoff', 'no MPI'), ('Herwig', 'Herwig 7'),
            ('vincia1', 'Vincia')]
@@ -57,7 +57,7 @@ def lheOffsets():
 def wJets(tag, offsets):
     """W jets of the 4M-event set of a variation (tag '' = the nominal), pooled over its samples with each sample's
     yield divided by their number; None if a sample is missing."""
-    names = me.sampleSet(tag)
+    names = rec.sampleSet(tag)
     parts = []
     for i, smp in enumerate(names):
         if not os.path.exists(vc.fetch(smp + '_jets.npz')):
@@ -66,7 +66,7 @@ def wJets(tag, offsets):
         m = tc.lheMap(smp, NOMINAL[i]) if tag else None
         k = d['matched'] & (d['dRb'] > 0.8) & (d['hp_Wh_pt'] >= tc.PT_RANGE[0]) & (d['hp_Wh_pt'] < tc.PT_RANGE[1]) & \
             (np.abs(d['hp_Wh_eta']) < 2.4)
-        g = me.cols(d, 'E3d', me.EVEN_EST, k)
+        g = rec.cols(d, 'E3d', rec.EVEN_EST, k)
         ok = np.all(np.isfinite(g), axis=0)
         sel = np.flatnonzero(k)[ok]
         parts.append({'g': g[:, ok], 'thetaStar': d['thetaStar'][sel], 'phiStar': d['phiStar'][sel],

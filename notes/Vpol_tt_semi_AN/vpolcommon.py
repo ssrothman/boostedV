@@ -1,34 +1,16 @@
 """Shared definitions of the Vpol_tt_semi AN scripts: the tt l+jets channel (samples of
-analysis/studies/vpol/gen/make_lhe.py), its colour, the W pT bins, the W charges, and loading of the records written by
-analysis/studies/vpol/make_records.py.
+analysis/studies/vpol/gen/make_lhe.py), its colour, the W pT bins, the W charges; the records written by
+analysis/studies/vpol/make_records.py are read with analysis/studies/vpol/records.py.
 
 Environment: mambaforge dev.
 """
-import json
 import os
-import subprocess
 
 import numpy as np
 
-RECORDS = os.environ.get('VPOL_RECORDS', '/uscms_data/d3/srothman/vpolgen/records')   # env: condor jobs
-# condor jobs of submit_an.py --lazy: records missing from RECORDS are copied from this EOS directory when first read,
-# and the .npz files are deleted after reading, so that a job needs disk for one sample at a time
-EOS = os.environ.get('VPOL_EOS')
+# record input and weights (re-exported for the scripts)
+from records import LUMI, RECORDS, chargeMask, fetch, load, loadSample, meta, release  # noqa: F401
 
-
-def fetch(name):
-    """Path of the record file `name` in RECORDS, copied from EOS first when missing there (lazy jobs)."""
-    p = os.path.join(RECORDS, name)
-    if EOS and not os.path.exists(p):
-        subprocess.run(['xrdcp', '-s', EOS + '/' + name, p], check=False)
-    return p
-
-
-def release(p):
-    """Deletes a lazily fetched .npz after it has been read."""
-    if EOS and p.endswith('.npz') and os.path.exists(p):
-        os.remove(p)
-LUMI = 100.0                      # fb^-1, the luminosity of the projections
 PT_BINS = [200, 300, 450, 700, 1000]
 # channel: (LaTeX label, matplotlib label, samples, Petroff-10 colour)
 CHANNELS = {
@@ -36,23 +18,6 @@ CHANNELS = {
 }
 # hadronic-W charge: (sign of V_id, LaTeX label, macro suffix, Petroff-10 colour)
 CHARGES = ((1, '$W^+$', 'Plus', '#3f90da'), (-1, '$W^-$', 'Minus', '#bd1f01'))
-
-
-def meta(sample):
-    with open(fetch(sample + '_meta.json')) as f:
-        return json.load(f)
-
-
-def load(sample, kind):
-    """dict of numpy arrays of <sample>_<kind>.npz (kind 'jets' or 'truth'), plus 'w' = sigma L / N per row
-    (events per LUMI)."""
-    p = fetch('%s_%s.npz' % (sample, kind))
-    with np.load(p) as f:
-        d = {k: f[k] for k in f.files}
-    release(p)
-    m = meta(sample)
-    d['w'] = np.full(len(d['event']), m['sigma_pb'] * 1e3 * LUMI / m['nEvents'])
-    return d
 
 
 def loadChannel(channel, kind):
@@ -73,11 +38,6 @@ def available(kind='jets'):
 
 def ptBinLabel(lo, hi):
     return '%d--%d' % (lo, hi) if np.isfinite(hi) else '$>%d$' % lo
-
-
-def chargeMask(d, charge):
-    """Rows whose hadronic W has the sign `charge` of V_id (+1, -1; None: all rows)."""
-    return np.ones(len(d['V_id']), bool) if charge is None else np.sign(d['V_id']) == charge
 
 
 def tagSelection(ch, d):
@@ -120,6 +80,3 @@ def bosonJets(ch, d, charge=None):
 BACKGROUNDS = {'TTsemi': ['Wj']}
 BKG_LABEL = {'Wj': r'$W(\ell\nu)$+jet'}
 
-
-def loadSample(sample, kind='jets'):
-    return load(sample, kind) if os.path.exists(fetch('%s_%s.npz' % (sample, kind))) else None

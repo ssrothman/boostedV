@@ -22,7 +22,7 @@ import anNumbers
 import lheTruth
 import ttcommon as tc
 import vpolcommon as vc
-from bvana import polar, spin
+from bvana import kinematics, neutrino, polar, spin
 from bvana.frames import axisKinematics
 
 MW, MT = 80.4, 172.5
@@ -31,16 +31,6 @@ SAMPLES = ['TTsemi_tmpl%d_r4' % k for k in range(10)]   # the 4M-event set (hadr
 # W+ helicity fractions in the top rest frame (FR, F0, FL); for W- from tbar, FL <-> FR (CP).
 F_NNLO = (0.0017, 0.687, 0.311)          # Czarnecki, Korner, Piclum (as quoted in 2005.03799, Sec. 1)
 F_MEAS = (1 - 0.693 - 0.315, 0.693, 0.315)  # ATLAS+CMS 8 TeV combination (2005.03799)
-
-
-def boostTo(p, ref):
-    """Four-vectors p (4, n) in the rest frame of ref (4, n), by a pure boost."""
-    beta = ref[1:] / ref[0]
-    b2 = np.sum(beta * beta, axis=0)
-    g = 1 / np.sqrt(1 - b2)
-    bp = np.sum(beta * p[1:], axis=0)
-    E = g * (p[0] - bp)
-    return np.concatenate([E[None], p[1:] + ((g - 1) * bp / b2 - g * p[0]) * beta])
 
 
 def truthWs(samples):
@@ -53,40 +43,26 @@ def truthWs(samples):
         for side, kind, top in (('Wh', 0, 'th'), ('Wl', 1, 'tl')):
             W, f, t = lheTruth.p4(lhe, side), lheTruth.p4(lhe, side + '_f'), lheTruth.p4(lhe, top)
             ident = lhe[side + '_id'].astype(float)
-            pt = np.hypot(W[1], W[2])
+            pt, eta, phi, _ = kinematics.ptEtaPhiM(W)
             out.append({'W': W, 'f': f, 'fb': W - f, 't': t, 'b': t - W, 'id': ident,
                         'kind': np.full(len(ident), float(kind)),
                         # the fermion of a leptonic W+ is the neutrino, of a W- the charged lepton
                         'd1Id': np.where((kind == 1) & (ident > 0), 12.0, 11.0),
-                        'pt': pt, 'eta': np.arcsinh(W[3] / pt), 'phi': np.arctan2(W[2], W[1]),
+                        'pt': pt, 'eta': eta, 'phi': phi,
                         'topPt': np.hypot(t[1], t[2])})
     return {k: np.concatenate([o[k] for o in out], axis=-1) for k in out[0]}
 
 
-def labAxes(d):
-    z, x = axisKinematics(d['pt'], d['eta'], d['phi'])
-    return x, np.cross(z, x, axis=0), z
-
-
 def anglesIn(p, d, Wp4=None):
     """(theta, phi) of four-vectors p in the laboratory-path helicity frame of the W (Wp4 default the true W)."""
-    r = boostTo(p, d['W'] if Wp4 is None else Wp4)[1:]
-    x, y, z = labAxes(d) if Wp4 is None else labAxesOf(Wp4)
-    return np.arctan2(np.hypot(np.sum(r * x, 0), np.sum(r * y, 0)), np.sum(r * z, 0)), \
-        np.arctan2(np.sum(r * y, 0), np.sum(r * x, 0))
-
-
-def labAxesOf(P):
-    pt = np.hypot(P[1], P[2])
-    z, x = axisKinematics(pt, np.arcsinh(P[3] / pt), np.arctan2(P[2], P[1]))
-    return x, np.cross(z, x, axis=0), z
+    return spin.helicityAnglesP4(d['W'] if Wp4 is None else Wp4, p)
 
 
 def topFrameCos(d):
     """cos of the fermion angle to the W direction in the top rest frame (rotation invariant: computed in the
     laboratory-path W rest frame against minus the top direction)."""
-    fr = boostTo(d['f'], d['W'])[1:]
-    tr = boostTo(d['t'], d['W'])[1:]
+    beta = d['W'][1:] / d['W'][0]
+    fr, tr = spin.boost(d['f'], beta)[1:], spin.boost(d['t'], beta)[1:]
     return -np.sum(fr * tr, 0) / np.linalg.norm(fr, axis=0) / np.linalg.norm(tr, axis=0)
 
 
@@ -97,8 +73,9 @@ def predictLab(d, k, F):
     r2 = np.sqrt(2)
     Jp = np.array([[0, r2, 0], [0, 0, r2], [0, 0, 0]], complex)
     J = [(Jp + Jp.conj().T) / 2, (Jp - Jp.conj().T) / 2j, np.diag([1.0, 0, -1]).astype(complex)]
-    tr = boostTo(d['t'], d['W'])[1:, k]
-    x, y, z = (a[:, k] for a in labAxes(d))
+    tr = spin.boost(d['t'], d['W'][1:] / d['W'][0])[1:, k]
+    z, x = axisKinematics(d['pt'][k], d['eta'][k], d['phi'][k])
+    y = np.cross(z, x, axis=0)
     zp = -tr / np.linalg.norm(tr, axis=0)
     n = np.array([np.sum(zp * x, 0), np.sum(zp * y, 0), np.sum(zp * z, 0)])
     nJ = np.einsum('ae,aij->eij', n, np.array(J))
@@ -112,21 +89,6 @@ def predictLab(d, k, F):
                      (rho[0, 1] + rho[1, 2]).imag])
 
 
-def nuSolutions(lep, nu):
-    """Neutrino p_z solutions from the W mass constraint with the true neutrino p_T: (pz1, pz2, complex flag)."""
-    ptl2 = lep[1] ** 2 + lep[2] ** 2
-    mu = MW ** 2 / 2 + lep[1] * nu[1] + lep[2] * nu[2]
-    ptn2 = nu[1] ** 2 + nu[2] ** 2
-    A = mu * lep[3] / ptl2
-    disc = A ** 2 - (lep[0] ** 2 * ptn2 - mu ** 2) / ptl2
-    root = np.sqrt(np.clip(disc, 0, None))
-    return A + root, A - root, disc < 0
-
-
-def nuP4(nu, pz):
-    return np.stack([np.sqrt(nu[1] ** 2 + nu[2] ** 2 + pz ** 2), nu[1], nu[2], pz])
-
-
 def neutrinoStudy(d, rows, label, withTop, charge):
     lepW = (d['kind'] == 1) & (d['pt'] > 200) & (d['pt'] < 450) & (np.abs(d['eta']) < 2.4) & \
         (np.sign(d['id']) == charge)
@@ -134,15 +96,13 @@ def neutrinoStudy(d, rows, label, withTop, charge):
     fIsNu = np.isin(np.abs(s['d1Id']), (12, 14, 16))
     nu = np.where(fIsNu, s['f'], s['fb'])
     lep = np.where(fIsNu, s['fb'], s['f'])
-    pz1, pz2, cplx = nuSolutions(lep, nu)
-    cands = {'small': np.where(np.abs(pz1) < np.abs(pz2), pz1, pz2)}
+    pz1, pz2, cplx = neutrino.solutions(lep, nu[1], nu[2], MW)
+    cands = {'small': neutrino.choose(lep, nu[1], nu[2], 'small', mW=MW)}
     if withTop:
-        mt = lambda pz: np.sqrt(np.clip(np.sum(np.array([1, -1, -1, -1])[:, None] *
-                                               (lep + nuP4(nu, pz) + s['b']) ** 2, 0), 0, None))
-        cands['top'] = np.where(np.abs(mt(pz1) - MT) < np.abs(mt(pz2) - MT), pz1, pz2)
+        cands['top'] = neutrino.choose(lep, nu[1], nu[2], 'top', b=s['b'], mTop=MT, mW=MW)
     est = {'true': np.cos(anglesIn(s['f'], s)[0])}
     for name, pz in cands.items():
-        nr = nuP4(nu, pz)
+        nr = neutrino.p4(nu[1], nu[2], pz)
         Wr = lep + nr
         fr = np.where(fIsNu, nr, lep)
         est[name] = np.cos(anglesIn(fr, s, Wr)[0])

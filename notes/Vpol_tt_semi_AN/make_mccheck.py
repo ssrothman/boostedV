@@ -15,6 +15,7 @@ import numpy as np
 
 import anNumbers
 import make_estimators as me
+import records as rec
 import ttcommon as tc
 from bvana import polar
 
@@ -22,26 +23,26 @@ VARIATIONS = {'Herwig': 'Herwig', 'CP5CR2': 'CPFiveCRtwo', 'reseed': 'Reseed'}
 
 
 def main():
-    r = me.halves(None)[0]
+    r = rec.halves(None)[0]
     shifts = {v: [] for v in VARIATIONS}
     errs = {v: [] for v in VARIATIONS}
     iRD = polar.EVEN.index('Re_D')
     for k in range(10):
         smp = 'TTsemi_tmpl%d_r4' % k
-        d = me.withVariantsOne(smp, hp=True)
-        sel = me.selection(d, 'E3d', me.EVEN_EST)
-        g = me.cols(d, 'E3d', me.EVEN_EST, sel)
+        d = rec.withVariantsOne(smp, hp=True)
+        sel = rec.selection(d, 'E3d', rec.EVEN_EST)
+        g = rec.cols(d, 'E3d', rec.EVEN_EST, sel)
         w = d['w'][sel]
-        v0 = me.fitShift(d, sel, g, w, w, r)
+        v0 = rec.fitShift(d, sel, g, w, w, r)
         for var in VARIATIONS:
-            dv = me.withVariantsOne(smp + '_' + var, hp=True)
+            dv = rec.withVariantsOne(smp + '_' + var, hp=True)
             m = tc.lheMap(smp + '_' + var, smp)
             if m is not None:
                 dv['lheRow'] = m[dv['lheRow']]
-            kv = me.selection(dv, 'E3d', me.EVEN_EST)
-            sh = me.fitShift(d, sel, g, w, w, r, dv, kv, me.cols(dv, 'E3d', me.EVEN_EST, kv)) - v0
+            kv = rec.selection(dv, 'E3d', rec.EVEN_EST)
+            sh = rec.fitShift(d, sel, g, w, w, r, dv, kv, rec.cols(dv, 'E3d', rec.EVEN_EST, kv)) - v0
             shifts[var].append(sh[[0, iRD]])
-            errs[var].append(me.varErrors(d, sel, g, w, r, dv, 'E3d', me.EVEN_EST)[[0, iRD]])
+            errs[var].append(me.varErrors(d, sel, g, w, r, dv, 'E3d', rec.EVEN_EST)[[0, iRD]])
             del dv
         print(smp, {v: np.round(shifts[v][-1], 4) for v in VARIATIONS}, flush=True)
         del d

@@ -25,8 +25,8 @@ import numpy as np
 
 import anNumbers
 import lheTruth
-import make_estimators as me
 import make_intervals as mi
+import records as rec
 import ttcommon as tc
 from bvana import polar, spin
 
@@ -42,7 +42,7 @@ def counts(samples, partons=None):
         lhe = tc.loadLHE(smp)
         W, f = lheTruth.p4(lhe, 'Wh'), lheTruth.p4(lhe, 'Wh_f')
         pt = np.hypot(W[1], W[2])
-        inRange = (pt >= me.PT[0]) & (pt < me.PT[1]) & (np.abs(np.arcsinh(W[3] / pt)) < 2.4)
+        inRange = (pt >= rec.PT_RANGE[0]) & (pt < rec.PT_RANGE[1]) & (np.abs(np.arcsinh(W[3] / pt)) < 2.4)
         c = np.cos(spin.helicityAnglesP4(W, f)[0])
         tt = tc.loadTT(smp)
         iL, iT = lheTruth.match(lhe, tt)
@@ -50,8 +50,8 @@ def counts(samples, partons=None):
         d1, d2 = np.abs(tt['Wh_d1Id'][iT]).astype(int), np.abs(tt['Wh_d2Id'][iT]).astype(int)
         up[iL] = np.where(np.isin(d1, (2, 4)), d1, d2)
         if partons is None:
-            d = me.withVariantsOne(smp, hp=True)
-            k = me.selection(d, 'E3d', me.EVEN_EST)
+            d = rec.withVariantsOne(smp, hp=True)
+            k = rec.selection(d, 'E3d', rec.EVEN_EST)
             sel = np.zeros(len(c), bool)
             sel[d['lheRow'][k]] = True
         else:
@@ -124,7 +124,7 @@ def main():
     if args[:1] == ['--partons']:              # the hard-process selection core, with ('b') or without ('noB') the b
         partons, args = args[1], args[2:]
         tag = 'Partons' + {'b': '', 'noB': 'NoB', 'containment': 'Cont'}[partons]
-    samples = args or me.NOMINAL
+    samples = args or rec.NOMINAL_4M
     numbers, rows = {}, []
     tot = counts(samples, partons)
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):

@@ -80,7 +80,7 @@ scratch, or use the CMSSW python with `handler=uproot.source.xrootd.XRootDSource
 - Without `--lumi` the weight is genWeight alone; `rescale.py OUT --tag TAG --lumi PB -o OUT_lumi` normalises later and
   refuses an already-normalised output.
 - ZX projections use `bvana.samples.PROJECTED_LUMI_PB` (300 fb⁻¹); the Vpol_tt_semi AN quotes per 100 fb⁻¹
-  (`vpolcommon.LUMI`). Plot labels take fb⁻¹.
+  (`records.LUMI`, analysis/studies/vpol/records.py). Plot labels take fb⁻¹.
 
 ## Analysis condor (`condor.py`)
 - Needs a valid proxy (`voms-proxy-init -voms cms`; ask the user to run it as `! ...`).

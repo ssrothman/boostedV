@@ -35,7 +35,7 @@ import anNumbers
 import anPaths
 import cmsplot
 import lheTruth as L
-import make_estimators as me
+import records as rec
 import ttcommon as tc
 import vpolcommon as vc
 from bvana import polar, spin
@@ -264,8 +264,8 @@ def main():
 def fits(d, jets, okj, jl, thL, phL, ptW, etaW):
     """Bias of the extraction of the ME-weighted samples with the response of the unpolarized chain (see docstring)."""
     numbers, rows = {}, []
-    g = me.cols(jets, 'E3d', me.EVEN_EST, slice(None))
-    g = np.concatenate([g, me.cols(jets, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))])
+    g = rec.cols(jets, 'E3d', rec.EVEN_EST, slice(None))
+    g = np.concatenate([g, rec.cols(jets, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))])
     lin = {'Mix': [], 'MixT': []}      # per charge: (deviation, its MC error, bias, linear prediction)
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         kj = okj & (np.sign(jets['V_id']) == sgn) & np.all(np.isfinite(g), axis=0)
@@ -401,8 +401,8 @@ def factorisationFit(A, B, prefix='psFactFit'):
     per ttcommon.LUMI of A; MC
     uncertainty from NBOOT_FACT Poisson replicas of both samples (B's replica also in the response)."""
     numbers, rng = {}, np.random.default_rng(17)
-    obs = lambda d: np.concatenate([me.cols(d, 'E3d', me.EVEN_EST, slice(None)),
-                                    me.cols(d, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))])
+    obs = lambda d: np.concatenate([rec.cols(d, 'E3d', rec.EVEN_EST, slice(None)),
+                                    rec.cols(d, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))])
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         a = {k: v[np.sign(A['V_id']) == sgn] for k, v in A.items()}
         b = {k: v[np.sign(B['V_id']) == sgn] for k, v in B.items()}

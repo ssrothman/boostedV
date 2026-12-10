@@ -13,9 +13,9 @@ import numpy as np
 from scipy.special import lpmv
 
 import anNumbers
-import make_estimators as me
 import make_precision as mp
 import make_stages as ms
+import records as rec
 import ttcommon as tc
 from bvana import polar
 
@@ -36,7 +36,7 @@ def main():
     numbers = {}
     mp.TEMPLATES[:] = ms.NOMINAL
     d = mp.load()
-    E = me.cols(d, 'E3d', me.EVEN_EST, slice(None))
+    E = rec.cols(d, 'E3d', rec.EVEN_EST, slice(None))
     ok = np.all(np.isfinite(E), axis=0)
     cA, pA, ptA, etaA, sA, wA = ms.hardAngles(ms.NOMINAL)
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):

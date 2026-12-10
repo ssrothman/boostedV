@@ -484,3 +484,18 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   ρ₀₀), but a calibration or closure against these samples' truth is limited to about 0.5% in ρ₀₀ unless the truth
   is taken from the events themselves (as round 4 did) or from a route without the artifact; MadSpin decays lean
   physical (above). Which route the note uses is a question for the user.
+- **WP0 library** (sub-agent, checked by me: 54 tests pass, `make_cp.py` rerun reproduces its numbers). New:
+  `bvana.closure` (`pullSummary`, `pairedPoisson`), `kinematics.ptEtaPhiM`, `studies/vpol/records.py` (loading,
+  weights, the join on `event`, pooling, constants, the estimator functions that 14 scripts took from
+  `make_estimators`, and the subsample mode `VPOL_QUICK`), `anNumbers.writeTable`; `vpolcommon` and `ttcommon`
+  re-export from `records`. Known answers and planted defects: the join test fails for a join offset by one row
+  (on the real records the W pT of matched jets then differs by up to 1.5 TeV), the bootstrap tests fail for a
+  per-row Poisson. 22 scripts reproduce their committed outputs (tables byte-identical up to the header line).
+  Twelve are migrated but not validated, because their 4M-event r4 records are on EOS only (make_estimators,
+  deltaresponse, fsr, intervals, mccheck, methods, polsim, precision, recoil, spinres, syst, top): old against new
+  code is bit-identical on a local sample (1063 arrays), except that `make_precision` now takes the leptonic
+  angles from `spin.helicityAnglesP4` with the fermion's full four-vector (parameters move by about 2e-6, error
+  1.6e-3). They are rerun on condor before any of their numbers is quoted again. Not done: the shared condor job
+  writer (cannot be validated by dry runs). Ten generated tables that nothing reads are deleted. Found on the
+  way: `numdiff.py` does not exist (the plan's validation names it), `make_fsr.py` already fails at HEAD without
+  the r4 metadata, `make_gensamples.py` cannot be reproduced locally for the same reason.

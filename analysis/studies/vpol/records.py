@@ -1,0 +1,351 @@
+"""Generator-level records of the Vpol studies (make_records.py, slim_records.py, lheTruth.py) as the AN scripts read
+them: loading with event weights, the join of per-jet rows with per-event tables on `event`, pooling of statistically
+equivalent samples, the generator-level selection of tt l+jets with its hard-process truth, the estimator columns, and
+the constants the scripts share.
+
+Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol).
+Inputs: RECORDS/<sample>_<kind>.npz and <sample>_meta.json (env VPOL_RECORDS; with VPOL_EOS set, as in jobs of
+submit_an.py --lazy, a missing record is copied from that EOS directory when read and deleted afterwards).
+Subsample mode (env VPOL_QUICK set and not '0', as in quick.py): every record with an `event` column keeps only the
+events with event % QUICK_STRIDE == 0, so that the record kinds of one sample stay joinable, and its weights are scaled
+by QUICK_STRIDE so that yields stay those of the full sample; LHE records (no event number) are read whole.
+"""
+import json
+import os
+import subprocess
+
+import numpy as np
+
+import lheTruth
+from bvana import kinematics, polar, spin
+
+RECORDS = os.environ.get('VPOL_RECORDS', '/uscms_data/d3/srothman/vpolgen/records')
+EOS = os.environ.get('VPOL_EOS')
+QUICK_STRIDE = 10
+
+LUMI = 100.0                  # fb^-1: projections are quoted per 100 fb^-1 (statistical sigma scales as 1/sqrt(L))
+MT = 172.5                    # top mass of the simulation (MadGraph sm param card)
+MW = 80.399                   # W mass of the MadGraph sm param card
+PT_RANGE = (200.0, 450.0)     # hadronic-W pT range of the measurement
+WINDOW = (65.0, 105.0)        # soft-drop mass window
+MU_PT, EL_PT = 27.0, 33.0     # offline lepton thresholds of the detector-level selection (Wmunu, Wenu channels)
+NOMINAL_4M = ['TTsemi_tmpl%d_r4' % k for k in range(10)]   # the 4M-event set; variations share its LHE events
+EVEN_EST = ('P2', 'cos2phi', 'sin2phi', 'sDcos', 'sDsin', 'D_cos', 'D_sin')   # column order of the even estimators
+THETA_TEX = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\\Im D$', '$\\Delta$', '$\\Re S$',
+             '$\\Im S$']      # LaTeX labels of polar.THETA
+
+
+def quickStride():
+    """Event stride of the subsample mode: QUICK_STRIDE when VPOL_QUICK is set (and not '0'), else 1."""
+    return QUICK_STRIDE if os.environ.get('VPOL_QUICK', '0') not in ('', '0') else 1
+
+
+def fetch(name):
+    """Path of the record file `name` in RECORDS, copied from EOS first when missing there (lazy jobs)."""
+    p = os.path.join(RECORDS, name)
+    if EOS and not os.path.exists(p):
+        subprocess.run(['xrdcp', '-s', EOS + '/' + name, p], check=False)
+    return p
+
+
+def release(p):
+    """Deletes a lazily fetched .npz after it has been read."""
+    if EOS and p.endswith('.npz') and os.path.exists(p):
+        os.remove(p)
+
+
+def meta(sample):
+    with open(fetch(sample + '_meta.json')) as f:
+        return json.load(f)
+
+
+def readNpz(name):
+    """dict of the arrays of the record file `name`, subsampled in the subsample mode when it has an `event` column."""
+    p = fetch(name)
+    with np.load(p) as f:
+        d = {k: f[k] for k in f.files}
+    release(p)
+    s = quickStride()
+    if s > 1 and 'event' in d:
+        k = d['event'] % s == 0
+        d = {key: x[k] for key, x in d.items()}
+    return d
+
+
+def weights(sample, n):
+    """Per-row weight sigma L / N (events per LUMI) of `sample` for n rows (times the stride in the subsample mode)."""
+    m = meta(sample)
+    w = np.full(n, m['sigma_pb'] * 1e3 * LUMI / m['nEvents'])
+    s = quickStride()
+    return w * s if s > 1 else w
+
+
+def load(sample, kind, weighted=True):
+    """Arrays of <sample>_<kind>.npz, plus 'w' = sigma L / N per row when weighted."""
+    d = readNpz('%s_%s.npz' % (sample, kind))
+    if weighted:
+        d['w'] = weights(sample, len(d['event']))
+    return d
+
+
+def loadSample(sample, kind='jets'):
+    """load(sample, kind), or None when the record does not exist."""
+    return load(sample, kind) if os.path.exists(fetch('%s_%s.npz' % (sample, kind))) else None
+
+
+def loadTT(sample):
+    """Event-level tt truth (vpolio.ttRecords) with 'w', or None."""
+    return loadSample(sample, 'tt')
+
+
+def loadLHE(sample):
+    """Hard-process record of lheTruth (one row per LHE event; no weights added)."""
+    return readNpz(sample + '_lhe.npz')
+
+
+def joinOnEvent(rows, table, prefix, skip=('event', 'w')):
+    """rows (dict of arrays with 'event') restricted to the events present in table (dict of arrays, one row per event,
+    ascending 'event'), with the columns of table other than skip added under prefix."""
+    ev = table['event']
+    if np.any(np.diff(ev) <= 0):
+        raise ValueError('table not in ascending event order')
+    pos = np.searchsorted(ev, rows['event'])
+    ok = (pos < len(ev)) & (ev[np.minimum(pos, len(ev) - 1)] == rows['event'])
+    out = {k: x[ok] for k, x in rows.items()}
+    for k, x in table.items():
+        if k not in skip:
+            out[prefix + k] = x[pos[ok]]
+    return out
+
+
+def mergeAligned(d, sample):
+    """Adds the row-aligned records of the jets to d: the estimator variants, and where they exist (generator records
+    v2) the wide-region/two-subjet variants (_wide) and the three-subjet records (_top3, keys prefixed top3_)."""
+    for kind, prefix in (('variants', ''), ('wide', ''), ('top3', 'top3_')):
+        v = loadSample(sample, kind)
+        if v is None:
+            if kind == 'variants':
+                raise FileNotFoundError('%s: no variants records' % sample)
+            continue
+        if not (np.array_equal(v['event'], d['event']) and np.array_equal(v['jetIdx'], d['jetIdx'])):
+            raise ValueError('%s: %s rows not aligned with the jets' % (sample, kind))
+        d.update({prefix + k: x for k, x in v.items() if k not in ('event', 'jetIdx', 'w')})
+
+
+def loadAllJets(sample, variants=True):
+    """All recorded jets (the two leading AK8 jets with pT > vpolio.PT_MIN) joined with the event-level truth (prefix
+    tt_) and, optionally, the estimator variants; events without tt truth are dropped."""
+    d = loadSample(sample)
+    if variants:
+        mergeAligned(d, sample)
+    return joinOnEvent(d, loadTT(sample), 'tt_')
+
+
+def pool(parts):
+    """One record from the records `parts` of statistically equivalent samples: the columns all parts have,
+    concatenated, with each part's weights 'w' divided by the number of parts."""
+    parts = [dict(p, w=p['w'] / len(parts)) for p in parts]
+    keys = set.intersection(*(set(p) for p in parts))
+    return {k: np.concatenate([p[k] for p in parts]) for k in keys}
+
+
+def chargeMask(d, charge):
+    """Rows whose hadronic W has the sign `charge` of V_id (+1, -1; None: all rows)."""
+    return np.ones(len(d['V_id']), bool) if charge is None else np.sign(d['V_id']) == charge
+
+
+def p4(d, prefix):
+    """(E, px, py, pz) of the object `prefix` from its pt, eta, phi, mass columns (either capitalisation)."""
+    return spin.p4(d[prefix + 'pt'], d[prefix + 'eta'], d[prefix + 'phi'], d[prefix + 'mass']) if prefix + 'pt' in d \
+        else spin.p4(d[prefix + 'Pt'], d[prefix + 'Eta'], d[prefix + 'Phi'], d[prefix + 'Mass'])
+
+
+def leptonicSide(d, prefix='tt_'):
+    """Lepton, neutrino and b four-vectors (4, n) of the leptonic top, and whether the fermion (d1) is the neutrino."""
+    nuIsF = np.isin(np.abs(d[prefix + 'Wl_d1Id']), (12, 14, 16))
+    f, fb = p4(d, prefix + 'Wl_d1'), p4(d, prefix + 'Wl_d2')
+    nu, lep = np.where(nuIsF, f, fb), np.where(nuIsF, fb, f)
+    return lep, nu, p4(d, prefix + 'tl_d1'), nuIsF
+
+
+def genSelection(d, choice='leading', window=True):
+    """Generator-level selection mirroring the detector-level one (rows of loadAllJets): one charged lepton (muon
+    pT > MU_PT, |eta| < 2.4; electron pT > EL_PT, |eta| < 2.5 outside 1.4442-1.566); the candidate AK8 jet with
+    pT > 200 GeV, |eta| < 2.4, Delta R > 0.8 from the lepton: the leading such jet ('leading') or the leading one with
+    no top-decay b quark within Delta R 0.8 ('bveto'); a top-decay b quark with pT > 30 GeV, |eta| < 2.5 outside the jet
+    (the b tag, efficiency not modelled), and none inside; optionally the soft-drop mass WINDOW. Returns the row mask
+    (at most one row per event)."""
+    lpt, leta, lphi, _ = kinematics.ptEtaPhiM(leptonicSide(d)[0])
+    lid = np.where(np.isin(np.abs(d['tt_Wl_d1Id']), (11, 13)), np.abs(d['tt_Wl_d1Id']), np.abs(d['tt_Wl_d2Id']))
+    aeta = np.abs(leta)
+    lepOk = np.where(lid == 13, (lpt > MU_PT) & (aeta < 2.4),
+                     (lpt > EL_PT) & (aeta < 2.5) & ((aeta < 1.4442) | (aeta > 1.566)))
+    jetOk = (d['jet_pt'] > 200) & (np.abs(d['jet_eta']) < 2.4) & \
+        (kinematics.deltaR(d['jet_eta'], d['jet_phi'], leta, lphi) > 0.8)
+    if choice == 'bveto':
+        jetOk &= d['dRb'] > 0.8
+    # the first qualifying jet of each event (rows are ordered by event, then jetIdx)
+    cand = np.zeros(len(jetOk), bool)
+    idx = np.flatnonzero(lepOk & jetOk)
+    first = np.unique(d['event'][idx], return_index=True)[1]
+    cand[idx[first]] = True
+    bOut = np.zeros(len(cand), bool)
+    for top in ('th', 'tl'):
+        bpt, beta, bphi = d['tt_%s_d1Pt' % top], d['tt_%s_d1Eta' % top], d['tt_%s_d1Phi' % top]
+        bOut |= (bpt > 30) & (np.abs(beta) < 2.5) & (kinematics.deltaR(beta, bphi, d['jet_eta'], d['jet_phi']) > 0.8)
+    sel = cand & bOut & (d['dRb'] > 0.8)
+    if window:
+        sel &= (d['jet_sdMass'] > WINDOW[0]) & (d['jet_sdMass'] < WINDOW[1])
+    return sel
+
+
+def loadHP(sample, variants=True, selection=('leading', True)):
+    """Candidate jets (genSelection with `selection` = (choice, window); None: all jets) joined with the hard-process
+    truth: thetaStar, phiStar, cosTheta of the hadronic W and hp_Wl_theta, hp_Wl_phi of the leptonic W are the
+    laboratory helicity angles of the LHE W and fermion (lheTruth; the shower-level values are kept with suffix
+    _shower); hp_Wh_pt, hp_Wh_eta the LHE W kinematics; me_T, me_L the ME weights when <sample>_me.npz exists. Events
+    whose LHE record cannot be matched (W masses at rounding edges, independent of the decay angles) are dropped."""
+    d = loadAllJets(sample, variants)
+    if selection is not None:
+        k = genSelection(d, *selection)
+        d = {key: x[k] for key, x in d.items()}
+    lhe = loadLHE(sample)
+    me = fetch(sample + '_me.npz')
+    if os.path.exists(me):
+        m = dict(np.load(me))
+        release(me)
+        mass = lambda P: np.sqrt(np.maximum(P[0] ** 2 - (P[1:] ** 2).sum(axis=0), 0))
+        if len(m['all']) != len(lhe['weight']) or \
+                not np.allclose(m['Wh_mass'], mass(lheTruth.p4(lhe, 'Wh')), atol=1e-6):
+            raise ValueError(sample + ': ME weights not aligned with the LHE truth')
+        lhe['me_T'], lhe['me_L'] = m['T'] / m['all'], m['L'] / m['all']
+    tt = loadTT(sample)
+    iL, iT = lheTruth.match(lhe, tt)
+    rowOf = np.full(len(tt['event']), -1)
+    rowOf[iT] = iL
+    pos = np.searchsorted(tt['event'], d['event'])
+    li = rowOf[pos]
+    d = {key: x[li >= 0] for key, x in d.items()}
+    li = li[li >= 0]
+    for key in ('thetaStar', 'phiStar', 'cosTheta'):
+        d[key + '_shower'] = d[key]
+    th, ph = spin.helicityAnglesP4(lheTruth.p4(lhe, 'Wh')[:, li], lheTruth.p4(lhe, 'Wh_f')[:, li])
+    d['thetaStar'], d['phiStar'], d['cosTheta'] = th, ph, np.cos(th)
+    th, ph = spin.helicityAnglesP4(lheTruth.p4(lhe, 'Wl')[:, li], lheTruth.p4(lhe, 'Wl_f')[:, li])
+    d['hp_Wl_theta'], d['hp_Wl_phi'] = th, ph
+    d['hp_Wh_pt'], d['hp_Wh_eta'], d['hp_Wh_phi'], _ = kinematics.ptEtaPhiM(lheTruth.p4(lhe, 'Wh')[:, li])
+    for key in ('me_T', 'me_L'):
+        if key in lhe:
+            d[key] = lhe[key][li]
+    d['lheRow'] = li
+    return d
+
+
+def productionRhoHP(sample, sgn, ptRange=PT_RANGE, etaRange=(0.0, 2.4), weights=None):
+    """Spin params (9,) of the production density matrix of the hadronic W of charge sgn from the hard-process truth
+    of all events of the sample (lab helicity frame), in a pT and |eta| range; weights: per-LHE-event weights (e.g. the
+    ME weights of a polarized hypothesis)."""
+    lhe = loadLHE(sample)
+    W, f = lheTruth.p4(lhe, 'Wh'), lheTruth.p4(lhe, 'Wh_f')
+    pt, eta, _, _ = kinematics.ptEtaPhiM(W)
+    aeta = np.abs(eta)
+    k = (np.sign(lhe['Wh_id']) == sgn) & (pt >= ptRange[0]) & (pt < ptRange[1]) & (aeta >= etaRange[0]) & \
+        (aeta < etaRange[1])
+    th, ph = spin.helicityAnglesP4(W[:, k], f[:, k])
+    w = lhe['weight'][k] if weights is None else weights[k]
+    return spin.extract(th, ph, 1.0, w)[0]
+
+
+def lheMap(smp, nominal):
+    """Row of the nominal sample's LHE record for each row of `smp`'s (the same LHE events; the order differs when a
+    sample was merged with other groups or without some chunks): matched on hard-process momenta."""
+    a, b = loadLHE(nominal), loadLHE(smp)
+    if len(a['lheIndex']) == len(b['lheIndex']) and np.array_equal(a['lheIndex'], b['lheIndex']):
+        return None
+    momenta = ('th_px', 'Wh_px', 'tl_py', 'Wl_pz')
+    key = lambda d: [tuple(r) for r in np.round(np.stack([d[c] for c in momenta], axis=1), 3)]
+    pos = {k: i for i, k in enumerate(key(a))}
+    out = np.array([pos.get(k, -1) for k in key(b)])
+    if np.any(out < 0):
+        raise RuntimeError('%d LHE events of %s not in %s' % (np.sum(out < 0), smp, nominal))
+    return out
+
+
+# ---- estimator columns and the generator-level candidates of the 4M-event set (the estimator studies)
+
+def sampleSet(tag, nominal=None):
+    """The samples of a variation of the nominal set (default NOMINAL_4M; tag '' = the nominal)."""
+    return [n + ('_' + tag if tag else '') for n in (NOMINAL_4M if nominal is None else nominal)]
+
+
+def hasCols(d, prefix, names):
+    return all('%s__%s' % (prefix, e) in d for e in names)
+
+
+def cols(d, prefix, names, k):
+    """Estimator array (len(names), n) of the variant `prefix` (columns <prefix>__<name>) at rows k."""
+    return np.array([d['%s__%s' % (prefix, e)][k] for e in names], dtype=float)
+
+
+def withVariantsOne(sample, hp=False):
+    """Candidate jets of the generator-level selection (genSelection: leading jet, mass window) with the estimator
+    variants; hp: joined with the hard-process truth (loadHP), else with the shower-level angles (enough for samples
+    that only provide observables, e.g. variations showered from the nominal LHE events). None without variants."""
+    if not os.path.exists(fetch(sample + '_variants.npz')):
+        return None
+    if hp:
+        d = loadHP(sample)
+        d['V_pt_shower'], d['V_eta_shower'], d['V_phi_shower'] = d['V_pt'], d['V_eta'], d['V_phi']
+        d['V_pt'], d['V_eta'] = d['hp_Wh_pt'], d['hp_Wh_eta']
+        return d
+    d = loadAllJets(sample)
+    k = genSelection(d)
+    return {key: x[k] for key, x in d.items()}
+
+
+def withVariants(tag, hp=False, keep=None):
+    """withVariantsOne pooled over the sample set of a variation (tag '' = nominal), with each sample's yield divided by
+    the number of samples and lheRow offset per sample (unique, and the same for the nominal and its variations); keep:
+    the variant prefixes whose columns are kept (None: all). None if a sample has no variants."""
+    names = sampleSet(tag)
+    parts = []
+    for i, n in enumerate(names):
+        d = withVariantsOne(n, hp)
+        if d is None:
+            return None
+        if keep is not None:
+            d = {k: v for k, v in d.items() if '__' not in k or k.split('__')[0] in keep}
+        if 'lheRow' in d:
+            m = lheMap(n, sampleSet('')[i]) if tag else None
+            d['lheRow'] = (d['lheRow'] if m is None else m[d['lheRow']]) + i * 10 ** 7
+        parts.append(d)
+    return pool(parts)
+
+
+def selection(d, prefix, names, charge=None, ptRange=PT_RANGE):
+    """Contained-or-not W jets of one charge (None: both) in ptRange, |eta| < 2.4, with finite estimators (the
+    candidates are already selected; non-W candidates are excluded)."""
+    k = d['matched'] & (d['dRb'] > 0.8) & chargeMask(d, charge) & (d['V_pt'] >= ptRange[0]) & \
+        (d['V_pt'] < ptRange[1]) & (np.abs(d['V_eta']) < 2.4)
+    return k & np.all(np.isfinite(cols(d, prefix, names, slice(None))), axis=0)
+
+
+def halves(charge=None, ptRange=PT_RANGE, nominal=None):
+    """Production rho of the hadronic W (hard process, all events in ptRange; charge None: both pooled) averaged over
+    the nominal set (default NOMINAL_4M), twice (the response reference and the truth, which are the same
+    production)."""
+    nominal = NOMINAL_4M if nominal is None else nominal
+    if charge is None:
+        rs = [np.mean([productionRhoHP(n, c, ptRange) for n in nominal], axis=0) for c in (1, -1)]
+        r = 0.5 * (rs[0] + rs[1])
+    else:
+        r = np.mean([productionRhoHP(n, charge, ptRange) for n in nominal], axis=0)
+    return r, r
+
+
+def fitShift(d, k, g, w, wResp, r, dv=None, kv=None, gv=None):
+    """Even parameters (odd ones fixed at r) fitted with the response of rows k of d (weights wResp, hard-process
+    angles) to the mean of g with weights w, or of the pseudo-data gv of rows kv of dv when given."""
+    resp = polar.responseMatrix(g, d['thetaStar'][k], d['phiStar'][k], np.ones(k.sum()), r, wResp)
+    gbar, cov = polar.meanAndCov(g, w) if dv is None else polar.meanAndCov(gv, dv['w'][kv])
+    return polar.fitFixed(gbar, cov, resp, polar.EVEN, polar.paramsToTheta(r))[0]
