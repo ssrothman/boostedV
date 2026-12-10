@@ -121,7 +121,7 @@ PAIR_SETS = ('all', 'charged')
 DECL_SETS = ('all', 'sd')
 
 
-def pairRecords(files, maxJets=2, chunk=20000):
+def pairRecords(files, maxJets=2, chunk=1000):
     """Rows aligned with records(): the two-point estimators (polar.pairEstimators about the jet axis, energy powers
     POWERS, particle sets PAIR_SETS; keys 'e2c<n>_<set>_<name>'), 'intra_E2C' = the part of 'e2c1_all_E2C' from
     pairs within one exclusive kT subjet, and the declustering estimators (polar.subjetEstimators of the two
