@@ -383,17 +383,21 @@ Steps 1–3 of `Vpol_tt_semi_step_5.md`; the proposal and its drafts are in git 
   frames, 0.007 in the pair frame). Checked and excluded: duplicated events (none in 4M), cuts on the decay products
   (pT down to 0.04 GeV, |η| to 8), fermion masses, the scale (a function of the top kinematics only), the frame
   chain (two constructions agree to 1e-12), any dependence on m_W, m_t, m(tt̄), pT, rapidity, azimuth, sample, decay
-  mode or charge, Not excluded but not supported either: the weight truncation of the unweighting, the mechanism
-  found in round four for the polarized samples (there the unpolarized chain was unaffected at ±0.003). The
-  untruncated pilot `TTsemi_incl_notrunc0` (400k events) gives ρ₊₊ = −0.0020 ± 0.0007: as the nominal sample, 3.3σ
-  from the physical value; four more untruncated samples are running to settle it. MadGraph's standalone matrix element, with the W decay
+  mode or charge, The weight truncation of the unweighting, the mechanism found in round four for
+  the polarized samples (there the unpolarized chain was unaffected at ±0.003), is not the cause here: three
+  untruncated samples `TTsemi_incl_notrunc0..2` (1.2M events, the round-four patch, applied according to the job
+  output) give ρ₊₊ = −0.0023 ± 0.0004 and ρ₀₀ = 0.7002 ± 0.0009, as the nominal sample and 6.5σ from the physical
+  ρ₊₊. MadGraph's standalone matrix element, with the W decay
   rotated over a quadrature grid and everything else fixed, is physical: ρ₊₊ = +0.00037 for every event, and
-  ρ₀₀ = 0.6973 ± 0.0003 over 80k events. So the amplitude and the LO formula agree, and the unweighted events deviate from
-  both: an artifact of the event generation. The shape: the decay angle is depleted at both ends
+  ρ₀₀ = 0.6972 ± 0.0002 over 100k events. So the amplitude and the LO formula agree, and the unweighted events deviate from
+  both: an artifact of the event generation. No hidden cut or hole: with the polar decay angle of each W redrawn from
+  the matrix element (everything else fixed; 400k events), the actual and the redrawn decays agree in the laboratory
+  pT, η and energy of the fermions and in their ΔR to each other, to the b and to the other top's partons
+  (χ² 5 to 22 for 15; only m(b, fermion) of the hadronic W has 35/15, one bin at −4σ), so the distortion is smooth. The shape: the decay angle is depleted at both ends
   by the same absolute amount (3.8% ± 0.5% of the density where the fermion is along the b, 0.4% ± 0.2% at the
   other end). The samples with the hadronic-W pT requirement (`tmpl`) differ: ρ₀₀ = 0.6930 ± 0.0009 on the hadronic
   side (0.6914 ± 0.0030 untruncated), 0.6970 ± 0.0009 on the leptonic side, ρ₊₊ = +0.0011 ± 0.0003; not understood
   (a real off-shell effect of the requirement is possible). Scripts of this investigation were scratch; the
-  untruncated sample's record is `scratch_claude/TTsemi_incl_notrunc0_lhe.npz`.
-- **Open:** whether the truncation is the cause of the generation artifact (2M untruncated events), whether it explains the "neither" mode (for the user: whether
+  untruncated samples' records are `scratch_claude/TTsemi_incl_notrunc<i>_lhe.npz`.
+- **Open:** the cause of the generation artifact (not the truncation, not a cut), whether it explains the "neither" mode (for the user: whether
   to study generator settings); controls (b) to (d); the single-W top-frame result for the note waits for that.
