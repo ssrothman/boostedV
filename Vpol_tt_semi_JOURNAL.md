@@ -691,4 +691,11 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   Check: two copies of the 3000-event test ntuple give, for both halves, every column identical to the stored
   single-file records, with the event index of the second file shifted by 3000; peak memory 0.76 GB. All 16 jobs
   removed and resubmitted.
+  - Check of the three flagged W⁺ values on the independent MadGraph sample (`wwState_incl_v8.npz`, 4.4 and 4.2
+    times the events in the two bins): e3 for m_tt > 800 GeV +0.0011 ± 0.0026 (vibegraph −0.0161 ± 0.0054), e2 for
+    m_tt < 400 GeV +0.0015 ± 0.0015 (+0.0079 ± 0.0032), Re S −0.0009 ± 0.0010 (+0.0049 ± 0.0020): none is
+    reproduced, so they are not a property of the process at this size (a vibegraph-specific effect is not
+    excluded by this). The MadGraph sample has its own pair in W⁻ for m_tt < 400 GeV, e2 −0.0041 ± 0.0015 (−2.7σ)
+    and Re S −0.0025 ± 0.0010 (−2.6σ), which vibegraph does not show (−0.0001 ± 0.0032, +0.0002 ± 0.0020); e2 and
+    Re S move together in both cases, so each pair counts as one deviation.
 
