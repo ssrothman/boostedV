@@ -452,3 +452,12 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   compiled `matrix*.f` against the standalone `smatrixhel` as a function of cos θ. Four MadSpin-decayed samples without cuts
   (`TTsemi_incl_ms0..3`, 400k events each, approved by the user) are running to decide whether the decay chain of
   MadEvent is the cause.
+- **The single W is diagonal in the top frame, and not in the others** (hard process, 4M events, the eight
+  parameters of each W from `wwState_incl_v8.npz`; LO with a massless b in brackets). Top frame (z along the W in
+  the top rest frame): the twelve off-diagonal parameters (e2 to e5, Re S, Im S of each W) are zero within errors
+  of 0.0004 to 0.0009 (χ² 19/12; largest: e2 of the W⁻, −0.0021 ± 0.0007); diagonal: e1 = 0.6999 ± 0.0007
+  [0.6980], Δ = ∓0.3033 ± 0.0005 [∓0.3020], which is the generation artifact above. Helicity frame of the
+  laboratory: e1 = 0.4540 ± 0.0007 [0.4526], e2 = −0.0286 ± 0.0007 [−0.0291], e4 = 0.0784 ± 0.0009 [0.0774],
+  Re S = ±0.0552 ± 0.0004 [±0.0556] (W⁺; the W⁻ agrees); tt̄ frame: e2 = −0.0101 [−0.0107], e4 = 0.0176 [0.0172],
+  Re S = ±0.0089 [±0.0094]. The parameters odd under the reflection in the production plane (e3, e5, Im S)
+  vanish in every frame. This is the truth-level form of the statement the user asked to show experimentally.
