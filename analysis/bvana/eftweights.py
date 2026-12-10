@@ -71,3 +71,20 @@ def wtbHelicityFractions(**couplings):
     g = widths(**couplings)
     sm = widths(**{k: v for k, v in couplings.items() if k in ('mt', 'mW', 'mb')})
     return g / g.sum(), g.sum() / sm.sum()
+
+
+def ttbarLinear(s, cos, alphas, gluons, chg=0.0, cV=0.0, cA=0.0, mt=172.5, v=246.22):
+    """Linear coefficient (per TeV^-2) of the spin-summed LO rate ratio of t tbar production at partonic s (GeV^2)
+    and cos of the top against the first incoming parton (the quark in q qbar), from Degrande et al.,
+    arXiv:1010.6304, Sec. 3.1: chg is the chromomagnetic coefficient c_hg, and cV, cA are c_Vv +- c'_Vv / 2 and
+    c_Aa +- c'_Aa / 2 of the colour-octet four-quark operators (upper sign for up-type quarks; no four-quark term
+    for `gluons`)."""
+    rho = 4 * mt ** 2 / s
+    beta = np.sqrt(np.clip(1 - rho, 0, None))
+    t1, t2 = (1 - beta * cos) / 2, (1 + beta * cos) / 2
+    gs2 = 4 * np.pi * alphas
+    chromo = 4 * np.sqrt(2) * v * mt * chg / np.sqrt(gs2) * 1e-6
+    gg = chromo / (rho + t1 ** 2 + t2 ** 2 - rho ** 2 / (4 * t1 * t2))
+    G = t1 ** 2 + t2 ** 2 + rho / 2
+    qq = (chromo + s * 1e-6 / gs2 * (cV * G + cA * (t2 - t1))) / G
+    return np.where(gluons, gg, qq)

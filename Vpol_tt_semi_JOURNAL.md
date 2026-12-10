@@ -562,4 +562,31 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   +0.0608; shift at ctWRe = 1 +0.0619 ± 0.0015, +0.0637 ± 0.0010 against +0.0634; cHQ3 shift exactly 0; ctWIm
   slope −0.0005 ± 0.0005. To watch in the full sample: the cbWRe slope of W⁺ and W⁻ (−0.0035 ± 0.0004,
   −0.0024 ± 0.0002) and two single-W parameters of the W⁻ at 2.3 and 2.7σ.
+- **WP6: production weights against the published LO cross sections** (2026-12-10). `eftweights.ttbarLinear`:
+  the 1/Λ² terms of gg → tt̄ and qq̄ → tt̄ of Degrande et al., arXiv:1010.6304, Sec. 3.1 (claims index
+  `top-pair-smeft`), tested against a helicity argument in the massless limit and the threshold values.
+  `studies/vpol/smeftKnown.py` fits the linear coefficient of each weight ratio to the prediction, separately
+  for its part even (A) and odd (B) in the scattering angle; `lheTruth.py` now records α_s per event (the
+  production records, written before, do not have it). On the 20k pilot events of 2026-12-09 (17528 gg, 1479
+  u-type, 993 d-type qq̄):
+  - ctGRe = −c_hg of the paper (a sign convention): A = 0.9997 ± 0.0019 in gg, also bin by bin in m_tt and
+    cos θ; 0.989 ± 0.007 (u-type), 1.002 ± 0.007 (d-type). The qq̄ value is expected slightly below 1 because the
+    sample contains electroweak qq̄ → tt̄, which adds to the SM rate and not to the interference (inference; the
+    test is the size of the deficit against the electroweak fraction, per flavour, which needs α_s in the
+    records).
+  - Seven colour-octet four-quark coefficients (ctu8, ctd8, cQj18, cQj38, cQu8, cQd8, ctj8): the normalisation,
+    the quark flavours each acts on, the relative sign of cQj38 on u and d, and the sign of the odd term (+ for
+    LL and RR, − for LR) are those of the paper: A between 0.975 and 1.012 (± 0.022 to 0.027), B between 0.905
+    and 1.097 (± 0.05 to 0.06); the largest deviations are B of cQu8 and of ctj8 on u-type quarks, 1.9σ each and
+    opposite (the same events enter both). A swap of ctu8 and cQu8 would give B = −1.
+  - A first version of the fit (unscaled least squares) gave A down to 0.83 with underestimated errors: the
+    four-quark coefficient grows with ŝ, so a few events dominated. The fit is now done in units of ŝ/g_s² with
+    sandwich errors.
+- **WP3a method card and design check** (2026-12-10; `reviews/20261210-wp3a-design.md`). The first card was wrong
+  in four places the reviewer found by toy calculation: the declustering estimators listed as odd are even; a
+  collinear-safe two-point correlator cannot carry the harmonics odd under φ → φ + π; the moment ratio S₁²/S₂ does
+  not estimate sin²θ* for n ≠ 1 beyond two bodies; and the two-parton validation could not see an error in the
+  pair distance. The revised card takes the ρ₀₀ information from the separation spectrum in bins of
+  u = θᵢⱼ E_J/(2 m_W), keeps the odd harmonics for the one-point and declustering estimators, and states that at
+  n = 1 the pair moments equal the one-point ones about the energy centroid.
 

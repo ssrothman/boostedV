@@ -6,7 +6,7 @@ Environment: coffea container or mambaforge dev (numpy, bvana). Usage:
 The chunks are read in the order given; 'lheIndex' counts events over that concatenation (the order in which vpolgen
 showers them). Events without exactly one hadronic and one leptonic W (and two tops) are skipped. Output keys
 '<P>_<c>' for P in Wh, Wl, th, tl, Wh_f, Wl_f (f = the fermion, pdgId > 0) and c in E, px, py, pz; 'Wh_id', 'Wl_id',
-'weight', 'lheIndex', and 'in1_id', 'in2_id' (the incoming partons, the first along +z); for events with an LHEF
+'weight', 'lheIndex', 'alphas', and 'in1_id', 'in2_id' (the incoming partons, the first along +z); for events with an LHEF
 <rwgt> block (vibegraph, MadGraph reweighting), 'rw_<id>' = the weight of hypothesis <id> over the event weight.
 """
 import gzip
@@ -45,12 +45,13 @@ def parseEvent(lines):
     out['th'] = (6 * sh, mom[tops[sh]])
     out['tl'] = (-6 * sh, mom[tops[-sh]])
     out['in'] = [p for p, r in zip(pid, rows) if r[1] == '-1']
+    out['alphas'] = float(head[5])
     return out, float(head[2])
 
 
 def read(files):
     cols = {'%s_%s' % (p, c): [] for p in PARTS for c in ('E', 'px', 'py', 'pz')}
-    cols.update(Wh_id=[], Wl_id=[], weight=[], lheIndex=[], in1_id=[], in2_id=[])
+    cols.update(Wh_id=[], Wl_id=[], weight=[], lheIndex=[], in1_id=[], in2_id=[], alphas=[])
     n, rw = 0, {}
     for fn in files:
         block = None
@@ -69,6 +70,7 @@ def read(files):
                     cols['Wl_id'].append(ev['Wl'][0])
                     cols['in1_id'].append(ev['in'][0])
                     cols['in2_id'].append(ev['in'][1])
+                    cols['alphas'].append(ev['alphas'])
                     cols['weight'].append(w)
                     cols['lheIndex'].append(n)
                     for x in block:

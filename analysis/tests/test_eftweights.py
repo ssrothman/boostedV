@@ -72,6 +72,28 @@ class PolynomialTest(unittest.TestCase):
         np.testing.assert_allclose(Fp, Fm, atol=1e-15)
         self.assertAlmostEqual(eftweights.wtbFormFactors(gR=0.01j)[3], 2 * a * 0.01 * (1 - 1 / a ** 2))
 
+    def test_ttbarLinear(self):
+        # massless top, one chirality pair (RR or LL: cV = cA = c/2; LR: cV = -cA = c/2): the contact term rescales
+        # one of the four helicity amplitudes of gluon exchange by (1 + c s / gs^2), whose share of the rate is
+        # (1 +- cos)^2 / (4 (1 + cos^2))
+        s, al = 4e6, 0.1
+        cos = np.array([-0.9, -0.3, 0.0, 0.5, 0.8])
+        gs2 = 4 * np.pi * al
+        for sign in (1, -1):
+            got = eftweights.ttbarLinear(s, cos, al, False, cV=0.5, cA=0.5 * sign, mt=1e-3)
+            np.testing.assert_allclose(got, 2 * s * 1e-6 / gs2 * (1 + sign * cos) ** 2 / (4 * (1 + cos ** 2)),
+                                       rtol=1e-6)
+        # chromomagnetic term at threshold: the SM angular factors are 1 (q qbar) and 1/2 (gg)
+        mt, v = 172.5, 246.22
+        base = 4 * np.sqrt(2) * v * mt / np.sqrt(gs2) * 1e-6
+        self.assertAlmostEqual(float(eftweights.ttbarLinear(4 * mt ** 2, 0.3, al, False, chg=1.0)), base)
+        self.assertAlmostEqual(float(eftweights.ttbarLinear(4 * mt ** 2, 0.3, al, True, chg=1.0)), 2 * base)
+        # gg is blind to the four-quark terms, and the axial term is odd in cos
+        self.assertEqual(float(eftweights.ttbarLinear(3e5, 0.4, al, True, cV=1.0, cA=1.0)), 0.0)
+        odd = eftweights.ttbarLinear(3e5, np.array([0.4, -0.4]), al, False, cA=1.0)
+        self.assertAlmostEqual(odd[0], -odd[1])
+        self.assertGreater(odd[0], 0)
+
     def test_values(self):
         with self.assertRaises(ValueError):
             eftweights.polynomial((1.0, 1.0), np.ones((3, 2)))
