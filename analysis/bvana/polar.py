@@ -175,6 +175,31 @@ def pairEstimators(z, theta, phi, scale, n=1.0, charge=None, offsets=None, edges
     return out
 
 
+def subjetCharge(E, charge, offsets, kappa=0.5):
+    """Jet charge sum Q_i (E_i / sum E)^kappa of each group of particles given by `offsets`."""
+    idx = np.repeat(np.arange(len(offsets) - 1), np.diff(offsets))
+    tot = np.bincount(idx, weights=E, minlength=len(offsets) - 1)
+    return np.bincount(idx, weights=charge * (E / tot[idx]) ** kappa, minlength=len(offsets) - 1)
+
+
+def subjetEstimators(pa, pb, qa=None, qb=None):
+    """Declustering estimators from two subjets with four-momenta pa, pb ((E, px, py, pz), shape (4, n)): the decay
+    angles (theta, phi) of a in the rest frame of pa + pb, in the helicity frame of the pair. Returns {name:
+    array[n]}: P2, cos2phi/sin2phi = sin^2 theta e^{2i phi}, D = cos theta e^{i phi}, sD = sin theta cos theta
+    e^{i phi}, all unchanged under a <-> b; with the subjet charges qa, qb, for the subjet of larger charge (the
+    fermion of a W of either sign), Qcos = cos theta and Qdip = sin theta e^{i phi}, which flip with the charges."""
+    theta, phi = spin.helicityAnglesP4(pa + pb, pa)
+    c, s, e = np.cos(theta), np.sin(theta), np.exp(1j * phi)
+    A, D, sD = s ** 2 * e ** 2, c * e, s * c * e
+    out = {'P2': 1.5 * c ** 2 - 0.5, 'cos2phi': A.real, 'sin2phi': A.imag, 'D_cos': D.real, 'D_sin': D.imag,
+           'sDcos': sD.real, 'sDsin': sD.imag}
+    if qa is not None:
+        sign = np.where(qa >= qb, 1.0, -1.0)
+        Qd = sign * s * e
+        out.update({'Qcos': sign * c, 'Qdip_cos': Qd.real, 'Qdip_sin': Qd.imag})
+    return out
+
+
 def decayDensity(theta, phi, r, pMinus):
     """Decay distribution W(theta, phi) of the fermion for spin params r (9,) with per-event pMinus."""
     return spin.decayDistribution(theta, phi, spin.rhoMatrix(r), pMinus)

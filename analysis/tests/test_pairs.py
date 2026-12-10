@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from bvana import polar
+from bvana import polar, spin
 
 
 def twoBody(gamma, cosStar, phiStar, m=80.4):
@@ -115,6 +115,52 @@ class TestIdentities(unittest.TestCase):
             self.assertGreater(change[0.5][k], 1e-3)
             self.assertGreater(change[2.0][k], 1e-3)
         self.assertGreater(change[1.0]['D'], 1e-3)
+
+
+class TestSubjets(unittest.TestCase):
+    def setUp(self):
+        # W of 300 GeV momentum in a general direction, decaying to massless a, b with a at (theta*, phi*) in the
+        # helicity frame (z = W direction, x toward the beam on the W side)
+        rng = np.random.default_rng(5)
+        n = 200
+        self.cos, self.phi = rng.uniform(-1, 1, n), rng.uniform(-np.pi, np.pi, n)
+        z = rng.normal(size=(3, n))
+        z /= np.linalg.norm(z, axis=0)
+        beam = np.stack([np.zeros(n), np.zeros(n), np.where(z[2] < 0, -1.0, 1.0)])
+        x = beam - np.sum(beam * z, axis=0) * z
+        x /= np.linalg.norm(x, axis=0)
+        y = np.cross(z, x, axis=0)
+        sin = np.sqrt(1 - self.cos ** 2)
+        k = 40.2 * (sin * np.cos(self.phi) * x + sin * np.sin(self.phi) * y + self.cos * z)
+        beta = 300.0 / np.hypot(300.0, 80.4) * z
+        rest = np.concatenate([np.full((1, n), 40.2), k])
+        self.pa = spin.boost(rest, -beta)
+        self.pb = spin.boost(np.concatenate([rest[:1], -k]), -beta)
+
+    def test_angles(self):
+        g = polar.subjetEstimators(self.pa, self.pb)
+        sin = np.sqrt(1 - self.cos ** 2)
+        np.testing.assert_allclose(g['P2'], 1.5 * self.cos ** 2 - 0.5, atol=1e-9)
+        np.testing.assert_allclose(g['cos2phi'] + 1j * g['sin2phi'], sin ** 2 * np.exp(2j * self.phi), atol=1e-9)
+        np.testing.assert_allclose(g['D_cos'] + 1j * g['D_sin'], self.cos * np.exp(1j * self.phi), atol=1e-9)
+        np.testing.assert_allclose(g['sDcos'] + 1j * g['sDsin'], sin * self.cos * np.exp(1j * self.phi), atol=1e-9)
+
+    def test_parity(self):
+        qa, qb = np.full(200, 2 / 3), np.full(200, 1 / 3)
+        g = polar.subjetEstimators(self.pa, self.pb, qa, qb)
+        swapped = polar.subjetEstimators(self.pb, self.pa, qb, qa)
+        charges = polar.subjetEstimators(self.pa, self.pb, qb, qa)
+        for k in g:
+            np.testing.assert_allclose(swapped[k], g[k], atol=1e-9)
+            np.testing.assert_allclose(charges[k], -g[k] if k.startswith('Q') else g[k], atol=1e-9)
+        np.testing.assert_allclose(g['Qcos'], self.cos, atol=1e-9)
+        np.testing.assert_allclose(g['Qdip_cos'] + 1j * g['Qdip_sin'],
+                                   np.sqrt(1 - self.cos ** 2) * np.exp(1j * self.phi), atol=1e-9)
+
+    def test_charge(self):
+        # energies (4, 4, 1) with charges (+1, -1, +1) at kappa = 0.5: 2/3 - 2/3 + 1/3; second group one particle
+        q = polar.subjetCharge(np.array([4.0, 4.0, 1.0, 7.0]), np.array([1.0, -1.0, 1.0, -1 / 3]), np.array([0, 3, 4]))
+        np.testing.assert_allclose(q, [1 / 3, -1 / 3], atol=1e-15)
 
 
 if __name__ == '__main__':
