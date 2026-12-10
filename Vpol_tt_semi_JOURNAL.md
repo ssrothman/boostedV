@@ -637,4 +637,14 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
     fluctuation of the phase-space sample or a null expectation that is not exact; one candidate (inference): the
     sample includes electroweak qq̄ → tt̄, which polarises the tops, and a polarised top with Im g_R gives the W
     a normal polarisation. Its test is a QCD-only sample or the analytic size. All slopes are of order 10⁻⁴.
+- **Reuse of the round-4 samples for WP3** (2026-12-10). The `_wide` records of round 4 already hold two-subjet
+  estimators with the exclusive k_T subjets as quark directions (`decl2`, `decl2Q`), which I had missed when
+  writing the WP3a card; with the one-point and charge estimators and the 14 model variations they cover
+  everything except the pair correlators. A re-shower with the seeds of an earlier production reproduces it:
+  2000 events of chunk 0 showered here with seed 177001 and `recoilRF1.cmnd` give jet records identical to the
+  first 2078 rows of `TTsemi_tmpl0_r4_recoilRF1` (group archive from EOS; jet p_T, mass, P2 about the jet and the
+  truth axis, cos θ*: maximum difference 0). `submit_templates.py --seeds-of <production> --kinds pairs` therefore
+  adds the `pairs` records row-aligned with the existing `_jets`. The first pilot job (tag `r5pilot`) stalled at
+  its 6 GB memory limit in `pairRecords` (20000 jets per chunk); with 1000 the peak is 0.7 GB on the local test;
+  resubmitted.
 

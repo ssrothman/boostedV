@@ -9,6 +9,8 @@ Usage:
     python3 submit_templates.py <sample> --herwig --tag Herwig                            # Herwig 7 (needs the merged
                                                                                           # nominal meta for sigma)
     python3 submit_templates.py <sample> [--tag TAG] --merge
+    python3 submit_templates.py <sample> --tag NEW --seeds-of <sample>_<OLD> --group <as OLD> [--settings as OLD]
+        --kinds pairs     # further record kinds of the events of an earlier production (row-aligned with its _jets)
     python3 submit_templates.py <sample> --tag TAG [--settings ...] --eos [--group 4]   # group archives to EOS
     python3 submit_templates.py <sample> --tag TAG --eos --merge                       # merge on condor, records to EOS
 Inputs: DIR/<sample>/Events/<run>/unweighted_events.lhe.gz (split into DIR/<sample>/chunks/, 10000 events each).
@@ -68,7 +70,7 @@ for c in "$@"; do
   roots="$roots nt_$i.root"
   i=$((i+1))
 done
-python3 analysis/studies/vpol/slim_records.py g$g $((g * %d)) --lhe "$@" --ntuples $roots
+python3 analysis/studies/vpol/slim_records.py g$g $((g * %d)) --lhe "$@" --ntuples $roots ${KINDS:+--kinds $KINDS}
 tar -cf g$g.tar g${g}_*.npz g${g}_meta.json
 if [ -n "$DEST" ]; then xrdcp -f -s g$g.tar "$DEST/g$g.tar"; rm g$g.tar; touch g$g.tar; fi
 ''' % OFFSET
@@ -109,7 +111,7 @@ def submit(a):
     with open(job, 'w') as f:
         f.write(JOB)
     nHad, nLep = FILTER.get(a.sample, (-1, -1))
-    seed0 = 1000 * (zlib.crc32(name.encode()) % 900)
+    seed0 = 1000 * (zlib.crc32((a.seeds_of or name).encode()) % 900)
     mode = 'herwig' if a.herwig else 'pythia'
     if a.herwig:
         extra = '%.6g' % (a.sigma or json.load(open(os.path.join(a.dir, 'records', a.sample + '_meta.json')))['sigma_pb'])
@@ -128,10 +130,15 @@ def submit(a):
         inputs = [os.path.abspath(a.settings)]
     else:
         extra, inputs = '-', []
-    env = []
+    env, variables = [], []
+    if a.kinds:
+        variables.append('KINDS=' + ','.join(a.kinds))
     if a.eos:
         subprocess.run(['xrdfs', EOS, 'mkdir', '-p', '%s/%s' % (EOS_TEMPLATES, name)], check=True)
-        env = ['environment = "DEST=%s%s/%s"' % (EOS, EOS_TEMPLATES, name), 'x509userproxy = %s' % proxyPath(24)]
+        variables.append('DEST=%s%s/%s' % (EOS, EOS_TEMPLATES, name))
+        env = ['x509userproxy = %s' % proxyPath(24)]
+    if variables:
+        env.append('environment = "%s"' % ' '.join(variables))
     for g, grp in enumerate(groups):
         if a.only is not None and g not in a.only:
             continue
@@ -212,6 +219,9 @@ def main():
                     'condor into %s' % (EOS_TEMPLATES, EOS_RECORDS))
     ap.add_argument('--sigma', type=float, help='Herwig: cross section in pb (default: the nominal meta on NFS)')
     ap.add_argument('--only', type=int, nargs='+', help='submit only these groups (resubmission)')
+    ap.add_argument('--seeds-of', metavar='NAME', help='use the seeds of the production NAME (<sample>[_<tag>]): '
+                    'with its settings and --group, the same events')
+    ap.add_argument('--kinds', nargs='+', help='keep only these record kinds (slim_records.py --kinds)')
     ap.add_argument('--merge-local', nargs=2, metavar=('GROUPDIR', 'OUTDIR'), help=argparse.SUPPRESS)
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()

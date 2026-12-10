@@ -91,3 +91,9 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
 - 2026-12-10 (the user, "Lets take a CPU ceiling of 100 hours, but if vibegraph is reliable we should run
   production with that"): the SMEFT production has a ceiling of 100 CPU-hours and uses vibegraph. At the measured
   0.35 CPU s per event with all 86 hypotheses in exact mode this is 940k events (47 jobs of 20k), not 1M (mine).
+- 2026-12-10 (the user, "sounds good", to my proposal on reusing earlier samples): the round-4 records are reused
+  for the one-point, charge-flow and two-subjet (`decl2`) estimators and their model variations; only the pair
+  correlators are produced anew, by re-showering `TTsemi_tmpl0` (400k events, about 12 CPU-hours per shower
+  setting) from the existing LHE chunks, keeping only the `pairs` records where the old events are reproduced; the
+  4M-event samples wait for the benchmark. The new declustering code is reconciled with `decl2` on the pilot.
+

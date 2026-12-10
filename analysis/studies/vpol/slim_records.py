@@ -38,6 +38,7 @@ def main():
     ap.add_argument('offset', type=int)
     ap.add_argument('--lhe', nargs='+', required=True)
     ap.add_argument('--ntuples', nargs='+', required=True)
+    ap.add_argument('--kinds', help='comma-separated record kinds to write (default: all)')
     a = ap.parse_args()
     files = a.ntuples
     jets = {k: v for k, v in vpolio.records(files).items() if not k.startswith(DROP)}
@@ -71,7 +72,8 @@ def main():
     meta['sigma_pb'] = sum(x * n for x, n in sig) / meta['nEvents']
     for name, d in (('jets', single(jets)), ('variants', single(var)), ('tt', tt), ('lhe', lhe), ('ak4', single(ak4)),
                     ('wide', single(wide)), ('top3', single(merged)), ('pairs', pairs)):
-        np.savez_compressed('%s_%s.npz' % (a.prefix, name), **d)
+        if a.kinds is None or name in a.kinds.split(','):
+            np.savez_compressed('%s_%s.npz' % (a.prefix, name), **d)
     with open(a.prefix + '_meta.json', 'w') as f:
         json.dump(meta, f, indent=1)
     print(a.prefix, meta['nEvents'], 'events,', len(jets['event']), 'jet rows')
