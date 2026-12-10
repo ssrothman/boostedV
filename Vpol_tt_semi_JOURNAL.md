@@ -669,4 +669,18 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   - Submitted after this pilot (within the 12 CPU-hours per setting agreed on 2026-12-10): `TTsemi_tmpl0` with the
     seeds of `TTsemi_tmpl0_r4_recoilRF1` (tag `r5_recoilRF1_pairs`) and of `TTsemi_tmpl0_r4` (tag `r5_pairs`),
     8 jobs each, `--kinds pairs`.
+- **W pair state of the vibegraph sample at the SM point** (2026-12-10; `wwState.py` on `TTsemi_vg_lhe.npz`, 940k
+  events, 1.6 CPU-hours, merged in `records/wwState_vg.npz`). Single-W parameters against the LO prediction at the
+  event masses, W in the top frame, all events: ρ₀₀ 0.69673 ± 0.00136 (W⁺, LO 0.69797, −0.9σ) and 0.69910 ± 0.00136
+  (W⁻, LO 0.69795, +0.8σ); Δ −0.30241 ± 0.00101 and +0.30168 ± 0.00101 (LO ∓0.3020, both −0.4σ); all other
+  parameters within 2σ of LO. The 2.2σ excess of the W⁻ ρ₀₀ quoted in the first reading was against the
+  fixed-mass value 0.6971 and with a smaller error; against the per-event prediction it is 0.8σ. Lab frame, all
+  events: all 16 parameters within 1.2σ. In bins of m_tt (top frame, 48 numbers) three exceed 2.3σ, all in W⁺:
+  e3 −0.0161 ± 0.0054 for m_tt > 800 GeV (−3.0σ), e2 +0.0079 ± 0.0032 (+2.5σ) and Re S +0.0049 ± 0.0020 (+2.4σ)
+  for m_tt < 400 GeV; about one is expected by chance, so this is not settled and is checked on an independent
+  sample before the binned W⁺ numbers are used. The right-handed fraction of W⁺ from these numbers,
+  (1 − ρ₀₀ + Δ)/2 = +0.0004 ± 0.0008, cannot resolve the 2.9e-4 at issue in the MadEvent decay-angle question.
+  Entanglement witness (18 rows of bin × decay mode, mixed and true initial state): all measured values within
+  1.8σ of the prediction; the largest are the 'none' mode for m_tt > 800 GeV (+1.8σ mixed, +1.7σ truth, measured
+  +0.003 ± 0.004 against −0.004).
 
