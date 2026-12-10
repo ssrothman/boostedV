@@ -766,4 +766,19 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   fc) run at about 2000 s per grid point (21 points, 200 toys), against 43–66 minutes in total for the same
   commands on 2026-12-06; cause unknown. The rerun stood at 85 CPU-hours against its cap of 60. A `condor_rm`
   of the nine was refused by the permission classifier; the decision is with the user.
+- **Why the interval jobs were ten times slower** (2026-12-10). Not the migration: the code shipped with the
+  full-grid jobs of 2026-12-06 (`code.tgz` of `make_intervals_20261206_152014`: 60–240 s per grid point) differs
+  from today's in `bvana/intervals.py`: since then every fit with one parameter fixed adds up to 18 further
+  starting points (`feasibleStart`: 6 seeds × 3 blends, introduced for values near the edge of the physical
+  range where SLSQP could not reach the constraint), the tolerance on the constraint went from 1e-5 to 1e-4, and
+  failed fits are left untested instead of raising. The committed interval tables are therefore a mixture: the
+  full-grid diag files of 2026-12-06 from the earlier fit and the later `--points`/`--values` pieces from the
+  current one. Consequence for the nine removed jobs: they would have run the current fit on grids whose
+  committed diag files come from the earlier one, so identical results were not guaranteed; the assumption
+  agreed with the user stands as an assumption, and the combine step run on the committed diag files reproduces
+  the committed table. For WP0b: use the further starts only when the standard starts do not give a converged
+  fit on the constraint (a change of the procedure: validated by identical intervals on the pieces of
+  2026-12-10, and by the coverage test), which should bring the cost back to that of 2026-12-06. The Herwig
+  pilot of the pair records (41 CPU minutes, 1.2 GB, 9717 rows) is row-aligned with the round-4 jets of its
+  group; the other 39 Herwig jobs are submitted.
 
