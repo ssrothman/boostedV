@@ -50,6 +50,28 @@ class PolynomialTest(unittest.TestCase):
         self.assertAlmostEqual(eftweights.meanAt(sx, sn, 0.3), 0.3 / 1.09)
         self.assertAlmostEqual(eftweights.slopeAtZero(sx, sn), 1.0)
 
+    def test_wtb(self):
+        # tree-level SM values quoted in arXiv:1005.5382 for mt = 175, MW = 80.4, mb = 4.8 (they keep mb^2 terms of
+        # order 1e-3, which Eq. (5) drops): F0 = 0.7025, F- = 0.2971, F+ = 0.000359, FN0 = 0.1487
+        kw = dict(mt=175.0, mW=80.4, mb=4.8)
+        F, rate = eftweights.wtbHelicityFractions(**kw)
+        np.testing.assert_allclose(F, [0.7025, 0.000359, 0.2971], atol=1.5e-3)
+        self.assertAlmostEqual(rate, 1.0)
+        A0, B0, B1, D1 = eftweights.wtbFormFactors(**kw)
+        self.assertAlmostEqual(B0 / (A0 + 2 * B0), 0.1487, delta=1e-3)
+        self.assertEqual(D1, 0.0)
+        # massless b, real gR: helicity amplitudes (mt/MW - gR) and sqrt(2) (1 - gR mt/MW), no right-handed W
+        a, g = 172.5 / 80.399, 0.0857
+        F, rate = eftweights.wtbHelicityFractions(gR=g)
+        lon, left = (a - g) ** 2, 2 * (1 - g * a) ** 2
+        np.testing.assert_allclose(F, [lon / (lon + left), 0.0, left / (lon + left)], atol=1e-12)
+        self.assertAlmostEqual(rate, (lon + left) / (a ** 2 + 2))
+        # an imaginary gR changes the fractions only quadratically and gives D1 linear in it
+        Fp, _ = eftweights.wtbHelicityFractions(gR=0.01j)
+        Fm, _ = eftweights.wtbHelicityFractions(gR=-0.01j)
+        np.testing.assert_allclose(Fp, Fm, atol=1e-15)
+        self.assertAlmostEqual(eftweights.wtbFormFactors(gR=0.01j)[3], 2 * a * 0.01 * (1 - 1 / a ** 2))
+
     def test_values(self):
         with self.assertRaises(ValueError):
             eftweights.polynomial((1.0, 1.0), np.ones((3, 2)))

@@ -40,3 +40,34 @@ def meanAt(sx, sn, c):
 def slopeAtZero(sx, sn):
     """d(meanAt)/dc at c = 0."""
     return (sx[1] - sx[0] * sn[1] / sn[0]) / sn[0]
+
+
+def wtbFormFactors(VL=1.0, VR=0.0, gL=0.0, gR=0.0, mt=172.5, mW=80.399, mb=0.0):
+    """Form factors (A0, B0, B1, D1) of t -> W b for a general Wtb vertex, to first order in mb/mt
+    (Aguilar-Saavedra and Bernabeu, arXiv:1005.5382, Eq. (5)). The partial widths into W helicity 0, +1, -1 are
+    proportional to A0, B0 + (1 - xW^2) B1, B0 - (1 - xW^2) B1; D1 gives the normal polarisation."""
+    a, xW, xb = mt / mW, mW / mt, mb / mt
+    VL, VR, gL, gR = (complex(z) for z in (VL, VR, gL, gR))
+    vv, gg = abs(VL) ** 2 + abs(VR) ** 2, abs(gL) ** 2 + abs(gR) ** 2
+    common = (-4 * xb * (VL * VR.conjugate() + gL * gR.conjugate()).real
+              - 2 * a * (VL * gR.conjugate() + VR * gL.conjugate()).real * (1 - xW ** 2)
+              + 2 * a * xb * (VL * gL.conjugate() + VR * gR.conjugate()).real * (1 + xW ** 2))
+    A0 = a ** 2 * vv * (1 - xW ** 2) + gg * (1 - xW ** 2) + common
+    B0 = vv * (1 - xW ** 2) + a ** 2 * gg * (1 - xW ** 2) + common
+    B1 = (-(abs(VL) ** 2 - abs(VR) ** 2) + a ** 2 * (abs(gL) ** 2 - abs(gR) ** 2)
+          + 2 * a * (VL * gR.conjugate() - VR * gL.conjugate()).real
+          + 2 * a * xb * (VL * gL.conjugate() - VR * gR.conjugate()).real)
+    D1 = (-4 * xb * (VL * VR.conjugate() + gL * gR.conjugate()).imag
+          - 2 * a * (VL * gR.conjugate() - VR * gL.conjugate()).imag * (1 - xW ** 2))
+    return A0, B0, B1, D1
+
+
+def wtbHelicityFractions(**couplings):
+    """((F0, F+, F-) of the W in t -> W b from wtbFormFactors, the width relative to the SM one at the same masses)."""
+    def widths(**kw):
+        A0, B0, B1, _ = wtbFormFactors(**kw)
+        xW = kw.get('mW', 80.399) / kw.get('mt', 172.5)
+        return np.array([A0, B0 + (1 - xW ** 2) * B1, B0 - (1 - xW ** 2) * B1])
+    g = widths(**couplings)
+    sm = widths(**{k: v for k, v in couplings.items() if k in ('mt', 'mW', 'mb')})
+    return g / g.sum(), g.sum() / sm.sum()

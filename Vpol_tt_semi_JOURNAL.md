@@ -552,4 +552,14 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   mixed term). On the pilot record the cHQ3 polynomial of gg events is (1 + c v²)⁴ coefficient by coefficient
   (0.2424964, 0.0220516, 0.0008912, 0.0000136, 0, 0 against 0.2424972, 0.0220518, 0.0008913, 0.0000135, 0, 0), and
   the mean linear coefficient of ctWRe is −0.33406 against −0.3342 from the LO decay amplitudes.
+- **WP6 analysis code and the published Wtb formulas** (2026-12-10). `studies/vpol/smeftState.py`: sums of the W
+  pair estimators weighted with the polynomial coefficients, in 20 event groups. `eftweights.wtbFormFactors` /
+  `wtbHelicityFractions`: Eq. (5) of Aguilar-Saavedra and Bernabéu, arXiv:1005.5382 (claims index
+  `top-decay-wtb`: `wtb-anomalous-helicity-widths`, `wtb-normal-polarisation-cp`, both verified against the
+  LaTeX source), tested against the tree-level values the paper quotes. For V_L = 1, real g_R and m_b = 0 it is
+  the formula I had derived, so the pilot fixes the convention: g_R = +√2 v²/Λ² · ctWRe of SMEFTsim. Pilot
+  record (20k events, top frame): slope of ρ₀₀ in ctWRe +0.0587 ± 0.0014 (W⁺), +0.0605 ± 0.0009 (W⁻) against
+  +0.0608; shift at ctWRe = 1 +0.0619 ± 0.0015, +0.0637 ± 0.0010 against +0.0634; cHQ3 shift exactly 0; ctWIm
+  slope −0.0005 ± 0.0005. To watch in the full sample: the cbWRe slope of W⁺ and W⁻ (−0.0035 ± 0.0004,
+  −0.0024 ± 0.0002) and two single-W parameters of the W⁻ at 2.3 and 2.7σ.
 
