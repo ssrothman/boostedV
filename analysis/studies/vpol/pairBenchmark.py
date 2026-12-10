@@ -4,9 +4,11 @@ of the generator-level selection of one showered sample, with the response from 
 
 Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol).
 Inputs: the records <sample>_{jets,variants,wide,tt,lhe,pairs}.npz and _meta.json (records.py; VPOL_EOS to read them
-from EOS). Usage: python3 pairBenchmark.py <sample> [--out benchmark.json]
-Output: a table on stdout (sigma per 100 fb^-1 and its ratio to the nominal one-point set) and, with --out, the
-same numbers as JSON.
+from EOS); a sample without pair records gives the one-point and two-subjet rows only.
+Usage: python3 pairBenchmark.py <sample> [--variations <sample> ...] [--out benchmark.json]
+Output: a table on stdout (sigma per 100 fb^-1 and its ratio to the nominal one-point set); with --variations, for
+each variation sample (showered from the same LHE events) the shift of the parameters fitted to its estimator means
+with the response of <sample>, minus the same fit of <sample> itself; with --out, the same numbers as JSON.
 """
 import argparse
 import json
@@ -54,8 +56,10 @@ def sets(d, p):
     out = [('one-point, jet axis (nominal)', one('E3d', rec.EVEN_EST), True),
            ('one-point, finite-boost form', one('E3d', EXACT_EST), True),
            ('one-point, charged only', one('E3dch', rec.EVEN_EST), True),
-           ('two subjets as axes (round 4)', one('decl2', rec.EVEN_EST), True),
-           ('declustering, pair frame', dec('all'), True),
+           ('two subjets as axes (round 4)', one('decl2', rec.EVEN_EST), True)]
+    if p is None:
+        return out
+    out += [('declustering, pair frame', dec('all'), True),
            ('declustering, soft-drop constituents', dec('sd'), True),
            ('pair moments n=1 (s2, A)', mom('all'), False),
            ('pair moments n=1, charged', mom('charged'), False)]
@@ -70,17 +74,29 @@ def sets(d, p):
     return out
 
 
+def loadSet(sample):
+    """Candidate jets with the hard-process truth, and their pair records (None when the sample has none)."""
+    d = rec.withVariantsOne(sample, hp=True)
+    p = joinPairs(d, rec.load(sample, 'pairs', weighted=False)) if rec.exists(sample + '_pairs.npz') else None
+    return d, p
+
+
+def baseSelection(d):
+    """W jets away from the b quark in the pT range of the measurement."""
+    return d['matched'] & (d['dRb'] > 0.8) & (d['V_pt'] >= rec.PT_RANGE[0]) & (d['V_pt'] < rec.PT_RANGE[1]) & \
+        (np.abs(d['V_eta']) < 2.4)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('sample')
+    ap.add_argument('--variations', nargs='+')
     ap.add_argument('--out')
     a = ap.parse_args()
-    d = rec.withVariantsOne(a.sample, hp=True)
-    p = joinPairs(d, rec.load(a.sample, 'pairs', weighted=False))
+    d, p = loadSet(a.sample)
     rA, rB = rec.halves(nominal=[a.sample])
-    base = d['matched'] & (d['dRb'] > 0.8) & (d['V_pt'] >= rec.PT_RANGE[0]) & (d['V_pt'] < rec.PT_RANGE[1]) & \
-        (np.abs(d['V_eta']) < 2.4)
-    res, ref = {}, None
+    base = baseSelection(d)
+    res, ref, nom = {}, None, {}
     print('%s: %d candidate jets, %d W jets in the pT range' % (a.sample, len(base), base.sum()))
     print('%-40s %8s %5s | %s' % ('estimators', 'jets', 'K', '  '.join('%-16s' % x for x in polar.EVEN)))
     for lab, g, full in sets(d, p):
@@ -90,9 +106,24 @@ def main():
         s = dict(zip(free, (float(x) for x in s)))
         if ref is None:
             ref = s
-        res[lab] = {'jets': int(k.sum()), 'K': int(g.shape[0]), 'sigma': s}
+        res[lab] = {'jets': int(k.sum()), 'K': int(g.shape[0]), 'sigma': s, 'shift': {}}
+        nom[lab] = (k, g[:, k], free, rec.fitShift(d, k, g[:, k], d['w'][k], d['w'][k], rA, free=free))
         print('%-40s %8d %5d | %s' % (lab, k.sum(), g.shape[0], '  '.join(
             ('%.4f (%4.2f)' % (s[x], s[x] / ref[x])).ljust(16) if x in s else ' ' * 16 for x in polar.EVEN)))
+    for v in a.variations or []:
+        dv, pv = loadSet(v)
+        bv = baseSelection(dv)
+        print('\nshift for %s (%d W jets)' % (v, bv.sum()))
+        for lab, gv, full in sets(dv, pv):
+            if lab not in nom:
+                continue
+            k, g, free, t0 = nom[lab]
+            kv = bv & np.all(np.isfinite(gv), axis=0)
+            sh = rec.fitShift(d, k, g, d['w'][k], d['w'][k], rA, dv, kv, gv[:, kv], free=free) - t0
+            sh = dict(zip(free, (float(x) for x in sh)))
+            res[lab]['shift'][v] = sh
+            print('%-40s %8d       | %s' % (lab, kv.sum(), '  '.join(
+                ('%+.4f' % sh[x]).ljust(16) if x in sh else ' ' * 16 for x in polar.EVEN)))
     if a.out:
         with open(a.out, 'w') as f:
             json.dump(res, f, indent=1)

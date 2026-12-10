@@ -383,9 +383,9 @@ def halves(charge=None, ptRange=PT_RANGE, nominal=None):
     return r, r
 
 
-def fitShift(d, k, g, w, wResp, r, dv=None, kv=None, gv=None):
-    """Even parameters (odd ones fixed at r) fitted with the response of rows k of d (weights wResp, hard-process
+def fitShift(d, k, g, w, wResp, r, dv=None, kv=None, gv=None, free=polar.EVEN):
+    """Parameters `free` (default the even ones; the others fixed at r) fitted with the response of rows k of d (weights wResp, hard-process
     angles) to the mean of g with weights w, or of the pseudo-data gv of rows kv of dv when given."""
     resp = polar.responseMatrix(g, d['thetaStar'][k], d['phiStar'][k], np.ones(k.sum()), r, wResp)
     gbar, cov = polar.meanAndCov(g, w) if dv is None else polar.meanAndCov(gv, dv['w'][kv])
-    return polar.fitFixed(gbar, cov, resp, polar.EVEN, polar.paramsToTheta(r))[0]
+    return polar.fitFixed(gbar, cov, resp, free, polar.paramsToTheta(r))[0]

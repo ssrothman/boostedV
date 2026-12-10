@@ -96,4 +96,10 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   correlators are produced anew, by re-showering `TTsemi_tmpl0` (400k events, about 12 CPU-hours per shower
   setting) from the existing LHE chunks, keeping only the `pairs` records where the old events are reproduced; the
   4M-event samples wait for the benchmark. The new declustering code is reconciled with `decl2` on the pilot.
+- 2026-12-10 (the user): large amounts of data are stored on EOS only by default; the scratch copy of round-4
+  records was deleted on their word.
+- 2026-12-10 (the user): the comparison between the strategies (one-point, two subjets, declustering, pair
+  correlators) is maintained for now; "go for reshowers, production, etc as needed" for it. My reading: the pair
+  records of the variations are produced without asking each time, on the 400k-event sample first and at the
+  4M-event scale only where the 400k result cannot decide; EOS quota (96.8% used) is checked before each.
 

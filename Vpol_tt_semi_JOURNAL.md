@@ -738,4 +738,19 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   be tested with the azimuth-randomised control of the card. What decides between the methods is therefore not the
   statistics but the stability under the model variations, which needs the pair records of the variations
   (re-showers of 12 CPU-hours per variation; scale to be agreed).
+- **Model-variation shifts per estimator set from the round-4 records** (2026-12-10; `pairBenchmark.py
+  TTsemi_tmpl0_r4 --variations ...`, all read from EOS, 81 s). Shift of ρ₀₀ (fit of the variation's estimator
+  means with the nominal response, minus the nominal fit), 400k events per sample:
+  | estimators | reseed | CMS recoil | CP5-CR2 | Herwig 7 | Vincia |
+  |---|---|---|---|---|---|
+  | one-point, jet axis | +0.007 | +0.020 | −0.031 | +0.046 | −0.014 |
+  | one-point, finite-boost form | +0.007 | +0.036 | −0.111 | +0.216 | −0.021 |
+  | one-point, charged only | +0.010 | +0.024 | −0.030 | +0.042 | −0.033 |
+  | two subjets as axes | +0.021 | +0.008 | −0.006 | +0.042 | +0.023 |
+  They agree with the 4M-event table of the note (one-point −0.024, +0.049, −0.012; two subjets −0.003, +0.051,
+  +0.021 for CP5-CR2, Herwig, Vincia). The reseed column is the noise of this sample size: the note's Monte Carlo
+  uncertainty of 0.004 at 4M events scales to about 0.013 here, so only shifts above about 0.03 are resolved at
+  400k events, and the +0.021 of the two-subjet reseed is 1.6σ of that. Submitted for the pair records
+  (outputs to EOS, round-4 seeds): CP5-CR2 (8 jobs), and one pilot job each for Vincia and Herwig, whose
+  reproduction of the round-4 events is to be checked on the pilot before the other 39 jobs.
 
