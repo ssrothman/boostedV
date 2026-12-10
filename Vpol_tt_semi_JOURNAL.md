@@ -611,4 +611,22 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
     sent to EOS, decided with the pilot numbers.
   - Pilot submitted: one job, group 0 of `TTsemi_tmpl0` (20k events) with `variations/recoilRF1.cmnd`, tag
     `r5pilot`, after the local run above. Earlier jobs of this kind took 35 CPU minutes per 20k events.
+- **WP6: the vibegraph sample is complete** (2026-12-10). 47 jobs of 20k events (seeds 1001 to 1047), all error
+  logs empty, 1.75 CPU-hours each (about 82 in total, ceiling 100); merged with `submit_vg.py --merge` into
+  `records/TTsemi_vg_lhe.npz` (940k events, 342 MB). `smeftState.py` on it takes one minute. First readings, W in
+  the top frame, all events (errors from 20 event groups):
+  - SM ρ₀₀: W⁺ 0.6967 ± 0.0011, W⁻ 0.6991 ± 0.0009; Eq. (5) of arXiv:1005.5382 at the pole masses gives 0.6971.
+    The W⁻ is 2.2σ above it; the two W differ by 1.7σ. To be compared with the prediction at each event's own
+    masses (the `wwState.py` job, cluster 31340581) before it is read further.
+  - Re ctW, the published formula with g_R = 0.0857 ctWRe: slope of ρ₀₀ +0.06062 ± 0.00020 (W⁺), +0.06065 ±
+    0.00018 (W⁻) against +0.06064; shift at ctWRe = 1 +0.06377 ± 0.00022, +0.06380 ± 0.00019 against +0.06393.
+  - Im ctW: the quadratic shift of ρ₀₀ is −0.00671 (W⁺) and −0.00668 (W⁻) against −0.00673. Linear terms of the
+    CP-odd coefficients on the 16 single-W parameters must vanish: for ctWIm the largest are 2.8σ (Δ of W⁺) and
+    2.5σ, χ² = 23.7 for 16; for ctGIm 2.7σ and 2.5σ, χ² = 28.6 for 16. With errors from 20 groups the pulls have
+    heavier tails than a Gaussian, but this is not a clean null and is to be repeated with independent halves and
+    more groups; cbWIm is exactly zero.
+  - cHQ3: no shift (exactly 0). cbWRe: slope −0.00230 ± 0.00004 (W⁺), −0.00229 ± 0.00004 (W⁻): the W⁺/W⁻
+    difference of the pilot (2.2σ) is gone. cHtbRe −0.00062 ± 0.00001 for both. ctGRe and ctu8 do not move ρ₀₀
+    (−0.00013 ± 0.00012, +0.00006 ± 0.00009; +0.00014 ± 0.00006, −0.00003 ± 0.00008), as production operators
+    should not for the W helicity in the top frame; the ctu8 value of the W⁺ is at 2.3σ.
 
