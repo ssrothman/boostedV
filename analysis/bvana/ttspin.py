@@ -45,11 +45,12 @@ def rhoTT(C):
 
 def decayMaps(mt, mW):
     """(K1, K2), shape (..., 3, 2): top spin (+1/2, -1/2) along the W direction -> W helicity (+1, 0, -1), for the top
-    and for the antitop."""
-    h0 = np.asarray(mt, float) / np.asarray(mW, float)
-    K1, K2 = np.zeros(h0.shape + (3, 2)), np.zeros(h0.shape + (3, 2))
-    K1[..., 1, 0], K1[..., 2, 1] = h0, np.sqrt(2)
-    K2[..., 0, 0], K2[..., 1, 1] = np.sqrt(2), h0
+    and for the antitop. mt and mW: one value for both sides, or a pair (top side, antitop side)."""
+    pair = lambda m: m if isinstance(m, (tuple, list)) else (m, m)
+    h1, h2 = [np.asarray(a, float) / np.asarray(b, float) for a, b in zip(pair(mt), pair(mW))]
+    K1, K2 = np.zeros(h1.shape + (3, 2)), np.zeros(h2.shape + (3, 2))
+    K1[..., 1, 0], K1[..., 2, 1] = h1, np.sqrt(2)
+    K2[..., 0, 0], K2[..., 1, 1] = np.sqrt(2), h2
     return K1, K2
 
 
@@ -292,3 +293,19 @@ def sampleDecay(rho, rng, pMinus=1.0):
         theta[todo[ok]], phi[todo[ok]] = t[ok], p[ok]
         todo = todo[~ok]
     return theta, phi
+
+
+def reduced(rho):
+    """The single-W states (rho1, rho2), each (..., 3, 3), of W pair states (..., 9, 9)."""
+    r = rho.reshape(rho.shape[:-2] + (3, 3, 3, 3))
+    return np.einsum('...ikjk->...ij', r), np.einsum('...kikj->...ij', r)
+
+
+def sampleHelicities(rho, rng):
+    """Helicity indices (i1, i2) of the two W, one pair per state of rho (n, 9, 9), drawn from its diagonal: the
+    classically correlated state with the populations of rho and no coherence."""
+    p = np.real(np.einsum('nii->ni', rho))
+    idx = (rng.uniform(0, 1, len(p))[:, None] > np.cumsum(p, axis=1) / p.sum(axis=1)[:, None]).sum(axis=1)
+    idx = np.minimum(idx, 8)
+    return idx // 3, idx % 3
+

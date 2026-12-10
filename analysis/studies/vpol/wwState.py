@@ -10,9 +10,12 @@ state); for every initial-state treatment ('truth': the event's own, 'mix': the 
 beta, |cos Theta| and |y(tt)|, from the same records), mode of MODES and bin, 'witness|<initial>|<mode>|<bin>' = sums
 over events of (1, lam, w, w^2, h, h lam, h w, h^2 w^2) with lam and w the predicted eigenvalue and the estimator of
 ttspin.witness on the decay angles, and h = max(0, -lam)/Var(w) the weight of the weighted mean; for the mixture,
-'control|<mode>|<bin>' = sums of (1, w, w^2, w' - w, (w' - w)^2, minimum) for the null control on the witness's boundary: decay
-angles drawn from the product state that minimises each event's witness (ttspin.tightProduct; its minimum is the
-last sum), w' with the rank-2 terms of the hadronic W scaled by 1.05 (the planted defect the control must see). With --sums the
+'control|<kind>|<mode>|<bin>' = sums of (1, w, w^2, w' - w, (w' - w)^2, e, (w - e)^2) for the null controls, each a
+separable state per event with the witness's exact expectation e on it: 'a' the product state that minimises the
+event's witness (ttspin.tightProduct), 'b' the predicted state without its coherences (classically correlated
+helicities), 'c' the product of the predicted single-W states (no spin correlation), all with decay angles drawn from
+the state; 'd' the event's W+ with the W- of the next event (e not known: 0). w' has the rank-2 terms of the hadronic
+W scaled by 1.05 (the planted defect a control must see). With --sums the
 file holds the sums of one job ('n', 'sx', 'sxx', 'rho' as sums; the gluon-fusion table as counts) and --merge adds
 such files into the output above (the table then comes from each job's own records).
 """
@@ -112,7 +115,9 @@ def main():
            for f in ttspin.FRAMES for b in BINS}
     wit = {(i, m, b): np.zeros(8) for i in ('truth', 'mix') for m in MODES for b in BINS}
     table = ggTable(a.records, a.max)
-    control = {(m, b): np.zeros(6) for m in MODES for b in BINS}
+    control = {(k, m, b): np.zeros(7) for k in 'abcd' for m in MODES for b in BINS}
+    proj = np.einsum('ia,ja->aij', np.eye(3), np.eye(3))
+    duals = lambda r: joint.dualFunctions(*ttspin.sampleDecay(r, rng), 1.0)
     rng = np.random.default_rng(1)
     rank2 = np.isin(np.arange(9), [1, 2, 3, 4, 5])
     T = ttspin.secondMoments()
@@ -136,7 +141,7 @@ def main():
                 tr = ttspin.frameTriads(kin, f)
                 x = (joint.dualFunctions(*ttspin.angles(kin['p']['f'], tr[0]), 1.0)[:, None]
                      * joint.dualFunctions(*ttspin.angles(kin['m']['f'], tr[1]), 1.0)[None, :]).reshape(81, -1)
-                rho = ttspin.predictWW(kin, gg, tr, mass(top), mass(Wp))
+                rho = ttspin.predictWW(kin, gg, tr, (mass(top), mass(antitop)), (mass(Wp), mass(Wm)))
                 for b, m in masks.items():
                     s = acc[(f, b)]
                     s['n'] += int(m.sum())
@@ -146,7 +151,16 @@ def main():
                 if f != 'top':
                     continue
                 yes = np.ones(len(gg), bool)
-                mixed = ttspin.predictWW(kin, table[ggIndex(top, antitop)], tr, mass(top), mass(Wp))
+                mixed = ttspin.predictWW(kin, table[ggIndex(top, antitop)], tr, (mass(top), mass(antitop)),
+                                         (mass(Wp), mass(Wm)))
+                # the controls' states and decay angles (the same for every mode); a is drawn per mode
+                r1, r2 = ttspin.reduced(mixed)
+                i1, i2 = ttspin.sampleHelicities(mixed, rng)
+                diag = np.einsum('ni,ij->nij', np.real(np.einsum('nii->ni', mixed)), np.eye(9))
+                xp, xm = [joint.dualFunctions(*ttspin.angles(kin[s_]['f'], t_), 1.0) for s_, t_ in zip('pm', tr)]
+                drawn = {'b': (duals(proj[i1]), duals(proj[i2]), ttspin.theta(diag)),
+                         'c': (duals(r1), duals(r2), ttspin.theta(np.einsum('nij,nkl->nikjl', r1, r2).reshape(-1, 9, 9))),
+                         'd': (xp, np.roll(xm, 1, axis=1), None)}
                 for initial, th in (('truth', ttspin.theta(rho)), ('mix', ttspin.theta(mixed))):
                     for mode, (op, om) in zip(MODES, ((yes, yes), (~hadPlus, hadPlus), (~yes, ~yes))):
                         lam, c = ttspin.witness(th, ttspin.measurable(op, om))
@@ -158,17 +172,19 @@ def main():
                         if initial != 'mix':
                             continue
                         sa, sb, low = ttspin.tightProduct(ttspin.witnessOperator(c), rng, starts=3, iterations=25)
-                        g = [joint.dualFunctions(*ttspin.sampleDecay(np.einsum('ni,nj->nij', v_, v_.conj()), rng), 1.0)
-                             for v_ in (sa, sb)]
-                        wc = np.einsum('an,nab,bn->n', g[0], c, g[1])
+                        drawn['a'] = (duals(np.einsum('ni,nj->nij', sa, sa.conj())),
+                                      duals(np.einsum('ni,nj->nij', sb, sb.conj())), low)
                         had = np.where(hadPlus[:, None, None], rank2[None, :, None], rank2[None, None, :])
-                        wd = wc + 0.05 * np.einsum('an,nab,bn->n', g[0], c * had, g[1])
-                        cols = np.array([np.ones(len(wc)), wc, wc ** 2, wd - wc, (wd - wc) ** 2, low])
-                        for b, m in masks.items():
-                            control[(mode, b)] += cols[:, m].sum(axis=1)
+                        for kind, (g1, g2, e) in drawn.items():
+                            wc = np.einsum('an,nab,bn->n', g1, c, g2)
+                            shift = 0.05 * np.einsum('an,nab,bn->n', g1, c * had, g2)
+                            e = np.zeros(len(wc)) if e is None else e if e.ndim == 1 else np.einsum('nab,nab->n', c, e)
+                            cols = np.array([np.ones(len(wc)), wc, wc ** 2, shift, shift ** 2, e, (wc - e) ** 2])
+                            for b, m in masks.items():
+                                control[(kind, mode, b)] += cols[:, m].sum(axis=1)
     out = {'%s|%s|%s' % (f, b, k): v for (f, b), s in acc.items() for k, v in s.items()}
     out.update({'witness|%s|%s|%s' % k: v for k, v in wit.items()})
-    out.update({'control|%s|%s' % k: v for k, v in control.items()})
+    out.update({'control|%s|%s|%s' % k: v for k, v in control.items()})
     np.savez_compressed(a.out, **(out if a.sums else finish(out)))
 
 

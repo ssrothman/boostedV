@@ -206,6 +206,26 @@ class WitnessTest(unittest.TestCase):
         shift = np.einsum('an,nab,bn->n', f1 * (scale - 1)[:, None], cc, f2)
         self.assertLess(shift.mean(), -4 * shift.std() / np.sqrt(len(w)))
 
+    def test_sidesAndControls(self):
+        """Each decay side has its own masses (helicity fractions m_t^2/(m_t^2 + 2 m_W^2) per side); the reduced states
+        of a product are its factors; helicities drawn from the diagonal have its populations."""
+        rng = np.random.default_rng(8)
+        eye = np.eye(3)[None]
+        rho = ttspin.rhoWW(np.diag([1.0, 0, 0, 0])[None], eye, eye, (172.5, 160.0), (80.4, 90.0))
+        r1, r2 = ttspin.reduced(rho)
+        self.assertAlmostEqual(r1[0, 1, 1].real, 172.5 ** 2 / (172.5 ** 2 + 2 * 80.4 ** 2))
+        self.assertAlmostEqual(r2[0, 1, 1].real, 160.0 ** 2 / (160.0 ** 2 + 2 * 90.0 ** 2))
+        a = rng.normal(size=(2, 3, 3)) + 1j * rng.normal(size=(2, 3, 3))
+        f = [x @ x.conj().T / np.trace(x @ x.conj().T) for x in a]
+        g1, g2 = ttspin.reduced(np.kron(f[0], f[1])[None])
+        np.testing.assert_allclose(g1[0], f[0], atol=1e-12)
+        np.testing.assert_allclose(g2[0], f[1], atol=1e-12)
+        p = np.array([0.0, 0.1, 0.05, 0.3, 0.0, 0.2, 0.05, 0.3, 0.0])
+        i1, i2 = ttspin.sampleHelicities(np.repeat(np.diag(p)[None], 200000, axis=0), rng)
+        freq = np.bincount(3 * i1 + i2, minlength=9) / 200000
+        self.assertLess(np.abs(freq - p).max(), 5 * np.sqrt(0.25 / 200000))
+        self.assertEqual(freq[0] + freq[4] + freq[8], 0)
+
     def test_variance(self):
         """The variance of the estimator against a weighted Monte Carlo over the decay angles."""
         rng = np.random.default_rng(4)
