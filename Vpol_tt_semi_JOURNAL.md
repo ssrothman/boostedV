@@ -422,18 +422,23 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   weighted 28σ. All six mass bins within 1.5σ. Independent 2M untruncated events: −0.0307 ± 0.0008, weighted
   −0.1314 ± 0.0027 (48σ), bins within 2.1σ.
 - **Null controls** (a) boundary product state, (b) predicted state without coherences, (c) product of the
-  predicted single-W states, each against its exact expectation: largest pull 2.7 of 54 cells (nominal), 2.0
-  (untruncated). Control (a) was positive at 2.0 to 2.7σ in four correlated cells; 27M angle draws on fixed
+  predicted single-W states, each against its exact expectation: largest pull 2.7 of 54 cells (nominal; 8 cells
+  at 2σ or more, partly correlated), 2.0 (untruncated). Control (a) was positive at 2.0 to 2.7σ in four correlated cells; 27M angle draws on fixed
   boundary states give +0.0001 ± 0.0004 per detected event (a bias of the size seen would be +0.003), so it was a
   fluctuation. (d) W⁺ and W⁻ from different events: 0.0730 ± 0.0006 with both W, above (c) (0.0700) because the
   other event's W is not in this event's predicted state. The 5% scale defect of the hadronic rank-2 terms shifts
-  (a) by −0.0011 (both W), −0.0012 (leptonic), −0.0010 (neither): with both W this is 4% of the signal and below
-  the statistical error of the control at 4M events.
-- **Open: the mode with neither W's rank-1 parameters** is less negative than predicted on both sets of events
+  (a) by −0.0011 (both W), −0.0012 (leptonic), −0.0010 (neither): 4%, 13% and 28% of the predicted signal, and
+  1.8, 3 and 1.7 times the statistical error of the control at 4M events. (The −0.0038 of the entry above was
+  mostly the defect acting on the arbitrary witnesses of undetected events: my inference.) The shift of the
+  weighted mean under the defect is not recorded yet.
+- **Open: the mode with neither W's rank-1 parameters** is less negative than predicted on both sets of events.
+  In the statistic fixed before the independent events were read (mixture, weighted, all) it is 2.0σ nominal,
+  0.6σ untruncated, 1.9σ together; statistics chosen afterwards give 2.1σ to 3.8σ together
   (weighted, truth, all: 2.3σ nominal, 1.1σ untruncated; unweighted, truth, threshold: 2.1σ and 3.6σ). At
   threshold on the 6M events the weighted difference is +0.0085: +0.0078 ± 0.0030 in the rank 2 × rank 2 terms,
   +0.0007 ± 0.0005 in the single-W terms, no element standing out. My hypothesis that off-shell tops cause it
-  (the LO formula is for on-shell tops of equal mass, and β at threshold is sensitive to the masses) is refuted:
+  (the LO formula is for on-shell tops of equal mass, and β at threshold is sensitive to the masses) is
+  disfavoured at about 2.5σ, in a split made after the deviation was seen:
   the difference is in the events with both tops within 3 GeV of the nominal mass (+0.0113 ± 0.0040 and
   +0.0142 ± 0.0057), not in the others (−0.0015 ± 0.0075, −0.0120 ± 0.0107). The reviewer excluded the single-W
   artifact (0.0002 at most). Not understood; this mode is not needed for the result.
@@ -443,6 +448,7 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   the distortion is a smooth change of the l = 1, 2 moments and not a hole at an endpoint (this replaces "depleted
   at both ends" of the entry above); both moments are 0.55% too large, as if 0.55% of an isotropic component were
   missing. The older MadSpin-decayed sample (113k events with the top pT requirement) gives +0.0009 ± 0.0014:
-  compatible with the physical value and 2σ from the artifact. Four MadSpin-decayed samples without cuts
+  compatible with the physical value and 2σ from the artifact. Not done: the reviewer's test of MadEvent's own
+  compiled `matrix*.f` against the standalone `smatrixhel` as a function of cos θ. Four MadSpin-decayed samples without cuts
   (`TTsemi_incl_ms0..3`, 400k events each, approved by the user) are running to decide whether the decay chain of
   MadEvent is the cause.

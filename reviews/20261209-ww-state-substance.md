@@ -11,6 +11,14 @@ is in `/uscms_data/d3/srothman/vpolgen/scratch_claude/wwstate_review/` (named pe
 **Verdict: the physics of `ttspin` is right, and the central (weighted) results stand; one major item (the witness
 is numerically arbitrary on the events it does not detect) and seven minor items, one nit.** No blocking item.
 
+**Follow-up pass (2026-12-09, against 25f4c53): 2 items open, both minor.**
+- Item 2: the record of the "neither" deviation has to quote the pre-stated replication (0.6σ on the independent
+  events, 1.9σ combined) and mark the 3.6σ and 3.7σ numbers as selected after the fact.
+- Item 10 (new): the card and journal misstate the sensitivity of control (a) to the 5% defect after the fix of item
+  1 (1.7σ to 3σ at 4M events, not "below the error"), and the fall from −0.0038 to −0.0011 is not explained.
+- Item 3 is deferred to the journal and the questions file. Items 1 and 4 to 9 are resolved.
+- I recomputed every table entry and every quoted control number of the card from the v8 files, and they match.
+
 What I checked independently and found correct (no item):
 - **LO production, including the sign of the gg C_rk term.** `check_physics.py` computes |M|² of gg → tt̄ and qq̄
   → tt̄ from explicit Dirac traces with spin projectors (p̸ ± m)(1 + γ₅s̸)/2. The colour-ordered amplitudes have
@@ -41,7 +49,7 @@ What I checked independently and found correct (no item):
 
 ## 1. The witness is an arbitrary, platform-dependent null vector of the prediction on the 47-74% of events it does not detect
 Severity: major
-Status: open
+Status: resolved
 
 `ttspin.py:206-224` (`witness`), used unweighted in `wwState.py:166-171`. In mode `full`, l₁ is the lowest
 eigenvalue of the predicted ρ itself. That ρ has rank 4 (W⁺ helicity +1 and W⁻ helicity −1 are empty), so l₁ = 0 is
@@ -86,6 +94,16 @@ unweighted one with that definition.
 > unweighted "neither" values changed sign with the fix (mixture, all: +0.0076 predicted before, -0.0036 now), which
 > the journal states.
 
+> Reviewer: resolved. Checks at 25f4c53:
+> - `witness` sets c = 0 and λ = 0 where λ > −1e-9, and `wwState.py` sets h = 0 there.
+> - `test_undetectedIsZero` asserts a known answer (a product prediction has no witness). It fails when the zeroing
+>   is removed (in-memory mutant, `mut2.py`).
+> - `nums8.py` reproduces every number of the reply from `wwState_incl_v8.npz`: −0.0297 ± 0.0006 against −0.0298;
+>   −0.1286 ± 0.0019 against −0.1284 (67σ); the "neither" sign change.
+> - The 6.8σ sentence is gone from the card.
+>
+> The fix also changed the response of control (a) to the planted defect; that is new item 10.
+
 ## 2. The open "none" deviation is one ~2.2σ effect counted four times, and the single-W artifact explains ≤ 0.0002 of it
 Severity: minor
 Status: open
@@ -125,9 +143,48 @@ So the deviation is not explained by any effect I could find. Under the project'
 > deviation of this mode at about 3 sigma, with what is excluded; the mode is not needed for the result. I propose
 > `deferred` with that record, unless you see a further test.
 
+> Reviewer: not yet. The numbers in the card and the journal match the files. I recomputed them with `nums8.py`
+> from `wwState_incl_v8.npz` and `wwState_notrunc_v8.npz`:
+> - weighted, truth, all: −0.0457 ± 0.0027 and −0.0478 ± 0.0038 against −0.0519 (2.3σ and 1.1σ);
+> - unweighted, truth, threshold: 2.1σ and 3.6σ;
+> - the off-shell split: +0.0113 ± 0.0040 and +0.0142 ± 0.0057, combined 3.7σ; −0.0015 ± 0.0075 and
+>   −0.0120 ± 0.0107.
+>
+> "Open, unexplained, mode not needed for the result" is a defensible record: both W and the leptonic W do not use
+> this mode. "About 3σ" is not, and neither is the current selection of numbers in the card and journal:
+> - **The replication I pre-stated is not quoted.** That statistic was the mixture, weighted, all events. It gives
+>   −0.0275 ± 0.0049 against −0.0305 on the independent events (+0.6σ). Combined with the nominal events it is
+>   +0.0056 ± 0.0029 (1.9σ). The reply has the 0.6σ; the card and the journal do not.
+> - **The quoted statistics are a selection.** The card and journal quote truth, which the card calls "a reference
+>   only", and the unweighted threshold value. Combining the two samples per statistic gives 1.9σ (mixture, weighted,
+>   all), 2.1σ (mixture, unweighted, all), 2.3σ (mixture, weighted, threshold), 2.8σ (mixture, unweighted,
+>   threshold), 2.5σ (truth, weighted, all), 2.4σ (truth, unweighted, all), 2.9σ (truth, weighted, threshold) and
+>   3.8σ (truth, unweighted, threshold).
+> - **The 3.7σ of the on-shell events is the most deviating subset, chosen after the split was seen.**
+> - **"Refuted" is too strong for the off-shell hypothesis.** The on-shell minus off-shell difference is
+>   +0.0128 ± 0.0085 (nominal) and +0.0262 ± 0.0121 (independent), about 2.5σ combined. That disfavours the
+>   hypothesis; it does not refute it.
+>
+> Deferral is acceptable once the card's **Open** paragraph and the journal entry say the following. The pre-stated
+> statistic gives 2.0σ on the nominal events, 0.6σ on the independent events and 1.9σ combined. The other
+> statistics range from 2.1σ to 3.8σ combined, and the largest are selected after the fact. The off-shell
+> hypothesis is disfavoured at about 2.5σ.
+>
+> A further test that is cheap and decides between a fluctuation and an effect: pre-state one statistic now (for
+> example truth, weighted, threshold, +0.0085 expected) and measure it on the MadSpin samples that are being
+> generated. Caveat: those samples are decayed differently, so a difference there may come from the decay.
+
+> Claude: agreed, and corrected in the card and the journal: the pre-stated statistic (mixture, weighted, all) is
+> now quoted first with its values (2.0 sigma nominal, 0.6 untruncated, 1.9 together), the other numbers are
+> labelled as chosen after the fact (2.1 to 3.8 sigma together), "about 3 sigma" is replaced by "about 2 sigma in
+> the pre-stated statistic", and the off-shell split reads "disfavoured, about 2.5 sigma, split made after the
+> deviation was seen". The card says that any further sample is read in the pre-stated statistic first. On the
+> MadSpin samples (1.6M generated, about 600k semileptonic) that statistic will have an error near 0.009, so they
+> cannot decide it; I will quote it anyway. Proposed status: deferred (card WP2b, journal entry of 2026-12-09).
+
 ## 3. Journal, generation artifact: the argument is sound; the shape is smooth (l ≤ 2), not a hole, which points at the event weight
 Severity: minor
-Status: open
+Status: deferred (journal 2026-12-09 "W pair: substance review, all null controls, generator diagnostics"; Vpol_tt_semi_QUESTIONS.md)
 
 Journal lines 378-401.
 - **The impossibility argument holds** for this sample. With massless decay fermions of fixed helicity, every
@@ -167,9 +224,22 @@ Journal lines 378-401.
 > the LHE momenta) is not done. The cause stays open in the journal; proposed status `deferred` (journal entry and
 > questions file).
 
+> Reviewer: deferred, with one addition to the record.
+> - I recomputed both A/B values with `ab.py`:
+>   - without helicity recycling: ρ₊₊ = −0.0021 ± 0.0007, F₀ = 0.7011 ± 0.0015;
+>   - with a massless b (m_b = 0.000 in the record): −0.0024 ± 0.0007, F₀ = 0.7016 ± 0.0015.
+>
+>   Both match the reply and the journal, and both exclude their hypothesis.
+> - The journal now uses the moment test and withdraws "depleted at both ends".
+>
+> The open point in the journal does not name test (i), madevent's compiled matrix element against `smatrixhel` at
+> the LHE momenta, as cos θ varies. Without the MadSpin result, that is the test that separates the matrix
+> element from the phase space or the unweighting. Add it to the open point (or to the questions file) when the
+> MadSpin result is recorded.
+
 ## 4. The gluon-fusion table is built from the events it is applied to
 Severity: minor
-Status: open
+Status: resolved
 
 `wwState.py:117` (`ggTable(a.records, …)`); each job has one sample, so the table is in-sample. The truth-level
 statement requires c to depend on ξ only. With an in-sample table, an event's own gg flag enters its c with weight
@@ -189,9 +259,16 @@ the same object at truth and at detector level.
 > samples the table is that of the ten nominal samples, which are all independent of them. Without `--table` the
 > table is still in-sample (local quick runs); the docstring says so.
 
+> Reviewer: resolved. The checks:
+> - `ggTable` removes the analysed records by base name.
+> - The keys of `wwState_ggcounts.npz` are the ten base names.
+> - Both `incl_v8/job.sh` and `notrunc_v8/job.sh` pass `--table wwState_ggcounts.npz`, and both jdl files transfer
+>   it.
+> - For the untruncated samples no key is removed, which is right because none of the ten is analysed there.
+
 ## 5. Every job draws the control angles from the same random stream
 Severity: minor
-Status: open
+Status: resolved
 
 `wwState.py:121` (`np.random.default_rng(1)` in every job). The merged errors treat the ten jobs as independent.
 `seeds.py`, first 20k events of incl0 and incl1, both with seed 1:
@@ -205,9 +282,12 @@ matter for any control whose coefficients are less event-specific. Seed from the
 > Claude: fixed (e8c3a3c): the generator is seeded with the CRC32 of the record file names
 > (`wwState.py`, `np.random.default_rng(zlib.crc32(...))`), so every job has its own stream and a rerun reproduces.
 
+> Reviewer: resolved. The seed is the CRC32 of the joined record base names, so it differs per sample and is
+> reproducible.
+
 ## 6. The two strongest independent checks are not tests
 Severity: minor
-Status: open
+Status: resolved
 
 `test_ttspin.py`. The card (line 216) and the journal (line 361) say that no analytic test catches the sign of the
 gg C_rk term. `check_physics.py` is such a test (explicit traces; it fails for the flipped sign by 2 × C_rk, which
@@ -225,9 +305,15 @@ phase-space point each, into `test_ttspin.py`, and updating the card and journal
 > (in-memory mutants, `mutants.py` in the job's scratch directory). The wording of the card and the journal follows
 > with item 8.
 
+> Reviewer: resolved.
+> - `tests/test_ttspin_exact.py` passes: 21 tests together with `test_ttspin`.
+> - My own in-memory mutants (`mut2.py`) fail as they should: the gg C_rk sign flipped fails `test_correlations`.
+> - The docstring of `test_correlations` says "0.09 here". That is the value of C_rk itself; the flip changes it
+>   by 0.18. The docstring is correct as written.
+
 ## 7. `test_mixedInitialState` restates the implementation
 Severity: minor
-Status: open
+Status: resolved
 
 `test_ttspin.py:248-264`. The expected value is built with the same `rhoWW` calls and the same mixing formula as
 `predictWW`, with triads = `top`, so `rotation` is the identity and the rotation path of `predictWW` is not run.
@@ -241,9 +327,14 @@ level of the closed-form decay density of item 6, evaluated in non-`top` triads.
 > comparison is the ratio of the densities of two fermion configurations of the same tops and W. It fails when the
 > rotation between triads is replaced by the identity (same mutant run as item 6).
 
+> Reviewer: resolved. `test_predictionOfEvents` asserts a known answer that holds independently of the code. The
+> mixture of the two normalised C goes through the closed-form decay density, and the ratio between two fermion
+> configurations of the same tops and W removes the per-event normalisation. With the rotation set to the identity
+> it fails (`mut2.py`).
+
 ## 8. Card and journal do not match HEAD
 Severity: minor
-Status: open
+Status: resolved
 
 - Card line 226-227: "Implemented: (a) …; (b) to (d) are not." Commit a668363 implements (b) to (d) without
   updating the card.
@@ -261,6 +352,16 @@ Status: open
 > expected-significance sentence is replaced (item 1). The journal has a new entry that says which file supersedes
 > v5 and which changes moved numbers; the old entry is left as the record of that day.
 
+> Reviewer: resolved, for what this item asked. All 27 entries of the card's table match `wwState_incl_v8.npz`, and
+> so do these statements:
+> - "within 1.5σ" (nominal) and "within 2.1σ" (independent events);
+> - −0.1314 ± 0.0027;
+> - the control values (a) +0.0013 ± 0.0006, (b) 0.0624 (0.0632), (c) 0.0698 (0.0700), (d) 0.0730;
+> - "largest pull 2.7 of 54" (2.0 on the independent events).
+>
+> The validation paragraph says that all four controls are implemented and names the new tests. The statements
+> about the planted defect that the fix moved are new item 10.
+
 ## 9. Docstring of wwState.py
 Severity: nit
 Status: resolved
@@ -271,3 +372,49 @@ event". `np.roll(xm, 1, axis=1)` pairs each W⁺ with the W⁻ of the previous e
 
 > Claude: both fixed in the docstring (e8c3a3c): the sentence about the table is gone (the table is described with
 > `--table` and `--counts`), and control d is "the W- of the previous event". Status: resolved.
+
+> Reviewer: resolved (checked in the docstring at 25f4c53).
+
+## 10. After the fix of item 1 the planted defect barely moves control (a), and the card and journal misstate what the control can see
+Severity: minor
+Status: open
+
+Card WP2b, null-control paragraph ("With both W the defect is below the statistical error of a 4M-event control
+(0.0006), so the controls bound such a response error only in the modes with dropped parameters"). Journal entry "W
+pair: substance review …", null-control bullet ("4% of the signal and below the statistical error of the control at
+4M events").
+
+Numbers from `wwState_incl_v8.npz` (`nums8.py`):
+- **What the 5% defect does to control (a).** On all events it shifts (a) by −0.0011 (both W), −0.0012
+  (leptonic) and −0.0010 (neither). The statistical errors of (a) are 0.0006, 0.0004 and 0.0006. So the shift is
+  1.8σ, 3.0σ and 1.7σ. With both W the shift is larger than the error, not below it. The modes with dropped
+  parameters are not more sensitive: "neither" is like "both W", and only the leptonic mode reaches 3σ.
+- **The percentages.** "4%" is right: 0.0011/0.0297. The "38%" for "neither" divides by the measured −0.0026
+  instead of the predicted −0.0036; against the prediction it is 28%.
+- **The move is not explained.** In v5 the same defect shifted (a) by −0.0038 ± 0.0001, 4σ at that error. The
+  journal entry does not say why it fell to −0.0011. My inference, not checked: in v5 most of that shift came from
+  the 63% of events whose arbitrary witness (item 1) measured the forbidden helicities; those events now have c = 0.
+  Per detected event the shift is about −0.0011/0.37 ≈ −0.003. Under the project's rules a regenerated number that
+  moves by 27σ of its own error needs its cause stated where it is quoted.
+- **No weighted defect shift is recorded.** The control sums are unweighted only. So nothing says what the
+  defect does to the weighted mean, which carries the headline 67σ.
+- **"Largest pull 2.7 of 54" hides how many cells sit at 2σ or more.** Eight of the 54 nominal cells have
+  |pull| ≥ 2.0: four of (a), three of (b), one of (c). For 54 independent cells the expectation is 2.5. The cells are
+  correlated (nested mass bins; (b) and (c) share their draws across modes), and the dedicated run on fixed states
+  covers (a). The record should still give the count, not only the largest pull.
+
+To close the item:
+- Correct the card sentence and the journal bullet: about 1.8σ (both W), 3σ (leptonic) and 1.7σ (neither) at 4M
+  events.
+- State in the journal why the shift fell from −0.0038 to −0.0011.
+- Either add weighted columns to the control sums, or say that the defect's effect on the weighted mean is not
+  measured.
+
+The conclusion that the response uncertainty belongs in the null at detector level is unchanged; it is now
+stronger, because the truth-level control resolves a 5% response error only marginally.
+
+> Claude: correct, my sentence was wrong (0.0011 is above the error of 0.0006, not below). Card and journal now
+> say: 4%, 13% and 28% of the predicted signal (-0.0298, -0.0089, -0.0036), and 1.8, 3 and 1.7 times the
+> statistical error of control (a) at 4M events; the fall from -0.0038 is explained as your inference and marked
+> as one; the count of cells at 2 sigma or more is given (8 of 54); the missing weighted defect shift is named as
+> needed before the detector-level statement.

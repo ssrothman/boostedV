@@ -206,28 +206,35 @@ per frame and bin), and the bin-averaged W pair state is separable in every basi
   all six mass bins, and on the 2M independent events without weight truncation (`records/wwState_notrunc_v8.npz`)
   within 2.1σ (all, both W, mixture, weighted: −0.1284 predicted, −0.1314 ± 0.0027 measured).
   **Open**: with neither W's rank-1 parameters the measurement is less negative than the prediction, on both sets
-  of events: weighted, truth, all: −0.0457 ± 0.0027 and −0.0478 ± 0.0038 against −0.0519 (2.3σ and 1.1σ);
+  of events. The statistic fixed before the independent events were read (mixture, weighted, all events):
+  −0.0236 ± 0.0035 nominal and −0.0275 ± 0.0049 untruncated against −0.0305, that is 2.0σ and 0.6σ, 1.9σ together.
+  Other statistics of the same events, chosen after seeing them, range from 2.1σ to 3.8σ together: weighted,
+  truth, all: −0.0457 ± 0.0027 and −0.0478 ± 0.0038 against −0.0519 (2.3σ and 1.1σ);
   unweighted, truth, threshold: −0.0286 ± 0.0026 and −0.0207 ± 0.0036 against −0.0339 (2.1σ and 3.6σ). On the 6M
   events together, at threshold with the true initial state, the weighted difference is +0.0085, of which
   +0.0078 ± 0.0030 is in the terms rank 2 × rank 2 and +0.0007 ± 0.0005 in the single-W terms; no element of
   Θ stands out (largest pull 2.5 of 35). It is not explained by: the single-W artifact of the generated sample
   (folded with the measured single-W deviations it gives 0.0002 at most; journal 2026-12-09), the witness on
   undetected events, the gluon-fusion table, the per-side masses (all changed since the first result, deviation
-  unchanged), or off-shell tops: the weighted difference at threshold sits in the events with both tops within
-  3 GeV of 172.5 GeV (+0.0113 ± 0.0040 nominal, +0.0142 ± 0.0057 untruncated; together 3.7σ), not in the others
-  (−0.0015 ± 0.0075, −0.0120 ± 0.0107). This mode is not needed for the result
-  (the leptonic W's rank-1 parameters are measurable); its deviation is carried as an open point of the LO
-  prediction against the generated events in the rank-2 correlations.
+  unchanged). Off-shell tops are disfavoured as the cause (about 2.5σ): the weighted difference at threshold
+  sits in the events with both tops within 3 GeV of 172.5 GeV (+0.0113 ± 0.0040 nominal, +0.0142 ± 0.0057
+  untruncated), not in the others (−0.0015 ± 0.0075, −0.0120 ± 0.0107); the split was made after the deviation was
+  seen. This mode is not needed for the result
+  (the leptonic W's rank-1 parameters are measurable); its deviation is carried as an open, unexplained point at
+  about 2σ in the pre-stated statistic. Any further sample is read in that statistic first.
   Null controls, nominal events, 18 cells of mass bin and mode each: (a) to (c) agree with their exact
-  expectations, largest pull 2.7 of 54 ((a), threshold, neither; a dedicated run with 27M angle draws on fixed
+  expectations, largest pull 2.7 of 54, with 8 cells at 2σ or more, partly correlated ((a), threshold, neither; a dedicated run with 27M angle draws on fixed
   boundary states gives +0.0001 ± 0.0004 per detected event, so the four positive pulls of 2.0 to 2.7 of (a) are a
   fluctuation); on the untruncated events the largest pull is 2.0. All, both W: (a) +0.0013 ± 0.0006 (expected
   0), (b) 0.0624 ± 0.0006 (0.0632), (c) 0.0698 ± 0.0006 (0.0700), (d) 0.0730 ± 0.0006 (no exact expectation: the
   W⁻ of another event is not in the state predicted for this event). The planted 5% scale error of the hadronic
   rank-2 terms shifts (a) by −0.0011 (both W), −0.0012 (leptonic W), −0.0010 (neither), each known to 0.0001: 4%,
-  14% and 38% of the signal; (b) and (c) shift by −0.0004 to −0.0010. With both W the defect is below the
-  statistical error of a 4M-event control (0.0006), so the controls bound such a response error only in the modes
-  with dropped parameters; the response uncertainty belongs in the null at detector level.
+  13% and 28% of the predicted signal, and 1.8, 3 and 1.7 times the statistical error of control (a) on 4M events;
+  (b) and (c) shift by −0.0004 to −0.0010. The first result quoted −0.0038 with both W: most of that was the
+  defect acting on the arbitrary witnesses of the undetected events, which no longer exist (my inference; the
+  paired difference on the same events was not made). The shift of the weighted mean under the defect is not
+  recorded yet; it is needed before the detector-level statement, where the response uncertainty belongs in the
+  null.
 - *validation*: non-negativity of Σ c_ab Θ_ab on random product states for every pattern of dropped parameters
   (seen to fail when a wrong set of indices is dropped); E[w] = E[λ] on the MadGraph events (planted defect: the
   W⁺ and W⁻ fermions exchanged); the LO correlations against explicit Dirac traces of gg, qq̄ → tt̄ (fails for the
