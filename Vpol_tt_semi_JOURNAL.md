@@ -708,4 +708,34 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   The pair records of the CMS recoil setting are merged (8 groups, 400000 events, 346 MB; on EOS in `vpolrecords`
   as `TTsemi_tmpl0_r5_recoilRF1_pairs_pairs.npz`, adler32 verified) and row-aligned with the round-4 jets record
   over all 411575 rows.
+- **WP3a benchmark, first result: statistical precision per estimator set** (2026-12-10; `pairBenchmark.py
+  TTsemi_tmpl0_r4_recoilRF1`, records read from EOS, 115 s, 1.8 GB; the pair records are now the kind `pairs` of
+  the round-4 sample on EOS). 79815 W jets with 200 < p_T < 450 GeV of the generator-level selection, response from
+  the hard-process angles, σ per 100 fb⁻¹ and in brackets the ratio to the nominal one-point set; pair-correlator
+  sets are fitted for ρ₀₀, Re ρ₊₋, Im ρ₊₋ only (they cannot constrain the D-type parameters, which are fixed
+  there and free in the other rows, so the rows are not strictly like for like). The ratios have no Monte Carlo
+  uncertainty yet: differences of a few per cent are not established.
+  | estimators (K) | ρ₀₀ | Re ρ₊₋ | Re D |
+  |---|---|---|---|
+  | one-point, jet axis, nominal (7) | 0.0060 (1.00) | 0.0026 (1.00) | 0.0052 (1.00) |
+  | one-point, charged only (7) | 0.0064 (1.08) | 0.0027 (1.03) | 0.0070 (1.35) |
+  | two subjets as axes, round 4 (7) | 0.0061 (1.03) | 0.0026 (1.00) | 0.0053 (1.03) |
+  | declustering, pair frame (7) | 0.0061 (1.01) | 0.0026 (0.99) | 0.0052 (1.01) |
+  | declustering, soft-drop constituents (7) | 0.0060 (1.00) | 0.0026 (0.99) | 0.0052 (1.00) |
+  | pair moments n = 1: s2, A (3) | 0.0071 (1.19) | 0.0031 (1.16) | none |
+  | E2C n = 1, spectrum only (8) | 0.0062 (1.03) | 0.049 (18.5) | none |
+  | E2C n = 1, spectrum + alignment per bin (26) | 0.0060 (1.01) | 0.0026 (0.97) | none |
+  | E2C n = 1, charged, spectrum + alignment (26) | 0.0079 (1.33) | 0.0027 (1.01) | none |
+  | E2C n = 0.5, spectrum + alignment (27) | 0.0081 (1.35) | 0.0027 (1.02) | none |
+  | E2C n = 2, spectrum + alignment (27) | 0.0090 (1.51) | 0.0033 (1.25) | none |
+  | nominal + E2C n = 1 spectrum (15) | 0.0059 (0.99) | 0.0026 (1.00) | 0.0052 (1.00) |
+  | nominal + declustering (14) | 0.0059 (0.98) | 0.0026 (0.99) | 0.0051 (0.99) |
+  Reading: at n = 1 the axis-free pair spectrum with its alignment, the declustering angles and the one-point
+  estimators reach the same statistical precision within about 3%, and combining them gains 1–2%: they carry the
+  same information. n ≠ 1 is worse for ρ₀₀ (35% for n = 0.5, 51% for n = 2), charged-only loses 33% in the pair
+  spectrum against 8% in the one-point set, and the two moments alone lose 16–19%. The separation spectrum alone
+  gives ρ₀₀ at 1.03; its finite σ(Re ρ₊₋) = 0.049 is an inference: acceptance (the selection depends on φ*), to
+  be tested with the azimuth-randomised control of the card. What decides between the methods is therefore not the
+  statistics but the stability under the model variations, which needs the pair records of the variations
+  (re-showers of 12 CPU-hours per variation; scale to be agreed).
 

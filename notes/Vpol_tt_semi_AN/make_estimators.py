@@ -92,11 +92,7 @@ def withVariants(tag, hp=False):
 
 def stat(d, k, g, rA, rB, free, fixed, rng=np.random.default_rng(17)):
     """Projected sigma at the expected yield (debiased information; response and covariance from all selected jets)."""
-    th, ph, pm, w = d['thetaStar'][k], d['phiStar'][k], d['pMinus'][k] if 'pMinus' in d else np.ones(k.sum()), d['w'][k]
-    resp = polar.responseMatrix(g, th, ph, pm, rA, w)
-    reps = polar.responseReplicas(g, th, ph, pm, rA, w, nboot=20, rng=rng)
-    return polar.precisionFromInformation(polar.debiasedInformation(resp, reps, polar.paramsToTheta(rB),
-                                                                    polar.dataCov(g, w), free))
+    return rec.projectedSigma(d, k, g, rA, rB, free, rng=rng)
 
 
 def fsrErrors(d, k, g, w, r, psNames, nboot=30):

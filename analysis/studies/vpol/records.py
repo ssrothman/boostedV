@@ -242,10 +242,8 @@ def loadHP(sample, variants=True, selection=('leading', True)):
         k = genSelection(d, *selection)
         d = {key: x[k] for key, x in d.items()}
     lhe = loadLHE(sample)
-    me = fetch(sample + '_me.npz')
-    if os.path.exists(me):
-        m = dict(np.load(me))
-        release(me)
+    if exists(sample + '_me.npz'):
+        m = readNpz(sample + '_me.npz')
         mass = lambda P: np.sqrt(np.maximum(P[0] ** 2 - (P[1:] ** 2).sum(axis=0), 0))
         if len(m['all']) != len(lhe['weight']) or \
                 not np.allclose(m['Wh_mass'], mass(lheTruth.p4(lhe, 'Wh')), atol=1e-6):
@@ -323,7 +321,7 @@ def withVariantsOne(sample, hp=False):
     """Candidate jets of the generator-level selection (genSelection: leading jet, mass window) with the estimator
     variants; hp: joined with the hard-process truth (loadHP), else with the shower-level angles (enough for samples
     that only provide observables, e.g. variations showered from the nominal LHE events). None without variants."""
-    if not os.path.exists(fetch(sample + '_variants.npz')):
+    if not exists(sample + '_variants.npz'):
         return None
     if hp:
         d = loadHP(sample)
@@ -360,6 +358,16 @@ def selection(d, prefix, names, charge=None, ptRange=PT_RANGE):
     k = d['matched'] & (d['dRb'] > 0.8) & chargeMask(d, charge) & (d['V_pt'] >= ptRange[0]) & \
         (d['V_pt'] < ptRange[1]) & (np.abs(d['V_eta']) < 2.4)
     return k & np.all(np.isfinite(cols(d, prefix, names, slice(None))), axis=0)
+
+
+def projectedSigma(d, k, g, rA, rB, free, nboot=20, rng=None):
+    """Projected sigma of the parameters `free` at the expected yield for the estimators g (K, n) of the rows k of d
+    (debiased information; response at rA and covariance from all selected jets, precision at the truth rB)."""
+    th, ph, pm, w = d['thetaStar'][k], d['phiStar'][k], d['pMinus'][k] if 'pMinus' in d else np.ones(k.sum()), d['w'][k]
+    resp = polar.responseMatrix(g, th, ph, pm, rA, w)
+    reps = polar.responseReplicas(g, th, ph, pm, rA, w, nboot=nboot, rng=rng)
+    return polar.precisionFromInformation(polar.debiasedInformation(resp, reps, polar.paramsToTheta(rB),
+                                                                    polar.dataCov(g, w), free))
 
 
 def halves(charge=None, ptRange=PT_RANGE, nominal=None):
