@@ -384,9 +384,9 @@ Steps 1–3 of `Vpol_tt_semi_step_5.md`; the proposal and its drafts are in git 
   (pT down to 0.04 GeV, |η| to 8), fermion masses, the scale (a function of the top kinematics only), the frame
   chain (two constructions agree to 1e-12), any dependence on m_W, m_t, m(tt̄), pT, rapidity, azimuth, sample, decay
   mode or charge, The weight truncation of the unweighting, the mechanism found in round four for
-  the polarized samples (there the unpolarized chain was unaffected at ±0.003), is not the cause here: three
-  untruncated samples `TTsemi_incl_notrunc0..2` (1.2M events, the round-four patch, applied according to the job
-  output) give ρ₊₊ = −0.0023 ± 0.0004 and ρ₀₀ = 0.7002 ± 0.0009, as the nominal sample and 6.5σ from the physical
+  the polarized samples (there the unpolarized chain was unaffected at ±0.003), is not the cause here: five
+  untruncated samples `TTsemi_incl_notrunc0..4` (2M events, the round-four patch, applied according to the job
+  output) give ρ₊₊ = −0.0020 ± 0.0003 and ρ₀₀ = 0.6997 ± 0.0007, as the nominal sample and 7.4σ from the physical
   ρ₊₊. MadGraph's standalone matrix element, with the W decay
   rotated over a quadrature grid and everything else fixed, is physical: ρ₊₊ = +0.00037 for every event, and
   ρ₀₀ = 0.6972 ± 0.0002 over 100k events. So the amplitude and the LO formula agree, and the unweighted events deviate from
