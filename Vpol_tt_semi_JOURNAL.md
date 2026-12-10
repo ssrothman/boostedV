@@ -753,4 +753,17 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   400k events, and the +0.021 of the two-subjet reseed is 1.6σ of that. Submitted for the pair records
   (outputs to EOS, round-4 seeds): CP5-CR2 (8 jobs), and one pilot job each for Vincia and Herwig, whose
   reproduction of the round-4 events is to be checked on the pilot before the other 39 jobs.
+- **Records moved to EOS** (2026-12-10, on the user's word). Of the 297 files of `vpolgen/records/`, the 144
+  that were on EOS (`/store/user/srothman/vpolrecords`) with the same name and size were verified by adler32 and
+  deleted from NFS (13.2 GB); the others were copied to the group area
+  `/store/group/lpcpfnano/srothman/boostedV/vpolrecords` (group node 336.7 of 350 TB), each verified by adler32,
+  and the 13.8 GB of files of at least 20 MB then deleted from NFS; 69 small files (meta files, small tables)
+  are in both places. NFS: 219 GB → 172 GB (soft limit 200). `records.py` reads a record from `VPOL_RECORDS`
+  if it is there and else from the first of the two EOS directories that has it (default of `VPOL_EOS`, now a
+  comma-separated list). Trap: scripts that open a record by its NFS path (not through `records.py`) no longer
+  find the moved files; they take an xrootd URL or are changed when met.
+- **Note-script rerun over budget** (2026-12-10). Nine full-grid `make_intervals` pieces (configuration All, part
+  fc) run at about 2000 s per grid point (21 points, 200 toys), against 43–66 minutes in total for the same
+  commands on 2026-12-06; cause unknown. The rerun stood at 85 CPU-hours against its cap of 60. A `condor_rm`
+  of the nine was refused by the permission classifier; the decision is with the user.
 

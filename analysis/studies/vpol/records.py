@@ -4,15 +4,17 @@ equivalent samples, the generator-level selection of tt l+jets with its hard-pro
 the constants the scripts share.
 
 Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol).
-Inputs: RECORDS/<sample>_<kind>.npz and <sample>_meta.json (env VPOL_RECORDS; with VPOL_EOS set to an xrootd directory
-URL, as in jobs of submit_an.py --lazy, a record missing in RECORDS is read from there: directly with fsspec-xrootd,
-only the columns asked for, or without that package copied with xrdcp and deleted after reading).
+Inputs: RECORDS/<sample>_<kind>.npz and <sample>_meta.json (env VPOL_RECORDS); a record missing in RECORDS is read
+from the first of the xrootd directories EOS_DIRS (env VPOL_EOS, comma-separated; empty: none) that has it: directly
+with fsspec-xrootd, only the columns asked for, or without that package copied with xrdcp and deleted after reading.
+The large records are kept on EOS only.
 Subsample mode (env VPOL_QUICK set and not '0', as in quick.py): every record with an `event` column keeps only the
 events with event % QUICK_STRIDE == 0, so that the record kinds of one sample stay joinable, and its weights are scaled
 by QUICK_STRIDE so that yields stay those of the full sample; LHE records (no event number) are read whole.
 """
 import json
 import os
+import shutil
 import subprocess
 
 import numpy as np
@@ -27,7 +29,9 @@ except ImportError:
 from bvana import kinematics, polar, spin
 
 RECORDS = os.environ.get('VPOL_RECORDS', '/uscms_data/d3/srothman/vpolgen/records')
-EOS = os.environ.get('VPOL_EOS')
+EOS_DIRS = [u for u in os.environ.get('VPOL_EOS', ','.join(
+    'root://cmseos.fnal.gov//store/' + d for d in ('user/srothman/vpolrecords',
+                                                   'group/lpcpfnano/srothman/boostedV/vpolrecords'))).split(',') if u]
 QUICK_STRIDE = 10
 
 LUMI = 100.0                  # fb^-1: projections are quoted per 100 fb^-1 (statistical sigma scales as 1/sqrt(L))
@@ -50,19 +54,33 @@ def quickStride():
 _FETCHED = set()
 
 
+_URL = {}
+
+
 def remote(name):
-    """URL of the record file `name` when it is read directly from EOS (not in RECORDS, VPOL_EOS and fsspec-xrootd
-    present), else None."""
-    return EOS + '/' + name if EOS and fsspec is not None and not os.path.exists(os.path.join(RECORDS, name)) else None
+    """URL of the record file `name` when it is read directly from EOS (not in RECORDS, fsspec-xrootd present, in one
+    of EOS_DIRS), else None."""
+    if fsspec is None or os.path.exists(os.path.join(RECORDS, name)):
+        return None
+    if name not in _URL:
+        _URL[name] = None
+        for u in EOS_DIRS:
+            fs, path = fsspec.core.url_to_fs(u + '/' + name)
+            if fs.exists(path):
+                _URL[name] = u + '/' + name
+                break
+    return _URL[name]
 
 
 def fetch(name):
     """Path of the record file `name` in RECORDS, copied from EOS first when missing there (lazy jobs without
     fsspec-xrootd)."""
     p = os.path.join(RECORDS, name)
-    if EOS and not os.path.exists(p):
-        subprocess.run(['xrdcp', '-s', EOS + '/' + name, p], check=False)
-        _FETCHED.add(p)
+    if not os.path.exists(p) and shutil.which('xrdcp'):
+        for u in EOS_DIRS:
+            if subprocess.run(['xrdcp', '-s', u + '/' + name, p], check=False).returncode == 0:
+                _FETCHED.add(p)
+                break
     return p
 
 
@@ -75,11 +93,7 @@ def release(p):
 
 def exists(name):
     """Whether the record file `name` is in RECORDS or (lazily) on EOS."""
-    u = remote(name)
-    if u is None:
-        return os.path.exists(fetch(name))
-    fs, path = fsspec.core.url_to_fs(u)
-    return fs.exists(path)
+    return remote(name) is not None or os.path.exists(fetch(name))
 
 
 def meta(sample):
