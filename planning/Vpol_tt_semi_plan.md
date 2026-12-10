@@ -223,7 +223,7 @@ per frame and bin), and the bin-averaged W pair state is separable in every basi
   (the leptonic W's rank-1 parameters are measurable); its deviation is carried as an open, unexplained point at
   about 2σ in the pre-stated statistic. Any further sample is read in that statistic first.
   Null controls, nominal events, 18 cells of mass bin and mode each: (a) to (c) agree with their exact
-  expectations, largest pull 2.7 of 54, with 8 cells at 2σ or more, partly correlated ((a), threshold, neither; a dedicated run with 27M angle draws on fixed
+  expectations, largest pull 2.7 of 54 ((a), threshold, neither), with 8 cells at 2σ or more, partly correlated (a dedicated run with 27M angle draws on fixed
   boundary states gives +0.0001 ± 0.0004 per detected event, so the four positive pulls of 2.0 to 2.7 of (a) are a
   fluctuation); on the untruncated events the largest pull is 2.0. All, both W: (a) +0.0013 ± 0.0006 (expected
   0), (b) 0.0624 ± 0.0006 (0.0632), (c) 0.0698 ± 0.0006 (0.0700), (d) 0.0730 ± 0.0006 (no exact expectation: the

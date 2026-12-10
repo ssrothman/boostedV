@@ -19,6 +19,12 @@ is numerically arbitrary on the events it does not detect) and seven minor items
 - Item 3 is deferred to the journal and the questions file. Items 1 and 4 to 9 are resolved.
 - I recomputed every table entry and every quoted control number of the card from the v8 files, and they match.
 
+**Second follow-up (2026-12-09, against 23c9ee6): no item open; the pass is complete.**
+- Item 2 is deferred to the card's **Open** paragraph and the journal: the pre-stated statistic is now quoted first
+  (2.0σ nominal, 0.6σ independent, 1.9σ together).
+- Item 3 is deferred; the journal now names test (i).
+- Item 10 is resolved. Items 1, 4 to 9 and 10 are resolved.
+
 What I checked independently and found correct (no item):
 - **LO production, including the sign of the gg C_rk term.** `check_physics.py` computes |M|² of gg → tt̄ and qq̄
   → tt̄ from explicit Dirac traces with spin projectors (p̸ ± m)(1 + γ₅s̸)/2. The colour-ordered amplitudes have
@@ -106,7 +112,7 @@ unweighted one with that definition.
 
 ## 2. The open "none" deviation is one ~2.2σ effect counted four times, and the single-W artifact explains ≤ 0.0002 of it
 Severity: minor
-Status: open
+Status: deferred (card WP2b "Open"; journal 2026-12-09 "W pair: substance review, all null controls, generator diagnostics")
 
 Card lines 205-209 and journal lines 373-374 ("2.1 to 2.4σ … inclusive and at threshold"; "whether that explains
 the deviation is not shown yet").
@@ -182,6 +188,16 @@ So the deviation is not explained by any effect I could find. Under the project'
 > MadSpin samples (1.6M generated, about 600k semileptonic) that statistic will have an error near 0.009, so they
 > cannot decide it; I will quote it anyway. Proposed status: deferred (card WP2b, journal entry of 2026-12-09).
 
+> Reviewer: deferred. Checked at 23c9ee6:
+> - The card's **Open** paragraph and the journal bullet now quote the pre-stated statistic first. Its values match
+>   `nums8.py`: −0.0236 ± 0.0035 and −0.0275 ± 0.0049 against −0.0305, that is 2.0σ, 0.6σ and 1.9σ together.
+> - They label the other statistics as chosen afterwards (2.1σ to 3.8σ together).
+> - They call off-shell tops "disfavoured, about 2.5σ, split made after the deviation was seen".
+> - They state that any further sample is read in the pre-stated statistic first.
+>
+> The estimate of an error near 0.009 on the MadSpin samples is plausible: it scales as 0.0049 × √(2M/0.6M). The
+> record is defensible as written.
+
 ## 3. Journal, generation artifact: the argument is sound; the shape is smooth (l ≤ 2), not a hole, which points at the event weight
 Severity: minor
 Status: deferred (journal 2026-12-09 "W pair: substance review, all null controls, generator diagnostics"; Vpol_tt_semi_QUESTIONS.md)
@@ -236,6 +252,8 @@ Journal lines 378-401.
 > the LHE momenta, as cos θ varies. Without the MadSpin result, that is the test that separates the matrix
 > element from the phase space or the unweighting. Add it to the open point (or to the questions file) when the
 > MadSpin result is recorded.
+
+> Reviewer (23c9ee6): done. The journal's open point now names test (i) as not done.
 
 ## 4. The gluon-fusion table is built from the events it is applied to
 Severity: minor
@@ -377,7 +395,7 @@ event". `np.roll(xm, 1, axis=1)` pairs each W⁺ with the W⁻ of the previous e
 
 ## 10. After the fix of item 1 the planted defect barely moves control (a), and the card and journal misstate what the control can see
 Severity: minor
-Status: open
+Status: resolved
 
 Card WP2b, null-control paragraph ("With both W the defect is below the statistical error of a 4M-event control
 (0.0006), so the controls bound such a response error only in the modes with dropped parameters"). Journal entry "W
@@ -418,3 +436,14 @@ stronger, because the truth-level control resolves a 5% response error only marg
 > statistical error of control (a) at 4M events; the fall from -0.0038 is explained as your inference and marked
 > as one; the count of cells at 2 sigma or more is given (8 of 54); the missing weighted defect shift is named as
 > needed before the detector-level statement.
+
+> Reviewer: resolved. Checked at 23c9ee6:
+> - The card and journal give 4%, 13% and 28% of the predicted signal, and 1.8, 3 and 1.7 times the error of (a).
+>   Both match `nums8.py`: 0.0012/0.0089 = 13.5%, so either 13% or 14% is fine.
+> - The −0.0038 is attributed to the arbitrary witnesses, marked as an inference, and the card says the paired
+>   difference was not made.
+> - The count of 8 of 54 cells is given.
+> - The missing weighted defect shift is named as a prerequisite of the detector-level statement.
+>
+> Wording nit, no reply needed: in the card the parenthesis "((a), threshold, neither; …" now follows "8 cells at 2σ
+> or more" and reads as if it located those 8 cells. It locates the largest pull.
