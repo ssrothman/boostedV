@@ -450,8 +450,12 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   missing. The older MadSpin-decayed sample (113k events with the top pT requirement) gives +0.0009 ± 0.0014:
   compatible with the physical value and 2σ from the artifact. Not done: the reviewer's test of MadEvent's own
   compiled `matrix*.f` against the standalone `smatrixhel` as a function of cos θ. Four MadSpin-decayed samples without cuts
-  (`TTsemi_incl_ms0..3`, 400k events each, approved by the user) are running to decide whether the decay chain of
-  MadEvent is the cause.
+  (`TTsemi_incl_ms0..3`, 1.6M events generated, 599k semileptonic, approved by the user; records in
+  `scratch_claude/`) give ρ₊₊ = −0.0006 ± 0.0006, ρ₀₀ = 0.6995 ± 0.0012 and 2⟨cos θ⟩ = 0.3017 ± 0.0009
+  (LO: +0.0004, 0.6975, 0.3019): 1.6σ from the physical ρ₊₊ and 2.4σ from the decay-chain samples (−0.0020 ± 0.0002),
+  with no excess in ⟨cos θ⟩ (decay chain: 0.3035 ± 0.0003, 2σ away). With the older MadSpin sample: ρ₊₊ =
+  −0.0003 ± 0.0005, 1.3σ from physical and 3σ from the decay chain. So MadSpin decays lean physical and the
+  artifact leans to MadEvent's generation of the decay chain, at 3σ: an indication, not a proof.
 - **The single W is diagonal in the top frame, and not in the others** (hard process, 4M events, the eight
   parameters of each W from `wwState_incl_v8.npz`; LO with a massless b in brackets). Top frame (z along the W in
   the top rest frame): the twelve off-diagonal parameters (e2 to e5, Re S, Im S of each W) are zero within errors
