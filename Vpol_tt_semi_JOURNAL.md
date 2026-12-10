@@ -515,3 +515,11 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   digits on 2000 events of the same seed. Cost: 0.06 CPU s and 3 kB (LHE) per event; 0.3% repeated records. Not
   yet done: comparison with MadGraph at fixed phase-space points, the sign conventions of ctW and ctG against a
   published formula, the CP-odd angular terms. A production-size sample needs the user's budget decision.
+- **WP6 design check** (`reviews/20261209-wp6-design.md`, closed, 10 items). The card is rewritten for the
+  vibegraph route: per-event polynomial of degree up to 6 from seven values, second-order truncation in the fit,
+  a known answer for each sign that the first card left free (Im C_tW, the chirality of the four-quark operators,
+  C_tG), the figure of merit from two independent halves, a wider restriction (`restrict_top2.dat`, 24
+  coefficients, 23 enter and move on their own). vibegraph's amplitude tests against its shipped MadGraph 3.7.1
+  standalone references pass at the built commit (`standalone_jamps` 95 of 95, `amplitude_oracle` 51 of 51,
+  `uux_to_ttx_4f` to 4.6e-15); ten four-quark coefficients, C_φtb and the assembled chain are not covered by them.
+
