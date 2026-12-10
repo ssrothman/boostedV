@@ -629,4 +629,12 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
     difference of the pilot (2.2σ) is gone. cHtbRe −0.00062 ± 0.00001 for both. ctGRe and ctu8 do not move ρ₀₀
     (−0.00013 ± 0.00012, +0.00006 ± 0.00009; +0.00014 ± 0.00006, −0.00003 ± 0.00008), as production operators
     should not for the W helicity in the top frame; the ctu8 value of the W⁺ is at 2.3σ.
+  - The CP-odd null test repeated with per-event errors (covariance of the linear weight coefficient with each
+    estimator) and split by initial state: ctWIm χ² = 18.6 for 16 in gg (824k events) and 30.9 in qq̄ (116k),
+    where Re S of the W⁻ has a slope of (−4.6 ± 1.6)·10⁻⁴ against (−0.8 ± 0.4)·10⁻⁴ in gg; ctGIm 28.2 in gg
+    (Im S of the W⁻ at −3.0σ, Re S of the W⁺ at +2.5σ) and 15.8 in qq̄. Together 93.5 for 64 (p about 0.01): not
+    a clean null. The weights themselves agree with MadGraph per event (journal 2026-12-09), so this is either a
+    fluctuation of the phase-space sample or a null expectation that is not exact; one candidate (inference): the
+    sample includes electroweak qq̄ → tt̄, which polarises the tops, and a polarised top with Im g_R gives the W
+    a normal polarisation. Its test is a QCD-only sample or the analytic size. All slopes are of order 10⁻⁴.
 
