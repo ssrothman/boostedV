@@ -28,3 +28,15 @@ def mixedQuadratic(a1, a2, diagonal):
     """Coefficient of c1*c2 of each event, from the polynomials of c1 alone, of c2 alone and of the scan c1 = c2 = t:
     the t^2 coefficient of the latter is a1_2 + a2_2 + (the mixed term)."""
     return diagonal[:, 2] - a1[:, 2] - a2[:, 2]
+
+
+def meanAt(sx, sn, c):
+    """Mean of an observable in the sample reweighted to the coefficient value c: sx[k] (K, ...) and sn[k] (K,) are the
+    sums over events of a_k * x and of a_k (polynomial); the K given orders are the truncation."""
+    p = c ** np.arange(len(sn))
+    return np.tensordot(p, sx, axes=1) / (p @ sn)
+
+
+def slopeAtZero(sx, sn):
+    """d(meanAt)/dc at c = 0."""
+    return (sx[1] - sx[0] * sn[1] / sn[0]) / sn[0]

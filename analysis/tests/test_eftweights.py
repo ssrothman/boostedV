@@ -41,6 +41,15 @@ class PolynomialTest(unittest.TestCase):
         corner = (self.ratio(1, 1) - self.ratio(1, -1) - self.ratio(-1, 1) + self.ratio(-1, -1)) / 4
         self.assertGreater(np.abs(corner - truth).max(), 0.1)
 
+    def test_meanAt(self):
+        # x = +1 or -1 with weight 1 + c x: mean = c, slope 1; with the quadratic term 1 + c x + c^2: c / (1 + c^2)
+        x = np.array([1.0, -1.0] * 10)
+        a = np.stack([np.ones(20), x, np.ones(20)], axis=1)
+        sx, sn = (a * x[:, None]).sum(axis=0), a.sum(axis=0)
+        self.assertAlmostEqual(eftweights.meanAt(sx[:2], sn[:2], 0.3), 0.3)
+        self.assertAlmostEqual(eftweights.meanAt(sx, sn, 0.3), 0.3 / 1.09)
+        self.assertAlmostEqual(eftweights.slopeAtZero(sx, sn), 1.0)
+
     def test_values(self):
         with self.assertRaises(ValueError):
             eftweights.polynomial((1.0, 1.0), np.ones((3, 2)))
