@@ -527,4 +527,20 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   left-handed W and g = +√2 v²/Λ² · ctWRe = ±0.0857, the rate ratio of two decays is 0.7128 / 1.3887 and f₀ is
   0.761 / 0.640; the pilot has 0.71357 / 1.38870 and 0.764 / 0.637 (± 0.009). So ctWRe > 0 of SMEFTsim lowers the
   rate at fixed width and raises f₀; the relation to the sign convention of the literature bounds is still open.
+- **WP6 production setup and the MadGraph comparison** (user, 2026-12-09: "go ahead with the 1M jobs on condor, and
+  the madgraph build", ceiling 100 CPU-hours). `gen/vg_cards.py` writes the cards (`vpolgen/vg/prod`: 23
+  coefficients, 86 hypotheses; `vibegraph parameters`: all 23 enter and are movable, 23 distinct values),
+  `lheTruth.py` keeps the ratios as `rw_<id>`, `gen/submit_vg.py` runs one seed per job. Local run of the job steps
+  on 1000 events: σ 187.64 ± 0.39 pb, 395 bytes per event, 0.36 CPU s per event with the joint polynomial and 0.23
+  with `--reweight-exact`, which the jobs use. MadGraph 3 standalone of the same chain, UFO and restriction
+  (`vpolgen/standalone/TTsemi_smeftsim`; the order `NPprop` does not exist in MadGraph's restricted model and is
+  left out there), |M(c)|²/|M(0)|² at the momenta and α_s of 100 vibegraph events for all 86 hypotheses: C_φq3,
+  C_bW and the 14 four-quark coefficients agree event by event to the printed precision (4e-8); C_tW, C_tG and
+  C_φtb differ in gluon-initiated events only, by up to 1e-3 (C_φtb 1e-5), with means equal to 1e-5. The
+  difference is 100% correlated with the effect of the top width on MadGraph's ratio, and MadGraph evaluated with
+  a top width of 1e-6 GeV reproduces vibegraph to 5e-8 for all of them, in both weight modes. The resonant top
+  propagators are common to all diagrams and cancel in the ratio, so what remains is the width in the spacelike
+  top propagator of gg → tt̄, which MadGraph keeps and vibegraph's weights do not have (inference from this
+  test; I did not find it stated in vibegraph's documentation). Nothing to correct: the difference is the
+  convention, of relative order Γ_t/m_t in the operator effect.
 
