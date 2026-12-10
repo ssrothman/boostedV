@@ -19,7 +19,6 @@ Outputs: fsr_table.tex, numbers_fsr.tex.
 import numpy as np
 
 import anNumbers
-import make_estimators as me
 import records as rec
 import vpolcommon as vc
 from bvana import polar
@@ -31,12 +30,21 @@ OBS = [('$m$', lambda d: d['jet_mass']), ('$m_{\\mathrm{SD}}$', lambda d: d['jet
        ('periphery $E$ fraction', lambda d: d['halo__zsum'].astype(float))]
 
 
+def jetsWithVariants(sample):
+    """All jets of `sample` with its estimator-variant columns, or None without its jets or variants records."""
+    d, v = rec.loadSample(sample), rec.loadSample(sample, 'variants')
+    if d is None or v is None:
+        return None
+    d.update({k: x for k, x in v.items() if k not in ('event', 'jetIdx', 'w')})
+    return d
+
+
 def main():
     numbers, rows = {}, []
     ch = 'TTsemi'
     models = {}
     for tag in ('', 'Herwig', 'CP5CR2'):     # the nominal sample and two reshowered versions
-        dz = me.withVariants(ch + ('_' + tag if tag else ''))
+        dz = jetsWithVariants(ch + ('_' + tag if tag else ''))
         if dz is None:
             continue
         kz = vc.channelSelection(ch, dz) & vc.bosonJets(ch, dz) & (dz['V_pt'] >= PT[0]) & \
