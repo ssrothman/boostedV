@@ -35,6 +35,7 @@ CHUNK = 100000
 # rank-1 parameters used by the witness: of both W, of the leptonic W only, of neither
 MODES = ('full', 'leptonic', 'none')
 # name: function of the event quantities -> mask
+MT = 172.5
 BINS = {
     'all': lambda v: np.ones(len(v['mtt']), bool),
     'mtt<400': lambda v: v['mtt'] < 400,
@@ -56,6 +57,10 @@ BINS.update({'%s,W dirs %d,%d' % (r, i, j): (lambda v, i=i, j=j, sel=sel: sel(v)
 # cone pairs at threshold: W+ within cos > 0.5 of +axis, W- of -axis
 BINS.update({'mtt<400,cones %s' % a: (lambda v, a=a: (v['mtt'] < 400) & (v['c' + a][0] > 0.5) & (v['c' + a][1] < -0.5))
              for a in ('n', 'r', 'k', 'beam')})
+# how far the tops are from their mass shell (the LO prediction is for on-shell tops of equal mass)
+BINS.update({'%s,tops off shell %s' % (r, name): (lambda v, sel=sel, a=a, b=b: sel(v) & (v['off'] >= a) & (v['off'] < b))
+             for r, sel in (('all', lambda v: v['mtt'] > 0), ('mtt<400', lambda v: v['mtt'] < 400))
+             for name, a, b in (('< 1 GeV', 0, 1), ('1 to 3 GeV', 1, 3), ('> 3 GeV', 3, np.inf))})
 
 
 def events(d, sl):
@@ -150,7 +155,8 @@ def main():
             k = kin['basis'][:, 2].T
             qp, qm = unit(kin['p']['q']), unit(kin['m']['q'])
             v = dict(mtt=mass(top + antitop), cosTheta=kin['cosTheta'], cq1=np.sum(qp * k, axis=0),
-                     cq2=np.sum(qm * k, axis=0), cqq=np.sum(qp * qm, axis=0))
+                     cq2=np.sum(qm * k, axis=0), cqq=np.sum(qp * qm, axis=0),
+                     off=np.maximum(np.abs(mass(top) - MT), np.abs(mass(antitop) - MT)))
             comp = [np.einsum('nac,cn->an', kin['basis'], q) for q in (qp, qm)]         # along (n, r, k)
             v.update(cn=[c[0] for c in comp], cr=[c[1] for c in comp], ck=[c[2] for c in comp], cbeam=[qp[2], qm[2]],
                      iqq=np.minimum(((v['cqq'] + 1) * 2).astype(int), 3))

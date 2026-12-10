@@ -148,6 +148,12 @@ Nothing in the quoted numbers needs to change, but the method should not depend 
 the table from the other samples (or a fixed independent sample) and pass it to the jobs. This also makes "mix"
 the same object at truth and at detector level.
 
+> Claude: fixed (e8c3a3c). `wwState.py --counts` writes the gluon-fusion counts per record file
+> (`records/wwState_ggcounts.npz`, ten inclusive samples), and `--table` builds the fraction from the counts of the
+> files other than those analysed (`ggTable`); `submit_wwState.py` passes it to every job. For the untruncated
+> samples the table is that of the ten nominal samples, which are all independent of them. Without `--table` the
+> table is still in-sample (local quick runs); the docstring says so.
+
 ## 5. Every job draws the control angles from the same random stream
 Severity: minor
 Status: open
@@ -161,6 +167,9 @@ The correlation of the control estimators between the jobs is −0.000 (b) and �
 W⁻ side differ. So the merged errors are not visibly affected today. It is still a hidden dependence, and it will
 matter for any control whose coefficients are less event-specific. Seed from the sample name or the job index.
 
+> Claude: fixed (e8c3a3c): the generator is seeded with the CRC32 of the record file names
+> (`wwState.py`, `np.random.default_rng(zlib.crc32(...))`), so every job has its own stream and a rerun reproduces.
+
 ## 6. The two strongest independent checks are not tests
 Severity: minor
 Status: open
@@ -172,6 +181,15 @@ interference terms, the triad x-axis conventions, the off-diagonal C_ij and the 
 analysing-power tests cover only integrated projections. Both run in seconds. I suggest moving them, reduced to one
 phase-space point each, into `test_ttspin.py`, and updating the card and journal wording.
 
+> Claude: done (e8c3a3c), new file `analysis/tests/test_ttspin_exact.py`: `test_gaugeInvariance` and
+> `test_correlations` (the Dirac traces at beta = 0.45, cos Theta = 0.6, all nine C_ij of both initial states, with
+> an assertion that the gg C_rk there is above 0.05 so the sign is tested on a non-zero value), and
+> `test_closedForm` (the decay chain against the closed form for gg, qq, their mixture and a generic C with
+> polarisations). Seen to fail: with the sign of the gg C_rk flipped `test_correlations` fails; with the relative
+> sign of the two antitop decay amplitudes changed `test_closedForm` and `test_predictionOfEvents` fail
+> (in-memory mutants, `mutants.py` in the job's scratch directory). The wording of the card and the journal follows
+> with item 8.
+
 ## 7. `test_mixedInitialState` restates the implementation
 Severity: minor
 Status: open
@@ -181,6 +199,12 @@ Status: open
 This asserts that the code does what the code does (CLAUDE.md, *Code*: tests assert a known answer). A known answer
 would be the mixed state from an independent route: for example, the rate-weighted mixture of the two C at the
 level of the closed-form decay density of item 6, evaluated in non-`top` triads.
+
+> Claude: agreed; the test is deleted and replaced by `test_predictionOfEvents` in `test_ttspin_exact.py`:
+> `predictWW` with a gluon-fusion probability of 0.7 in the triads of all six frames, against the closed-form decay
+> density with the mixed C of each event's production kinematics. Because the state is normalised per event, the
+> comparison is the ratio of the densities of two fermion configurations of the same tops and W. It fails when the
+> rotation between triads is replaced by the identity (same mutant run as item 6).
 
 ## 8. Card and journal do not match HEAD
 Severity: minor
@@ -198,8 +222,11 @@ Status: open
 
 ## 9. Docstring of wwState.py
 Severity: nit
-Status: open
+Status: resolved
 
 `wwState.py:17-20`: "With --sums the file holds … the gluon-fusion table as counts". No table is written: v5 has
 1650 keys, all accumulator, witness or control sums. `wwState.py:17`: "'d' the event's W+ with the W- of the next
 event". `np.roll(xm, 1, axis=1)` pairs each W⁺ with the W⁻ of the previous event.
+
+> Claude: both fixed in the docstring (e8c3a3c): the sentence about the table is gone (the table is described with
+> `--table` and `--counts`), and control d is "the W- of the previous event". Status: resolved.
