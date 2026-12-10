@@ -589,4 +589,26 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   pair distance. The revised card takes the ρ₀₀ information from the separation spectrum in bins of
   u = θᵢⱼ E_J/(2 m_W), keeps the odd harmonics for the one-point and declustering estimators, and states that at
   n = 1 the pair moments equal the one-point ones about the energy centroid.
+- **WP3a estimators in the library and a pilot re-shower** (2026-12-10). `polar.pairEstimators` (separation
+  spectrum and alignment in bins of u, moments, the collinear-unsafe D and Qdip), `polar.subjetEstimators`,
+  `polar.subjetCharge`; tests `tests/test_pairs.py` (two-body values at γ = 2, 4, 10 for n = 0.5, 1, 2; a
+  hand-computed three-particle jet; the centroid identities; the mass sum rule; collinear splitting; decay angles
+  from two subjets; parities; a hand-computed jet charge). The splitting test showed that the spectrum without the
+  self-pairs is not collinear safe at n = 1: they are now in the first bin (card updated). Six planted defects
+  (distance θᵢ + θⱼ, power of S₂, pairs across jets, azimuth sign, energy power, scale of u) each fail the tests.
+  `vpolio.pairRecords` writes them per jet as a new record kind `pairs` (row-aligned with `_jets`; jet records
+  bit-identical after the refactor).
+  - The shower ntuples are not kept, so the new estimators need a re-shower (the one the plan foresees with the
+    CMS recoil setting); the seeds depend only on the chunk, so the events are those of the existing records.
+  - Local known-answer run (3000 events of `TTsemi_tmpl0` showered here, `slim_records.py` end to end): n = 1
+    spectrum sums to 1; pair alignment against the one-point one about the jet axis, correlation 0.9998;
+    declustering against the true angles, correlation 0.76 (P2) and 0.83 to 0.85 (alignment), one-point P2 0.83;
+    98.5% of the first bin and 6 to 23% of the bins above u = 0.8 come from pairs within one subjet; the soft-drop
+    variant has an estimate for 99.2% of the matched, contained jets. The charge-tagged estimators (new and
+    existing) show no correlation with the truth on 700 jets per W charge (±0.04): the analysing power is too
+    small to see here, and their sign is to be checked on the pilot.
+  - 850 bytes per jet compressed, the largest record kind (3.4 GB for a 4M-event sample): to be slimmed or
+    sent to EOS, decided with the pilot numbers.
+  - Pilot submitted: one job, group 0 of `TTsemi_tmpl0` (20k events) with `variations/recoilRF1.cmnd`, tag
+    `r5pilot`, after the local run above. Earlier jobs of this kind took 35 CPU minutes per 20k events.
 
