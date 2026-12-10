@@ -522,4 +522,9 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   coefficients, 23 enter and move on their own). vibegraph's amplitude tests against its shipped MadGraph 3.7.1
   standalone references pass at the built commit (`standalone_jamps` 95 of 95, `amplitude_oracle` 51 of 51,
   `uux_to_ttx_4f` to 4.6e-15); ten four-quark coefficients, C_φtb and the assembled chain are not covered by them.
+- **Re C_tW in the pilot against the LO helicity amplitudes** (massless b, my derivation, not yet checked against a
+  published formula): with amplitudes ∝ (m_t/m_W − g) for the longitudinal and √2 (1 − g m_t/m_W) for the
+  left-handed W and g = +√2 v²/Λ² · ctWRe = ±0.0857, the rate ratio of two decays is 0.7128 / 1.3887 and f₀ is
+  0.761 / 0.640; the pilot has 0.71357 / 1.38870 and 0.764 / 0.637 (± 0.009). So ctWRe > 0 of SMEFTsim lowers the
+  rate at fixed width and raises f₀; the relation to the sign convention of the literature bounds is still open.
 

@@ -53,6 +53,17 @@ once it is answered and record the answer in `Vpol_tt_semi_JOURNAL.md`.
   2 GB of tars in `vpolgen/condor/lhe/` and records in `scratch_claude/`): delete after the question above is
   answered? Nothing is deleted without your word.
 
+- **Size of the vibegraph SMEFT sample (WP6).** vibegraph cannot reweight our existing events, so the SMEFT study
+  needs its own LO sample of the semileptonic chain. Pilot (journal 2026-12-09): 0.06 CPU s per event. Proposed: 1M
+  events on condor, about 50 CPU-hours, records below 1 GB on NFS, LHE not kept; the same sample tests the W decay
+  angle with a third generator. Assumed until answered: nothing beyond 20k-event pilots is generated.
+- **MadGraph standalone with the SMEFTsim model.** The comparison of |M|² at fixed phase-space points for the ten
+  four-quark coefficients and C_φtb that vibegraph's shipped MadGraph references do not cover needs a MadGraph
+  build with a non-SM UFO, which the permission classifier denied to me. Allow it, or accept the analytic known
+  answers of the card as sufficient?
+- **Build directories of vibegraph.** `vpolgen/tools/vibegraph/target` (1.2 GB) and `vpolgen/tools/cargo_home`
+  (0.4 GB) are only needed to rebuild; the binary is 19 MB. May I delete them? (NFS is near its soft limit.)
+
 ## Decisions made
 The user's decisions on iteration five (2026-12-09) are in the plan (`planning/Vpol_tt_semi_plan.md`, *Decisions*);
 question 13 (recoil) is answered there: CMS default; question 8 (QCD): a small MC production.
@@ -80,3 +91,6 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
 - 2026-12-09 (the user, "go ahead with the MadSpin samples"): four diagnostic samples `TTsemi_incl_ms<i>` (400k
   events each, tt production decayed by MadSpin, no cuts) to test whether the artifact comes from the decay chain
   of MadEvent; neither of the two samples above removed it. No shower, no EOS.
+- 2026-12-09 (the user, "go ahead with vibegraph"): the SMEFT work uses vibegraph with the SMEFTsim
+  `topU3l_MwScheme` model it ships, instead of MadGraph reweighting with dim6top. Since it only weights events it
+  generates, WP6 gets its own sample (route change, mine; the size is an open question above).
