@@ -314,7 +314,8 @@ per-jet quantity whose mean is linear in ρ after reweighting by the true decay 
   radiation in the jet; variant: m = the mass of the same particles as the pairs, for which the spectrum is
   self-normalised (Σ zᵢzⱼ uᵢⱼ² = 1/2 at small angles). A two-body decay of massless partons at m has
   u = sin θ* / (1 − β² cos²θ*), which is 1/sin θ* ≥ 1 for β → 1:
-  - E2C⁽ⁿ⁾_k = Σ_{u in bin k} (zᵢzⱼ)ⁿ: the separation spectrum, which carries the sin²θ* (ρ₀₀) information in
+  - E2C⁽ⁿ⁾_k = Σ_{u in bin k} (zᵢzⱼ)ⁿ, with the self-pairs zᵢ²ⁿ in the first bin (without them the n = 1 spectrum
+    is not collinear safe at zero separation; found by validation (d)): the separation spectrum, which carries the sin²θ* (ρ₀₀) information in
     the pairs between the two prongs (u ≳ 1); the pairs within a prong lie mostly at small u but reach u ≈ 1/sin θ*
     for radiation in the hard prong of an asymmetric decay, so every bin is a mixture, measured in (e);
   - A⁽ⁿ⁾_k = Σ_{u in bin k} (zᵢzⱼ)ⁿ e^{2iφᵢⱼ}: the alignment (Re ρ₊₋, Im ρ₊₋), a function of the unordered pair.

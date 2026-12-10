@@ -128,6 +128,53 @@ def jetEstimators(z, theta, phi, charge=None, kappa=1.0, offsets=None, mOverE=No
     return out
 
 
+U_EDGES = (0.0, 0.5, 0.8, 1.0, 1.1, 1.25, 1.5, 2.0, 3.0, np.inf)
+
+
+def pairEstimators(z, theta, phi, scale, n=1.0, charge=None, offsets=None, edges=U_EDGES):
+    """Two-point estimators with energy power n from flat particle arrays grouped by `offsets` (as jetEstimators).
+    A particle sits at r = sin(theta) e^{i phi} in the plane transverse to the axis; an ordered pair has weight
+    w = (z_i z_j)^n, separation d = |r_i - r_j|, azimuth arg(r_i - r_j) and scaled separation u = d * scale
+    (`scale` per jet: E_jet / (2 m)). Returns {name: array[nJets, ...]}: E2C, A = the sums of w and of
+    w e^{2i phi_ij} in the bins of u given by `edges`, E2C with the self-pairs z_i^(2n) in the first bin (without
+    them it is not collinear safe at n = 1); S1, S2 = sums of w d, w d^2 and A2 = sum of w d^2 e^{2i phi_ij}
+    (for n = 1 and two bodies 2 S1^2 / S2 = 1 - beta^2 cos^2 theta* and A2 / S2 = e^{2i phi*}); D = 2 sum
+    z_i^(n+1) z_j^n d e^{i phi_ij} / S1 (collinear unsafe; two bodies: beta cos theta* e^{i phi*}); with charges
+    Qdip = sum (Q_i - Q_j) w d e^{i phi_ij} / S1. Memory grows with the sum of squared multiplicities."""
+    if offsets is None:
+        offsets = np.array([0, len(z)])
+    offsets = np.asarray(offsets)
+    cnt = np.diff(offsets)
+    nJ = len(cnt)
+    jet = np.repeat(np.arange(nJ), cnt)
+    zn = z / np.bincount(jet, weights=z, minlength=nJ)[jet]
+    r = np.sin(theta) * np.exp(1j * phi)
+    i = np.repeat(np.arange(len(z)), cnt[jet])
+    first = np.repeat(offsets[:-1][jet], cnt[jet])
+    j = first + np.arange(len(i)) - np.repeat(np.cumsum(cnt[jet]) - cnt[jet], cnt[jet])
+    pj = jet[i]
+    d = r[i] - r[j]
+    dist = np.abs(d)
+    w = (zn[i] * zn[j]) ** n
+    ph2 = np.divide(d * d, dist ** 2, out=np.zeros(len(d), complex), where=dist > 0)
+    nb = len(edges) - 1
+    b = np.clip(np.searchsorted(edges, dist * np.asarray(scale)[pj], side='right') - 1, 0, nb - 1)
+    def s(v, index=pj, size=nJ):
+        if np.iscomplexobj(v):
+            return s(v.real, index, size) + 1j * s(v.imag, index, size)
+        return np.bincount(index, weights=v, minlength=size)
+
+    flat = pj * nb + b
+    S1 = s(w * dist)
+    out = {'E2C': s(w, flat, nJ * nb).reshape(nJ, nb), 'A': s(w * ph2, flat, nJ * nb).reshape(nJ, nb),
+           'S1': S1, 'S2': s(w * dist ** 2), 'A2': s(w * d * d)}
+    safe = np.where(S1 > 0, S1, 1.0)
+    out['D'] = 2 * s(w * zn[i] * d) / safe
+    if charge is not None:
+        out['Qdip'] = s((charge[i] - charge[j]) * w * d) / safe
+    return out
+
+
 def decayDensity(theta, phi, r, pMinus):
     """Decay distribution W(theta, phi) of the fermion for spin params r (9,) with per-event pMinus."""
     return spin.decayDistribution(theta, phi, spin.rhoMatrix(r), pMinus)
