@@ -698,4 +698,14 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
     excluded by this). The MadGraph sample has its own pair in W⁻ for m_tt < 400 GeV, e2 −0.0041 ± 0.0015 (−2.7σ)
     and Re S −0.0025 ± 0.0010 (−2.6σ), which vibegraph does not show (−0.0001 ± 0.0032, +0.0002 ± 0.0020); e2 and
     Re S move together in both cases, so each pair counts as one deviation.
+- **Records read directly from EOS; NFS quota** (2026-12-10). The NFS area stood at 219 GB of its 220 GB hard limit
+  (200 GB soft) because of a 23.7 GB local copy of round-4 records made for the quick runs of the note-script
+  rerun; deleted on the user's word (197 GB after). The user's rule from now on: large data is stored on EOS only.
+  `records.py` reads a record missing in `VPOL_RECORDS` directly from `VPOL_EOS` with fsspec-xrootd (in the dev
+  environment and the coffea container), only the columns asked for (`load(..., columns=)`): the 140 MB jets
+  record of `TTsemi_tmpl0_r4_recoilRF1` is read whole in 1.2 s and five of its columns in 0.2 s; without the
+  package the earlier copy-and-delete path is kept, and `release` now deletes only what `fetch` copied.
+  The pair records of the CMS recoil setting are merged (8 groups, 400000 events, 346 MB; on EOS in `vpolrecords`
+  as `TTsemi_tmpl0_r5_recoilRF1_pairs_pairs.npz`, adler32 verified) and row-aligned with the round-4 jets record
+  over all 411575 rows.
 

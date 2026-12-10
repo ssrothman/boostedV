@@ -4,8 +4,9 @@ equivalent samples, the generator-level selection of tt l+jets with its hard-pro
 the constants the scripts share.
 
 Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol).
-Inputs: RECORDS/<sample>_<kind>.npz and <sample>_meta.json (env VPOL_RECORDS; with VPOL_EOS set, as in jobs of
-submit_an.py --lazy, a missing record is copied from that EOS directory when read and deleted afterwards).
+Inputs: RECORDS/<sample>_<kind>.npz and <sample>_meta.json (env VPOL_RECORDS; with VPOL_EOS set to an xrootd directory
+URL, as in jobs of submit_an.py --lazy, a record missing in RECORDS is read from there: directly with fsspec-xrootd,
+only the columns asked for, or without that package copied with xrdcp and deleted after reading).
 Subsample mode (env VPOL_QUICK set and not '0', as in quick.py): every record with an `event` column keeps only the
 events with event % QUICK_STRIDE == 0, so that the record kinds of one sample stay joinable, and its weights are scaled
 by QUICK_STRIDE so that yields stay those of the full sample; LHE records (no event number) are read whole.
@@ -17,6 +18,12 @@ import subprocess
 import numpy as np
 
 import lheTruth
+
+try:
+    import fsspec
+    import fsspec_xrootd  # noqa: F401  (registers root://)
+except ImportError:
+    fsspec = None
 from bvana import kinematics, polar, spin
 
 RECORDS = os.environ.get('VPOL_RECORDS', '/uscms_data/d3/srothman/vpolgen/records')
@@ -40,31 +47,56 @@ def quickStride():
     return QUICK_STRIDE if os.environ.get('VPOL_QUICK', '0') not in ('', '0') else 1
 
 
+_FETCHED = set()
+
+
+def remote(name):
+    """URL of the record file `name` when it is read directly from EOS (not in RECORDS, VPOL_EOS and fsspec-xrootd
+    present), else None."""
+    return EOS + '/' + name if EOS and fsspec is not None and not os.path.exists(os.path.join(RECORDS, name)) else None
+
+
 def fetch(name):
-    """Path of the record file `name` in RECORDS, copied from EOS first when missing there (lazy jobs)."""
+    """Path of the record file `name` in RECORDS, copied from EOS first when missing there (lazy jobs without
+    fsspec-xrootd)."""
     p = os.path.join(RECORDS, name)
     if EOS and not os.path.exists(p):
         subprocess.run(['xrdcp', '-s', EOS + '/' + name, p], check=False)
+        _FETCHED.add(p)
     return p
 
 
 def release(p):
-    """Deletes a lazily fetched .npz after it has been read."""
-    if EOS and p.endswith('.npz') and os.path.exists(p):
+    """Deletes a .npz that fetch copied, after it has been read."""
+    if p in _FETCHED and p.endswith('.npz') and os.path.exists(p):
         os.remove(p)
+        _FETCHED.discard(p)
+
+
+def exists(name):
+    """Whether the record file `name` is in RECORDS or (lazily) on EOS."""
+    u = remote(name)
+    if u is None:
+        return os.path.exists(fetch(name))
+    fs, path = fsspec.core.url_to_fs(u)
+    return fs.exists(path)
 
 
 def meta(sample):
-    with open(fetch(sample + '_meta.json')) as f:
+    u = remote(sample + '_meta.json')
+    with (fsspec.open(u, 'r') if u else open(fetch(sample + '_meta.json'))) as f:
         return json.load(f)
 
 
-def readNpz(name):
-    """dict of the arrays of the record file `name`, subsampled in the subsample mode when it has an `event` column."""
-    p = fetch(name)
-    with np.load(p) as f:
-        d = {k: f[k] for k in f.files}
-    release(p)
+def readNpz(name, columns=None):
+    """dict of the arrays (all, or `columns`) of the record file `name`, subsampled in the subsample mode when it has
+    an `event` column (then `columns` must include it for the record kinds to stay joinable)."""
+    u = remote(name)
+    p = None if u else fetch(name)
+    with (fsspec.open(u, 'rb') if u else open(p, 'rb')) as fh, np.load(fh) as f:
+        d = {k: f[k] for k in (f.files if columns is None else columns)}
+    if p:
+        release(p)
     s = quickStride()
     if s > 1 and 'event' in d:
         k = d['event'] % s == 0
@@ -80,9 +112,9 @@ def weights(sample, n):
     return w * s if s > 1 else w
 
 
-def load(sample, kind, weighted=True):
-    """Arrays of <sample>_<kind>.npz, plus 'w' = sigma L / N per row when weighted."""
-    d = readNpz('%s_%s.npz' % (sample, kind))
+def load(sample, kind, weighted=True, columns=None):
+    """Arrays (all, or `columns`) of <sample>_<kind>.npz, plus 'w' = sigma L / N per row when weighted."""
+    d = readNpz('%s_%s.npz' % (sample, kind), columns)
     if weighted:
         d['w'] = weights(sample, len(d['event']))
     return d
@@ -90,7 +122,7 @@ def load(sample, kind, weighted=True):
 
 def loadSample(sample, kind='jets'):
     """load(sample, kind), or None when the record does not exist."""
-    return load(sample, kind) if os.path.exists(fetch('%s_%s.npz' % (sample, kind))) else None
+    return load(sample, kind) if exists('%s_%s.npz' % (sample, kind)) else None
 
 
 def loadTT(sample):
