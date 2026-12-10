@@ -543,4 +543,13 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   top propagator of gg → tt̄, which MadGraph keeps and vibegraph's weights do not have (inference from this
   test; I did not find it stated in vibegraph's documentation). Nothing to correct: the difference is the
   convention, of relative order Γ_t/m_t in the operator effect.
+- **WP6 production** (2026-12-10). Pilot job (seed 1001, 20k events): 1 h 58 min of CPU on the worker, 0.35 s per
+  event (0.23 locally), record 7.3 MB; cHQ3 ratio 1.2654529 on every gg event, four-quark ratios 1 on gg events,
+  all 86 ratios finite. 46 more jobs submitted (seeds 1002 to 1047; 940k events in all, about 92 CPU-hours, under
+  the user's ceiling of 100). The loop's wake-up did not fire between 00:00 and 08:54, so the jobs went in late.
+  `bvana.eftweights` (per-event polynomial from the stored ratios, mixed second-order term from a diagonal scan;
+  tests against amplitudes that are known polynomials, including that the four-corner combination is not the
+  mixed term). On the pilot record the cHQ3 polynomial of gg events is (1 + c v²)⁴ coefficient by coefficient
+  (0.2424964, 0.0220516, 0.0008912, 0.0000136, 0, 0 against 0.2424972, 0.0220518, 0.0008913, 0.0000135, 0, 0), and
+  the mean linear coefficient of ctWRe is −0.33406 against −0.3342 from the LO decay amplitudes.
 
