@@ -301,6 +301,82 @@ per frame and bin), and the bin-averaged W pair state is separable in every basi
   azimuth-resolved E2C and declustering estimators in the library.
 - *cost*: records of the new estimators for the existing showered samples: about one records pass (decision 3).
 
+#### WP3a New estimators: pair correlators and declustering (method card)
+Revised after the design check (`reviews/20261210-wp3a-design.md`). Coordinates as in `bvana.polar`: for a jet with
+axis â (helicity frame of `bvana.frames`: x toward the beam on the axis side), particle i has energy fraction zᵢ =
+Eᵢ/ΣE, angle θᵢ to the axis and azimuth φᵢ; its position in the plane transverse to the axis is rᵢ = sin θᵢ (cos
+φᵢ, sin φᵢ). For an ordered pair, dᵢⱼ = rᵢ − rⱼ, θᵢⱼ = |dᵢⱼ|, φᵢⱼ = arg dᵢⱼ (φⱼᵢ = φᵢⱼ + π). Every estimator is a
+per-jet quantity whose mean is linear in ρ after reweighting by the true decay angles, which is all that
+`polar.responseMatrix` and the fits need: none is required to be an unbiased estimator of a harmonic by itself.
+- *definition (two-point correlator, energy power n)*: per jet, sums over ordered pairs i ≠ j in bins of the scaled
+  separation u = θᵢⱼ E_J / (2 m) with E_J the energy sum of all constituents of the ungroomed jet (also for the
+  charged-only variant) and m = 80.4 GeV, the nominal W mass, so that the scale does not move with the soft
+  radiation in the jet; variant: m = the mass of the same particles as the pairs, for which the spectrum is
+  self-normalised (Σ zᵢzⱼ uᵢⱼ² = 1/2 at small angles). A two-body decay of massless partons at m has
+  u = sin θ* / (1 − β² cos²θ*), which is 1/sin θ* ≥ 1 for β → 1:
+  - E2C⁽ⁿ⁾_k = Σ_{u in bin k} (zᵢzⱼ)ⁿ: the separation spectrum, which carries the sin²θ* (ρ₀₀) information in
+    the pairs between the two prongs (u ≳ 1); the pairs within a prong lie mostly at small u but reach u ≈ 1/sin θ*
+    for radiation in the hard prong of an asymmetric decay, so every bin is a mixture, measured in (e);
+  - A⁽ⁿ⁾_k = Σ_{u in bin k} (zᵢzⱼ)ⁿ e^{2iφᵢⱼ}: the alignment (Re ρ₊₋, Im ρ₊₋), a function of the unordered pair.
+  Bins: u in [0, 0.5, 0.8, 1, 1.1, 1.25, 1.5, 2, 3, ∞) (edges fixed here, before any result). n = 1, 0.5 and 2;
+  all particles and charged particles only. n = 1 is the standard correlator and collinear safe bin by bin; n ≠ 1
+  is not and is a particle-level definition (n > 1 weights the hard core, n < 1 the soft particles); for n ≠ 1 the
+  bin contents are not normalised (they scale with Σzⁿ of the two prongs), so they are used through the response
+  matrix only.
+- *what a two-point correlator cannot give*: a collinear-safe pair sum is symmetric in the pair, so it carries no
+  harmonic that is odd under φ → φ + π: the D-type parameters (cos θ* e^{iφ*}, sin θ* cos θ* e^{iφ*}) and all
+  charge-odd ones are outside it. They come from the one-point estimators (about an axis) and from declustering.
+  As explicitly collinear-unsafe variants, benchmarked as such: D⁽ⁿ⁾ = 2 Σ zᵢⁿ⁺¹zⱼⁿ θᵢⱼ e^{iφᵢⱼ} / Σ (zᵢzⱼ)ⁿ θᵢⱼ and
+  Qdip⁽ⁿ⁾ = Σ (Qᵢ − Qⱼ)(zᵢzⱼ)ⁿ θᵢⱼ e^{iφᵢⱼ} / Σ (zᵢzⱼ)ⁿ θᵢⱼ (two-body values β cos θ* e^{iφ*} and (Q₁ − Q₂) e^{iφ*};
+  strongly diluted at hadron level).
+- *moment form, n = 1 only, for the comparison with the one-point estimators*: S_k = Σ zᵢzⱼ θᵢⱼᵏ; s2 = 2 S₁²/S₂,
+  A = Σ zᵢzⱼ θᵢⱼ² e^{2iφᵢⱼ}/S₂. Two-body values: s2 = 1 − β² cos²θ* and A = e^{2iφ*}, exact at any boost (the
+  difference from sin²θ* is of order 1/γ²). Beyond two bodies s2 is biased upward by the pairs within a prong; it
+  is not used for n ≠ 1, where it does not estimate sin²θ*. Identity: S₂ = 2 Σ zᵢ|rᵢ − r̄|², and the numerator of A is
+  2 Σ zᵢ (rᵢ − r̄)² with positions as complex numbers and r̄ the energy centroid: about the centroid, A and S₂ are
+  the one-point quantities. At n = 1 the pair forms therefore differ from the one-point ones only through the axis
+  (centroid against jet, winner-take-all or boson axis); what is new is the separation spectrum and n ≠ 1.
+- *definition (declustering)*: two subjets a, b with four-momenta p_a, p_b, p = p_a + p_b, and the decay angles
+  (θ_a, φ_a) of a in the rest frame of p, in the helicity frame built on p (`spin.helicityAnglesP4`, subjet masses
+  kept; same x convention as `frames.axisKinematics`). Subjets: (i) the two exclusive k_T subjets of all
+  constituents (`cSub2`); (ii) groomed: the same two sets restricted to the soft-drop constituents (`cInSD`); a jet
+  in which one set is then empty has no declustering estimate and is counted (the fraction is reported per sample
+  and enters the efficiency). Even estimators (unchanged under a ↔ b, so no ordering is needed): P2(cos θ_a),
+  sin²θ_a e^{2iφ_a}, cos θ_a e^{iφ_a}, sin θ_a cos θ_a e^{iφ_a} (a ↔ b sends cos θ_a → −cos θ_a and φ_a → φ_a + π).
+  Odd estimators, with a = the subjet of larger jet charge (κ = 0.5): cos θ_a, sin θ_a e^{iφ_a}.
+- *prediction*: at parton level with two partons: E2C and A are a single entry at u = sin θ*/(1 − β²cos²θ*) with
+  weight 2 (z₁z₂)ⁿ and phase e^{2iφ*}; the declustering angles are the decay angles (identity response). After
+  shower and hadronisation the information per jet and the stability under the model variations are unknown
+  for every new estimator, and so is the comparison under the recoil variation; they are the result, calibrated
+  on the exactly polarized samples. Expected sign only: the charged-only variants lose statistical power.
+- *validation*:
+  - (a) two-parton events with drawn (θ*, φ*) at γ = 2 to 10: the bin and weight of the single pair, s2 = 1 −
+    β²cos²θ*, A = e^{2iφ*}, the declustering angles; fails for a wrong reference of the azimuth or its sign, a
+    missing factor of the ordered-pair sum, the scale of u;
+  - (b) a hand-computed jet of three particles at given (z, r): every bin content, S₁, S₂, A; fails for a wrong
+    pair distance (two-parton events cannot see it: the single distance cancels);
+  - (c) the n = 1 identities with the one-point quantities about the energy centroid (computed in the test with
+    the radius sin θ, not with `jetEstimators`, which uses θ), on random jets of 3 to 60 particles in one grouped
+    call, to rounding; the sum rule Σ zᵢzⱼ uᵢⱼ² = 1/2 of the own-mass variant, to the small-angle accuracy; fails
+    for θᵢⱼ replaced by θᵢ + θⱼ, for powers of θ shifted in S₁, S₂, and for pairs leaking between jets;
+  - (d) collinear splitting of one particle at its position: every n = 1 bin content and S₁, S₂, A unchanged to
+    rounding; n = 0.5 and 2 changed; D⁽ⁿ⁾ and Qdip⁽ⁿ⁾ changed also at n = 1 (they are not safe);
+  - (e) not a pass/fail test but a measurement on the showered sample: per bin, the fraction of the n = 1 content
+    from pairs within one k_T subjet (`cSub2`), which says where the separation spectrum carries the decay angle;
+  - (f) the exactly polarized samples `TTsemi_W0`, `TTsemi_WT` through the response of the unpolarized sample
+    (a test of the fit and of the linearity, not of an estimator's definition), and the no-information control
+    (azimuth randomised: A → 0);
+  - (g) declustering: swapping the charges of the two subjets with the momenta kept leaves the even estimators
+    unchanged and flips the odd ones; a hand-computed jet charge of a three-particle subjet (κ = 0.5); planted
+    defect: the tag by energy instead of charge in the odd ones (their response to Δ must vanish).
+- *comparisons, each naming its axis*: one-point estimators about the jet axis, the winner-take-all axis and the
+  true boson direction; the separation spectrum (axis-free up to the x reference); declustering (frame of p).
+- *reuse*: `polar.jetEstimators` conventions, `polar.responseMatrix` and the fits (they take any per-jet
+  quantities), `spin.helicityAnglesP4`, `frames.axisKinematics`. New in the library: `polar.pairEstimators(z,
+  theta, phi, charge, n, offsets, scale)` and `polar.subjetEstimators(pa, pb, charges)`.
+- *cost*: pairs are O(N²) per jet (N ≈ 50); one records pass over the ntuples of the showered samples
+  (constituents, `cInSD` and `cSub2` are stored): pilot on one sample first.
+
 ### WP4 Selection, topologies, top reconstruction and backgrounds (in-scope item E)
 - *definition*: three exclusive categories of the hadronic top (resolved, boosted W, boosted top); the
   reconstruction of both tops (b-jet assignment, neutrino), which the top frame and m(tt̄) need, with its resolution
