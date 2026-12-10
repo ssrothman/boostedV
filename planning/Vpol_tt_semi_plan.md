@@ -68,6 +68,30 @@ nothing reads are deleted.
   fails when the event join is deliberately offset by one row.
 - *cost*: local; no batch.
 
+### WP0b Analysis workflow: compute and report as separate steps; CPU and memory (user, 2026-12-10)
+Asked by the user after the note-script rerun (85 CPU-hours for an unchanged result, jobs of 4–6 GB, nine interval
+jobs ten times slower than four days before) and the move of the records to EOS.
+- *Two steps.* (1) **Analysis**: a script computes results from the records and writes them, with their inputs
+  (samples, selection, code version), to a result file (JSON for numbers and tables, npz for arrays) in a results
+  directory on EOS; this is the only step that runs on condor. (2) **Report**: the `make_*.py` of the note read
+  result files only and write the `.tex` tables, the number macros and the figures; seconds each, run locally, no
+  records and no fits. A change of wording, rounding or figure style then costs no batch time, and a result is
+  computed once and quoted in several places. Migration script by script, each verified by identical `.tex`
+  output from the existing result (the rerun of 2026-12-10 is the reference); new scripts of this iteration
+  (`pairBenchmark.py` is the first) are written this way from the start.
+- *Optimization pass*, in this order, each with the measured time and peak memory before and after on a fixed
+  input, and outputs identical to rounding:
+  1. `make_intervals` (most of the CPU): profile one grid point; find why the full-grid pieces of configuration
+     All took 2000 s per point on 2026-12-10 against about 190 s on 2026-12-06;
+  2. record loading: only the needed columns (`records.load(columns=)`, direct from EOS), float32 kept, the
+     variant columns not merged wholesale (`withVariants(keep=)` everywhere); target: no analysis job above 2 GB;
+  3. `polar.responseMatrix` / `responseReplicas` / `debiasedInformation`, called per estimator set and per
+     variation: share the per-event basis between replicas and sets;
+  4. the record production (`slim_records.py`): per-file processing for every kind (done for `pairs`).
+- *validation*: for every change the outputs before and after on the same input (identical, or equal to the
+  stated rounding); the profile that motivated it is quoted in the journal. *cost*: local profiling in minutes;
+  no batch beyond the verification runs.
+
 ### WP1 Literature survey
 Scope, candidates and the proposed reading list: `literature/surveys/vpol-iteration5/` (`scope.md`,
 `candidates.md`, `selection.md`). Discovery is done, from metadata only: 1328 candidates over 383 search and

@@ -102,4 +102,11 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   correlators) is maintained for now; "go for reshowers, production, etc as needed" for it. My reading: the pair
   records of the variations are produced without asking each time, on the 400k-event sample first and at the
   4M-event scale only where the 400k result cannot decide; EOS quota (96.8% used) is checked before each.
+- 2026-12-10 (the user): the nine runaway `make_intervals` pieces of the note-script rerun are removed, and "we
+  will assume for now that they would have reproduced the same results". Open with it: why these full-grid pieces
+  ran ten times slower than on 2026-12-06 (not investigated). Also on the user's word: the NFS duplicates of EOS
+  records deleted, the other large records moved to the group EOS area.
+- 2026-12-10 (the user): a memory and CPU optimization pass over the analysis code; and "running the analysis"
+  separated from "dumping numbers/plots into the AN" as discrete steps of the workflow. Planned as WP0b of the plan
+  (my design: result files on EOS written by the analysis step, the note scripts reduced to formatting them).
 
