@@ -95,8 +95,11 @@ SAMPLES = {
     'TTsemi_W0_notrunc': (ttChain('{0}'), None, {}, WHAD_PT_CUT),
     'TTsemi_chain_notrunc': (ttChain(''), None, {}, WHAD_PT_CUT),
     **{'TTsemi_incl_notrunc%d' % i: (ttChain(''), None, {}) for i in range(5)},
+    # diagnostics of the W decay angle of the inclusive sample: no helicity recycling, massless b
+    'TTsemi_incl_nohr': (ttChain(''), None, {}),
+    'TTsemi_incl_mb0': (ttChain(''), None, {'mass 5': '0'}),
 }
-OUTPUT_OPTIONS = {'TTsemi_WT_nohr': ' --hel_recycling=False', 'TTsemi_W0_nohr': ' --hel_recycling=False'}
+OUTPUT_OPTIONS = {k: ' --hel_recycling=False' for k in ('TTsemi_WT_nohr', 'TTsemi_W0_nohr', 'TTsemi_incl_nohr')}
 FILTER = {'ZllVqq_ZZ': (1, 1), 'WlnVqq_WW': (1, 1), 'TTsemi': (1, 1), 'TTsemi_ext1': (1, 1), 'TTsemi_pt450': (1, 1), 'VBS_ZllVqq_ZZ': (1, 1), 'VBS_WlnVqq_WW': (1, 1)}
 
 

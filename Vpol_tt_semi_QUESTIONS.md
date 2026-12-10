@@ -62,3 +62,6 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   defers the generator-level budget: the 4M-event inclusive sample has helicity fractions of the W outside the
   physical region (journal 2026-12-09, iteration five), and only a sample without MadGraph's weight truncation can
   tell whether the truncation is the cause. No shower, no EOS.
+- 2026-12-09: two more diagnostic LHE samples of the same kind and size, `TTsemi_incl_nohr` (no helicity recycling)
+  and `TTsemi_incl_mb0` (massless b), proposed by the substance review (`reviews/20261209-ww-state-substance.md`,
+  item 3) to locate the cause of the same artifact. No shower, no EOS.

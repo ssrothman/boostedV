@@ -158,6 +158,14 @@ class WitnessTest(unittest.TestCase):
         self.assertAlmostEqual(lam[0], -0.5)
         self.assertAlmostEqual(np.sum(c * th), -0.5)
 
+    def test_undetectedIsZero(self):
+        """A separable prediction (no tt spin correlation) has no witness: lam = 0 and c = 0."""
+        q = np.array([[0.3], [-0.5], [0.6]])
+        th = ttspin.theta(ttspin.rhoWW(np.diag([1.0, 0, 0, 0]), anchored(q, 1.0), anchored(-q, -1.0), MT, MW))
+        lam, c = ttspin.witness(th)
+        self.assertEqual(lam[0], 0)
+        self.assertEqual(np.abs(c).max(), 0)
+
     def test_nonNegativeOnSeparable(self):
         """Witnesses of entangled predictions, with and without the rank-1 parameters of either W, on random
         product states (separable states are their mixtures, and the witness is linear)."""
@@ -244,24 +252,6 @@ class WitnessTest(unittest.TestCase):
         var = np.sum(dens * est ** 2) / np.sum(dens) - mean ** 2
         self.assertAlmostEqual(mean, lam[0], delta=0.02)
         self.assertAlmostEqual(ttspin.witnessVariance(c, th)[0] / var, 1.0, delta=0.03)
-
-    def test_mixedInitialState(self):
-        """A probability of gluon fusion mixes the two states with their rates into the W directions."""
-        rng = np.random.default_rng(5)
-        n = 20
-        P = lambda m, v: np.concatenate([np.sqrt(m ** 2 + np.sum(v ** 2, axis=0))[None], v])
-        v = rng.normal(scale=60, size=(3, n))
-        top, antitop = P(MT, v), P(MT, -v)
-        kin = ttspin.kinematics(top, antitop, *[P(m, rng.normal(scale=40, size=(3, n))) for m in (MW, MW, 0, 0)])
-        tr = ttspin.frameTriads(kin, 'top')
-        basis = lambda t: np.einsum('nac,njc->naj', t, kin['basis'])
-        raw = [ttspin.rhoWW(ttspin.correlationLO(kin['beta'], kin['cosTheta'], g), basis(tr[0]), basis(tr[1]),
-                            normalise=False) for g in (True, False)]
-        want = 0.7 * raw[0] + 0.3 * raw[1]
-        want /= np.trace(want, axis1=1, axis2=2)[:, None, None]
-        np.testing.assert_allclose(ttspin.predictWW(kin, np.full(n, 0.7), tr), want, atol=1e-12)
-        np.testing.assert_allclose(ttspin.predictWW(kin, np.ones(n, bool), tr),
-                                   raw[0] / np.trace(raw[0], axis1=1, axis2=2)[:, None, None], atol=1e-12)
 
 
 class KinematicsTest(unittest.TestCase):

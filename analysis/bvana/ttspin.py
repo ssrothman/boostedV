@@ -203,12 +203,14 @@ def measurable(oddPlus, oddMinus):
     return keep
 
 
-def witness(th, keep=None):
+def witness(th, keep=None, tol=1e-9):
     """(lam (n,), c (n, 9, 9)) for predicted states Theta (n, 9, 9): c is zero outside keep, sum_ab c_ab Theta_ab is
     non-negative for every separable state, and equals lam for the predicted state (lam < 0: the witness detects
     it). Dropping the rank-1 parameters of one W is a positive trace-preserving map on that W (the average with its
     time reversal), which keeps separable states separable; the witness is the projector on the lowest eigenvector
-    of the reduced operator or of its partial transpose, whichever is lower."""
+    of the partial transpose of the reduced operator (or of the operator itself where that is lower). Where the
+    prediction is not detected (lam > -tol) c and lam are zero: the lowest eigenvector is then an arbitrary null
+    vector of the prediction, which carries no information and depends on the linear-algebra build."""
     n = th.shape[0]
     K = _kron()
     k = np.ones(th.shape, bool) if keep is None else keep
@@ -220,8 +222,10 @@ def witness(th, keep=None):
     P2 = np.einsum('ni,nj->nij', v2[:, :, 0], v2[:, :, 0].conj())
     P2 = P2.reshape(n, 3, 3, 3, 3).transpose(0, 1, 4, 3, 2).reshape(n, 9, 9)
     W = np.where((l2[:, 0] < l1[:, 0])[:, None, None], P2, P1)
-    c = np.real(np.einsum('nij,abji->nab', W, K)) * k
-    return np.minimum(l1[:, 0], l2[:, 0]), c
+    lam = np.minimum(l1[:, 0], l2[:, 0])
+    found = lam < -tol
+    c = np.real(np.einsum('nij,abji->nab', W, K)) * k * found[:, None, None]
+    return np.where(found, lam, 0.0), c
 
 
 def secondMoments(pMinus=1.0, nTheta=24, nPhi=48):

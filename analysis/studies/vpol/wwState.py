@@ -2,24 +2,28 @@
 angles of the MadGraph events against the LO prediction from the production kinematics (bvana.ttspin).
 
 Environment: mambaforge dev or the coffea container (numpy, bvana). Usage:
-    python3 wwState.py <out.npz> <sample>_lhe.npz [...] [--max N] [--sums]
+    python3 wwState.py <out.npz> <sample>_lhe.npz [...] [--max N] [--sums] [--table <counts.npz>]
     python3 wwState.py <out.npz> --merge <sums.npz> [...]
+    python3 wwState.py <counts.npz> --counts <sample>_lhe.npz [...]
 Inputs: records of lheTruth.py (with in1_id, in2_id). Output: for every frame of ttspin.FRAMES and every bin of BINS,
 keys '<frame>|<bin>|n' (events), 'theta' and 'cov' (joint.truthTheta of the events) and 'rho' (the mean predicted
 state); for every initial-state treatment ('truth': the event's own, 'mix': the probability of gluon fusion given
-beta, |cos Theta| and |y(tt)|, from the same records), mode of MODES and bin, 'witness|<initial>|<mode>|<bin>' = sums
+beta, |cos Theta| and |y(tt)|, from the records of --table other than those analysed (the file of --counts), or from
+the analysed records themselves without --table), mode of MODES and bin, 'witness|<initial>|<mode>|<bin>' = sums
 over events of (1, lam, w, w^2, h, h lam, h w, h^2 w^2) with lam and w the predicted eigenvalue and the estimator of
 ttspin.witness on the decay angles, and h = max(0, -lam)/Var(w) the weight of the weighted mean; for the mixture,
 'control|<kind>|<mode>|<bin>' = sums of (1, w, w^2, w' - w, (w' - w)^2, e, (w - e)^2) for the null controls, each a
 separable state per event with the witness's exact expectation e on it: 'a' the product state that minimises the
 event's witness (ttspin.tightProduct), 'b' the predicted state without its coherences (classically correlated
 helicities), 'c' the product of the predicted single-W states (no spin correlation), all with decay angles drawn from
-the state; 'd' the event's W+ with the W- of the next event (e not known: 0). w' has the rank-2 terms of the hadronic
+the state; 'd' the event's W+ with the W- of the previous event (e not known: 0). w' has the rank-2 terms of the hadronic
 W scaled by 1.05 (the planted defect a control must see). With --sums the
-file holds the sums of one job ('n', 'sx', 'sxx', 'rho' as sums; the gluon-fusion table as counts) and --merge adds
-such files into the output above (the table then comes from each job's own records).
+file holds the sums of one job ('n', 'sx', 'sxx', 'rho' as sums) and --merge adds such files into the output
+above. The random numbers of the controls are seeded from the names of the records.
 """
 import argparse
+import os
+import zlib
 
 import numpy as np
 
@@ -85,15 +89,26 @@ def ggIndex(top, antitop):
                  for e, x in zip(GG_EDGES, production(top, antitop)))
 
 
-def ggTable(records, nmax):
-    """Fraction of gluon fusion in the bins of GG_EDGES, from the records."""
+def ggCounts(fn, nmax=None):
+    """(gluon-fusion events, all events) in the bins of GG_EDGES, of one record file."""
     num, den = [np.zeros([len(e) - 1 for e in GG_EDGES]) for _ in range(2)]
-    for fn in records:
-        d = np.load(fn)
-        sl = slice(0, nmax)
-        idx = ggIndex(lheTruth.p4(d, 'th')[:, sl], lheTruth.p4(d, 'tl')[:, sl])
-        np.add.at(den, idx, 1)
-        np.add.at(num, idx, (d['in1_id'][sl] == 21) & (d['in2_id'][sl] == 21))
+    d = np.load(fn)
+    sl = slice(0, nmax)
+    idx = ggIndex(lheTruth.p4(d, 'th')[:, sl], lheTruth.p4(d, 'tl')[:, sl])
+    np.add.at(den, idx, 1)
+    np.add.at(num, idx, (d['in1_id'][sl] == 21) & (d['in2_id'][sl] == 21))
+    return np.stack([num, den])
+
+
+def ggTable(records, nmax, table=None):
+    """Fraction of gluon fusion in the bins of GG_EDGES: from the counts file without the analysed records, or from
+    the analysed records."""
+    if table is None:
+        num, den = sum(ggCounts(fn, nmax) for fn in records)
+    else:
+        t = np.load(table)
+        own = {os.path.basename(fn) for fn in records}
+        num, den = sum(t[k] for k in t.files if k not in own)
     return np.where(den > 0, num / np.maximum(den, 1), num.sum() / den.sum())
 
 
@@ -108,17 +123,21 @@ def main():
     ap.add_argument('--max', type=int, default=None)
     ap.add_argument('--sums', action='store_true')
     ap.add_argument('--merge', action='store_true')
+    ap.add_argument('--counts', action='store_true')
+    ap.add_argument('--table', default=None)
     a = ap.parse_args()
     if a.merge:
         return merge(a.out, a.records)
+    if a.counts:
+        return np.savez_compressed(a.out, **{os.path.basename(fn): ggCounts(fn) for fn in a.records})
     acc = {(f, b): dict(n=0, sx=np.zeros(81), sxx=np.zeros((81, 81)), rho=np.zeros((9, 9), complex))
            for f in ttspin.FRAMES for b in BINS}
     wit = {(i, m, b): np.zeros(8) for i in ('truth', 'mix') for m in MODES for b in BINS}
-    table = ggTable(a.records, a.max)
+    table = ggTable(a.records, a.max, a.table)
     control = {(k, m, b): np.zeros(7) for k in 'abcd' for m in MODES for b in BINS}
     proj = np.einsum('ia,ja->aij', np.eye(3), np.eye(3))
     duals = lambda r: joint.dualFunctions(*ttspin.sampleDecay(r, rng), 1.0)
-    rng = np.random.default_rng(1)
+    rng = np.random.default_rng(zlib.crc32(' '.join(os.path.basename(fn) for fn in a.records).encode()))
     rank2 = np.isin(np.arange(9), [1, 2, 3, 4, 5])
     T = ttspin.secondMoments()
     for fn in a.records:
@@ -165,7 +184,7 @@ def main():
                     for mode, (op, om) in zip(MODES, ((yes, yes), (~hadPlus, hadPlus), (~yes, ~yes))):
                         lam, c = ttspin.witness(th, ttspin.measurable(op, om))
                         w = np.sum(c.reshape(-1, 81) * x.T, axis=1)
-                        h = np.maximum(-lam, 0) / ttspin.witnessVariance(c, th, T)
+                        h = np.where(lam < 0, -lam / np.maximum(ttspin.witnessVariance(c, th, T), 1e-300), 0.0)
                         cols = np.array([np.ones(len(w)), lam, w, w ** 2, h, h * lam, h * w, (h * w) ** 2])
                         for b, m in masks.items():
                             wit[(initial, mode, b)] += cols[:, m].sum(axis=1)
