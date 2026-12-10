@@ -683,4 +683,12 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   Entanglement witness (18 rows of bin × decay mode, mixed and true initial state): all measured values within
   1.8σ of the prediction; the largest are the 'none' mode for m_tt > 800 GeV (+1.8σ mixed, +1.7σ truth, measured
   +0.003 ± 0.004 against −0.004).
+- **Pair-records production: memory failure and resubmission** (2026-12-10). 12 of the 16 jobs were held at the
+  6 GB limit after about 45 CPU minutes each (about 11 CPU-hours lost), the other four were heading there: the
+  pilot had 2 chunks per job (2.5 GB), the production 5, and the constituents of all files of a job were in memory
+  at once, which I had not scaled from the pilot. Fix: `vpolio.pairRecords` works file by file
+  (`pairRecordsOf`), and `slim_records.py --kinds pairs` computes nothing but the jet rows and the pair records.
+  Check: two copies of the 3000-event test ntuple give, for both halves, every column identical to the stored
+  single-file records, with the event index of the second file shifted by 3000; peak memory 0.76 GB. All 16 jobs
+  removed and resubmitted.
 

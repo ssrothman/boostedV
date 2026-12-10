@@ -32,6 +32,19 @@ def single(d):
     return {k: v.astype(np.float32) if v.dtype == np.float64 else v for k, v in d.items()}
 
 
+def groupMeta(files):
+    meta = {'files': len(files), 'weightSum': 0.0, 'nEvents': 0}
+    sig = []
+    for f in files:
+        m = uproot.open(f)['Meta'].arrays(library='np')
+        sig.append((float(m['sigmaGen_mb'][0]) * 1e9, int(m['nEvents'][0])))
+        meta['weightSum'] += float(m['weightSum'][0])
+        meta['psWeightNames'] = [str(x) for x in m['psWeightNames'][0]]
+    meta['nEvents'] = sum(n for _, n in sig)
+    meta['sigma_pb'] = sum(x * n for x, n in sig) / meta['nEvents']
+    return meta
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('prefix')
@@ -42,6 +55,16 @@ def main():
     a = ap.parse_args()
     files = a.ntuples
     jets = {k: v for k, v in vpolio.records(files).items() if not k.startswith(DROP)}
+    if a.kinds == 'pairs':     # nothing else is computed: the other kinds exist
+        pairs = vpolio.pairRecords(files)
+        if not (np.array_equal(jets['event'], pairs['event']) and np.array_equal(jets['jetIdx'], pairs['jetIdx'])):
+            raise SystemExit('pair rows differ from the jet records')
+        pairs['event'] = pairs['event'].astype(np.int64) + a.offset
+        np.savez_compressed(a.prefix + '_pairs.npz', **pairs)
+        with open(a.prefix + '_meta.json', 'w') as f:
+            json.dump(groupMeta(files), f, indent=1)
+        print(a.prefix, len(pairs['event']), 'jet rows (pairs only)')
+        return
     rows, c = make_variants.jetConstituents(files)
     if not (np.array_equal(jets['event'], rows['event']) and np.array_equal(jets['jetIdx'], rows['jetIdx'])):
         raise SystemExit('variant rows differ from the jet records')
@@ -61,15 +84,7 @@ def main():
     for d, key in ((jets, 'event'), (var, 'event'), (tt, 'event'), (lhe, 'lheIndex'), (ak4, 'event'), (wide, 'event'),
                    (merged, 'event'), (pairs, 'event')):
         d[key] = d[key].astype(np.int64) + a.offset
-    meta = {'files': len(files), 'weightSum': 0.0, 'nEvents': 0}
-    sig = []
-    for f in files:
-        m = uproot.open(f)['Meta'].arrays(library='np')
-        sig.append((float(m['sigmaGen_mb'][0]) * 1e9, int(m['nEvents'][0])))
-        meta['weightSum'] += float(m['weightSum'][0])
-        meta['psWeightNames'] = [str(x) for x in m['psWeightNames'][0]]
-    meta['nEvents'] = sum(n for _, n in sig)
-    meta['sigma_pb'] = sum(x * n for x, n in sig) / meta['nEvents']
+    meta = groupMeta(files)
     for name, d in (('jets', single(jets)), ('variants', single(var)), ('tt', tt), ('lhe', lhe), ('ak4', single(ak4)),
                     ('wide', single(wide)), ('top3', single(merged)), ('pairs', pairs)):
         if a.kinds is None or name in a.kinds.split(','):

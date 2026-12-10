@@ -122,12 +122,24 @@ DECL_SETS = ('all', 'sd')
 
 
 def pairRecords(files, maxJets=2, chunk=1000):
+    """pairRecordsOf of each file in turn (the constituents of one file in memory at a time), 'event' counted over
+    all files as in records()."""
+    parts, first = [], 0
+    for f in files:
+        rows, nEvents = pairRecordsOf(f, maxJets, chunk)
+        rows['event'] = rows['event'] + first
+        first += nEvents
+        parts.append(rows)
+    return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+
+
+def pairRecordsOf(file, maxJets=2, chunk=1000):
     """Rows aligned with records(): the two-point estimators (polar.pairEstimators about the jet axis, energy powers
     POWERS, particle sets PAIR_SETS; keys 'e2c<n>_<set>_<name>'), 'intra_E2C' = the part of 'e2c1_all_E2C' from
     pairs within one exclusive kT subjet, and the declustering estimators (polar.subjetEstimators of the two
     exclusive kT subjets, all constituents or the soft-drop ones; keys 'decl_<set>_<name>', NaN when a subjet is
-    empty). float32 / complex64."""
-    ev = uproot.concatenate([f + ':Events' for f in files], library='ak',
+    empty). float32 / complex64. Returns the rows and the number of events of the file."""
+    ev = uproot.concatenate([file + ':Events'], library='ak',
                             filter_name=['Jet_pt', 'Jet_eta', 'Jet_phi', 'Jet_nConst', 'Const_*'])
     jpt = ev.Jet_pt
     jidx = ak.local_index(jpt)
@@ -191,7 +203,7 @@ def pairRecords(files, maxJets=2, chunk=1000):
             g = polar.subjetEstimators(safe[0], safe[1], charge[:, 0], charge[:, 1])
         for k, v in g.items():
             rows['decl_%s_%s' % (st, k)] = np.where(ok, v, np.nan).astype(np.float32)
-    return rows
+    return rows, len(ev)
 
 
 def _withEmpty(z, theta, phi, q, off, n, kappa=1.0):
