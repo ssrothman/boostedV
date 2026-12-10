@@ -52,6 +52,34 @@ def thetaOfCholesky(x):
     return thetaOfRho(_cholRho(x))
 
 
+def _rvec(m):
+    return np.array([m[0, 0].real, m[1, 1].real, m[2, 2].real, m[0, 1].real, m[0, 1].imag, m[0, 2].real,
+                     m[0, 2].imag, m[1, 2].real, m[1, 2].imag])
+
+
+# d L / d x_k of the Cholesky factor of _cholRho, and the linear part of the map from the nine real numbers of a
+# Hermitian matrix (as in thetaOfRho) to THETA
+_DL = []
+for _i, _j, _v in ((0, 0, 1), (1, 1, 1), (2, 2, 1), (1, 0, 1), (1, 0, 1j), (2, 0, 1), (2, 0, 1j), (2, 1, 1), (2, 1, 1j)):
+    _e = np.zeros((3, 3), dtype=complex)
+    _e[_i, _j] = _v
+    _DL.append(_e)
+_P = np.array([polar.paramsToTheta(e) - polar.paramsToTheta(np.zeros(9)) for e in np.eye(9)]).T
+
+
+def choleskyJacobian(x):
+    """d thetaOfCholesky / d x (8, 9)."""
+    L = np.array([[x[0], 0, 0], [x[3] + 1j * x[4], x[1], 0], [x[5] + 1j * x[6], x[7] + 1j * x[8], x[2]]])
+    m = L @ L.conj().T
+    s = np.trace(m).real
+    rho = m / s
+    out = np.empty((8, 9))
+    for k, e in enumerate(_DL):
+        dm = e @ L.conj().T
+        out[:, k] = _P @ _rvec((dm + dm.conj().T - 2 * x[k] * rho) / s)
+    return out
+
+
 def choleskyOfTheta(t, eps=1e-6):
     """Cholesky parameters of the physical matrix closest to rho(t) (eigenvalues clipped at eps, renormalised)."""
     lam, V = np.linalg.eigh(rhoOfTheta(t))
@@ -74,9 +102,14 @@ def templateCovariance(g, theta, phi, pMinus, rGen, t, weights=None):
     return (d * wt ** 2) @ d.T / sw ** 2
 
 
+AGREE = 1e-6     # chi2 difference below which two starts of Model.fit count as the same minimum
+
+
 class Model:
     """chi2 of estimator means against a response (polar.Response) with covariance cov, and its minimisation in the
     physical region."""
+
+    analytic = True     # analytic gradients in the constrained fit (False: finite differences, for comparison)
 
     def __init__(self, resp, cov):
         self.resp, self.Ci = resp, np.linalg.inv(cov)
@@ -86,11 +119,14 @@ class Model:
         r = gbar - self.resp.mean(t)
         return float(r @ self.Ci @ r)
 
-    def fit(self, gbar, fixed=None, starts=()):
+    def fit(self, gbar, fixed=None, starts=(), thorough=False):
         """Minimum of chi2 over physical t with fixed {THETA name: value}: (t (8,), chi2). The unconstrained
         Gauss-Newton solution (polar.fitTheta) is used when physical; otherwise SLSQP over Cholesky parameters with the
-        trace and the fixed values as equality constraints, from several starts (the projected unconstrained solution,
-        the unpolarised matrix and `starts`)."""
+        trace and the fixed values as equality constraints, from several starts: the projected unconstrained solution,
+        the unpolarised matrix and `starts`; with one fixed parameter, starts on the constraint (feasibleStart) are
+        added when fewer than two of the former end on the constraint at the same chi2 (within AGREE), or always if
+        `thorough`. Agreement of two starts is a heuristic: with an acceptance term the model is a ratio and the
+        problem is not convex."""
         fixed = fixed or {}
         free = [p for p in polar.THETA if p not in fixed]
         t0 = np.array([fixed.get(p, 0.0) for p in polar.THETA])
@@ -103,31 +139,42 @@ class Model:
             pass
         idx = [polar.THETA.index(p) for p in fixed]
         target = np.array([fixed[p] for p in fixed])
-        cons = [{'type': 'eq', 'fun': lambda x: np.array([np.sum(x[:3] ** 2) + np.sum(x[3:] ** 2) - 1.0])}]
+        cons = [{'type': 'eq', 'fun': lambda x: np.array([np.sum(x ** 2) - 1.0]), 'jac': lambda x: 2 * x[None, :]}]
         if idx:
-            cons.append({'type': 'eq', 'fun': lambda x: thetaOfCholesky(x)[idx] - target})
+            cons.append({'type': 'eq', 'fun': lambda x: thetaOfCholesky(x)[idx] - target,
+                         'jac': lambda x: choleskyJacobian(x)[idx]})
+
+        def gradient(x):
+            t = thetaOfCholesky(x)
+            return -2 * choleskyJacobian(x).T @ (self.resp.jacobian(t).T @ (self.Ci @ (gbar - self.resp.mean(t))))
         best = (None, np.inf)
         guesses = [t0, np.array([fixed.get(p, v) for p, v in zip(polar.THETA, polar.paramsToTheta(_r0))])]
         guesses += [np.asarray(s, dtype=float) for s in starts]
-        if len(idx) == 1:          # starts that satisfy the constraint: blends of guesses with extreme states
+
+        def run(guesses):
+            found = []
+            for g0 in guesses:
+                x0 = choleskyOfTheta(g0)
+                x0 /= np.sqrt(np.sum(x0 ** 2))
+                res = optimize.minimize(lambda x: self.chi2(thetaOfCholesky(x), gbar), x0, method='SLSQP',
+                                        jac=gradient if self.analytic else None,
+                                        constraints=cons if self.analytic else [{k: c[k] for k in ('type', 'fun')}
+                                                                                for c in cons],
+                                        options={'maxiter': 500, 'ftol': 1e-10})
+                t = thetaOfCholesky(res.x)
+                if not (idx and np.max(np.abs(t[idx] - target)) > 1e-4):
+                    found.append((t, self.chi2(t, gbar)))
+            return sorted(found, key=lambda f: f[1])
+
+        found = run(guesses)
+        if len(idx) == 1 and (thorough or len(found) < 2 or found[1][1] - found[0][1] > AGREE):
+            # starts that satisfy the constraint: blends of guesses with extreme states
             rng = np.random.default_rng(0)
             seeds = [t0, guesses[1]] + [thetaOfCholesky(rng.normal(size=9)) for _ in range(4)]
-            for x in seeds:
-                for alpha in (0.5, 0.2, 0.0):
-                    g = feasibleStart(polar.THETA[idx[0]], target[0], x, (alpha,))
-                    if g is not None:
-                        guesses.append(g)
-        for g0 in guesses:
-            x0 = choleskyOfTheta(g0)
-            x0 /= np.sqrt(np.sum(x0 ** 2))
-            res = optimize.minimize(lambda x: self.chi2(thetaOfCholesky(x), gbar), x0, method='SLSQP',
-                                    constraints=cons, options={'maxiter': 500, 'ftol': 1e-10})
-            t = thetaOfCholesky(res.x)
-            if idx and np.max(np.abs(t[idx] - target)) > 1e-4:
-                continue
-            c2 = self.chi2(t, gbar)
-            if c2 < best[1]:
-                best = (t, c2)
+            extra = [feasibleStart(polar.THETA[idx[0]], target[0], x, (alpha,)) for x in seeds for alpha in (0.5, 0.2, 0.0)]
+            found = sorted(found + run([g for g in extra if g is not None]), key=lambda f: f[1])
+        if found:
+            best = found[0]
         if best[0] is None:
             raise RuntimeError('Model.fit: no physical solution with %s' % fixed)
         return best

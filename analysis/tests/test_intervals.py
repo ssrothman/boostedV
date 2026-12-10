@@ -53,6 +53,35 @@ class TestParametrisation(unittest.TestCase):
             self.assertTrue((v >= lo - 1e-9).all() and (v <= hi + 1e-9).all(), name)
 
 
+class TestGradient(unittest.TestCase):
+    def test_choleskyJacobian(self):
+        # against central differences of thetaOfCholesky, at unnormalised x (the trace normalisation included)
+        rng = np.random.default_rng(3)
+        h = 1e-6
+        for _ in range(20):
+            x = rng.normal(size=9)
+            num = np.array([(intervals.thetaOfCholesky(x + h * e) - intervals.thetaOfCholesky(x - h * e)) / (2 * h)
+                            for e in np.eye(9)]).T
+            np.testing.assert_allclose(intervals.choleskyJacobian(x), num, atol=1e-8)
+
+    def test_fitWithAndWithoutGradient(self):
+        # a ratio model (acceptance term) with a weakly constrained parameter: the fit with analytic gradients finds
+        # the chi2 of the fit with finite differences and all starts
+        rng = np.random.default_rng(4)
+        R = rng.normal(size=(12, 8))
+        R[:, 5] *= 0.05
+        resp = polar.Response(rng.normal(size=12) * 0.1, R, rng.normal(size=8) * 0.1)
+        t0 = np.array([0.57, -0.01, 0.0, 0.08, 0.0, -0.26, 0.03, 0.0])
+        m = intervals.Model(resp, 0.01 ** 2 * np.eye(12))
+        gbar = resp.mean(t0) + 0.01 * rng.normal(size=12)
+        for poi, v in (('rho_00', 0.2), ('Delta', -0.6), ('Re_D', 0.3)):
+            c2 = m.fit(gbar, {poi: v})[1]
+            m.analytic = False
+            ref = m.fit(gbar, {poi: v}, thorough=True)[1]
+            m.analytic = True
+            self.assertLess(abs(c2 - ref), 2e-3 + 1e-4 * ref)
+
+
 class TestConstrainedFit(unittest.TestCase):
     def test_insideEqualsUnconstrained(self):
         m = linearModel(0.05)

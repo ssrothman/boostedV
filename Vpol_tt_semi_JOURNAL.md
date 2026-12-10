@@ -781,4 +781,24 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   2026-12-10, and by the coverage test), which should bring the cost back to that of 2026-12-06. The Herwig
   pilot of the pair records (41 CPU minutes, 1.2 GB, 9717 rows) is row-aligned with the round-4 jets of its
   group; the other 39 Herwig jobs are submitted.
+- **WP0b step 1: the constrained fit of the intervals** (2026-12-10). Two changes in `intervals.Model.fit`:
+  analytic gradients for SLSQP (χ² and both constraints, through `choleskyJacobian`; the review of the library
+  found that the minimiser spent its time on finite differences, 460 of 599 runs ending at the iteration limit),
+  and the starts on the constraint (`feasibleStart`) only when fewer than two of the standard starts end on the
+  constraint at the same χ² (within 1e-6), which is a heuristic and documented as one (with an acceptance term
+  the model is a ratio and the problem is not convex). Measured on 75 fits of a ratio model with a weakly
+  constrained parameter, a fixed parameter scanned over its physical range: 29.9 s against 233.5 s for the
+  earlier behaviour (finite differences, all starts), largest χ² difference 0.0014 (at χ² = 9.19), none found by
+  only one of the two. Tests: `choleskyJacobian` against central differences (1.2e-10), the fit with and without
+  gradients; both fail with a planted error in the trace term of the Jacobian; `tests.test_intervals` passes (17
+  tests). Torch autograd (asked by the user) reproduces the gradient to 1.4e-12 in the coffea container
+  (torch 2.14.1; not in the dev environment) but costs 790 µs per gradient against 210 µs for the numpy form, the
+  problem having nine parameters: kept as an independent check, not used. Still to do: one piece of
+  `make_intervals` on condor against its output of today (intervals identical to the printed digits).
+- **Conceptual review of the library** (2026-12-10; `reviews/20261210-library-concept-physics.md`,
+  `-framework.md`, two fresh reviewers). No blocking or major finding in either half; 8 minor items and 3 nits,
+  replies and fixes pending. Checked on the real sample for the item on the generator density in the response
+  reweighting: for the 91592 matched W jets of `TTsemi_tmpl0_r4` the density at the production ρ is positive
+  everywhere (minimum 0.049 pooled, 0.018 per charge, against medians of 0.09), so the note's numbers are not
+  affected; the top-frame use planned for WP2 and WP3 (ρ₊₊ ≈ 0) is where it matters.
 

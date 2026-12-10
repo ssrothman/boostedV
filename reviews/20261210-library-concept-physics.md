@@ -1,0 +1,201 @@
+# Conceptual review of the physics half of the library
+
+Reviewer: lib-physics (general-kit:reviewer, conceptual pass). Scope: `analysis/bvana/polar.py`, `spin.py`,
+`frames.py`, `kinematics.py`, `intervals.py`, `ttspin.py`, `eftweights.py`, `closure.py`, `neutrino.py`, `truth.py`,
+`analysis/studies/vpol/records.py`, `vpolio.py`, `lheTruth.py`, and their tests, at HEAD 3904933 plus the lead's
+uncommitted change of `intervals.py` (the `AGREE` fallback of `Model.fit`; I reviewed that working-tree version).
+Conventions and purposes from `Vpol_tt_semi.md`, the plan (WP2, WP2b, WP3a, WP5) and the journal; callers read:
+`make_intervals.py`, `make_precision.py`, `make_top.py`, `wwState.py`. Scratch scripts and their outputs:
+`/uscms_data/d3/srothman/vpolgen/scratch_claude/libreview_physics/`. Nothing in the repository was changed except
+this file.
+
+**Verdict: the physics is right and fit for its current use; no blocking or major item.** The formulas, frames,
+signs, normalisations and the statistics of the estimators, the response method, the debiased information, the LO
+tt̄ state with its decay maps and the witness are correct and, almost everywhere, tested against independent known
+answers. Four minor items and two nits. The one that matters for the work in progress is item 1: the SLSQP fits of
+`intervals.Model.fit` never converge by their own criterion (77% of runs stop at the 500-iteration limit), the
+results are nevertheless accurate in my toys, and that iteration count is the cost lever of `make_intervals`.
+
+Tests run: `test_spin`, `test_frames`, `test_ttspin`, `test_ttspin_exact`, `test_eftweights`, `test_closure`,
+`test_neutrino`, `test_truth`, `test_truthRho`, `test_records`, `test_kinematics`, `test_pairs`: all pass except two
+environment errors that are not code defects (`test_frames.RestFrameHistograms` needs the pybind module `eecs_py`,
+not built in this worktree; `test_truthRho` needs `tests/` on `PYTHONPATH`, then it passes). `test_polar` and
+`test_intervals` were not run (long; the lead is changing `intervals.py`).
+
+## 1. `intervals.Model.fit`: SLSQP convergence is never checked, most runs end at the iteration limit, and the "convex" argument of the new fallback does not hold
+Severity: minor
+Status: open
+
+Location: `analysis/bvana/intervals.py:118-128` (the `run` helper and its `options={'maxiter': 500, 'ftol': 1e-10}`)
+and the new docstring sentence at line 98 ("The problem is convex in t, so two starts that agree have found the
+minimum").
+
+- `res.success` is ignored: any SLSQP result that meets the fixed value within 1e-4 enters `found`, converged or
+  not. In a toy close to the use of `make_intervals` (10 estimators: the 7 energy-flow and 3 charge-flow
+  parton-level functions plus unit Gaussian noise, a decay-angle-dependent selection giving a = 0.12 for ρ₀₀, a
+  near-boundary state with smallest eigenvalue 0.02, data covariance for 20k events; `fitcheck.py`,
+  `fitcheck2.py`), 460 of 599 SLSQP runs ended with "Iteration limit reached" and 139 with success. With 1e-7
+  instead of 1e-10 for `ftol` (`ftolcheck.py`) more runs succeed (30 of 40, against 3 of 23) but they still take 330
+  iterations on average (455 with the code's value), so the cause is not only the tolerance: SLSQP gets no gradient and differentiates by finite differences (about 12 χ² evaluations per
+  iteration, 5567 per run on average), in a parametrisation whose curvature differs by orders of magnitude between
+  directions.
+- Accuracy is nevertheless fine in the toy: the χ² of the six fixed-value fits of `ftolcheck.py` agree to 1e-5
+  between the two tolerances, and in `fitcheck2.py` 11 of 12 fixed-value fits are within 1e-3 of the best of eight
+  further feasible starts; the worst is 0.0034 above it. A q error of 0.003 moves an interval end by about 0.002σ,
+  so the intervals are not affected at this level.
+- Cost: every SLSQP start costs about 5600 χ² evaluations when it hits the limit. Configuration All is the one whose
+  fits leave the physical region (weakly constrained odd parameters), so it is where this dominates; that matches
+  the journal's 2000 s per grid point. Reducing the number of starts (the change in progress) divides this cost by
+  the number of starts removed; an analytic gradient of χ²(x) (the chain rule through `thetaOfCholesky` is
+  short) would remove most of the evaluations per iteration. My expectation, not measured: a factor of order ten per
+  start.
+- The convexity sentence: χ²(t) is convex only for a = 0. The model is the ratio (c + R t)/(1 + a·t), which is not
+  affine in t, and SLSQP works in Cholesky coordinates, where it is not convex either. "Two starts agree" is
+  therefore a heuristic, not a proof; the 0.0034 case above is a point accepted by it (or by the extra starts) that
+  is not the minimum. The sentence should state what is true (convex in t for a = 0, approximately so for the small
+  a of the generator selection) or be dropped.
+
+Suggested: check `res.success` (or the projected gradient) and count the non-converged fits in the job output; give
+SLSQP the analytic gradient; keep `AGREE` but with the justification above.
+
+## 2. `Model.profileQ` clips negative q to zero, hiding a failed global fit
+Severity: minor
+Status: open
+
+Location: `analysis/bvana/intervals.py:154` (`return np.maximum(q, 0.0), tBest`).
+
+Failure scenario: the unconstrained fit (`self.fit(gbar, fixed)`) ends above the true minimum (item 1: unchecked
+SLSQP), and a fit at a fixed value then finds a lower χ². That q is negative and becomes 0; every other q of the
+same call is too small by the same amount, so that toy or pseudo-experiment gets too short or too long an interval
+without any trace. In 200 constrained fits of the toy of item 1 (`fitcheck.py`, 40 pseudo-data × 5 values) no
+negative q occurred, so I have no evidence that it happens in the note's configurations; the clip would hide it if
+it did. Suggested: return q relative to min(c2, all constrained χ²) and count the cases where the constrained fit
+was lower (they are a fit failure of the global minimum).
+
+## 3. `polar.responseMatrix` is not fit for a reference state on or near the boundary (the W in the top frame)
+Severity: minor
+Status: open
+
+Location: `analysis/bvana/polar.py:224-242` (weights `decayDensity(r) / decayDensity(rGen)`), and every caller that
+passes an `rGen` measured by `spin.extract` (`records.productionRhoHP`, `make_top.py`).
+
+The reweighting divides by the decay density of the generated state. In the laboratory frame (all current callers)
+that density is bounded away from zero and the weights are mild. In the top frame, which the plan uses next (WP2:
+"every off-diagonal element with its expected uncertainty"; WP3 calibration), the W⁺ has ρ₊₊ ≈ 0, so the density
+vanishes at cos θ = −1, the weights reweighting to the expansion point Θ = 0 (ρ₊₊ = 1/2) grow like 1/(1 + cos θ), and
+the variance of the response is logarithmically divergent; with an `rGen` extracted from the events it is worse,
+because the generation artifact of the journal gives an unphysical ρ₊₊ = −0.0017 and the density changes sign.
+Toy (`topframe.py`, 400k events, estimators P2 and cos θ, 40 replicas):
+
+| rGen | min density | negative densities | largest weight | replica sd of R[P2, ρ₀₀], R[cos, Δ], a[ρ₀₀], a[Δ] |
+|---|---|---|---|---|
+| laboratory-like (ρ₊₊ = 0.12) | 0.029 | 0 | 4.2 | 0.0005, 0.0006, 0.0012, 0.0016 |
+| top frame, LO (ρ₊₊ = 0) | 6e-5 | 0 | 1950 | 0.0038, 0.0027, 0.0054, 0.0059 |
+| top frame, extracted (ρ₊₊ = −0.0017) | −3.4e-4 | 2 | 399 | 0.0016, 0.0014, 0.0027, 0.0034 |
+
+The template noise is 3 to 8 times that of a laboratory-like state with the same events. Bootstrap replicas of a
+heavy-tailed weight distribution also underestimate that spread, so `debiasedInformation` and the template term
+would be too optimistic there. Nothing in the docstring states the requirement. Suggested: state it (rGen must be
+a physical state with a density bounded away from zero, e.g. checked by `intervals.isPhysical` with a margin); for
+the top frame, the response columns can be computed without importance weights from the basis densities
+(`joint.basisDensities`), or rGen can be mixed with a small isotropic part before it is used as the denominator.
+
+## 4. Numerics without a known-answer test
+Severity: minor
+Status: open
+
+Each of the following is an algorithm whose failure would be silent and is not exercised by any test in
+`analysis/tests/` (`grep` of every function name over the test files):
+- `lheTruth.match` (pairing of LHE events with shower records on the two W masses, uniqueness and the 1e-4 GeV
+  check) and `lheTruth.parseEvent` (which daughter is the fermion, which top is hadronic, the incoming partons).
+  A wrong pairing would mix the hard-process angles of one event with the jets of another; a synthetic test with
+  shuffled rows and two events in one rounding cell would pin it.
+- `records.genSelection` (lepton channel, first qualifying jet per event, b outside and none inside),
+  `records.loadHP` (the join through `rowOf`), `records.productionRhoHP`, `records.lheMap`. The WP0 join test covers
+  `joinOnEvent` only.
+- `vpolio.pairRecordsOf`: the `intra_E2C` normalisation (per-subjet z times `share`², which is right only for n = 1,
+  as used), the subjet four-momenta and charges assembled by `bincount` and their NaN masking. `test_pairs` tests
+  the `polar` functions, not this assembly.
+- `spin.helicityAnglesP4` with a `frame`: only cos θ is tested (`test_frame_invariance`); the azimuth and the side
+  sign in a boosted frame are not.
+- `intervals.Model.fit` and `profileQ` with a ≠ 0 (every profile test uses `linearModel`, a = 0), and
+  `profileToys` with response replicas (`toyModels`), which is the path `make_intervals` uses.
+
+## 5. `spin.helicityAnglesP4(frame=...)` and `vpolio.ttRecords` use frame conventions that differ from `ttspin`
+Severity: nit
+Status: open
+
+Location: `analysis/bvana/spin.py:188-203`, `analysis/studies/vpol/vpolio.py:304-307`.
+
+With a `frame`, the x axis is built from the unboosted lab z axis (0, 0, ±1) after boosting into the frame, whereas
+`ttspin.kinematics` boosts the beam four-vector; and the top frame of `ttRecords` is reached lab → top directly,
+while the plan's frame (ii) and `ttspin` use lab → tt̄ → top → W. cos θ agrees (it is invariant under the Wigner
+rotation between the two routes), φ does not. The columns `Wh_phiTT`, `Wh_phiTop` (and the leptonic ones) are read
+by no script today, so nothing is wrong yet; a docstring line saying that they are not the `ttspin` frames would
+prevent a later mix-up.
+
+## 6. `test_pinnedNearEdgeWeakParameter` tests one case, not five
+Severity: nit
+Status: open
+
+Location: `analysis/tests/test_intervals.py:124-135`. The loop `for trial in range(5)` only redraws `R`, `c`, `a`,
+`sigma`; the fit and the assertions follow the loop, so only the fifth draw is tested. The comment says this is
+the case a random search found; if one case is intended, the loop is a way of advancing the generator and should
+say so (or seed the case directly).
+
+## Checked and found sound
+- `spin.d1`, `decayDistribution`: Wigner d¹ with Condon-Shortley phases, D = e^{-iλφ} d, σ = −1 for the left-handed
+  fermion (u, d, ν, ℓ⁻ as in `Vpol_tt_semi.md`); tested against the operator form Tr[ρ(n·J)²] − A_f Tr[ρ n·J].
+- `spin.momentMatrix`, `extract`: quadrature exact (the φ harmonics pair sin^|m| factors into polynomials of cos θ);
+  covariance of the weighted mean by the delta method; per-event pMinus exact when ρ does not depend on flavour.
+- `spin.helicityWeights`, `jointDiagonal`: E[f_λ] = ρ_λλ checked by hand (E[3c²−1] = 1/5, −2/5; E[c] = ∓A_f/2).
+- `spin.higherMoments`, `binnedPrediction`, `asymmetryParameter` (A_f = 2g_Vg_A/(g_V² + g_A²)), `helicityAngles`,
+  `boost`, `helicityAnglesP4` (lab case): formulas and tests correct.
+- `frames.axisKinematics`, `restFrame` (the cancellation-free form of γ(p∥ − βE) checked algebraically),
+  `addRestFrame` (guard on the boost mass).
+- `kinematics.deltaPhi`, `deltaR`, `ptEtaPhiM`.
+- `polar.thetaToParams`/`paramsToTheta`/`affineTheta` (round trip, parity split verified by the even estimators'
+  blindness in `test_fit`); `labCoordinates`, `etaPhiCoordinates` (orientation checked by hand for η ≷ 0),
+  `boostedPair`.
+- `polar.jetEstimators`: two-body values M₁²/M₂ = sin²θ*, Σz e^{iφ} = β cos θ* e^{iφ*}, the finite-boost forms exact;
+  charge estimators have the same sign of analysing power for W⁺ and W⁻ (Qz = ±1/2 + cos θ*/6).
+- `polar.pairEstimators`: ordered-pair indexing, self-pairs in the first bin, u = sin θ*/(1 − β² cos²θ*) for two
+  bodies (derived), D⁽ⁿ⁾ = β cos θ* e^{iφ*}, s2 = 1 − β² cos²θ*; `subjetCharge`; `subjetEstimators` (the larger
+  subjet charge is the fermion for both W charges).
+- `polar.Response`, `responseMatrix` (exact ratio form for selections on the decay angles, with the conditional of
+  everything else taken from the simulation, as stated), `meanAndCov`, `dataCov`, `projectedCov`.
+- `polar.fitTheta`: on 400 random ratio models (a up to order 1, 12 observables) the Gauss-Newton solution equals
+  `scipy.optimize.least_squares` with five starts to 1e-6 in χ² in every case, none raised (`gncheck.py`); the
+  convergence criterion (step below 1e-6 σ) is sound in practice.
+- `polar.responseReplicas`, `debiasedInformation`, `fisherDebiased` (E[ĴᵀC⁻¹Ĵ] = JᵀC⁻¹J + E[dJᵀC⁻¹dJ], replica
+  spread with R − 1), `precisionFromInformation`, `projectedPrecision` (response and covariance halves, yield of
+  the whole sample), `fitFixed`.
+- `intervals`: Cholesky parametrisation, `physicalRange` (eigenvalues of the functional's operator),
+  `feasibleStart`, `templateCovariance` (delta method of the reweighted mean), `neymanInterval` (FC Table X
+  reproduced in the test; interpolation in √q), `profileToys` (data from the nominal response, fits with replicas:
+  the template noise enters q consistently with the likelihood covariance cData + cTempl), `posteriorSample`
+  (Metropolis with rejection outside the physical set; flat in Θ is the Hilbert-Schmidt measure),
+  `credibleInterval`.
+- `ttspin.correlationLO` (limits checked by hand: gg singlet at threshold, qq̄ triplet along the beam, C_kk = 1 at
+  high energy; full agreement with Dirac traces in `test_ttspin_exact`), `rhoTT`, `decayMaps` (b helicity and
+  F₀ = m_t²/(m_t² + 2m_W²)), `rhoWW` (rotation of C into the triads), `polarisationVectors`, `rotation`,
+  `rotateWW`, `triad`, `angles`, `kinematics` (pure-boost chain lab → tt̄ → top → W; the 'top' anchor ±k defines the
+  same plane after the boost along q), `frameTriads`, `predictWW` (initial-state mixture weighted by the decay
+  rates into the event's W directions), `theta`, `measurable`, `witness` (Λ = identity + time reversal is positive
+  and kills exactly the rank-1 basis elements; the partial transpose of the projector), `secondMoments`,
+  `witnessVariance` (fourth moments through the joint density, checked in the test), `witnessOperator`,
+  `tightProduct` (alternating minimisation; `wwState.py` compares control (a) with the found minimum, not with 0),
+  `sampleDecay` (bound λ_max·3/4π is valid), `reduced`, `sampleHelicities`, `minPartialTranspose`.
+- `eftweights`: Vandermonde polynomial, `mixedQuadratic`, `meanAt`, `slopeAtZero` (derivative checked),
+  `wtbFormFactors` (SM limit F₊ = 0, F₀ = a²/(a² + 2) by hand; paper values in the test), `ttbarLinear` (threshold
+  factors 1 and 1/2 by hand).
+- `closure.pullSummary`, `pairedPoisson`; `neutrino.solutions`, `choose`; `truth.candidates`, `truthColumns`.
+- `records`: weights σL/N per 100 fb⁻¹, subsample mode (stride and weight scaling, LHE read whole), `joinOnEvent`,
+  `mergeAligned`, `pool`, `withVariants` (lheRow offsets), `selection`, `projectedSigma`, `halves`, `fitShift`;
+  `genSelection` read against its docstring (no τ in the samples, so the electron branch for non-muons is right);
+  `loadHP` and `productionRhoHP` use the same LHE-W p_T and |η| ranges as `make_precision.load`, and rGen is taken
+  before the decay-dependent selection, as `responseMatrix` requires.
+- `lheTruth.match`: the loss from rounding edges is at most about 0.4% of events (float32 masses round by at most
+  3.8e-6 GeV against 2e-3 GeV cells, two masses), independent of the decay angles: negligible for shapes and yields.
+- `vpolio.records`, `ttRecords` (charge assignment of the hadronic top, the W = d1 + d2 guard), `pairRecordsOf`
+  (scale from all constituents, as the card fixes), `truthRecords`, `recoilObject`.
