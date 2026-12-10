@@ -499,3 +499,19 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   writer (cannot be validated by dry runs). Ten generated tables that nothing reads are deleted. Found on the
   way: `numdiff.py` does not exist (the plan's validation names it), `make_fsr.py` already fails at HEAD without
   the r4 metadata, `make_gensamples.py` cannot be reproduced locally for the same reason.
+- **WP6 pilot with vibegraph** (user: "go ahead with vibegraph"). Built from source with the Rust 1.91 of LCG_109
+  (`vpolgen/tools/vibegraph`, commit 762c7ed; cargo cache in `vpolgen/tools/cargo_home`). It refuses to reweight an
+  existing LHE file, so SMEFT weights exist only on events it generates itself. Pilot in `vpolgen/vg/pilot`: the
+  semileptonic chain with the bundled SMEFTsim `topU3l_MwScheme`, restriction `restrict_top.dat` (15 coefficients
+  kept, in `vpolgen/vg/models`), run card of `TTsemi_incl_notrunc0` with `pdlabel = lhapdf`, `lhaid = 247000`
+  (vibegraph has no built-in nn23lo1), mt 172.5, mW 80.399, top width 1.32; mb stays 4.18. Production needs the
+  line without `QCD=2 QED=0`, otherwise ctG and the four-quark operators do not enter (electroweak production is
+  then included). cW does not enter. Cross section 187.64 +- 0.39 pb against 184.46 pb of the MadGraph sample: not
+  a like-for-like comparison (parton densities, mb, electroweak production, input scheme), not called agreement.
+  20k events with 28 hypotheses (14 coefficients at +-1): cHQ3 ratio 1.26553 and 0.77863 against (1 +- v^2)^4 =
+  1.26545 and 0.77868, f0 unchanged; rate linear terms of Im ctW and Im ctG -0.0004 and +0.0003; f0 at the SM
+  point 0.691 +- 0.009 (leptonic), 0.697 +- 0.009 (hadronic); ctW = +-1 gives f0 0.764 / 0.637 (hadronic) and rate
+  -29% / +39%; ctG rate -23% / +31%. Polynomial against `--reweight-exact` weights: identical in all printed
+  digits on 2000 events of the same seed. Cost: 0.06 CPU s and 3 kB (LHE) per event; 0.3% repeated records. Not
+  yet done: comparison with MadGraph at fixed phase-space points, the sign conventions of ctW and ctG against a
+  published formula, the CP-odd angular terms. A production-size sample needs the user's budget decision.
