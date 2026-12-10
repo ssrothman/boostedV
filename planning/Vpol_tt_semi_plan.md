@@ -222,6 +222,12 @@ per frame and bin), and the bin-averaged W pair state is separable in every basi
   seen. This mode is not needed for the result
   (the leptonic W's rank-1 parameters are measurable); its deviation is carried as an open, unexplained point at
   about 2σ in the pre-stated statistic. Any further sample is read in that statistic first.
+  The same on the 599k semileptonic MadSpin-decayed events (`records/wwState_ms_v8.npz`): the pre-stated
+  statistic is −0.0500 ± 0.0089 against −0.0305, 2.2σ on the other side; the three sets together give
+  +0.0033 ± 0.0027 (1.2σ) from the prediction, and MadSpin differs from the decay-chain events by 2.7σ. On the
+  MadSpin events every mode is more negative than predicted, by 0.8σ to 3.3σ (both W, mixture, weighted:
+  −0.1362 ± 0.0049 against −0.1289, 28σ from zero). So the deviation of this mode is not a property of the
+  prediction that both generation routes agree on.
   Null controls, nominal events, 18 cells of mass bin and mode each: (a) to (c) agree with their exact
   expectations, largest pull 2.7 of 54 ((a), threshold, neither), with 8 cells at 2σ or more, partly correlated (a dedicated run with 27M angle draws on fixed
   boundary states gives +0.0001 ± 0.0004 per detected event, so the four positive pulls of 2.0 to 2.7 of (a) are a

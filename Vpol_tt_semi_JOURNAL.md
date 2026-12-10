@@ -465,3 +465,10 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   Re S = ±0.0552 ± 0.0004 [±0.0556] (W⁺; the W⁻ agrees); tt̄ frame: e2 = −0.0101 [−0.0107], e4 = 0.0176 [0.0172],
   Re S = ±0.0089 [±0.0094]. The parameters odd under the reflection in the production plane (e3, e5, Im S)
   vanish in every frame. This is the truth-level form of the statement the user asked to show experimentally.
+- **W pair witness on the MadSpin-decayed events** (599k semileptonic, `records/wwState_ms_v8.npz`, same chain):
+  both W, mixture: −0.0327 ± 0.0014 (predicted −0.0301), weighted −0.1362 ± 0.0049 (−0.1289), 28σ from zero. The
+  pre-stated statistic of the open deviation (neither W's rank-1 parameters, mixture, weighted, all) is
+  −0.0500 ± 0.0089 against −0.0305: 2.2σ, opposite in sign to the decay-chain events (+2.0σ, +0.6σ). All three sets
+  together: +0.0033 ± 0.0027 from the prediction (1.2σ); MadSpin against decay chain: 2.7σ. Every mode is more
+  negative than predicted on the MadSpin events (0.8σ to 3.3σ, the largest with the true initial state at
+  threshold in the mode with neither W). Not understood; the two generation routes bracket the LO prediction.
