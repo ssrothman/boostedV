@@ -65,3 +65,6 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
 - 2026-12-09: two more diagnostic LHE samples of the same kind and size, `TTsemi_incl_nohr` (no helicity recycling)
   and `TTsemi_incl_mb0` (massless b), proposed by the substance review (`reviews/20261209-ww-state-substance.md`,
   item 3) to locate the cause of the same artifact. No shower, no EOS.
+- 2026-12-09 (the user, "go ahead with the MadSpin samples"): four diagnostic samples `TTsemi_incl_ms<i>` (400k
+  events each, tt production decayed by MadSpin, no cuts) to test whether the artifact comes from the decay chain
+  of MadEvent; neither of the two samples above removed it. No shower, no EOS.

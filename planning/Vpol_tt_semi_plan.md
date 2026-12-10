@@ -184,47 +184,65 @@ per frame and bin), and the bin-averaged W pair state is separable in every basi
   in advance from the prediction (the smallest eigenvalue of a measured matrix is biased negative); witness values
   of bins are combined, matrices are not.
 - *prediction and result at the hard process* (LO; the 4M inclusive events `TTsemi_incl0..9`, file
-  `records/wwState_incl_v5.npz`; mean predicted eigenvalue E[λ], then the estimator on the events; "truth" uses each
-  event's own initial state and is a reference only, "mixture" is the method; weighted: the weighted mean, its
-  prediction first, and its distance from zero):
+  `records/wwState_incl_v8.npz`; mean predicted eigenvalue E[λ], then the estimator on the events; "truth" uses each
+  event's own initial state and is a reference only, "mixture" is the method, with the gluon-fusion probability
+  from the samples other than the one analysed; weighted: the weighted mean, its prediction first, and its distance
+  from zero; an event whose prediction is not detected has no witness and counts as zero):
   | region | rank-1 parameters of | truth: E[λ], measured | mixture: E[λ], measured | mixture, weighted: predicted, measured |
   |---|---|---|---|---|
-  | all | both W | −0.0571, −0.0575 ± 0.0009 | −0.0299, −0.0300 ± 0.0009 | −0.1301, −0.1297 ± 0.0019 (67σ) |
-  | all | leptonic W | −0.0213, −0.0218 ± 0.0007 | −0.0090, −0.0094 ± 0.0006 | −0.0572, −0.0559 ± 0.0020 (28σ) |
-  | all | neither | −0.0020, −0.0005 ± 0.0012 | +0.0076, +0.0089 ± 0.0012 | −0.0318, −0.0245 ± 0.0035 (7σ) |
-  | m(tt̄) < 400 GeV | both W | −0.1649, −0.1675 ± 0.0021 | −0.0951, −0.0963 ± 0.0020 | −0.1518, −0.1526 ± 0.0026 (58σ) |
-  | m(tt̄) < 400 GeV | leptonic W | −0.0677, −0.0680 ± 0.0018 | −0.0320, −0.0303 ± 0.0016 | −0.0640, −0.0623 ± 0.0025 (25σ) |
-  | m(tt̄) < 400 GeV | neither | −0.0338, −0.0283 ± 0.0026 | −0.0108, −0.0056 ± 0.0027 | −0.0344, −0.0251 ± 0.0042 (6σ) |
-  | high mass, central (32k events) | both W | −0.1716, −0.1669 ± 0.0105 | −0.1702, −0.1662 ± 0.0105 | −0.1885, −0.1858 ± 0.0112 (17σ) |
-  | high mass, central | leptonic W | −0.0677, −0.0652 ± 0.0090 | −0.0657, −0.0622 ± 0.0090 | −0.0785, −0.0772 ± 0.0099 (8σ) |
-  | high mass, central | neither | −0.0328, −0.0403 ± 0.0133 | −0.0308, −0.0342 ± 0.0133 | −0.0428, −0.0461 ± 0.0156 (3σ) |
+  | all | both W | −0.0570, −0.0571 ± 0.0007 | −0.0298, −0.0297 ± 0.0006 | −0.1284, −0.1286 ± 0.0019 (67σ) |
+  | all | leptonic W | −0.0213, −0.0216 ± 0.0006 | −0.0089, −0.0086 ± 0.0004 | −0.0560, −0.0552 ± 0.0020 (28σ) |
+  | all | neither | −0.0103, −0.0090 ± 0.0008 | −0.0036, −0.0026 ± 0.0006 | −0.0305, −0.0236 ± 0.0035 (7σ) |
+  | m(tt̄) < 400 GeV | both W | −0.1647, −0.1677 ± 0.0021 | −0.0947, −0.0955 ± 0.0019 | −0.1493, −0.1509 ± 0.0026 (58σ) |
+  | m(tt̄) < 400 GeV | leptonic W | −0.0676, −0.0682 ± 0.0018 | −0.0317, −0.0300 ± 0.0015 | −0.0623, −0.0614 ± 0.0024 (25σ) |
+  | m(tt̄) < 400 GeV | neither | −0.0339, −0.0286 ± 0.0026 | −0.0133, −0.0094 ± 0.0021 | −0.0327, −0.0243 ± 0.0041 (6σ) |
+  | high mass, central (32k events) | both W | −0.1714, −0.1669 ± 0.0105 | −0.1700, −0.1661 ± 0.0105 | −0.1880, −0.1852 ± 0.0112 (17σ) |
+  | high mass, central | leptonic W | −0.0676, −0.0655 ± 0.0090 | −0.0655, −0.0621 ± 0.0090 | −0.0782, −0.0766 ± 0.0099 (8σ) |
+  | high mass, central | neither | −0.0329, −0.0375 ± 0.0130 | −0.0308, −0.0350 ± 0.0132 | −0.0425, −0.0461 ± 0.0156 (3σ) |
 
   (high mass, central: m(tt̄) > 800 GeV and cos Θ within ±0.4.) The unknown initial state halves the signal except
-  at high mass, where gg dominates; the weight gains a factor 1.6 to 1.8 in expected significance (per 100k events:
-  6.8 → 10.7σ with both W, 2.5 → 4.6σ with the leptonic W). With both W or the leptonic W the measurement agrees with
-  the prediction within 1.4σ in all six mass bins. The deviations of the first 100k events at high mass (1.2 to 2.4σ
-  on 845 events) were a fluctuation. **Open**: with neither W's rank-1 parameters the weighted values are 2.1 to 2.4σ
-  less negative than predicted (inclusive and at threshold). This mode uses the rank-2 single-W terms, which the
-  generated sample gets wrong at the 0.3% level (ρ₀₀ = 0.6998 ± 0.0005 against 0.6973 from the LO formula and from
-  MadGraph's own matrix element; journal 2026-12-09): whether that explains the deviation is not shown yet.
-  Null control (a), same events: zero within 1.6σ in all 18 cells of mass bin and mode (all, both W:
-  −0.0007 ± 0.0009; leptonic W: −0.0002 ± 0.0007); the planted 5% scale error of the hadronic rank-2 terms shifts
-  it by −0.0038 (both W), −0.0053 (leptonic W), −0.0050 (neither), each known to 0.0001: 13% of the signal with both
-  W and 59% with the leptonic W, so the response uncertainty belongs in the null at detector level.
+  at high mass, where gg dominates. On the 4M events the weight raises the significance with both W from 48σ
+  (0.0297/0.0006) to 67σ. With both W or the leptonic W the measurement agrees with the prediction within 1.5σ in
+  all six mass bins, and on the 2M independent events without weight truncation (`records/wwState_notrunc_v8.npz`)
+  within 2.1σ (all, both W, mixture, weighted: −0.1284 predicted, −0.1314 ± 0.0027 measured).
+  **Open**: with neither W's rank-1 parameters the measurement is less negative than the prediction, on both sets
+  of events: weighted, truth, all: −0.0457 ± 0.0027 and −0.0478 ± 0.0038 against −0.0519 (2.3σ and 1.1σ);
+  unweighted, truth, threshold: −0.0286 ± 0.0026 and −0.0207 ± 0.0036 against −0.0339 (2.1σ and 3.6σ). On the 6M
+  events together, at threshold with the true initial state, the weighted difference is +0.0085, of which
+  +0.0078 ± 0.0030 is in the terms rank 2 × rank 2 and +0.0007 ± 0.0005 in the single-W terms; no element of
+  Θ stands out (largest pull 2.5 of 35). It is not explained by: the single-W artifact of the generated sample
+  (folded with the measured single-W deviations it gives 0.0002 at most; journal 2026-12-09), the witness on
+  undetected events, the gluon-fusion table, the per-side masses (all changed since the first result, deviation
+  unchanged), or off-shell tops: the weighted difference at threshold sits in the events with both tops within
+  3 GeV of 172.5 GeV (+0.0113 ± 0.0040 nominal, +0.0142 ± 0.0057 untruncated; together 3.7σ), not in the others
+  (−0.0015 ± 0.0075, −0.0120 ± 0.0107). This mode is not needed for the result
+  (the leptonic W's rank-1 parameters are measurable); its deviation is carried as an open point of the LO
+  prediction against the generated events in the rank-2 correlations.
+  Null controls, nominal events, 18 cells of mass bin and mode each: (a) to (c) agree with their exact
+  expectations, largest pull 2.7 of 54 ((a), threshold, neither; a dedicated run with 27M angle draws on fixed
+  boundary states gives +0.0001 ± 0.0004 per detected event, so the four positive pulls of 2.0 to 2.7 of (a) are a
+  fluctuation); on the untruncated events the largest pull is 2.0. All, both W: (a) +0.0013 ± 0.0006 (expected
+  0), (b) 0.0624 ± 0.0006 (0.0632), (c) 0.0698 ± 0.0006 (0.0700), (d) 0.0730 ± 0.0006 (no exact expectation: the
+  W⁻ of another event is not in the state predicted for this event). The planted 5% scale error of the hadronic
+  rank-2 terms shifts (a) by −0.0011 (both W), −0.0012 (leptonic W), −0.0010 (neither), each known to 0.0001: 4%,
+  14% and 38% of the signal; (b) and (c) shift by −0.0004 to −0.0010. With both W the defect is below the
+  statistical error of a 4M-event control (0.0006), so the controls bound such a response error only in the modes
+  with dropped parameters; the response uncertainty belongs in the null at detector level.
 - *validation*: non-negativity of Σ c_ab Θ_ab on random product states for every pattern of dropped parameters
   (seen to fail when a wrong set of indices is dropped); E[w] = E[λ] on the MadGraph events (planted defect: the
-  W⁺ and W⁻ fermions exchanged; the sign of the gg C_rk term, which no analytic test catches, moves this check by
-  3·10⁻⁴ at most and is planted instead in the comparison of the measured Θ with the prediction, per frame and bin). Null controls at
+  W⁺ and W⁻ fermions exchanged); the LO correlations against explicit Dirac traces of gg, qq̄ → tt̄ (fails for the
+  flipped sign of the gg C_rk term) and the W pair state with its decays against the closed-form decay chain of
+  polarised tops, in every frame's triads (fails without the rotation between triads, and for a wrong relative sign
+  of the decay amplitudes): `tests/test_ttspin_exact.py`. Null controls at
   the edge of the separable set: (a) for each event the product state that minimises its witness (expectation
   exactly 0), with decay angles generated from that state itself (it populates helicities that the SM state does
   not, so reweighting SM events has unbounded weights); planted defect: a 5% scale error of the hadronic rank-2
   terms, which a toy of the design review moves to −0.010; (b) a classically correlated state on the boundary of the
   positive-partial-transpose set, same generation; it is not on the witness's zero face (E[w] about +0.05), so its
-  test is the comparison of E[w] with its own exactly computed expectation, in which the same 5% defect is a shift
-  of 0.009 (2σ at 100k events, clear at 4M). Deep-interior controls, for gross
-  errors only (E[w] about +0.18): (c) no tt̄ spin correlation, (d) the two W from different events. Each control is
-  run through the same chain as the result, at every level. Implemented: (a) (`ttspin.tightProduct`,
-  `ttspin.sampleDecay`, `wwState.py`); (b) to (d) are not.
+  test is the comparison of E[w] with its own exactly computed expectation. Deep-interior controls, for gross
+  errors only: (c) no tt̄ spin correlation (the product of the predicted single-W states), (d) the two W from
+  different events. Each control is run through the same chain as the result, at every level. Implemented: all
+  four (`ttspin.tightProduct`, `sampleDecay`, `sampleHelicities`, `reduced`; `wwState.py`).
 - *beyond truth level* (WP3 to WP5; the truth-level argument does not carry over by itself):
   the witness is tight (its minimum over product states is 0), so any mis-scaling of the measured correlations
   moves a separable state below zero (a 10% over-correction of the hadronic rank-2 terms gives −0.02, 15% of the

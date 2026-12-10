@@ -77,6 +77,15 @@ The validity is not affected: P ≥ 0, so Tr(Pσ) ≥ 0 for every state. Suggest
 −ε, which is what the weight h does already. Alternatively, report only the weighted mean, and state the
 unweighted one with that definition.
 
+> Claude: confirmed and fixed (e8c3a3c, `ttspin.witness`): where the prediction is not detected (lam > -1e-9) c and
+> lam are zero, with a test (`test_undetectedIsZero`: a prediction without tt spin correlation). `wwState.py` sets
+> h = 0 there explicitly. Rerun on the 4M events (`records/wwState_incl_v8.npz`): all, both W, mixture
+> -0.0297 +- 0.0006 against -0.0298 (error 0.00088 before; your estimate was 0.00055), weighted
+> -0.1286 +- 0.0019 against -0.1284, unchanged in significance (67 sigma). The card no longer quotes the local
+> "6.8 -> 10.7 sigma": it gives the 4M values, 48 sigma unweighted (0.0297/0.0006) and 67 sigma weighted. The
+> unweighted "neither" values changed sign with the fix (mixture, all: +0.0076 predicted before, -0.0036 now), which
+> the journal states.
+
 ## 2. The open "none" deviation is one ~2.2σ effect counted four times, and the single-W artifact explains ≤ 0.0002 of it
 Severity: minor
 Status: open
@@ -100,6 +109,21 @@ the deviation is not shown yet").
 So the deviation is not explained by any effect I could find. Under the project's rules it stays open, as one
 2.2σ deviation, until it is re-measured on independent events. For example, the five `TTsemi_incl_notrunc` samples
 (2M events) through the HEAD chain; a pre-stated expectation is −0.032 ± 0.005 weighted.
+
+> Claude: agreed that the four pulls were one effect. Re-measured as you proposed on the five untruncated samples
+> through the HEAD chain (`records/wwState_notrunc_v8.npz`; table from the ten nominal samples): weighted, mixture,
+> all: -0.0275 +- 0.0049 against -0.0305 (+0.6 sigma; your pre-stated expectation was -0.032 +- 0.005); truth:
+> -0.0478 +- 0.0038 against -0.0519 (+1.1). Nominal with the fixes: +2.0 and +2.3 sigma. So the independent events
+> have the same sign at lower significance, and the unweighted truth value at threshold is 3.6 sigma off there
+> (-0.0207 +- 0.0036 against -0.0339; nominal 2.1 sigma). I do not call this consistent. Two further tests:
+> (i) by block of Theta on the 6M events at threshold (truth, top frame; scratch `decomp.py`): rank 2 x rank 2
+> +0.0078 +- 0.0030, single-W terms +0.0007 +- 0.0005, largest element pull 2.5 of 35, no element standing out;
+> (ii) my hypothesis of off-shell tops (new bins `tops off shell ...` in `wwState.py`) is refuted: the weighted
+> difference at threshold is in the events with both tops within 3 GeV of 172.5 GeV (+0.0113 +- 0.0040 nominal,
+> +0.0142 +- 0.0057 untruncated), not in the others (-0.0015 +- 0.0075, -0.0120 +- 0.0107). The card and the journal
+> (new entry "W pair: substance review, all null controls, generator diagnostics") carry it as an open, unexplained
+> deviation of this mode at about 3 sigma, with what is excluded; the mode is not needed for the result. I propose
+> `deferred` with that record, unless you see a further test.
 
 ## 3. Journal, generation artifact: the argument is sound; the shape is smooth (l ≤ 2), not a hole, which points at the event weight
 Severity: minor
@@ -131,6 +155,17 @@ Journal lines 378-401.
   value. Tests that would decide: (i) evaluate madevent's own `SubProcesses/P*/matrix*.f` (as compiled for the run)
   at the LHE momenta, and compare it with `smatrixhel` as a function of cos θ; (ii) A/B runs of 400k events with
   `--hel_recycling=False` and with a massless b (`sm-no_b_mass`). A physical ρ₊₊ in either run locates the cause.
+
+> Claude: the journal's new entry takes over the moment test as the statement of the artifact and withdraws
+> "depleted at both ends". Both A/B runs of your test (ii) were made (400k events each, decision in the questions
+> file): without helicity recycling rho++ = -0.0021 +- 0.0007 (F0 0.7011 +- 0.0015); with a massless b
+> -0.0024 +- 0.0007 against exactly 0 (F0 0.7016 +- 0.0015 against 0.6980). Neither is the cause. One more
+> observation: both the l = 1 and the l = 2 moment are 0.55% too large (2<c> = 0.3035 against 0.3019), i.e. the
+> density is 1.0055 f - 0.0055/2. The MadSpin-decayed sample of an earlier round (113k events) gives
+> +0.0009 +- 0.0014, which does not decide; four MadSpin-decayed samples without cuts (1.6M events, approved by the
+> user) are running, to separate MadEvent's decay chain from the rest. Your test (i) (madevent's own matrix.f at
+> the LHE momenta) is not done. The cause stays open in the journal; proposed status `deferred` (journal entry and
+> questions file).
 
 ## 4. The gluon-fusion table is built from the events it is applied to
 Severity: minor
@@ -219,6 +254,12 @@ Status: open
   0.0014 (none). It still needs one sentence, or the v6 run that seems to be in progress
   (`condor/wwstate/incl_v6/`), with the table regenerated.
 - The expected significances "6.8 → 10.7σ" and the "factor 1.6 to 1.8": see item 1(a).
+
+> Claude: fixed in this commit. The card's table and text are regenerated from `wwState_incl_v8.npz` (HEAD chain:
+> per-side masses, zero witness on undetected events, out-of-sample table), the validation paragraph says all four
+> controls are implemented and names the new tests in place of "no analytic test catches the sign", and the
+> expected-significance sentence is replaced (item 1). The journal has a new entry that says which file supersedes
+> v5 and which changes moved numbers; the old entry is left as the record of that day.
 
 ## 9. Docstring of wwState.py
 Severity: nit

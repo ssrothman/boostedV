@@ -11,6 +11,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-08 Round 4 closing reviews](#2026-12-08-round-4-closing-reviews)
 - [2026-12-09 Iteration five: workflow upgrade](#2026-12-09-iteration-five-workflow-upgrade)
 - [2026-12-09 Iteration five: plan, literature, W pair at the hard process](#2026-12-09-iteration-five-plan-literature-w-pair-at-the-hard-process)
+- [2026-12-09 W pair: substance review, all null controls, generator diagnostics](#2026-12-09-w-pair-substance-review-all-null-controls-generator-diagnostics)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -401,3 +402,47 @@ Steps 1–3 of `Vpol_tt_semi_step_5.md`; the proposal and its drafts are in git 
   untruncated samples' records are `scratch_claude/TTsemi_incl_notrunc<i>_lhe.npz`.
 - **Open:** the cause of the generation artifact (not the truncation, not a cut), whether it explains the "neither" mode (for the user: whether
   to study generator settings); controls (b) to (d); the single-W top-frame result for the note waits for that.
+
+## 2026-12-09 W pair: substance review, all null controls, generator diagnostics
+The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by `records/wwState_incl_v8.npz`
+(nominal 4M) and `records/wwState_notrunc_v8.npz` (2M without weight truncation); the table is in WP2b of the plan.
+- **Substance review** `reviews/20261209-ww-state-substance.md` (1 major, 7 minor, 1 nit). The reviewer derived the
+  LO correlations from Dirac traces and the decay chain from the closed form of polarised top decays, both in
+  agreement with `ttspin` to 1e-13; both are now tests (`tests/test_ttspin_exact.py`, seen to fail for the flipped
+  gg C_rk sign, a missing rotation between triads, a wrong relative sign of the decay amplitudes).
+- **Changes that moved numbers.** (i) Where the prediction is not detected the witness is now zero: before, it was
+  the projector on an arbitrary null vector of the prediction, different between the condor container and the dev
+  environment, which only added noise to the unweighted mean (error with both W: 0.0009 → 0.0006 on 4M events;
+  weighted values unaffected). The unweighted values of the mode with neither W's rank-1 parameters change sign
+  for this reason (mixture, all: +0.0076 predicted before, −0.0036 now). (ii) Each decay side uses its own top
+  and W mass (effect below 0.0005). (iii) The gluon-fusion probability comes from the samples other than the one
+  analysed. (iv) The controls' random numbers are seeded per sample.
+- **Result** (mixture of initial states, all events): both W −0.0297 ± 0.0006 (predicted −0.0298), weighted
+  −0.1286 ± 0.0019 (−0.1284), 67σ from zero; leptonic W's rank-1 parameters only −0.0086 ± 0.0004 (−0.0089),
+  weighted 28σ. All six mass bins within 1.5σ. Independent 2M untruncated events: −0.0307 ± 0.0008, weighted
+  −0.1314 ± 0.0027 (48σ), bins within 2.1σ.
+- **Null controls** (a) boundary product state, (b) predicted state without coherences, (c) product of the
+  predicted single-W states, each against its exact expectation: largest pull 2.7 of 54 cells (nominal), 2.0
+  (untruncated). Control (a) was positive at 2.0 to 2.7σ in four correlated cells; 27M angle draws on fixed
+  boundary states give +0.0001 ± 0.0004 per detected event (a bias of the size seen would be +0.003), so it was a
+  fluctuation. (d) W⁺ and W⁻ from different events: 0.0730 ± 0.0006 with both W, above (c) (0.0700) because the
+  other event's W is not in this event's predicted state. The 5% scale defect of the hadronic rank-2 terms shifts
+  (a) by −0.0011 (both W), −0.0012 (leptonic), −0.0010 (neither): with both W this is 4% of the signal and below
+  the statistical error of the control at 4M events.
+- **Open: the mode with neither W's rank-1 parameters** is less negative than predicted on both sets of events
+  (weighted, truth, all: 2.3σ nominal, 1.1σ untruncated; unweighted, truth, threshold: 2.1σ and 3.6σ). At
+  threshold on the 6M events the weighted difference is +0.0085: +0.0078 ± 0.0030 in the rank 2 × rank 2 terms,
+  +0.0007 ± 0.0005 in the single-W terms, no element standing out. My hypothesis that off-shell tops cause it
+  (the LO formula is for on-shell tops of equal mass, and β at threshold is sensitive to the masses) is refuted:
+  the difference is in the events with both tops within 3 GeV of the nominal mass (+0.0113 ± 0.0040 and
+  +0.0142 ± 0.0057), not in the others (−0.0015 ± 0.0075, −0.0120 ± 0.0107). The reviewer excluded the single-W
+  artifact (0.0002 at most). Not understood; this mode is not needed for the result.
+- **Generation artifact (apparent ρ₊₊ < 0 of the W in the top frame): two more causes excluded.** 400k events
+  without helicity recycling: ρ₊₊ = −0.0021 ± 0.0007; with a massless b (physical value exactly 0):
+  −0.0024 ± 0.0007. The reviewer's moment test on the 4M events: ⟨P_l(cos θ)⟩ for l = 3 to 8 vanish (χ² 30/24), so
+  the distortion is a smooth change of the l = 1, 2 moments and not a hole at an endpoint (this replaces "depleted
+  at both ends" of the entry above); both moments are 0.55% too large, as if 0.55% of an isotropic component were
+  missing. The older MadSpin-decayed sample (113k events with the top pT requirement) gives +0.0009 ± 0.0014:
+  compatible with the physical value and 2σ from the artifact. Four MadSpin-decayed samples without cuts
+  (`TTsemi_incl_ms0..3`, 400k events each, approved by the user) are running to decide whether the decay chain of
+  MadEvent is the cause.
