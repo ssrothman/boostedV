@@ -472,3 +472,15 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   together: +0.0033 ± 0.0027 from the prediction (1.2σ); MadSpin against decay chain: 2.7σ. Every mode is more
   negative than predicted on the MadSpin events (0.8σ to 3.3σ, the largest with the true initial state at
   threshold in the mode with neither W). Not understood; the two generation routes bracket the LO prediction.
+- **The two open surprises of round 4 (WP2: F₀ = 0.692 in the simulation, rising with the W transverse momentum)
+  are the same kind of generation artifact, not physics.** The six samples with the hadronic-W pT requirement
+  (`TTsemi_tmpl0..5`, 2.4M events): hadronic side ρ₀₀ = 0.6930 ± 0.0009 against 0.6972 from the LO formula with
+  each event's masses (−4.9σ), leptonic side of the same events 0.6970 ± 0.0009 (0.6974). The requirement is on
+  the W momentum and cannot change the decay-angle distribution of an unpolarised top's W; MadGraph's standalone
+  matrix element at the kinematics of 20k of these events, with the decay rotated over the quadrature grid,
+  gives ρ₀₀ = 0.6977 ± 0.0010 (W⁺) and 0.6965 ± 0.0011 (W⁻) and ρ₊₊ = +0.00037 in every event. So the decay-chain
+  samples of MadEvent depart from their matrix element by −0.6% to +0.4% in ρ₀₀, with a sign that depends on the
+  requirement and the side. Consequence: the top frame is a valid reference (the physics is diagonal with the LO
+  ρ₀₀), but a calibration or closure against these samples' truth is limited to about 0.5% in ρ₀₀ unless the truth
+  is taken from the events themselves (as round 4 did) or from a route without the artifact; MadSpin decays lean
+  physical (above). Which route the note uses is a question for the user.

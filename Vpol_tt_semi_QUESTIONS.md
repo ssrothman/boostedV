@@ -41,6 +41,18 @@ once it is answered and record the answer in `Vpol_tt_semi_JOURNAL.md`.
     shifts ρ00 by +0.016 ± 0.004 (1.6σ per 100 fb⁻¹; AN Appendix "Shower recoil"). Open: confirm the GEN release of the
     Summer24 samples (McM), and decide whether to re-shower the generator-level nominal with option 1.
 
+- (2026-12-09) **Generation route for the hard-process W results.** The decay-chain samples of MadEvent depart
+  from their own matrix element in the W decay angle (ρ₀₀ off by +0.4% inclusive, −0.6% on the hadronic side with
+  the W pT requirement; apparent ρ₊₊ < 0 at 7σ); truncation, helicity recycling and the b mass are excluded.
+  MadSpin-decayed events lean physical (1.3σ from physical, 3σ from the decay chain, 1.4M decays). Options:
+  (a) keep the decay-chain samples and take every truth from the events themselves, with the artifact stated as a
+  limitation (assumed until answered); (b) generate about 6M MadSpin-decayed events (LHE only, about 1 GB on
+  NFS, which is at 193 of 200 GB) to settle the artifact and the open mode of the witness, and use them for the
+  hard-process results; (c) study MadEvent further (its compiled matrix element against the standalone one).
+- (2026-12-09) **Diagnostic samples of this round** (`TTsemi_incl_notrunc0..4`, `_nohr`, `_mb0`, `_ms0..3`: about
+  2 GB of tars in `vpolgen/condor/lhe/` and records in `scratch_claude/`): delete after the question above is
+  answered? Nothing is deleted without your word.
+
 ## Decisions made
 The user's decisions on iteration five (2026-12-09) are in the plan (`planning/Vpol_tt_semi_plan.md`, *Decisions*);
 question 13 (recoil) is answered there: CMS default; question 8 (QCD): a small MC production.
