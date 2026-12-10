@@ -36,7 +36,7 @@ import quickstamp  # noqa: E402
 
 RECORDS = '/uscms_data/d3/srothman/vpolgen/records'
 RECO = '/uscms_data/d3/srothman/vpolgen/reco'
-KINDS = ('jets', 'variants', 'tt', 'lhe', 'me', 'truth', 'merged', 'ak4', 'wide', 'top3')
+KINDS = ('jets', 'variants', 'tt', 'lhe', 'me', 'truth', 'merged', 'ak4', 'wide', 'top3', 'pairs')
 EOS = 'root://cmseos.fnal.gov/'
 EOSDIR = '/store/user/srothman/vpolrecords'
 JOB = r'''#!/bin/bash

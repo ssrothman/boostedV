@@ -7,7 +7,8 @@ AK8 rows (row-aligned with _jets).
 Environment: LCG_109 view or coffea container (uproot, awkward, numpy; PYTHONPATH with analysis and this directory).
 Usage: python3 slim_records.py <prefix> <offset> --lhe <chunk.lhe.gz ...> --ntuples <ntuple.root ...>
 'event' (and 'lheIndex') are the indices within this group plus <offset>, so that groups merge into unique indices.
-Outputs <prefix>_{jets,variants,tt,lhe,ak4,wide,top3}.npz and <prefix>_meta.json.
+Outputs <prefix>_{jets,variants,tt,lhe,ak4,wide,top3,pairs}.npz and <prefix>_meta.json ('pairs': vpolio.pairRecords,
+the two-point and declustering estimators, row-aligned with _jets).
 """
 import argparse
 import json
@@ -53,8 +54,11 @@ def main():
     merged = eventRecords.mergedVariants(files, rows, c, tt)
     for d in (wide, merged):
         d['event'], d['jetIdx'] = rows['event'].copy(), rows['jetIdx']
+    pairs = vpolio.pairRecords(files)
+    if not (np.array_equal(jets['event'], pairs['event']) and np.array_equal(jets['jetIdx'], pairs['jetIdx'])):
+        raise SystemExit('pair rows differ from the jet records')
     for d, key in ((jets, 'event'), (var, 'event'), (tt, 'event'), (lhe, 'lheIndex'), (ak4, 'event'), (wide, 'event'),
-                   (merged, 'event')):
+                   (merged, 'event'), (pairs, 'event')):
         d[key] = d[key].astype(np.int64) + a.offset
     meta = {'files': len(files), 'weightSum': 0.0, 'nEvents': 0}
     sig = []
@@ -66,7 +70,7 @@ def main():
     meta['nEvents'] = sum(n for _, n in sig)
     meta['sigma_pb'] = sum(x * n for x, n in sig) / meta['nEvents']
     for name, d in (('jets', single(jets)), ('variants', single(var)), ('tt', tt), ('lhe', lhe), ('ak4', single(ak4)),
-                    ('wide', single(wide)), ('top3', single(merged))):
+                    ('wide', single(wide)), ('top3', single(merged)), ('pairs', pairs)):
         np.savez_compressed('%s_%s.npz' % (a.prefix, name), **d)
     with open(a.prefix + '_meta.json', 'w') as f:
         json.dump(meta, f, indent=1)

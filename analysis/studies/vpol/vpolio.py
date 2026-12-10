@@ -79,16 +79,7 @@ def records(files, maxJets=2):
         rows[k] = v[e]
 
     # constituents of the kept jets
-    cnt = ev.Jet_nConst
-    perJetConst = {k: ak.unflatten(ev['Const_' + k], ak.flatten(cnt), axis=1)
-                   for k in ('pt', 'eta', 'phi', 'e', 'charge3', 'inSD')}
-    C = {k: v[keep] for k, v in perJetConst.items()}
-    nC = ak.to_numpy(ak.flatten(ak.num(C['pt'], axis=2)))
-    cf = {k: ak.to_numpy(ak.flatten(v, axis=None)).astype(float) for k, v in C.items()}
-    owner = np.repeat(np.arange(n), nC)
-    px, py = cf['pt'] * np.cos(cf['phi']), cf['pt'] * np.sin(cf['phi'])
-    pz = cf['pt'] * np.sinh(cf['eta'])
-    q = cf['charge3'] / 3.0
+    cf, owner, (px, py, pz), q = _constituents(ev, keep, n, ('inSD',))
     axes = {'jet': (rows['jet_pt'], rows['jet_eta'], rows['jet_phi']),
             'sd': (rows['jet_sdPt'], rows['jet_sdEta'], rows['jet_sdPhi']),
             'wta': (rows['jet_pt'], rows['jet_wtaEta'], rows['jet_wtaPhi']),
@@ -110,6 +101,96 @@ def records(files, maxJets=2):
                     gq = _withEmpty(z, theta[m], phi[m], q[m], off, n, kappa=kap)
                     for k in polar.CHARGE_ESTIMATORS:
                         rows['%s_%s_k%g_%s' % (ax, st, kap, k)] = gq[k]
+    return rows
+
+
+def _constituents(ev, keep, n, extra):
+    """Flat constituent columns of the kept jets (rows in jet order): ({name: array}, the row of each constituent,
+    (px, py, pz), charge)."""
+    perJet = {k: ak.unflatten(ev['Const_' + k], ak.flatten(ev.Jet_nConst), axis=1)[keep]
+              for k in ('pt', 'eta', 'phi', 'e', 'charge3') + tuple(extra)}
+    nC = ak.to_numpy(ak.flatten(ak.num(perJet['pt'], axis=2)))
+    cf = {k: ak.to_numpy(ak.flatten(v, axis=None)).astype(float) for k, v in perJet.items()}
+    p = (cf['pt'] * np.cos(cf['phi']), cf['pt'] * np.sin(cf['phi']), cf['pt'] * np.sinh(cf['eta']))
+    return cf, np.repeat(np.arange(n), nC), p, cf['charge3'] / 3.0
+
+
+M_SCALE = 80.4        # GeV: the scaled pair separation is u = d * E_jet / (2 M_SCALE)
+POWERS = (1.0, 0.5, 2.0)
+PAIR_SETS = ('all', 'charged')
+DECL_SETS = ('all', 'sd')
+
+
+def pairRecords(files, maxJets=2, chunk=20000):
+    """Rows aligned with records(): the two-point estimators (polar.pairEstimators about the jet axis, energy powers
+    POWERS, particle sets PAIR_SETS; keys 'e2c<n>_<set>_<name>'), 'intra_E2C' = the part of 'e2c1_all_E2C' from
+    pairs within one exclusive kT subjet, and the declustering estimators (polar.subjetEstimators of the two
+    exclusive kT subjets, all constituents or the soft-drop ones; keys 'decl_<set>_<name>', NaN when a subjet is
+    empty). float32 / complex64."""
+    ev = uproot.concatenate([f + ':Events' for f in files], library='ak',
+                            filter_name=['Jet_pt', 'Jet_eta', 'Jet_phi', 'Jet_nConst', 'Const_*'])
+    jpt = ev.Jet_pt
+    jidx = ak.local_index(jpt)
+    keep = (jpt > PT_MIN) & (jidx < maxJets)
+    flat = lambda a: ak.to_numpy(ak.flatten(a[keep]))
+    rows = {'event': flat(ak.broadcast_arrays(np.arange(len(ev)), jpt)[0]), 'jetIdx': flat(jidx)}
+    n = len(rows['event'])
+    cf, owner, (px, py, pz), q = _constituents(ev, keep, n, ('inSD', 'sub2'))
+    theta, phi = polar.labCoordinates(*(flat(ev['Jet_' + k])[owner] for k in ('pt', 'eta', 'phi')), px, py, pz)
+    E = cf['e']
+    scale = np.bincount(owner, weights=E, minlength=n) / (2 * M_SCALE)
+    sub = cf['sub2'].astype(int)
+
+    def grouped(mask, key, nGroups, fn):
+        """fn(particle indices sorted by group, offsets, indices of the non-empty groups) -> dict, per group."""
+        idx = np.flatnonzero(mask)
+        idx = idx[np.argsort(key[idx], kind='stable')]
+        cnt = np.bincount(key[idx], minlength=nGroups)
+        full = {}
+        # in chunks of groups: the pairs need memory proportional to the sum of squared multiplicities
+        bounds = np.concatenate([[0], np.cumsum(cnt)])
+        for lo in range(0, nGroups, chunk):
+            hi = min(lo + chunk, nGroups)
+            g = np.flatnonzero(cnt[lo:hi] > 0) + lo
+            if not len(g):
+                continue
+            sel = idx[bounds[lo]:bounds[hi]]
+            off = np.concatenate([[0], np.cumsum(cnt[g])])
+            for k, v in fn(sel, off, g).items():
+                if k not in full:
+                    full[k] = np.full((nGroups,) + v.shape[1:], np.nan,
+                                      dtype=np.complex64 if np.iscomplexobj(v) else np.float32)
+                full[k][g] = v
+        return full
+
+    for st, mask in (('all', np.ones(len(E), bool)), ('charged', q != 0)):
+        for power in POWERS:
+            g = grouped(mask, owner, n, lambda sel, off, jets: polar.pairEstimators(
+                E[sel], theta[sel], phi[sel], scale[jets], n=power, charge=q[sel], offsets=off))
+            for k, v in g.items():
+                rows['e2c%g_%s_%s' % (power, st, k)] = v
+    # pairs within one subjet: groups (jet, subjet), weights relative to the whole jet
+    inSub = sub >= 0
+    key = 2 * owner + np.clip(sub, 0, 1)
+    share = np.bincount(key[inSub], weights=E[inSub], minlength=2 * n) / np.repeat(scale * 2 * M_SCALE, 2)
+    g = grouped(inSub, key, 2 * n, lambda sel, off, grp: {'E2C': polar.pairEstimators(
+        E[sel], theta[sel], phi[sel], scale[grp // 2], offsets=off)['E2C'] * share[grp, None] ** 2})
+    rows['intra_E2C'] = np.nansum(g['E2C'].reshape(n, 2, -1), axis=1).astype(np.float32)
+
+    P = np.stack([E, px, py, pz])
+    for st, mask in (('all', inSub), ('sd', inSub & (cf['inSD'] > 0))):
+        m = mask.astype(float)
+        mom = [np.stack([np.bincount(owner, weights=c * m * (sub == k), minlength=n) for c in P]) for k in (0, 1)]
+        ok = (mom[0][0] > 0) & (mom[1][0] > 0)
+        idx = np.flatnonzero(mask)
+        idx = idx[np.argsort(key[idx], kind='stable')]
+        off = np.concatenate([[0], np.cumsum(np.bincount(key[idx], minlength=2 * n))])
+        with np.errstate(invalid='ignore', divide='ignore'):
+            charge = polar.subjetCharge(E[idx], q[idx], off).reshape(n, 2)
+            safe = [np.where(ok, v, np.array([2.0, 0.0, 1.0 - 2 * k, 1.0])[:, None]) for k, v in enumerate(mom)]
+            g = polar.subjetEstimators(safe[0], safe[1], charge[:, 0], charge[:, 1])
+        for k, v in g.items():
+            rows['decl_%s_%s' % (st, k)] = np.where(ok, v, np.nan).astype(np.float32)
     return rows
 
 
