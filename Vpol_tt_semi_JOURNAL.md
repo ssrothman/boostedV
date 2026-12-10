@@ -647,4 +647,26 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   adds the `pairs` records row-aligned with the existing `_jets`. The first pilot job (tag `r5pilot`) stalled at
   its 6 GB memory limit in `pairRecords` (20000 jets per chunk); with 1000 the peak is 0.7 GB on the local test;
   resubmitted.
+- **WP3a pilot and the pair-records production** (2026-12-10). Pilot job (20k events of `TTsemi_tmpl0`,
+  `recoilRF1.cmnd`, tag `r5pilot`): 23.5 CPU minutes, 2.5 GB memory, 56 MB archive of which the `pairs` records are
+  17.4 MB (842 bytes per jet). Content: 20719 jet rows aligned with `_jets`; no non-finite values outside the
+  declustering columns; the n = 1 spectrum sums to 1 for every jet; the soft-drop declustering exists for 99.05% of
+  the 9544 matched, contained jets; the fraction of each bin from pairs within one subjet is 0.98, 0.51, 0.16, 0.07,
+  0.09, 0.19, 0.23, 0.12, 0.12. First look, correlation with the true P2(cos θ*) (not yet the information per jet
+  of the card, which comes from the response-matrix fit):
+  | estimator | correlation |
+  |---|---|
+  | one-point, true boson axis | 0.815 |
+  | n = 1 spectrum, linear combination of the 9 bins fitted on one half, read on the other | 0.788 |
+  | declustering, pair frame | 0.751 |
+  | declustering, soft-drop constituents | 0.746 |
+  | one-point, jet axis | 0.739 |
+  | two subjets as quark directions (round 4, `decl2`) | 0.705 |
+  The same linear reading of the unnormalised n = 0.5 and n = 2 spectra gives 0.558 and 0.527, which is not a fair
+  measure for them. Charge tag: correlation of the tagged cos θ with the truth +0.038 (W⁺) and +0.026 (W⁻), each
+  ± 0.014, and the tag picks the fermion side in 51.2% and 52.6% of the jets: the sign is right and the analysing
+  power small, as the card expected.
+  - Submitted after this pilot (within the 12 CPU-hours per setting agreed on 2026-12-10): `TTsemi_tmpl0` with the
+    seeds of `TTsemi_tmpl0_r4_recoilRF1` (tag `r5_recoilRF1_pairs`) and of `TTsemi_tmpl0_r4` (tag `r5_pairs`),
+    8 jobs each, `--kinds pairs`.
 
