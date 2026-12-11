@@ -68,13 +68,13 @@ Pythia: hadronization/decays
 Pythia: tunes/showers
 
  - I think an alt tune might be a good idea, and Monash would be sound. But I don't think we need the monash variations
-    > Claude: Monash is in tier 1 without variations. Its hadronisation is identical to CP5's; it differs in FSR α_s (about CP5 with μ_R ×½), PDF, MPI and reconnection range, so it overlaps the FSR-up variation and could move to tier 2 (decision 1). `shower_production/answers_pythia.md` §16.
+    > Claude: Monash is in tier 2 (your later decision) without variations. Its hadronisation is identical to CP5's; it differs in FSR α_s (about CP5 with μ_R ×½), PDF, MPI and reconnection range, so it overlaps the FSR-up variation and `shower_production/answers_pythia.md` §16.
  - Lets hold off on the CPN tunes 
     > Claude: Done: tier 3.
  - I think MPI shower weights can be demoted
     > Claude: Done: tier 3.
  - Keep Vincia as a shower comparison, but I don't think we need the full suite of Vincia variations 
-    > Claude: Done: Vincia with its own default tune in tier 1, Vincia with CP5 hadronisation in tier 2, no Vincia variations.
+    > Claude: Done: Vincia with its own default tune and with CP5 hadronisation in tier 2 (your later decision), no Vincia variations.
 
 Herwig: 
 
@@ -93,11 +93,11 @@ Herwig:
  - Similarly lets demote the detailed Hadronization tune variations
     > Claude: Done: tier 3.
  - Color reconnection is probably important, lets keep that
-    > Claude: Kept. Only Baryonic (the default) is tuned in 7.3; the alternative with a tune is Plain with the CMS CH3 parameters (tier 1), reconnection off in tier 2. Neither card has run standalone yet (pilot 5.4). `shower_production/answers_herwig.md` §8.
+    > Claude: Kept. Only Baryonic (the default) is tuned in 7.3; the alternative with a tune is Plain with the CMS CH3 parameters; it and reconnection off are in tier 2 (your later decision). Neither card has run standalone yet (pilot 5.4). `shower_production/answers_herwig.md` §8.
  - Dipole shower (with the appropriate tune for an apples-to-apples) is a good idea
     > Claude: Tier 1. The card runs (2000 events, none flagged, 1.1 s per event, three times the angular-ordered shower). Caveat: its tune is the 7.2 dipole tune on top of the 7.3 cluster model, so it is not fully apples to apples. `shower_production/answers_herwig.md` §6.
  - If we can get the tune for angular-order + lund hadronization, that would be another good idea
-    > Claude: A tune exists (Divisova et al., arXiv:2509.02348) and the card runs, but our mapping of it is a draft with two settings unverified. Tier 1 if pilot 5.4 verifies the mapping, else tier 2. `shower_production/answers_herwig.md` §7.
+    > Claude: A tune exists (Divisova et al., arXiv:2509.02348) and the card runs, but our mapping of it is a draft with two settings unverified. Tier 2 (your later decision), after pilot 5.4 verifies the mapping. `shower_production/answers_herwig.md` §7.
 
 Other programs: I think we hold off for now
 
@@ -141,11 +141,11 @@ I think we should restructure the staging as follows:
 
 Tier 1: A subset of today's tier 1 (modulo the above comments) which establishes a ***minimal*** set of variations that we can start work with. This probably includes only:
 
-> Claude: My proposal for the blank (plan 3.1), 15 samples: Pythia nominal, reseed, recoil to b (CMS), recoil to W, FSR ×½ and ×2 runs, CR1, CR2, early resonance decays, Monash; Vincia with its tune; Herwig nominal, dipole shower with its tune, Plain reconnection with CH3 parameters, and Lund hadronisation after the Herwig shower if its tune mapping is verified. All weights (FSR global and per branching, ISR, hadronisation, PDF, scales, EFT) ride on the nominal. First at 4M passing events: 3 900–4 900 CPU-hours and 0.9 TB.
+> Claude: As you then fixed it (plan 3.1), 13 samples: Pythia nominal, reseed, recoil to b (CMS), recoil to W, FSR ×½ and ×2 runs, CR1, CR2, early resonance decays, CP5 up and down; Herwig nominal and the dipole shower with its tune. Vincia, Monash, the Herwig reconnection sample and Lund after Herwig are in tier 2. All weights (FSR global and per branching, ISR, hadronisation, PDF, scales, EFT) ride on the nominal. First at 4M passing events: 2 700–3 100 CPU-hours and 0.8 TB.
 
 Tier 2: The remainder of today's tier 1 (modulo the above comments) with the expanded set of variations to fully cover and understand all of the possible systematics 
 
-> Claude: Plan 3.2: 19 samples.
+> Claude: Plan 3.2: 20 samples.
 
 Tier 3 and below: the rest, with the expectation we never run them unless they are needed as spot checks based on what we learn from tiers 1 and 2. 
 
@@ -154,9 +154,9 @@ Tier 3 and below: the rest, with the expectation we never run them unless they a
 
 Our target should be to understand every effect to approx 0.01 on the relevant spin density matrix parameters. 
 
-> Claude: Taken as: σ of each paired shift at most 0.0035, so that 0.01 is a 3σ effect and a null result is bounded below 0.01. That needs about 12M passing events per row (σ 0.0023 Pythia, [E] 0.0035 Herwig and Vincia); 4M gives 0.004 and 0.006. Proposed: 4M first, then extend to 12M (plan 4.7; tier 1 at the target 11 400–14 500 CPU-hours).
+> Claude: Taken as: σ of each paired shift at most 0.0035, so that 0.01 is a 3σ effect and a null result is bounded below 0.01. That needs about 12M passing events per row (σ 0.0023 Pythia, [E] 0.0035 Herwig and Vincia); 4M gives 0.004 and 0.006. Proposed: 4M first, then extend to 12M (plan 4.7; tier 1 at the target 8 100–9 200 CPU-hours).
 
 
 Resolved category: I think we should at least generate some nominal MC for the resolved category. Please give a quick estimate also of the cost of running the full Tier 1 on the resolved category. 
 
-> Claude: Proposed: the nominal at 4M inclusive events with step 1 (110 CPU-hours, 60 GB; 430 with EFT weights). The full tier 1 on it costs the same as for the boosted category per event: 3 900–4 900 CPU-hours and 0.9 TB at 4M, 11 400–14 500 and 2.7 TB at 12M. Caveat: no estimator has been benchmarked in the resolved category, so the events it needs for 0.01 are not known; the nominal sample is what will tell (plan 6, decision 6).
+> Claude: Proposed: the nominal at 4M inclusive events with step 1 (110 CPU-hours, 60 GB; 430 with EFT weights). The full tier 1 on it costs the same as for the boosted category per event: 2 700–3 100 CPU-hours and 0.8 TB at 4M, 8 100–9 200 and 2.3 TB at 12M. Caveat: no estimator has been benchmarked in the resolved category, so the events it needs for 0.01 are not known; the nominal sample is what will tell (plan 6, decision 6).

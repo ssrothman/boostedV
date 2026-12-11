@@ -186,4 +186,8 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   says. Reason: the studies of `planning/shower_production/answers_*.md` and `powheg_pilot.md`.
 - (user, 2026-12-11) **"Lets test undecayed powheg + madspin"**: pilot launched (40 CPU-hours allowed), report to
   come in `planning/shower_production/powheg_madspin_pilot.md`.
+- (user, 2026-12-11) **"Lets add the CP5 eigentunes to the T1 Pythia variations, and demote Vincia, Monash, Herwig
+  CR variations, and Herwig+Lund to T2."** Tier 1 is now 13 samples (11 Pythia: nominal, reseed, recoil to b,
+  recoil to W, FSR ×½ and ×2 runs, CR1, CR2, early resonance decays, CP5 up and down; Herwig nominal and dipole
+  shower). "CP5 eigentunes" is read as the CMS CP5 up and down variations (CP5 has no other eigentunes).
 
