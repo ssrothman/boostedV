@@ -5,14 +5,27 @@ hadronic W in the window) removed by reweighting, w = 1 - a.f with <f f^T> a = <
 fitted with the nominal response, which keeps them (energy-flow observables, even parameters, odd fixed). A spin-1 data
 sample would lack the moments that the templates have, so the shift of rho_00 against the unweighted fit (absolute and
 in units of the statistical sigma per 100 fb^-1) is the bias their presence in the templates causes.
-Environment: coffea container (condor, submit_an.py --lazy) or mambaforge dev (PYTHONPATH as make_precision.py).
 Also the l = 3, 4 test (make_stages.higherMoments) per 4M sample and on the inclusive set TTsemi_incl0-9_r4.
-Inputs: records (jets, variants, tt, lhe) of TTsemi_tmpl0-9_r4; lhe of TTsemi_incl0-9_r4. Outputs: numbers_spinres.tex.
+
+Two steps:
+    python3 make_spinres.py --compute   analysis: records and fits (condor with submit_an.py --lazy; quick.py)
+    python3 make_spinres.py             report: macros from the result (seconds)
+Environment: coffea container (condor) or mambaforge dev (PYTHONPATH as make_precision.py); the report reads no
+records.
+Inputs: analysis: records (jets, variants, tt, lhe) of TTsemi_tmpl0-9_r4, lhe of TTsemi_incl0-9_r4, and
+numbers_precision.tex (the statistical sigma); report: result_spinres.json (anResults.readResult: env VPOL_RESULTS,
+else EOS).
+Outputs: analysis: result_spinres.json (anResults.writeResult; contents in compute()); report: numbers_spinres.tex.
 """
+import argparse
+import os
+
 import numpy as np
 from scipy.special import lpmv
+from scipy.stats import chi2 as chi2dist
 
 import anNumbers
+import anResults
 import make_precision as mp
 import make_stages as ms
 import records as rec
@@ -35,8 +48,13 @@ def basis(c, phi):
     return np.array(f)
 
 
-def main():
-    numbers = {}
+def compute():
+    """The result, unrounded. Per W charge (charges: plus, minus): shift (fitted rho_00 with the moments removed minus
+    the unweighted fit), sigStat (precEvenRhoZero<charge> of numbers_precision.tex), perSample ([chi2, ndf] of the
+    l = 3, 4 test per sample of make_stages.NOMINAL, in order) and incl ([chi2, ndf] on TTsemi_incl0-9_r4). meta:
+    samples, quick stride."""
+    R = {'meta': {'script': os.path.basename(__file__), 'samples': list(ms.NOMINAL), 'quickStride': rec.quickStride()},
+         'charges': {}}
     mp.TEMPLATES[:] = ms.NOMINAL
     rec.setColumns(COLUMNS)
     d = mp.load()
@@ -61,23 +79,43 @@ def main():
         alt = polar.fitTheta(*polar.meanAndCov(g, w * rw), resp, polar.EVEN, fixed)[0]
         shift = alt[0] - nom[0][0]
         sigStat = float(anNumbers.readNumbers('numbers_precision.tex')['precEvenRhoZero' + ch])
-        numbers['srShiftRhoZero' + ch] = '%+.5f' % shift
-        numbers['srShiftRel' + ch] = '%.2f' % (abs(shift) / sigStat)
+        R['charges'][ch] = {'shift': shift, 'sigStat': sigStat}
         print(ch, 'shift', shift, 'rel', abs(shift) / sigStat, flush=True)
     # does the W- excess of the l = 3, 4 test reproduce: each 4M sample alone (summed chi2), and the independent
     # inclusive decay-chain set
-    from scipy.stats import chi2 as chi2dist
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         per = []
         for smp in ms.NOMINAL + [None]:
             c_, p_, pt_, eta_, s_, w_ = ms.hardAngles([smp] if smp else ['TTsemi_incl%d_r4' % i for i in range(10)])
             kk = (s_ == sgn) & (pt_ >= 200) & (pt_ < 450) & (np.abs(eta_) < 2.4)
             per.append(ms.higherMoments(c_[kk], p_[kk], w_[kk]))
-        c2, nd = map(sum, zip(*per[:-1]))
+        R['charges'][ch].update(perSample=per[:-1], incl=per[-1])
+    return R
+
+
+def report(R):
+    """The macros from the result of compute()."""
+    numbers = {}
+    for ch in ('plus', 'minus'):
+        C = R['charges'][ch]
+        numbers['srShiftRhoZero' + ch] = '%+.5f' % C['shift']
+        numbers['srShiftRel' + ch] = '%.2f' % (abs(C['shift']) / C['sigStat'])
+        c2, nd = map(sum, zip(*C['perSample']))
         numbers['srPerSampleChi' + ch], numbers['srPerSampleNdf' + ch] = '%.0f' % c2, '%d' % nd
         numbers['srPerSampleProb' + ch] = '%.2f' % chi2dist.sf(c2, nd)
-        numbers['srInclChi' + ch], numbers['srInclProb' + ch] = '%.0f' % per[-1][0], '%.2f' % chi2dist.sf(*per[-1])
+        numbers['srInclChi' + ch], numbers['srInclProb' + ch] = '%.0f' % C['incl'][0], '%.2f' % chi2dist.sf(*C['incl'])
     anNumbers.writeNumbers('numbers_spinres.tex', numbers, __file__)
+
+
+def main():
+    ap = argparse.ArgumentParser(description='analysis step with --compute, else the report step')
+    ap.add_argument('--compute', action='store_true', help='fit the records and write result_spinres.json')
+    if ap.parse_args().compute:
+        print('wrote ' + anResults.writeResult('spinres', compute()))
+        return
+    R = anResults.readResult('spinres')
+    print('read %s: %s' % (anResults.location('result_spinres.json'), R['meta']))
+    report(R)
 
 
 if __name__ == '__main__':

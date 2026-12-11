@@ -35,20 +35,32 @@ and the slope of the residual against the shift with its uncertainty from the po
 Generalisation of the learned observables: trained on TRAIN, the precision with the response from TEMPLATES (independent
 events) and the closure on PSEUDO (independent events).
 
+Two steps:
+    python3 make_methods.py --compute [--swap]   analysis: records and fits (condor with submit_an.py --lazy; quick.py)
+    python3 make_methods.py                      report: tables, macros and figures from each result found (seconds)
+--swap: templates and pool exchanged (result methods_swap, outputs with the suffix _swap, macro prefix methSwap instead
+of meth).
 Environment: coffea container (analysis/condor.py IMAGE; scikit-learn) or mambaforge dev with scikit-learn,
-PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<repo>/simon-cmsplot/src:<this directory>.
-Inputs: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz of TEMPLATES, PSEUDO, TRAIN.
-Outputs: methods_table_sigma.tex, methods_table_closure.tex, methods_table_replica.tex, numbers_methods.tex, <figures>/methods_residuals.pdf/png,
-methods_residuals_abs.pdf/png, methods_pulls.pdf/png.
+PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<repo>/simon-cmsplot/src:<this directory>; the report reads
+no records and fits nothing.
+Inputs: analysis: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz of TEMPLATES, PSEUDO, TRAIN; report:
+result_methods[_swap].json and .npz (anResults.readResult, readArrays: env VPOL_RESULTS, else EOS).
+Outputs: analysis: result_methods[_swap].json and .npz (anResults.writeResult; contents in compute()); report:
+methods_table_sigma[_swap].tex, methods_table_closure[_swap].tex, methods_table_replica[_swap].tex,
+numbers_methods[_swap].tex, <figures>/methods_residuals[_swap].pdf/png, methods_residuals_abs[_swap].pdf/png,
+methods_pulls[_swap].pdf/png.
 """
+import argparse
 import os
 import sys
 
 import matplotlib.pyplot as plt
 import numpy as np
+from scipy.stats import chi2
 
 import anNumbers
 import anPaths
+import anResults
 import cmsplot
 import records as rec
 import ttcommon as tc
@@ -57,8 +69,7 @@ from bvana import intervals, joint, polar, spin
 # independent hard-process events in each role (TTsemi_tmpl2 repeats TTsemi_chain's MadGraph seed and is not used)
 TEMPLATES = ['TTsemi_tmpl%d_r4' % k for k in range(5)]
 PSEUDO = ['TTsemi_tmpl%d_r4' % k for k in range(5, 10)]
-SWAP = '--swap' in sys.argv          # templates and pool exchanged: outputs *_swap, macros methSwap*
-SUFFIX = '_swap' if SWAP else ''
+SWAP = '--swap' in sys.argv          # templates and pool exchanged (analysis step): result methods_swap
 if SWAP:
     TEMPLATES, PSEUDO = PSEUDO, TEMPLATES
 TRAIN = 'TTsemi_ext1'
@@ -176,20 +187,32 @@ def fitTotal(gP, wP, resp, reps, free, fixed, gT, wT):
     return val, np.diag(V) + np.nanvar(alt, axis=0, ddof=1)
 
 
-def main():
-    cmsplot.style()
+def compute():
+    """The result, unrounded, and the arrays of the figures. Result: swap, nTempl, nPseudo, and per W charge (charges:
+    plus, minus) t0 (the production parameters), poolRatio and templRatio (events over the yield per ttcommon.LUMI)
+    and methods, per method of METHODS: s and sA (precision over polar.EVEN, and of the control with the angles of
+    another jet), sAll and sQ (over polar.THETA, all free, and of the charge-permuted control; None for the binned
+    method); replicaStdOverRobust, replicaOutliers, replicaFailed (template-replica fits of the pool); closure (1):
+    valPool, varPool (fit of the pool and its variance), sData, sTempl over polar.EVEN; closure (2): mu, muErr, sd
+    (pulls with the template response), muT, muTErr, sdT (with a template replica), meanChi ([chi2, ndf] of the pull
+    means); closure (3): prob, subAll (mean, width, chi2 probability of all pulls) and nFail; for the linear moments
+    extra (extraClosure) and residuals (per scanned parameter a: x, rows (fit - target, template and pool band, data
+    sigma per shift), b0 and sb (slope and its uncertainty)). fitFailures; meta: samples, toys, replicas, quick stride.
+    Arrays: pulls_<charge>_<method index> (NTOYS x 5 pulls of closure (2))."""
     rng = np.random.default_rng(5)
-    numbers, srows, crows = {}, [], []
     rec.setColumns(COLUMNS)
     T, P, R = load(TEMPLATES), load(PSEUDO), load([TRAIN])
-    numbers['methNTempl'] = '%d' % len(T['w'])
-    numbers['methNPseudo'] = '%d' % len(P['w'])
-    resid, allPulls, oddSig, trows, meanChi = {}, {}, [], [], []
+    out = {'meta': {'script': os.path.basename(__file__), 'templates': TEMPLATES, 'pseudo': PSEUDO, 'train': TRAIN,
+                    'nboot': NBOOT, 'ntoys': NTOYS, 'npseudo': NPSEUDO, 'npool': NPOOL,
+                    'quickStride': rec.quickStride()},
+           'swap': SWAP, 'nTempl': len(T['w']), 'nPseudo': len(P['w']), 'charges': {}}
+    arrays = {}
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         sel = lambda d: {k: v[np.sign(d['V_id']) == sgn] for k, v in d.items()}
         t, p, r = sel(T), sel(P), sel(R)
         r0 = tc.productionRhoHP(TEMPLATES[0], sgn)
         t0 = polar.paramsToTheta(r0)
+        C = out['charges'][ch] = {'t0': t0, 'methods': []}
         scoreR = joint.basisDensities(r['thetaStar'], r['phiStar'], 1.0)[1:] / \
             polar.decayDensity(r['thetaStar'], r['phiStar'], r0, np.ones(len(r['w'])))
         learned = Learned(features(r), scoreR, r['w'])
@@ -217,24 +240,13 @@ def main():
             sA = precision(gT, ta, r0, polar.EVEN, rng)[0]
             free = list(polar.EVEN)
             fixed = {q: t0[polar.THETA.index(q)] for q in polar.ODD}
-            fmt = lambda x: '$%.4f$' % x if np.isfinite(x) else 'no inf.'
-            odd = lambda i: '--' if sAll is None else '$%s$ ($%s$)' % tuple(
-                '%.3f' % x if np.isfinite(x) else '\\infty' for x in (sAll[i], sQ[i]))
-            srows.append('%s & %s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if m == METHODS[0] else '', m,
-                                                   ' & '.join(fmt(x) for x in s), ' & '.join(odd(i) for i in (5, 6, 7))))
-            srows.append(' & \\quad control: angles of another jet & %s & & & \\\\' % ' & '.join(fmt(x) for x in sA))
-            key = ''.join(w_.capitalize() for w_ in m.replace('(', '').replace(')', '').split())
-            numbers['methSig%sRhoZero%s' % (key, ch)] = '%.4f' % s[0]
-            numbers['methSig%sReD%s' % (key, ch)] = '%.4f' % s[3]
-            numbers['methCtrlUnc%s%s' % (key, ch)] = '%d' % int(np.sum(~np.isfinite(sA)))
-            if m in ('linear moments', 'quadratic moments'):
-                oddSig += [x for x in sAll[5:] if np.isfinite(x)]
+            E = {'method': m, 's': s, 'sA': sA, 'sAll': sAll, 'sQ': sQ}
+            C['methods'].append(E)
             # closure (1): the pool of independent events fitted at the generated rho: its deviation from the target
             # in units of the data sigma, with the pool and template statistical uncertainties; its resolution is set
             # by the pool and template sizes relative to the data yield (methPoolRatio).
             gP = fn(p)
             idx = [polar.THETA.index(q) for q in polar.EVEN]
-            iFree = [polar.THETA.index(q) for q in free]
             dens0 = polar.decayDensity(p['thetaStar'], p['phiStar'], r0, np.ones(len(p['w'])))
             densT0 = polar.decayDensity(t['thetaStar'], t['phiStar'], r0, np.ones(len(t['w'])))
             gbarPool, covPool = polar.meanAndCov(gP, p['w'])
@@ -247,20 +259,12 @@ def main():
             # diagnostic: replica fits far from the others (outliers) inflate the standard deviation but not a robust spread
             med = np.nanmedian(altPool, axis=0)
             robust = 1.4826 * np.nanmedian(np.abs(altPool - med), axis=0)
-            numbers['methReplicaStdOverRobust%s%s' % (key, ch)] = '%.1f' % np.nanmax(sTempl / robust)
-            numbers['methReplicaOutliers%s%s' % (key, ch)] = '%d' % int(np.sum(np.any(np.abs(altPool - med) > 5 * robust,
-                                                                                     axis=1)))
-            numbers['methReplicaFailed%s%s' % (key, ch)] = '%d' % int(np.sum(~np.all(np.isfinite(altPool), axis=1)))
-            numbers['methPoolRatio%s' % ch] = '%.1f' % (len(p['w']) / p['w'].sum())
-            numbers['methTemplRatio%s' % ch] = '%.1f' % (len(t['w']) / t['w'].sum())
-            for a in idx:
-                j = free.index(polar.THETA[a])
-                bias = (valPool[j] - t0[a]) / sData[j]
-                err = np.hypot(np.sqrt(Vpool[j, j]), sTempl[j]) / sData[j]
-                lo, hi = intervals.physicalRange(polar.THETA[a])
-                ok = np.isfinite(bias) and np.isfinite(err) and err < 10 and lo <= valPool[j] <= hi
-                numbers['methPoolBias%s%s%s' % (key, TAG[a], ch)] = '%+.2f' % bias if ok else '--'
-                numbers['methPoolBiasErr%s%s%s' % (key, TAG[a], ch)] = '%.2f' % err if ok else '--'
+            E['replicaStdOverRobust'] = np.nanmax(sTempl / robust)
+            E['replicaOutliers'] = int(np.sum(np.any(np.abs(altPool - med) > 5 * robust, axis=1)))
+            E['replicaFailed'] = int(np.sum(~np.all(np.isfinite(altPool), axis=1)))
+            C['poolRatio'] = len(p['w']) / p['w'].sum()
+            C['templRatio'] = len(t['w']) / t['w'].sum()
+            E.update(valPool=valPool, varPool=np.diag(Vpool), sData=sData, sTempl=sTempl)
             # closure (2): the fit procedure. NTOYS Gaussian pseudo-experiments at the data yield about the template
             # prediction itself at random targets (every even parameter shifted by up to 0.05): fitted with the
             # template response, pulls with the fit sigma (nonlinearity and coverage of the fit; must close exactly);
@@ -282,7 +286,8 @@ def main():
                                for a in idx])
             pulls, pullsT = np.array(pulls), np.array(pullsT)
             if m == 'linear moments':
-                extraClosure(numbers, ch, resp, covData, Lc, t0, gbarPool, np.random.default_rng([97, sgn + 1]), reps, covPool)
+                C['extra'] = extraClosure(resp, covData, Lc, t0, gbarPool, np.random.default_rng([97, sgn + 1]), reps,
+                                          covPool)
             # closure (3): NPSEUDO disjoint subsamples of the pool (no Gaussian assumption)
             part = p['event'] % NPSEUDO
             sub, nFail = [], 0
@@ -312,14 +317,72 @@ def main():
             # methods draw their own)
             okp = np.all(np.isfinite(pulls), axis=1)
             Cm = np.cov(pulls[okp].T) / okp.sum()
-            meanChi.append((float(mu @ np.linalg.solve(Cm, mu)), len(mu)))
+            E['meanChi'] = (float(mu @ np.linalg.solve(Cm, mu)), len(mu))
             muErr = sd / np.sqrt(np.sum(np.isfinite(pulls), axis=0))
             muT, sdT = np.nanmean(pullsT, axis=0), np.nanstd(pullsT, axis=0, ddof=1)
             # the replica pulls share each replica's template error: the error of their mean from the per-replica means
             perRep = np.array([np.nanmean(pullsT[np.arange(NTOYS) % len(reps) == r], axis=0) for r in range(len(reps))])
             muTErr = np.nanstd(perRep, axis=0, ddof=1) / np.sqrt(len(reps))
-            from scipy.stats import chi2
             prob = chi2.sf(np.nansum(sub ** 2, axis=0), np.sum(np.isfinite(sub), axis=0))
+            flat = sub[np.isfinite(sub)]
+            E.update(mu=mu, muErr=muErr, sd=sd, muT=muT, muTErr=muTErr, sdT=sdT, prob=prob, nFail=nFail,
+                     subAll=(flat.mean(), flat.std(ddof=1), chi2.sf(np.sum(flat ** 2), len(flat))))
+            arrays['pulls_%s_%d' % (ch, METHODS.index(m))] = pulls
+            if m == 'linear moments':
+                C['residuals'] = [{'a': a_, 'x': x_, 'rows': rows_, 'b0': b0, 'sb': sb} for a_, (x_, rows_, b0, sb) in
+                                  residuals(gP, p, resp, reps, free, t0, dens0, covData, rng).items()]
+    out['fitFailures'] = FIT_FAILURES[0]
+    return out, arrays
+
+
+def report(R, arrays):
+    """The tables, macros and figures from the result and the arrays of compute()."""
+    cmsplot.style()
+    suffix = '_swap' if R['swap'] else ''
+    numbers, srows, crows, trows = {}, [], [], []
+    numbers['methNTempl'] = '%d' % R['nTempl']
+    numbers['methNPseudo'] = '%d' % R['nPseudo']
+    resid, allPulls, oddSig, meanChi = {}, {}, [], []
+    free = list(polar.EVEN)
+    idx = [polar.THETA.index(q) for q in polar.EVEN]
+    for sgn, ch in ((1, 'plus'), (-1, 'minus')):
+        C = R['charges'][ch]
+        t0 = np.asarray(C['t0'], float)
+        for E in C['methods']:
+            m = E['method']
+            s, sA = np.asarray(E['s'], float), np.asarray(E['sA'], float)
+            sAll = None if E['sAll'] is None else np.asarray(E['sAll'], float)
+            sQ = None if E['sQ'] is None else np.asarray(E['sQ'], float)
+            fmt = lambda x: '$%.4f$' % x if np.isfinite(x) else 'no inf.'
+            odd = lambda i: '--' if sAll is None else '$%s$ ($%s$)' % tuple(
+                '%.3f' % x if np.isfinite(x) else '\\infty' for x in (sAll[i], sQ[i]))
+            srows.append('%s & %s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if m == METHODS[0] else '', m,
+                                                   ' & '.join(fmt(x) for x in s), ' & '.join(odd(i) for i in (5, 6, 7))))
+            srows.append(' & \\quad control: angles of another jet & %s & & & \\\\' % ' & '.join(fmt(x) for x in sA))
+            key = ''.join(w_.capitalize() for w_ in m.replace('(', '').replace(')', '').split())
+            numbers['methSig%sRhoZero%s' % (key, ch)] = '%.4f' % s[0]
+            numbers['methSig%sReD%s' % (key, ch)] = '%.4f' % s[3]
+            numbers['methCtrlUnc%s%s' % (key, ch)] = '%d' % int(np.sum(~np.isfinite(sA)))
+            if m in ('linear moments', 'quadratic moments'):
+                oddSig += [x for x in sAll[5:] if np.isfinite(x)]
+            numbers['methReplicaStdOverRobust%s%s' % (key, ch)] = '%.1f' % E['replicaStdOverRobust']
+            numbers['methReplicaOutliers%s%s' % (key, ch)] = '%d' % E['replicaOutliers']
+            numbers['methReplicaFailed%s%s' % (key, ch)] = '%d' % E['replicaFailed']
+            numbers['methPoolRatio%s' % ch] = '%.1f' % C['poolRatio']
+            numbers['methTemplRatio%s' % ch] = '%.1f' % C['templRatio']
+            valPool, varPool = np.asarray(E['valPool'], float), np.asarray(E['varPool'], float)
+            sData, sTempl = np.asarray(E['sData'], float), np.asarray(E['sTempl'], float)
+            for a in idx:
+                j = free.index(polar.THETA[a])
+                bias = (valPool[j] - t0[a]) / sData[j]
+                err = np.hypot(np.sqrt(varPool[j]), sTempl[j]) / sData[j]
+                lo, hi = intervals.physicalRange(polar.THETA[a])
+                ok = np.isfinite(bias) and np.isfinite(err) and err < 10 and lo <= valPool[j] <= hi
+                numbers['methPoolBias%s%s%s' % (key, TAG[a], ch)] = '%+.2f' % bias if ok else '--'
+                numbers['methPoolBiasErr%s%s%s' % (key, TAG[a], ch)] = '%.2f' % err if ok else '--'
+            mu, muErr, sd = (np.asarray(E[k], float) for k in ('mu', 'muErr', 'sd'))
+            muT, muTErr, sdT = (np.asarray(E[k], float) for k in ('muT', 'muTErr', 'sdT'))
+            meanChi.append(E['meanChi'])
             numbers['methToyTMaxMean%s%s' % (key, ch)] = '%.2f' % np.max(np.abs(muT))
             numbers['methToyTMeanErr%s%s' % (key, ch)] = '%.2f' % muTErr[np.argmax(np.abs(muT))]
             numbers['methToyTMinWidth%s%s' % (key, ch)] = '%.2f' % sdT.min()
@@ -327,7 +390,7 @@ def main():
             def poolCell(q):
                 j = free.index(polar.THETA[q])
                 b = (valPool[j] - t0[q]) / sData[j]
-                e = np.hypot(np.sqrt(Vpool[j, j]), sTempl[j]) / sData[j]
+                e = np.hypot(np.sqrt(varPool[j]), sTempl[j]) / sData[j]
                 lo, hi = intervals.physicalRange(polar.THETA[q])
                 if not (np.isfinite(valPool[j]) and lo <= valPool[j] <= hi):
                     return 'outside phys.\\ range'
@@ -339,16 +402,17 @@ def main():
             numbers['methPullMaxMean%s%s' % (key, ch)] = '%.2f' % np.max(np.abs(mu))
             numbers['methPullMinWidth%s%s' % (key, ch)] = '%.2f' % sd.min()
             numbers['methPullMaxWidth%s%s' % (key, ch)] = '%.2f' % sd.max()
-            numbers['methSubMinProb%s%s' % (key, ch)] = '%.2f' % prob.min()
-            flat = sub[np.isfinite(sub)]
-            subAll = (flat.mean(), flat.std(ddof=1), chi2.sf(np.sum(flat ** 2), len(flat)))
+            numbers['methSubMinProb%s%s' % (key, ch)] = '%.2f' % np.min(E['prob'])
             trows.append('%s & %s & %s & $%+.2f$ / $%.2f$ / $%.2f$ \\\\' % (
                 '$W^%s$' % '+-'[sgn < 0] if m == METHODS[0] else '', m,
-                ' & '.join('$%+.2f$ / $%.2f$' % (a, b) for a, b in zip(muT, sdT)), *subAll))
-            numbers['methSubFailed%s%s' % (key, ch)] = '%d' % nFail
+                ' & '.join('$%+.2f$ / $%.2f$' % (a, b) for a, b in zip(muT, sdT)), *E['subAll']))
+            numbers['methSubFailed%s%s' % (key, ch)] = '%d' % E['nFail']
+            pulls = arrays['pulls_%s_%d' % (ch, METHODS.index(m))]
             allPulls.setdefault(key, []).append(pulls.ravel())
             if m == 'linear moments':
-                resid[ch] = residuals(gP, p, resp, reps, free, t0, dens0, covData, rng)
+                extraClosureReport(numbers, ch, C['extra'])
+                resid[ch] = {D['a']: (np.asarray(D['x'], float), np.asarray(D['rows'], float), D['b0'], D['sb'])
+                             for D in C['residuals']}
                 for a_, (_, _, b0, sb) in resid[ch].items():
                     numbers['methSlope%s%s' % (TAG[a_], ch)] = '%+.3f' % b0
                     numbers['methSlopeErr%s%s' % (TAG[a_], ch)] = '%.3f' % sb
@@ -363,32 +427,35 @@ def main():
         numbers['methPullAllMeanErr' + key] = '%.2f' % (v.std(ddof=1) / np.sqrt(len(v)))
         numbers['methPullAllWidth' + key] = '%.2f' % v.std(ddof=1)
         numbers['methPullAllN' + key] = '%d' % len(v)
-    with open('methods_table_sigma%s.tex' % SUFFIX, 'w') as f:
+    with open('methods_table_sigma%s.tex' % suffix, 'w') as f:
         f.write('%% Generated by make_methods.py; do not edit.\n\\begin{tabular}{ll' + 'c' * 8 + '}\n\\toprule\n')
         f.write('$W$ & method & %s \\\\\n\\midrule\n' % ' & '.join(NAMES))
         f.write('\n'.join(srows) + '\n\\bottomrule\n\\end{tabular}\n')
-    with open('methods_table_replica%s.tex' % SUFFIX, 'w') as f:
+    with open('methods_table_replica%s.tex' % suffix, 'w') as f:
         f.write('%% Generated by make_methods.py; do not edit.\n\\begin{tabular}{ll' + 'c' * 6 + '}\n\\toprule\n')
         f.write('$W$ & method & %s & subsamples \\\\\n\\midrule\n' % ' & '.join(NAMES[:5]))
         f.write('\n'.join(trows) + '\n\\bottomrule\n\\end{tabular}\n')
-    with open('methods_table_closure%s.tex' % SUFFIX, 'w') as f:
+    with open('methods_table_closure%s.tex' % suffix, 'w') as f:
         f.write('%% Generated by make_methods.py; do not edit.\n\\begin{tabular}{ll' + 'cc' * 5 + '}\n\\toprule\n')
         f.write('$W$ & method & %s \\\\\n' % ' & '.join('\\multicolumn{2}{c}{%s}' % n for n in NAMES[:5]))
         f.write(' & & %s \\\\\n\\midrule\n' % ' & '.join(['pulls: mean / width & pool bias'] * 5))
         f.write('\n'.join(crows) + '\n\\bottomrule\n\\end{tabular}\n')
-    plotResiduals(resid)
-    numbers['methFitFailures'] = '%d' % FIT_FAILURES[0]
-    if SWAP:
+    plotResiduals(resid, suffix)
+    numbers['methFitFailures'] = '%d' % R['fitFailures']
+    if R['swap']:
         numbers = {'methSwap' + k[4:]: v for k, v in numbers.items()}
-    anNumbers.writeNumbers('numbers_methods%s.tex' % SUFFIX, numbers, __file__)
+    anNumbers.writeNumbers('numbers_methods%s.tex' % suffix, numbers, __file__)
 
 
-def extraClosure(numbers, ch, resp, covData, Lc, t0, gbarPool, rng, reps, covPool, n=NTOYS):
+def extraClosure(resp, covData, Lc, t0, gbarPool, rng, reps, covPool, n=NTOYS):
     """Closure test 1 for the fit with all eight parameters free (pulls of every parameter, the odd ones included), and
     the nominal fit at the data yield and at four times it with the same draw (z and z/2): in the linear regime the two
-    pulls are equal, so their difference isolates the bias from the nonlinearity of the ratio model."""
+    pulls are equal, so their difference isolates the bias from the nonlinearity of the ratio model. Returns, over
+    polar.THETA, the mean and width of the all-free pulls (allFreeMean, allFreeWidth) and of the pulls with a template
+    replica (replicaMean, replicaWidth, replicaMeanErr), the number of toys n, and over polar.EVEN the mean pulls at
+    the data yield and at four times it (mean1, mean4) and the mean and error of their paired difference (md, ed)."""
     pullsAll, pulls1, pulls4, pullsAllT = [], [], [], []
-    # test 2 for the all-free fit: the template term from the spread of the replica fits of the pool, as in main()
+    # test 2 for the all-free fit: the template term from the spread of the replica fits of the pool, as in compute()
     alt = np.array([fit(gbarPool, covPool, rr, list(polar.THETA), {})[0] for rr in reps])
     sTemplAll = np.nanstd(alt, axis=0, ddof=1)
     for i in range(n):
@@ -404,25 +471,39 @@ def extraClosure(numbers, ch, resp, covData, Lc, t0, gbarPool, rng, reps, covPoo
             val, V = fit(resp.mean(target) + zz, cc, resp, list(polar.EVEN), odd)
             out.append((val - target[:5]) / np.sqrt(np.diag(V)))
     pa, p1, p4 = np.array(pullsAll), np.array(pulls1), np.array(pulls4)
-    for a, tag in enumerate(TAG):
+    X = {'n': n, 'allFreeMean': [], 'allFreeWidth': [], 'replicaMean': [], 'replicaWidth': [], 'replicaMeanErr': []}
+    for a in range(len(TAG)):
         x = pa[:, a][np.isfinite(pa[:, a])]
-        numbers['methAllFreePullMean%s%s' % (tag, ch)] = '%+.2f' % x.mean()
-        numbers['methAllFreePullWidth%s%s' % (tag, ch)] = '%.2f' % x.std(ddof=1)
-    numbers['methAllFreePullErr%s' % ch] = '%.2f' % (1 / np.sqrt(n))
+        X['allFreeMean'].append(x.mean())
+        X['allFreeWidth'].append(x.std(ddof=1))
     pt = np.array(pullsAllT)
     rep = np.arange(n) % len(reps)
-    for a, tag in enumerate(TAG):
+    for a in range(len(TAG)):
         ok = np.isfinite(pt[:, a])
         x = pt[ok, a]
-        numbers['methAllFreeReplicaMean%s%s' % (tag, ch)] = '%+.2f' % x.mean()
-        numbers['methAllFreeReplicaWidth%s%s' % (tag, ch)] = '%.2f' % x.std(ddof=1)
+        X['replicaMean'].append(x.mean())
+        X['replicaWidth'].append(x.std(ddof=1))
         # the toys share len(reps) replicas, so the mean's error is the scatter of the per-replica means
         perRep = [pt[ok & (rep == r), a].mean() for r in range(len(reps)) if np.any(ok & (rep == r))]
-        numbers['methAllFreeReplicaMeanErr%s%s' % (tag, ch)] = '%.2f' % (np.std(perRep, ddof=1) / np.sqrt(len(perRep)))
+        X['replicaMeanErr'].append(np.std(perRep, ddof=1) / np.sqrt(len(perRep)))
     diff = p1 - p4
     ok = np.all(np.isfinite(diff), axis=1)
-    mean1, mean4, md = p1[ok].mean(axis=0), p4[ok].mean(axis=0), diff[ok].mean(axis=0)
-    ed = diff[ok].std(axis=0, ddof=1) / np.sqrt(ok.sum())
+    X.update(mean1=p1[ok].mean(axis=0), mean4=p4[ok].mean(axis=0), md=diff[ok].mean(axis=0),
+             ed=diff[ok].std(axis=0, ddof=1) / np.sqrt(ok.sum()))
+    return X
+
+
+def extraClosureReport(numbers, ch, X):
+    """The macros of the result of extraClosure()."""
+    for a, tag in enumerate(TAG):
+        numbers['methAllFreePullMean%s%s' % (tag, ch)] = '%+.2f' % X['allFreeMean'][a]
+        numbers['methAllFreePullWidth%s%s' % (tag, ch)] = '%.2f' % X['allFreeWidth'][a]
+    numbers['methAllFreePullErr%s' % ch] = '%.2f' % (1 / np.sqrt(X['n']))
+    for a, tag in enumerate(TAG):
+        numbers['methAllFreeReplicaMean%s%s' % (tag, ch)] = '%+.2f' % X['replicaMean'][a]
+        numbers['methAllFreeReplicaWidth%s%s' % (tag, ch)] = '%.2f' % X['replicaWidth'][a]
+        numbers['methAllFreeReplicaMeanErr%s%s' % (tag, ch)] = '%.2f' % X['replicaMeanErr'][a]
+    mean1, mean4, md, ed = (np.asarray(X[k], float) for k in ('mean1', 'mean4', 'md', 'ed'))
     numbers['methFourYieldMaxMean%s' % ch] = '%.2f' % np.max(np.abs(mean4))
     numbers['methFourYieldMeanRhoZero%s' % ch] = '%+.2f' % mean4[0]
     numbers['methFourYieldNomMeanRhoZero%s' % ch] = '%+.2f' % mean1[0]
@@ -472,7 +553,7 @@ def residuals(gP, p, resp, reps, free, t0, dens0, covData, rng):
     return out
 
 
-def plotResiduals(resid):
+def plotResiduals(resid, suffix):
     for absolute in (False, True):
         fig, axes = plt.subplots(1, 3, figsize=(24, 7))
         for j, (a, lab) in enumerate(((0, r'$\rho_{00}$'), (1, r'$\Re\rho_{+-}$'), (3, r'$\Re D$'))):
@@ -490,7 +571,7 @@ def plotResiduals(resid):
             if j == 0:
                 cmsplot.label(ax)
             ax.legend(loc='upper right', fontsize=13)
-        cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'methods_residuals' + ('_abs' if absolute else '') + SUFFIX))
+        cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'methods_residuals' + ('_abs' if absolute else '') + suffix))
     fig, axes = plt.subplots(2, 3, figsize=(24, 14), sharex=True)
     axes = axes.ravel()
     axes[5].axis('off')
@@ -509,7 +590,35 @@ def plotResiduals(resid):
         if a == 0:
             cmsplot.label(ax)
     axes[5].legend(*axes[0].get_legend_handles_labels(), loc='center', fontsize=28, frameon=False)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'methods_pulls' + SUFFIX))
+    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'methods_pulls' + suffix))
+
+
+def main():
+    ap = argparse.ArgumentParser(description='analysis step with --compute, else the report step')
+    ap.add_argument('--compute', action='store_true', help='fit the records and write the result')
+    ap.add_argument('--swap', action='store_true', help='templates and pool exchanged (result methods_swap)')
+    a = ap.parse_args()
+    if a.compute:
+        R, arrays = compute()
+        print('wrote ' + anResults.writeResult('methods_swap' if SWAP else 'methods', R, arrays))
+        return
+    if a.swap:
+        ap.error('--swap selects the analysis step: the report step writes the outputs of every result found')
+    found = 0
+    for name in ('methods', 'methods_swap'):
+        where = anResults.location('result_%s.json' % name)
+        try:
+            R = anResults.readResult(name)
+        except OSError as e:
+            if not isinstance(e, FileNotFoundError) and '[3011]' not in str(e):   # 3011: no such file (xrootd)
+                raise
+            print('no %s: its outputs not written' % where)
+            continue
+        print('read %s: %s' % (where, R['meta']))
+        report(R, anResults.readArrays(name))
+        found += 1
+    if not found:
+        raise SystemExit('no result of make_methods.py found')
 
 
 if __name__ == '__main__':

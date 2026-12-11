@@ -1102,4 +1102,16 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   to the committed one, except `numbers_syst.tex`, which is identical to the output of the last one-step job
   (`make_syst_20261210_112928`): the committed file lacked the 39 `\syst*RhoZeroComb{,Err,Sig}` macros (no value
   of an existing macro changes, the text uses none of the new ones); it is replaced.
+- **make_methods, make_polsim, make_deltaresponse, make_spinres in two steps** (2026-12-11; sub-agent, report
+  steps rerun by the lead). Results `result_methods[_swap].{json,npz}`, `result_polsim.json`, seven
+  `result_deltaresp*.json`, `result_spinres.json` on EOS. Quick mode: `.tex` identical to the one-step scripts
+  on the same tree. Full size (11 jobs, 0.9 CPU-h; make_polsim 32 CPU-min and 1.4 GB, make_methods 8 and 5.5
+  CPU-min, the rest below 2 CPU-min): the reports from EOS write 24 `.tex` files byte-identical to the committed
+  ones; the four tables that are not committed (`methods_table_{closure,replica}_swap`,
+  `deltaresp_table_Partons{,NoB}`) equal the outputs of the last one-step jobs. Known and left: the W⁻
+  permutations of make_methods draw from the last per-method stream of the W⁺ (deterministic; a change would
+  move the W⁻ control numbers); `make_spinres --compute` reads `precEvenRhoZero` from `numbers_precision.tex`,
+  so a change of that file needs a new compute; `meta.samples` of `result_spinres.json` omits the
+  `TTsemi_incl0-9_r4` set; without fsspec-xrootd a missing result raises instead of being skipped (also in
+  make_syst). The quick stamp of make_polsim is stale (lines re-wrapped after the submission).
 

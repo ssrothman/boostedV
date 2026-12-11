@@ -11,19 +11,28 @@ hadronic W depends on which decay quark goes forward, and the fit then couples r
     the value at which Delta is fixed; and the same shift in the measurement's configuration (energy flow, even
     parameters free, odd fixed).
 
-Environment: coffea container (condor, submit_an.py --lazy) or mambaforge dev (PYTHONPATH=<repo>/analysis:
-<repo>/analysis/studies/vpol:<this directory>). Usage:
-    python3 make_deltaresponse.py [--tag NAME | --partons b|noB|containment] [samples...]
-(default the 4M set); with --tag only (1), for model
-variations of the same LHE events (e.g. --tag Herwig TTsemi_tmpl0_r4_Herwig ...).
-Inputs: records (jets, variants, tt, lhe) of the samples. Outputs: deltaresp_table[_NAME].tex, numbers_deltaresp[_NAME].tex
-(macros drespNAME...).
+Two steps:
+    python3 make_deltaresponse.py --compute [--tag NAME | --partons b|noB|containment] [samples...]
+        analysis: records and fits (condor with submit_an.py --lazy; quick.py); default the 4M set; with --tag only
+        (1), for model variations of the same LHE events (e.g. --tag Herwig TTsemi_tmpl0_r4_Herwig ...); --partons
+        (1) with the selection core on the hard-process partons (NAME Partons, PartonsNoB, PartonsCont)
+    python3 make_deltaresponse.py [--tag NAME | --partons ...]
+        report: table and macros from the result of NAME, without an option from each result of REPORTED found
+        (seconds)
+Environment: coffea container (condor) or mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:
+<this directory>); the report reads no records.
+Inputs: analysis: records (jets, variants, tt, lhe) of the samples; report: result_deltaresp[_NAME].json
+(anResults.readResult: env VPOL_RESULTS, else EOS).
+Outputs: analysis: result_deltaresp[_NAME].json (anResults.writeResult; contents in compute()); report:
+deltaresp_table[_NAME].tex, numbers_deltaresp[_NAME].tex (macros drespNAME...).
 """
+import os
 import sys
 
 import numpy as np
 
 import anNumbers
+import anResults
 import lheTruth
 import make_intervals as mi
 import records as rec
@@ -34,6 +43,8 @@ EDGES = np.array([0.0, 0.3, 0.6, 0.8, 1.0])
 FLAV = {'ud': (1, 2), 'cs': (3, 4)}
 # record columns read here and in make_intervals.data besides the loaders' own (records.setColumns)
 COLUMNS = ['tt_Wh_d1Id', 'tt_Wh_d2Id', 'matched'] + mi.COLUMNS
+# the results the report step reads without an option ('' = the nominal)
+REPORTED = ('', 'Herwig', 'stageFSR', 'stageHad', 'Partons', 'PartonsNoB', 'PartonsCont')
 
 
 def counts(samples, partons=None):
@@ -117,19 +128,33 @@ def coupling(samples, ch):
             'slopeMeas': -beta[polar.EVEN.index('rho_00')]}
 
 
-def main():
-    args = sys.argv[1:]
-    tag = ''
-    partons = None
-    if args[:1] == ['--tag']:
-        tag, args = args[1], args[2:]
-    if args[:1] == ['--partons']:              # the hard-process selection core, with ('b') or without ('noB') the b
-        partons, args = args[1], args[2:]
-        tag = 'Partons' + {'b': '', 'noB': 'NoB', 'containment': 'Cont'}[partons]
-    samples = args or rec.NOMINAL_4M
-    numbers, rows = {}, []
+def resultName(tag):
+    return 'deltaresp' + ('_' + tag if tag else '')
+
+
+def compute(samples, tag, partons):
+    """The result, unrounded: tag, partons, counts (per W sign, flavour, |cos theta| bin and side F/B: all, selected)
+    and, for the nominal (tag ''), coupling per W charge (corr, sigFree, sigFixed, slope, slopeMeas of coupling()).
+    meta: samples, quick stride."""
+    R = {'meta': {'script': os.path.basename(__file__), 'samples': list(samples), 'quickStride': rec.quickStride()},
+         'tag': tag, 'partons': partons, 'coupling': {}}
     rec.setColumns(COLUMNS)
     tot = counts(samples, partons)
+    R['counts'] = [{'sign': sgn, 'flavour': flav, 'bin': i, 'side': side, 'all': n, 'selected': s}
+                   for (sgn, flav, i, side), (n, s) in tot.items()]
+    if not tag:
+        for sgn, ch in ((1, 'plus'), (-1, 'minus')):
+            R['coupling'][ch] = coupling(samples, ch)
+    return R
+
+
+def report(R):
+    """The table and macros from the result of compute()."""
+    tag = R['tag']
+    numbers, rows = {}, []
+    # numpy integers, as counts() returns them (an empty bin gives nan, not an error)
+    tot = {(c['sign'], c['flavour'], c['bin'], c['side']): tuple(np.array([c['all'], c['selected']]))
+           for c in R['counts']}
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         for flav in FLAV:
             cells, pulls = [], []
@@ -144,7 +169,7 @@ def main():
             numbers['dresp%s%sMaxPull' % (flav.capitalize(), ch)] = '%.1f' % pulls[int(np.argmax(np.abs(pulls)))]
         if tag:
             continue
-        c = coupling(samples, ch)
+        c = R['coupling'][ch]
         numbers['drespCorr' + ch] = '%.2f' % c['corr']
         numbers['drespSigFree' + ch] = '%.4f' % c['sigFree']
         numbers['drespSigFixed' + ch] = '%.4f' % c['sigFixed']
@@ -159,6 +184,41 @@ def main():
             '$%.1f<|\\cos\\theta|\\leq%.1f$' % (lo, hi) for lo, hi in zip(EDGES[:-1], EDGES[1:])))
         f.write('\n'.join(rows) + '\n\\bottomrule\n\\end{tabular}\n')
     anNumbers.writeNumbers('numbers_deltaresp%s.tex' % ('_' + tag if tag else ''), numbers, __file__)
+
+
+def main():
+    args = sys.argv[1:]
+    analysis = args[:1] == ['--compute']
+    if analysis:
+        args = args[1:]
+    tag = ''
+    partons = None
+    given = args[:1] in (['--tag'], ['--partons'])
+    if args[:1] == ['--tag']:
+        tag, args = args[1], args[2:]
+    if args[:1] == ['--partons']:              # the hard-process selection core, with ('b') or without ('noB') the b
+        partons, args = args[1], args[2:]
+        tag = 'Partons' + {'b': '', 'noB': 'NoB', 'containment': 'Cont'}[partons]
+    if analysis:
+        print('wrote ' + anResults.writeResult(resultName(tag), compute(args or rec.NOMINAL_4M, tag, partons)))
+        return
+    if args:
+        raise SystemExit('samples select the analysis step (--compute): the report step reads results only')
+    found = 0
+    for name in [resultName(tag)] if given else [resultName(t) for t in REPORTED]:
+        where = anResults.location('result_%s.json' % name)
+        try:
+            R = anResults.readResult(name)
+        except OSError as e:
+            if given or (not isinstance(e, FileNotFoundError) and '[3011]' not in str(e)):   # 3011: no such file
+                raise
+            print('no %s: its outputs not written' % where)
+            continue
+        print('read %s: %s' % (where, R['meta']))
+        report(R)
+        found += 1
+    if not found:
+        raise SystemExit('no result of make_deltaresponse.py found')
 
 
 if __name__ == '__main__':

@@ -21,11 +21,19 @@ TTsemi_WT and TTsemi_W0 (same process and cut, MadGraph's {T}, {0}).
    100 fb^-1 (not of the simulation: pseudo-data and templates share events, so their noise largely cancels; the MC
    uncertainty of the bias is from a Poisson bootstrap of the events).
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<repo>/simon-cmsplot/src:
-<this directory>). Inputs: vpolcommon.RECORDS/TTsemi_chain_{jets,variants,tt,lhe,me}.npz, TTsemi_{W0,WT}_lhe.npz.
-Outputs: polsim_table_purity.tex, polsim_table_dist.tex, polsim_table_fit.tex, numbers_polsim.tex,
-<figures>/polsim_<var>.pdf/png.
+Two steps:
+    python3 make_polsim.py --compute   analysis: records and fits (condor with submit_an.py --lazy; quick.py)
+    python3 make_polsim.py             report: tables, macros and the figure from the result (seconds)
+Environment: coffea container (condor) or mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:
+<repo>/simon-cmsplot/src:<this directory>); the report reads no records.
+Inputs: analysis: vpolcommon.RECORDS/TTsemi_chain_{jets,variants,tt,lhe,me}.npz, TTsemi_{W0,WT}_lhe.npz and the records
+that records.loadHP reads of TTsemi_W0 and TTsemi_W0_notrunc_r4; report: result_polsim.json (anResults.readResult: env
+VPOL_RESULTS, else EOS).
+Outputs: analysis: result_polsim.json (anResults.writeResult; contents in compute()); report: polsim_table_purity.tex,
+polsim_table_dist.tex, polsim_table_fit.tex, polsim_table_fact.tex, numbers_polsim.tex,
+<figures>/polsim_purity_pt.pdf/png.
 """
+import argparse
 import os
 
 import matplotlib.pyplot as plt
@@ -33,6 +41,7 @@ import numpy as np
 
 import anNumbers
 import anPaths
+import anResults
 import cmsplot
 import lheTruth as L
 import records as rec
@@ -59,6 +68,18 @@ MIX = 0.4               # share of the other state in the intermediate states wL
 # record columns read here besides the loaders' own (records.setColumns)
 COLUMNS = ['matched', 'V_id', 'jet_mass'] + ['jet_all_' + e for e in ('P2', 'cos2phi', 'D_cos', 'sDcos')] + \
     ['E3d__' + e for e in rec.EVEN_EST] + ['Qk0.5__' + e for e in polar.CHARGE_ESTIMATORS]
+# rows of the distribution table (part 2): observable, label
+LABELS = {'cos_F': r'$\cos\theta$ (frame F)', 'phi_F': r'$\phi$ (frame F)', 'cos_lab': r'$\cos\theta$ (lab)',
+          'phi_lab': r'$\phi$ (lab)', 'cos_top': r'$\cos\theta$ (top frame)',
+          'cos_lep': r'leptonic $W$: $\cos\theta$ (lab)', 'phi_lep': r'leptonic $W$: $\phi$ (lab)',
+          'W_pt': r'$p_T^W$', 'W_eta': r'$\eta^W$', 'top_pt': r'$p_T^t$', 'm_tt': r'$m_{t\bar t}$'}
+LABELS.update({'jet_' + e: l + ' (W jets)' for e, l in (('P2', r'$\hat P_2$'), ('cos2phi', r'$g_{\cos2\phi}$'),
+                                                        ('D_cos', r'$g_{c\cos\phi}$'))})
+# columns of the factorisation table: record column, label
+FACT_OBS = [('jet_all_P2', r'$\hat P_2$'), ('jet_all_cos2phi', r'$g_{\cos2\phi}$'),
+            ('jet_all_D_cos', r'$g_{c\cos\phi}$'), ('jet_all_sDcos', r'$g_{sc\cos\phi}$'),
+            ('jet_sdMass', r'$m_{\mathrm{SD}}$'), ('jet_mass', r'jet mass'), ('cosTheta', r'$\cos\theta$ (lab)'), ('hp_Wh_pt', r'$p_T^W$')]
+POL = {'L': 'Long', 'T': 'Trans', 'M': 'Mix', 'N': 'MixT'}       # macro names of the states
 
 
 def frameAngles(d, frame):
@@ -111,9 +132,16 @@ def localWeight(d, k):
     return rho00F * W00 / Wtop
 
 
-def main():
-    cmsplot.style()
-    numbers = {}
+def compute():
+    """The result, unrounded. purity (part 1): per charge, state (L, T) and sample (direct, ME weights): v and e, the
+    eight parameters in frame F and their errors; meanW (the mean ME weight per state), essPercent (the effective
+    sample size of the ME weights in % of the events, per state), ptBins: rho_00 and its error per PT_BINS bin of the
+    direct transverse sample (direct) and of the ME-weighted chain (me). Part 2: nMatched and nLHE (chain events
+    matched to the tt record, all), distVars (the observables, in order), dist: per charge and state, the chi^2 of
+    the uniform and the local reweighting per observable (None where not computed). fits (part 3, fits()) and
+    factorisation (factorisation()). meta: samples, replicas, quick stride."""
+    R = {'meta': {'script': os.path.basename(__file__), 'samples': [CHAIN, DIRECT['L'], DIRECT['T'], DIRECT_L_NOTRUNC],
+                  'nboot': NBOOT, 'nbootFit': NBOOT_FIT, 'nbootFact': NBOOT_FACT, 'quickStride': rec.quickStride()}}
     rec.setColumns(COLUMNS)
     d = chain()
     thF, phF = frameAngles(d, 'F')
@@ -122,7 +150,7 @@ def main():
     ptW = np.hypot(W[1], W[2])
     etaW = np.arcsinh(W[3] / ptW)
     # ---------------------------------------------------------------------------------------------------------- 1
-    rows = []
+    R['purity'] = []
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         k = np.sign(d['Wh_id']) == sgn
         for pol in ('L', 'T'):
@@ -131,32 +159,13 @@ def main():
             th, ph = frameAngles(dd, 'F')
             entries = [('direct', params(th[kd], ph[kd], dd['weight'][kd])),
                        ('ME weights', params(thF[k], phF[k], d['w' + pol][k]))]
-            idx, ideal = FIXED[pol]
             for name, (v, e) in entries:
-                pull = (v[idx] - ideal) / e[idx]
-                cells = []
-                for a in range(8):
-                    s = '$%+.4f\\pm%.4f$' % (v[a], e[a])
-                    cells.append(('{\\boldmath %s}' % s) if a in idx and abs(v[a] - ideal[list(idx).index(a)]) > 3 * e[a]
-                                 else s)
-                rows.append('%s & %s & %s & $%.1f/%d$ \\\\' % (
-                    '$W^%s$, %s' % ('+-'[sgn < 0], {'L': 'longitudinal', 'T': 'transverse'}[pol]) if name == 'direct'
-                    else '', name, ' & '.join(cells), np.sum(pull ** 2), len(idx)))
-                key = '%s%s%s' % ({'L': 'Long', 'T': 'Trans'}[pol], 'Direct' if name == 'direct' else 'Me', ch)
-                numbers['psRhoZero' + key] = '%.4f' % v[0]
-                numbers['psRhoZeroErr' + key] = '%.4f' % e[0]
-                numbers['psChi' + key] = '%.1f' % np.sum(pull ** 2)
-                numbers['psNdf' + key] = '%d' % len(idx)
-        rows.append('\\addlinespace')
-    numbers['psMeanWT'] = '%.3f' % d['wT'].mean()
-    numbers['psMeanWL'] = '%.3f' % d['wL'].mean()
+                R['purity'].append({'charge': ch, 'pol': pol, 'name': name, 'v': v, 'e': e})
+    R['meanW'] = {pol: d['w' + pol].mean() for pol in ('T', 'L')}
+    R['essPercent'] = {}
     for pol in ('L', 'T'):
         w = d['w' + pol]
-        numbers['psEss' + {'L': 'Long', 'T': 'Trans'}[pol]] = '%.0f' % (100 * w.sum() ** 2 / (w ** 2).sum() / len(w))
-    with open('polsim_table_purity.tex', 'w') as f:
-        f.write('%% Generated by make_polsim.py; do not edit.\n\\begin{tabular}{ll' + 'c' * 8 + 'c}\n\\toprule\n')
-        f.write('Sample & & %s & $\\chi^2/n$ \\\\\n\\midrule\n' % ' & '.join(NAMES))
-        f.write('\n'.join(rows[:-1]) + '\n\\bottomrule\n\\end{tabular}\n')
+        R['essPercent'][pol] = 100 * w.sum() ** 2 / (w ** 2).sum() / len(w)
     # rho_00 against the W pT (both charges): direct and ME-weighted transverse
     dT = dict(np.load(vc.fetch(DIRECT['T'] + '_lhe.npz')))
     WT = L.p4(dT, 'Wh')
@@ -165,26 +174,14 @@ def main():
     r = lambda th, w: (np.sum(w * (2 - 5 * np.cos(th) ** 2)) / w.sum(),
                        np.sqrt(np.sum(w ** 2 * (2 - 5 * np.cos(th) ** 2 - np.sum(w * (2 - 5 * np.cos(th) ** 2)) /
                                                 w.sum()) ** 2)) / w.sum())
-    fig, ax = plt.subplots(figsize=(10, 8))
-    cen = [(a + min(b, 500)) / 2 for a, b in zip(PT_BINS[:-1], PT_BINS[1:])]
-    for name, th, pt, w, fmt in (('generated with MadGraph {T}', thT_, ptT, np.ones(len(ptT)), 'o'),
-                                 ('unpolarized, ME weights $|M_T|^2/|M|^2$', thF, ptW, d['wT'], 's')):
-        vals = [r(th[(pt >= a) & (pt < b)], w[(pt >= a) & (pt < b)]) for a, b in zip(PT_BINS[:-1], PT_BINS[1:])]
-        ax.errorbar(cen, [v for v, _ in vals], yerr=[e for _, e in vals], fmt=fmt, label=name)
-        if fmt == 'o':
-            for i, (v, e) in enumerate(vals):
-                numbers['psTransDirectPtBin%s' % 'ABCD'[i]] = '%.4f' % v
-                numbers['psTransDirectPtBinErr%s' % 'ABCD'[i]] = '%.4f' % e
-    ax.axhline(0, color='gray', lw=1)
-    ax.set_xlabel(r'$p_T^W$ [GeV]')
-    ax.set_ylabel(r'$\rho_{00}$ in the $t\bar t$ rest frame')
-    cmsplot.label(ax)
-    cmsplot.legend(ax)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'polsim_purity_pt'))
+    R['ptBins'] = {}
+    for key, th, pt, w in (('direct', thT_, ptT, np.ones(len(ptT))), ('me', thF, ptW, d['wT'])):
+        R['ptBins'][key] = [r(th[(pt >= a) & (pt < b)], w[(pt >= a) & (pt < b)])
+                            for a, b in zip(PT_BINS[:-1], PT_BINS[1:])]
     # ---------------------------------------------------------------------------------------------------------- 2
     tt = vc.load(CHAIN, 'tt')
     iL, iT = L.match(d, tt)
-    numbers['psMatchFrac'] = '%.1f' % (100 * len(iL) / len(d['weight']))
+    R['nMatched'], R['nLHE'] = len(iL), len(d['weight'])
     obs = {}
     thTop, _ = frameAngles(d, 'top')
     thl, phl = lepAngles(d)
@@ -197,10 +194,6 @@ def main():
     obs['top_pt'] = np.hypot(top[1], top[2])
     TT = L.p4(d, 'th') + L.p4(d, 'tl')
     obs['m_tt'] = np.sqrt(np.maximum(TT[0] ** 2 - (TT[1:] ** 2).sum(0), 0))
-    labels = {'cos_F': r'$\cos\theta$ (frame F)', 'phi_F': r'$\phi$ (frame F)', 'cos_lab': r'$\cos\theta$ (lab)',
-              'phi_lab': r'$\phi$ (lab)', 'cos_top': r'$\cos\theta$ (top frame)',
-              'cos_lep': r'leptonic $W$: $\cos\theta$ (lab)', 'phi_lep': r'leptonic $W$: $\phi$ (lab)',
-              'W_pt': r'$p_T^W$', 'W_eta': r'$\eta^W$', 'top_pt': r'$p_T^t$', 'm_tt': r'$m_{t\bar t}$'}
     # jet estimators of the W jets, mapped onto the LHE events
     jets = tc.loadJets(CHAIN)
     pos = {e: i for i, e in enumerate(tt['event'][iT])}
@@ -211,14 +204,12 @@ def main():
         x = np.full(len(d['weight']), np.nan)
         x[jl] = jets['jet_all_' + e][okj]
         obs['jet_' + e] = x
-        labels['jet_' + e] = {'P2': r'$\hat P_2$', 'cos2phi': r'$g_{\cos2\phi}$', 'D_cos': r'$g_{c\cos\phi}$'}[e] + \
-            ' (W jets)'
     rng = np.random.default_rng(5)
     # row by row into uint8: the values of one (NBOOT, n) draw, 1/8 the memory
     boots = np.empty((NBOOT, len(d['weight'])), np.uint8)
     for b in boots:
         b[:] = rng.poisson(1.0, len(d['weight']))
-    rows = []
+    R['distVars'], R['dist'] = list(obs), []
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         k = np.sign(d['Wh_id']) == sgn
         rChain = params(thF[k], phF[k], np.ones(k.sum()))[0]
@@ -239,42 +230,110 @@ def main():
                 ref = h(wME)
                 for name, wr in (('uniform', uni), ('local', wLocal)):
                     if wr is None:
-                        cells[name].append((var, np.nan))
+                        cells[name].append(None)
                         continue
                     diff = h(wr) - ref
                     bd = np.array([h(wr * b) - h(wME * b) for b in boots])
                     err = bd.std(axis=0, ddof=1)
-                    c2 = float(np.sum((diff / err) ** 2))
-                    cells[name].append((var, c2))
-                    numbers['psChi%s%s%s%s' % ({'L': 'Long', 'T': 'Trans'}[pol], name.capitalize(),
-                                               var.replace('_', '').replace('2', 'Two'), ch)] = '%.0f' % c2
-            rows.append((ch, pol, cells))
-    vars_ = list(obs)
+                    cells[name].append(float(np.sum((diff / err) ** 2)))
+            R['dist'].append(dict(cells, charge=ch, pol=pol))
+    # ---------------------------------------------------------------------------------------------------------- 3
+    R['fits'] = fits(d, jets, okj, jl, thL, phL, ptW, etaW)
+    R['factorisation'] = factorisation()
+    return R
+
+
+def report(R):
+    """The tables, macros and the figure from the result of compute()."""
+    cmsplot.style()
+    numbers = {}
+    # ---------------------------------------------------------------------------------------------------------- 1
+    rows = []
+    for i, P in enumerate(R['purity']):
+        ch, pol, name = P['charge'], P['pol'], P['name']
+        v, e = np.asarray(P['v'], float), np.asarray(P['e'], float)
+        idx, ideal = FIXED[pol]
+        pull = (v[idx] - ideal) / e[idx]
+        cells = []
+        for a in range(8):
+            s = '$%+.4f\\pm%.4f$' % (v[a], e[a])
+            cells.append(('{\\boldmath %s}' % s) if a in idx and abs(v[a] - ideal[list(idx).index(a)]) > 3 * e[a]
+                         else s)
+        rows.append('%s & %s & %s & $%.1f/%d$ \\\\' % (
+            '$W^%s$, %s' % ('+-'[ch == 'minus'], {'L': 'longitudinal', 'T': 'transverse'}[pol]) if name == 'direct'
+            else '', name, ' & '.join(cells), np.sum(pull ** 2), len(idx)))
+        key = '%s%s%s' % (POL[pol], 'Direct' if name == 'direct' else 'Me', ch)
+        numbers['psRhoZero' + key] = '%.4f' % v[0]
+        numbers['psRhoZeroErr' + key] = '%.4f' % e[0]
+        numbers['psChi' + key] = '%.1f' % np.sum(pull ** 2)
+        numbers['psNdf' + key] = '%d' % len(idx)
+        if i + 1 < len(R['purity']) and R['purity'][i + 1]['charge'] != ch:
+            rows.append('\\addlinespace')
+    numbers['psMeanWT'] = '%.3f' % R['meanW']['T']
+    numbers['psMeanWL'] = '%.3f' % R['meanW']['L']
+    for pol in ('L', 'T'):
+        numbers['psEss' + POL[pol]] = '%.0f' % R['essPercent'][pol]
+    with open('polsim_table_purity.tex', 'w') as f:
+        f.write('%% Generated by make_polsim.py; do not edit.\n\\begin{tabular}{ll' + 'c' * 8 + 'c}\n\\toprule\n')
+        f.write('Sample & & %s & $\\chi^2/n$ \\\\\n\\midrule\n' % ' & '.join(NAMES))
+        f.write('\n'.join(rows) + '\n\\bottomrule\n\\end{tabular}\n')
+    # rho_00 against the W pT (both charges): direct and ME-weighted transverse
+    fig, ax = plt.subplots(figsize=(10, 8))
+    cen = [(a + min(b, 500)) / 2 for a, b in zip(PT_BINS[:-1], PT_BINS[1:])]
+    for name, key, fmt in (('generated with MadGraph {T}', 'direct', 'o'),
+                           ('unpolarized, ME weights $|M_T|^2/|M|^2$', 'me', 's')):
+        vals = R['ptBins'][key]
+        ax.errorbar(cen, [v for v, _ in vals], yerr=[e for _, e in vals], fmt=fmt, label=name)
+        if fmt == 'o':
+            for i, (v, e) in enumerate(vals):
+                numbers['psTransDirectPtBin%s' % 'ABCD'[i]] = '%.4f' % v
+                numbers['psTransDirectPtBinErr%s' % 'ABCD'[i]] = '%.4f' % e
+    ax.axhline(0, color='gray', lw=1)
+    ax.set_xlabel(r'$p_T^W$ [GeV]')
+    ax.set_ylabel(r'$\rho_{00}$ in the $t\bar t$ rest frame')
+    cmsplot.label(ax)
+    cmsplot.legend(ax)
+    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'polsim_purity_pt'))
+    # ---------------------------------------------------------------------------------------------------------- 2
+    numbers['psMatchFrac'] = '%.1f' % (100 * R['nMatched'] / R['nLHE'])
+    for D in R['dist']:
+        for name in ('uniform', 'local'):
+            for var, c2 in zip(R['distVars'], D[name]):
+                if c2 is not None:
+                    numbers['psChi%s%s%s%s' % (POL[D['pol']], name.capitalize(),
+                                               var.replace('_', '').replace('2', 'Two'), D['charge'])] = '%.0f' % c2
     with open('polsim_table_dist.tex', 'w') as f:
         f.write('%% Generated by make_polsim.py; do not edit.\n\\begin{tabular}{l' + 'cc' * 4 + '}\n\\toprule\n')
         f.write(' & \\multicolumn{4}{c}{$W^+$} & \\multicolumn{4}{c}{$W^-$} \\\\\n')
         f.write(' & \\multicolumn{2}{c}{longitudinal} & \\multicolumn{2}{c}{transverse} & '
                 '\\multicolumn{2}{c}{longitudinal} & \\multicolumn{2}{c}{transverse} \\\\\n')
         f.write('Observable & uniform & local & uniform & local & uniform & local & uniform & local \\\\\n\\midrule\n')
-        for i, var in enumerate(vars_):
+        for i, var in enumerate(R['distVars']):
             cells = []
-            for ch, pol, c in rows:
-                cells += ['%.0f' % c[n][i][1] if np.isfinite(c[n][i][1]) else '--' for n in ('uniform', 'local')]
-            f.write('%s & %s \\\\\n' % (labels[var], ' & '.join(cells)))
+            for D in R['dist']:
+                cells += ['%.0f' % D[n][i] if D[n][i] is not None and np.isfinite(D[n][i]) else '--'
+                          for n in ('uniform', 'local')]
+            f.write('%s & %s \\\\\n' % (LABELS[var], ' & '.join(cells)))
         f.write('\\bottomrule\n\\end{tabular}\n')
     # ---------------------------------------------------------------------------------------------------------- 3
-    numbers.update(fits(d, jets, okj, jl, thL, phL, ptW, etaW))
-    numbers.update(factorisation())
+    numbers.update(fitsReport(R['fits']))
+    numbers.update(factorisationReport(R['factorisation']))
     anNumbers.writeNumbers('numbers_polsim.tex', numbers, __file__)
 
 
 def fits(d, jets, okj, jl, thL, phL, ptW, etaW):
-    """Bias of the extraction of the ME-weighted samples with the response of the unpolarized chain (see docstring)."""
-    numbers, rows = {}, []
+    """Bias of the extraction of the ME-weighted samples with the response of the unpolarized chain (see docstring),
+    unrounded: per charge (list in the order plus, minus): states, per state (L, T, M, N): configs (per configuration
+    inclusive, pT bins, |eta| bins: bias, fit - truth over polar.THETA, and mc, its MC uncertainty), truth (the
+    state's hard-process parameters), sig (statistical uncertainty per ttcommon.LUMI); chainRhoZero (the unpolarized
+    sample's rho_00 in the window); split (splitTest); linearity per mixture (Mix, MixT): change (of rho_00 against
+    the chain), dev and devErr (deviation from the linear interpolation and its replica spread), bias and pred (the
+    mixture's bias and its linear prediction)."""
+    out = []
     g = rec.cols(jets, 'E3d', rec.EVEN_EST, slice(None))
     g = np.concatenate([g, rec.cols(jets, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))])
-    lin = {'Mix': [], 'MixT': []}      # per charge: (deviation, its MC error, bias, linear prediction)
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
+        C = {'charge': ch, 'states': [], 'linearity': {}}
         kj = okj & (np.sign(jets['V_id']) == sgn) & np.all(np.isfinite(g), axis=0)
         li = np.full(len(okj), -1)
         li[okj] = jl
@@ -319,38 +378,61 @@ def fits(d, jets, okj, jl, thL, phL, ptW, etaW):
             byPol[pol] = (res['inclusive'], np.array([r_['inclusive'] for r_ in reps]), truth[0] - rhoChain)
             mc = {name: np.std([r[name] for r in reps], axis=0, ddof=1) for name in res}
             if pol == 'T':
-                splitTest(numbers, ch, G, th, ph, pt, li, wJet, wME, thL, phL, kW, ptW, rng)
+                C['split'] = splitTest(G, th, ph, pt, li, wJet, wME, thL, phL, kW, ptW, rng)
             # statistical uncertainty per ttcommon.LUMI (inclusive fit, yield of the polarized hypothesis in the window)
             r0 = spin.extract(thL[kW], phL[kW], 1.0)[0]
             resp = polar.responseMatrix(G, th, ph, np.ones(len(th)), r0, wJet)
             dg = G - np.average(G, axis=1, weights=wJet * wME[li])[:, None]
             covJet = (dg * wJet * wME[li]) @ dg.T / np.sum(wJet * wME[li])
             sig = np.sqrt(np.diag(polar.projectedCov(resp, truth, covJet / np.sum(wJet * wME[li]), polar.THETA)))
-            for name, bias in res.items():
-                b, e = bias / sig, mc[name] / sig
-                rows.append('%s & %s & %s \\\\' % (
-                    '$W^%s$, %s' % ('+-'[sgn < 0], {'L': 'longitudinal', 'T': 'transverse', 'M': 'intermediate (L side)', 'N': 'intermediate (T side)'}[pol]) if name == 'inclusive'
-                    else '', name, ' & '.join('$%+.1f\\pm%.1f$' % (x, y) for x, y in zip(b, e))))
-                key = '%s%s%s' % ({'L': 'Long', 'T': 'Trans', 'M': 'Mix', 'N': 'MixT'}[pol], {'inclusive': 'Incl', 'pT bins': 'Pt',
-                                                                     '|eta| bins': 'Eta'}[name], ch)
-                numbers['psBiasRhoZero' + key] = '%+.3f' % bias[0]
-                numbers['psBiasRhoZeroMc' + key] = '%.3f' % mc[name][0]
-                numbers['psBiasRhoZeroSig' + key] = '%+.1f' % b[0]
-                numbers['psMaxBias' + key] = '%.1f' % np.max(np.abs(b))
-                numbers['psMaxBiasSignif' + key] = '%.1f' % np.max(np.abs(bias / mc[name]))
-            numbers['psTruthRhoZero%s%s' % ({'L': 'Long', 'T': 'Trans', 'M': 'Mix', 'N': 'MixT'}[pol], ch)] = '%.3f' % truth[0]
-            numbers['psTruthRhoZeroChain' + ch] = '%.3f' % polar.paramsToTheta(r0)[0]
-            numbers['psSigRhoZero%s%s' % ({'L': 'Long', 'T': 'Trans', 'M': 'Mix', 'N': 'MixT'}[pol], ch)] = '%.4f' % sig[0]
+            C['states'].append({'pol': pol, 'configs': [{'name': name, 'bias': bias, 'mc': mc[name]}
+                                                        for name, bias in res.items()],
+                                'truth': truth, 'sig': sig})
+            C['chainRhoZero'] = polar.paramsToTheta(r0)[0]
         # linearity of the bias in the change of rho_00: each mixture's bias against the linear interpolation from the
         # pure state on its side (bias x change ratio), with the replica spread of the difference (same replicas)
         for mix, pure, key in (('M', 'L', 'Mix'), ('N', 'T', 'MixT')):
             f = byPol[mix][2] / byPol[pure][2]
             dev = byPol[mix][0][0] - f * byPol[pure][0][0]
             devReps = byPol[mix][1][:, 0] - f * byPol[pure][1][:, 0]
-            numbers['ps%sChange%s' % (key, ch)] = '%+.3f' % byPol[mix][2]
-            numbers['ps%sLinDev%s' % (key, ch)] = '%+.4f' % dev
-            numbers['ps%sLinDevErr%s' % (key, ch)] = '%.4f' % np.std(devReps, ddof=1)
-            lin[key].append((dev, np.std(devReps, ddof=1), byPol[mix][0][0], f * byPol[pure][0][0]))
+            C['linearity'][key] = {'change': byPol[mix][2], 'dev': dev, 'devErr': np.std(devReps, ddof=1),
+                                   'bias': byPol[mix][0][0], 'pred': f * byPol[pure][0][0]}
+        out.append(C)
+    return out
+
+
+def fitsReport(F):
+    """The fit table and the macros of part 3 from the result of fits()."""
+    numbers, rows = {}, []
+    lin = {'Mix': [], 'MixT': []}      # per charge: (deviation, its MC error, bias, linear prediction)
+    for C in F:
+        ch = C['charge']
+        for S in C['states']:
+            pol = S['pol']
+            truth, sig = np.asarray(S['truth'], float), np.asarray(S['sig'], float)
+            for cfg in S['configs']:
+                name, bias, mc = cfg['name'], np.asarray(cfg['bias'], float), np.asarray(cfg['mc'], float)
+                b, e = bias / sig, mc / sig
+                rows.append('%s & %s & %s \\\\' % (
+                    '$W^%s$, %s' % ('+-'[ch == 'minus'], {'L': 'longitudinal', 'T': 'transverse', 'M': 'intermediate (L side)', 'N': 'intermediate (T side)'}[pol]) if name == 'inclusive'
+                    else '', name, ' & '.join('$%+.1f\\pm%.1f$' % (x, y) for x, y in zip(b, e))))
+                key = '%s%s%s' % (POL[pol], {'inclusive': 'Incl', 'pT bins': 'Pt', '|eta| bins': 'Eta'}[name], ch)
+                numbers['psBiasRhoZero' + key] = '%+.3f' % bias[0]
+                numbers['psBiasRhoZeroMc' + key] = '%.3f' % mc[0]
+                numbers['psBiasRhoZeroSig' + key] = '%+.1f' % b[0]
+                numbers['psMaxBias' + key] = '%.1f' % np.max(np.abs(b))
+                numbers['psMaxBiasSignif' + key] = '%.1f' % np.max(np.abs(bias / mc))
+            numbers['psTruthRhoZero%s%s' % (POL[pol], ch)] = '%.3f' % truth[0]
+            numbers['psSigRhoZero%s%s' % (POL[pol], ch)] = '%.4f' % sig[0]
+        numbers['psTruthRhoZeroChain' + ch] = '%.3f' % C['chainRhoZero']
+        for key, (val, mcSplit) in C['split'].items():
+            numbers['psSplitBias%s%s' % (key, ch)] = '%+.3f' % val
+            numbers['psSplitMc%s%s' % (key, ch)] = '%.3f' % mcSplit
+        for key, Lin in C['linearity'].items():
+            numbers['ps%sChange%s' % (key, ch)] = '%+.3f' % Lin['change']
+            numbers['ps%sLinDev%s' % (key, ch)] = '%+.4f' % Lin['dev']
+            numbers['ps%sLinDevErr%s' % (key, ch)] = '%.4f' % Lin['devErr']
+            lin[key].append((Lin['dev'], Lin['devErr'], Lin['bias'], Lin['pred']))
         rows.append('\\addlinespace')
     # the charges are independent samples: their weighted mean deviation, and the bias as a fraction of the prediction
     for key, vals in lin.items():
@@ -366,11 +448,12 @@ def fits(d, jets, okj, jl, thL, phL, ptW, etaW):
     return numbers
 
 
-def splitTest(numbers, ch, G, th, ph, pt, li, wJet, wME, thL, phL, kW, ptW, rng):
+def splitTest(G, th, ph, pt, li, wJet, wME, thL, phL, kW, ptW, rng):
     """The extraction bias of a polarized state with independent template and pseudo-data events (templates: even LHE
     events, pseudo-data and truth: odd ones), inclusive and in pT bins, each half bootstrapped on its own: its MC
     uncertainty, against the bootstrap of the shared-event bias (psBiasRhoZeroMc*), tests whether sharing the events
-    is what makes the binned MC uncertainty smaller than the inclusive one."""
+    is what makes the binned MC uncertainty smaller than the inclusive one. Returns {'Incl'|'Pt': (bias of rho_00,
+    its MC uncertainty)}."""
     ev = np.arange(len(wME))
     tE, dE = ev % 2 == 0, ev % 2 == 1
     tJ, dJ = tE[li], dE[li]
@@ -394,23 +477,26 @@ def splitTest(numbers, ch, G, th, ph, pt, li, wJet, wME, thL, phL, kW, ptW, rng)
         return (np.sum([w_ * v for w_, v in zip(wts, ests)], axis=0) - truth)[0]
 
     one = np.ones(len(wME))
+    out = {}
     for binned, key in ((False, 'Incl'), (True, 'Pt')):
         val = bias(one, one, binned)
         reps = [bias(rng.poisson(1.0, len(wME)).astype(float), rng.poisson(1.0, len(wME)).astype(float), binned)
                 for _ in range(NBOOT_FIT)]
-        numbers['psSplitBias%s%s' % (key, ch)] = '%+.3f' % val
-        numbers['psSplitMc%s%s' % (key, ch)] = '%.3f' % np.std(reps, ddof=1)
+        out[key] = (val, np.std(reps, ddof=1))
+    return out
 
 
-def factorisationFit(A, B, prefix='psFactFit'):
+def factorisationFit(A, B):
     """The same state with independent showers fitted with the same response: the directly generated longitudinal sample
     A (TTsemi_W0 and TTsemi_W0_notrunc) and the unpolarized chain B weighted with |M_0|^2/|M|^2, both fitted with the
-    response of the unpolarized chain at its production rho (macros named with `prefix`): the even parameters, the odd
+    response of the unpolarized chain at its production rho: the even parameters, the odd
     ones fixed at their value for a longitudinal W (zero), as in the measurement; energy and charge flow. Their
     difference is what the shower history adds beyond the decay angles (the factorisation), in units of the data sigma
     per ttcommon.LUMI of A; MC
-    uncertainty from NBOOT_FACT Poisson replicas of both samples (B's replica also in the response)."""
-    numbers, rng = {}, np.random.default_rng(17)
+    uncertainty from NBOOT_FACT Poisson replicas of both samples (B's replica also in the response). Returns, per charge
+    (charges: plus, minus), over polar.EVEN: d0 (A - B), mc (its MC uncertainty), mcA and mcB (each sample bootstrapped
+    alone), sig (the data sigma of A)."""
+    out, rng = {}, np.random.default_rng(17)
     obs = lambda d: np.concatenate([rec.cols(d, 'E3d', rec.EVEN_EST, slice(None)),
                                     rec.cols(d, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))])
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
@@ -434,12 +520,21 @@ def factorisationFit(A, B, prefix='psFactFit'):
         rs = np.random.default_rng([17, sgn + 1])
         mcA = np.std([diff(a['w'] * rs.poisson(1.0, len(a['w'])), b['w'])[0] for _ in range(NBOOT_FACT)], axis=0, ddof=1)
         mcB = np.std([diff(a['w'], b['w'] * rs.poisson(1.0, len(b['w'])))[0] for _ in range(NBOOT_FACT)], axis=0, ddof=1)
-        numbers[prefix + 'RhoZeroErrDirect' + ch] = '%.4f' % mcA[0]
-        numbers[prefix + 'RhoZeroErrWeighted' + ch] = '%.4f' % mcB[0]
         dg = gA[:, ka] - np.average(gA[:, ka], axis=1, weights=a['w'][ka])[:, None]
         cov = (dg * a['w'][ka]) @ dg.T / a['w'][ka].sum() / a['w'][ka].sum()
         tA = np.concatenate([fA, np.zeros(len(polar.ODD))])
         sig = np.sqrt(np.diag(polar.projectedCov(resp, tA, cov, polar.EVEN)))
+        out[ch] = {'d0': d0, 'mc': mc, 'mcA': mcA, 'mcB': mcB, 'sig': sig}
+    return out
+
+
+def factorisationFitReport(F, prefix):
+    """The macros (named with `prefix`) of a result of factorisationFit()."""
+    numbers = {}
+    for ch in ('plus', 'minus'):
+        d0, mc, mcA, mcB, sig = (np.asarray(F[ch][k], float) for k in ('d0', 'mc', 'mcA', 'mcB', 'sig'))
+        numbers[prefix + 'RhoZeroErrDirect' + ch] = '%.4f' % mcA[0]
+        numbers[prefix + 'RhoZeroErrWeighted' + ch] = '%.4f' % mcB[0]
         numbers[prefix + 'RhoZero' + ch] = '%+.4f' % d0[0]
         numbers[prefix + 'RhoZeroErr' + ch] = '%.4f' % mc[0]
         numbers[prefix + 'RhoZeroSig' + ch] = '%.1f' % (d0[0] / sig[0])
@@ -452,8 +547,10 @@ def factorisation():
     """Independently showered samples of the same state: the directly generated longitudinal sample (consistent with its
     definition, part 1) against the unpolarized sample weighted with |M_0|^2/|M|^2. W jets (matched, b outside),
     hard-process 200 <= pT_W < 450 GeV, |eta_W| < 2.4, per charge: chi^2 of the unit-area histograms (20 quantile bins,
-    Poisson errors of both samples; expectation about 19, the unit-area constraint removes one degree of freedom)."""
-    numbers, rows = {}, []
+    Poisson errors of both samples; expectation about 19, the unit-area constraint removes one degree of freedom).
+    Returns chi2 (per charge, the chi^2 per FACT_OBS column), fit and fitNotrunc (factorisationFit of both direct
+    samples and of the untruncated one alone) and nDirect (the W jets of TTsemi_W0)."""
+    out = {'chi2': {}}
     sel = lambda d: d['matched'] & (d['dRb'] > 0.8) & (d['hp_Wh_pt'] >= 200) & (d['hp_Wh_pt'] < 450) & \
         (np.abs(d['hp_Wh_eta']) < 2.4)
     A = tc.loadHP(DIRECT['L'], selection=None)
@@ -461,12 +558,9 @@ def factorisation():
     B = tc.loadHP(CHAIN, selection=None)
     A, B, An = ({k: v[sel(x)] for k, v in x.items()} for x in (A, B, An))
     A['wt'], B['wt'] = A['w'], B['w'] * B['me_L']
-    obs = [('jet_all_P2', r'$\hat P_2$'), ('jet_all_cos2phi', r'$g_{\cos2\phi}$'), ('jet_all_D_cos', r'$g_{c\cos\phi}$'),
-           ('jet_all_sDcos', r'$g_{sc\cos\phi}$'), ('jet_sdMass', r'$m_{\mathrm{SD}}$'), ('jet_mass', r'jet mass'),
-           ('cosTheta', r'$\cos\theta$ (lab)'), ('hp_Wh_pt', r'$p_T^W$')]
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
-        cells = []
-        for col, lab in obs:
+        out['chi2'][ch] = []
+        for col, _ in FACT_OBS:
             a = {k: v[np.sign(A['V_id']) == sgn] for k, v in A.items()}
             b = {k: v[np.sign(B['V_id']) == sgn] for k, v in B.items()}
             xa, xb = a[col].astype(float), b[col].astype(float)
@@ -477,25 +571,49 @@ def factorisation():
             ha, va = h(xa[oka], a['wt'][oka])
             hb, vb = h(xb[okb], b['wt'][okb])
             sa, sb = ha.sum(), hb.sum()
-            c2 = float(np.sum((ha / sa - hb / sb) ** 2 / (va / sa ** 2 + vb / sb ** 2)))
+            out['chi2'][ch].append(float(np.sum((ha / sa - hb / sb) ** 2 / (va / sa ** 2 + vb / sb ** 2))))
+    keys = set(A) & set(An)                # both direct longitudinal samples, each weighted to half the cross section
+    both = {k: np.concatenate([A[k], An[k]]) for k in keys}
+    both['w'] = np.concatenate([A['w'] / 2, An['w'] / 2])
+    out['fit'] = factorisationFit(both, B)
+    out['fitNotrunc'] = factorisationFit(An, B)      # the untruncated sample alone (no truncation bias)
+    out['nDirect'] = len(A['w'])
+    return out
+
+
+def factorisationReport(F):
+    """The factorisation table and macros from the result of factorisation()."""
+    numbers, rows = {}, []
+    for ch in ('plus', 'minus'):
+        cells = []
+        for (col, _), c2 in zip(FACT_OBS, F['chi2'][ch]):
             cells.append('%.0f' % c2)
             numbers['psFact%s%s' % (''.join(ch_ for ch_ in col.title() if ch_.isalpha()), ch)] = '%.0f' % c2
         rows.append((ch, cells))
     vals = [int(c) for _, cells in rows for c in cells]
     numbers['psFactMin'], numbers['psFactMax'] = '%d' % min(vals), '%d' % max(vals)
-    keys = set(A) & set(An)                # both direct longitudinal samples, each weighted to half the cross section
-    both = {k: np.concatenate([A[k], An[k]]) for k in keys}
-    both['w'] = np.concatenate([A['w'] / 2, An['w'] / 2])
-    numbers.update(factorisationFit(both, B))
-    numbers.update(factorisationFit(An, B, 'psFactNtFit'))      # the untruncated sample alone (no truncation bias)
-    numbers['psFactNDirect'] = '%d' % len(A['w'])
+    numbers.update(factorisationFitReport(F['fit'], 'psFactFit'))
+    numbers.update(factorisationFitReport(F['fitNotrunc'], 'psFactNtFit'))
+    numbers['psFactNDirect'] = '%d' % F['nDirect']
     with open('polsim_table_fact.tex', 'w') as f:
-        f.write('%% Generated by make_polsim.py; do not edit.\n\\begin{tabular}{l' + 'c' * len(obs) + '}\n\\toprule\n')
-        f.write('$W$ & %s \\\\\n\\midrule\n' % ' & '.join(l for _, l in obs))
+        f.write('%% Generated by make_polsim.py; do not edit.\n\\begin{tabular}{l' + 'c' * len(FACT_OBS) +
+                '}\n\\toprule\n')
+        f.write('$W$ & %s \\\\\n\\midrule\n' % ' & '.join(l for _, l in FACT_OBS))
         for ch, cells in rows:
             f.write('$W^%s$ & %s \\\\\n' % ('+' if ch == 'plus' else '-', ' & '.join(cells)))
         f.write('\\bottomrule\n\\end{tabular}\n')
     return numbers
+
+
+def main():
+    ap = argparse.ArgumentParser(description='analysis step with --compute, else the report step')
+    ap.add_argument('--compute', action='store_true', help='fit the records and write result_polsim.json')
+    if ap.parse_args().compute:
+        print('wrote ' + anResults.writeResult('polsim', compute()))
+        return
+    R = anResults.readResult('polsim')
+    print('read %s: %s' % (anResults.location('result_polsim.json'), R['meta']))
+    report(R)
 
 
 if __name__ == '__main__':
