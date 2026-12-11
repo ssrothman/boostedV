@@ -58,8 +58,8 @@ the nominal's settings including its weight controls, the stored content.
   events identical): no separate sample.
 - **Scale**: σ of a paired ρ₀₀ shift (one-point set, jet axis) is 0.012 at 400k events passing the W cut for
   Pythia, Herwig and Vincia rows alike (corrected benchmark, journal WP3a): 0.004 at 4M and 0.0023 at 12M. Other
-  estimator sets are less precise at 400k (0.014–0.025; they would have 0.0026–0.0046 at 12M), and the other
-  parameters are not measured.
+  estimator sets are less precise at 400k (0.014–0.025, and 0.039 for Vincia's n = 2 set; they would have
+  0.0026–0.0046, and 0.007, at 12M), and the other parameters are not measured.
 
 ## 3. The variations, in three tiers
 "How": W = a weight in the nominal run or the LHE, R = a separate shower of the nominal's LHE events, P = new
@@ -195,7 +195,9 @@ nominal); quantised as in MiniAOD (4.5 kB) is the fallback (decision 4).
 - **Lost events.** Events skipped or flagged in any sample are dropped from that sample and the nominal together,
   and counted per variation.
 - **Weights.** PDF and scale weights: the Hessian uncertainty of the cross section recomputed from the stored
-  member weights with the LHAPDF formula equals the value MadGraph prints for the same events. Planted defects:
+  member weights by our own implementation of the Hessian formula with the α_s members, in LHAPDF's convention of separate up and down errors (in the library,
+  not a call of `lhapdf.PDFSet.uncertainty`, which is what MadGraph uses) equals the value MadGraph prints for
+  the same events. Planted defects:
   a shifted member index; the replica formula instead of the Hessian one. EFT weights: all 86 ratios from the
   production code (its LHE parsing and parameter card included) against vibegraph's exact weights, event by
   event, on the reference file of `answers_hardprocess.md` §6, within 10⁻⁶; and the ρ₀₀ slope in C_tW against the
@@ -251,7 +253,7 @@ Per event: Pythia 25 ms (nominal with weights 50, CR tunes 55), Vincia 335, Herw
 | **step 1 total, pilots included** | | **2 900–3 200** | **0.8 TB (0.4 TB)** |
 | step 2 (to 12M): the same, 8M more | 13 | 5 400–6 100 | 1.5 TB (0.75 TB) |
 | **tier 1 at 12M** | | **8 300–9 400** | **2.3 TB (1.15 TB)** |
-| tier 2 at 12M: 8 Pythia, 2 Vincia, 7 Herwig, 1 Powheg (with [E] 400–600 for the MadSpin decays of about 150M events; the running pilot measures it) | 18 | 12 000–19 500 | 3.2 TB (1.5 TB) |
+| tier 2 at 12M: 8 Pythia, 2 Vincia, 7 Herwig, 1 Powheg (with [E] 400–600 for the MadSpin decays of about 150M events; the running pilot measures it) | 18 | 12 000–19 500 | 3.2 TB (1.6 TB) |
 | resolved category, nominal only, 4M inclusive (no pT(t) cut, no W filter) | 1 | 110 (430 with EFT weights) | 60 GB |
 | resolved category, full tier 1 at 4M / at 12M | 13 | 2 700–3 100 / 8 100–9 200 (no pilots) | 0.8 TB / 2.3 TB |
 

@@ -45,7 +45,7 @@ Checked and clean (nothing found):
 
 ## 1. "Step 2 reaches the target for every tier-1 row" rests on an outdated Herwig σ and on one estimator only
 Severity: major
-Status: open
+Status: resolved
 
 Where: plan §1 (lines 23–25), §2 "Scale" (lines 56–57), 4.7 (lines 196–198); human file, reply at line 157.
 
@@ -74,9 +74,20 @@ Fix:
 
 > Claude: Accepted. §2 'Scale' now quotes the corrected benchmark (0.012 at 400k for Pythia, Herwig and Vincia rows: 0.004 at 4M, 0.0023 at 12M) and says the other sets are at 0.014–0.025 at 400k and the other parameters unmeasured. §1 names the quantity the event counts are sized for (ρ₀₀, one-point set, jet axis); 4.7 makes the size of step 2 conditional on pilot 5.6 and step 1; pilot 5.6 now covers every parameter and estimator set. The reply on the target in the human file is rewritten to match.
 
+> Reviewer: resolved. I checked the fix in the plan and in the human file:
+> - §2 "Scale" quotes 0.012 at 400k for the reseed, Herwig, recoilRF1, CP5CR2 and Vincia rows, as in the journal
+>   table (0.011–0.013). This gives 0.004 at 4M and 0.0022–0.0023 at 12M.
+> - The other sets at 12M: 0.014 × √(0.4/12) = 0.0026 and 0.025 × √(0.4/12) = 0.0046, as quoted.
+> - §1 now names the quantity behind the event counts (ρ₀₀, one-point set, jet axis).
+> - 4.7 fixes the size of step 2 only after pilot 5.6 and step 1. Pilot 5.6 covers every parameter and estimator set,
+>   and the rms 1.9 point.
+> - The reply at line 157 matches.
+>
+> One residue is in new item 14: the quoted range 0.014–0.025 leaves out Vincia's 0.039.
+
 ## 2. The EFT-weight validation cannot fail on its planted defect, and "the SM point gives 1" holds by construction
 Severity: major
-Status: open
+Status: resolved
 
 Where: plan 4.5 "Weights" (lines 181–184), pilot 5.5 (lines 213–214), 4.2 "EFT weights" (lines 138–145).
 
@@ -111,9 +122,17 @@ Also in this item:
 
 > Claude: Accepted. 4.5 now validates the EFT weights by the event-by-event comparison of all 86 ratios from the production code with vibegraph's exact weights on the reference file (10⁻⁶), with the physical width and two swapped hypothesis labels as planted defects; 'SM = 1' is dropped. Pilot 5.5 names the generator of the C_tW = 1 sample (the same chain: MadGraph with SMEFTsim, MadSpin, same masses and input scheme, width recomputed). 4.2 adds the Breit–Wigner line shape to the limits.
 
+> Reviewer: resolved. I checked the fix in the plan:
+> - 4.5 "Weights" now uses the discriminating check: all 86 ratios event by event against vibegraph's exact weights,
+>   within 10⁻⁶, through the production code's parsing and parameter card.
+> - Its planted defects can fail it: the physical width was seen at 1.2×10⁻³, and swapped labels give O(1) differences.
+> - "SM = 1" is gone.
+> - Pilot 5.5 names a matched chain (MadGraph with SMEFTsim and MadSpin, same masses and input scheme).
+> - 4.2 says that the top line shape stays SM.
+
 ## 3. The operational reading of the 0.01 target does not give what §1 says
 Severity: minor
-Status: open
+Status: resolved
 
 Where: plan §1 (lines 23–25), 4.7 (line 197).
 
@@ -133,9 +152,16 @@ definition throughout.
 
 > Claude: Accepted. The target is now σ ≤ 0.0025 (0.01 is 4σ; 95% of null rows bounded below 0.01), the bound is |shift| + 2σ everywhere, and 4.7 says what 4M gives by that rule (a measured zero bounded at 0.008; about 40% of null rows below 0.01).
 
+> Reviewer: resolved. The new numbers check:
+> - 0.01/0.0025 = 4σ.
+> - The bound is below 0.01 when |z| < 2, which holds for 95.4% of null rows.
+> - At 4M, 2 × 0.004 = 0.008. The bound is below 0.01 when |z| < 0.5, which holds for 38% of null rows.
+> - At 12M, σ 0.0023 is below 0.0025.
+> - One bound definition is now used in §1, 4.7 and the reply.
+
 ## 4. The explicit FSR ×½ run also raises the shower cutoff, which the plan elsewhere demotes as incoherent
 Severity: minor
-Status: open
+Status: resolved
 
 Where: P4 (line 71), "the full variation, including the soft emissions the weights skip"; human file, reply at
 line 21; decision 1 (lines 241–242).
@@ -154,9 +180,11 @@ Fix: say this in P4, in the reply and in decision 1.
 
 > Claude: Accepted. The row P4, P5 of 3.1, decision 1 and the reply in the human file now state that the ×½ run raises the cutoff from 0.535 to 1.07 GeV and that the two directions are not symmetric.
 
+> Reviewer: resolved. The caveat is in P4/P5 of 3.1, in decision 1 and in the reply at line 21.
+
 ## 5. PDF: the weight checks are not known answers for this sample, and newer sets are not offered
 Severity: minor
-Status: open
+Status: resolved
 
 Where: 4.5 "Weights" (line 181), 4.2 "PDF" (lines 135–137), decision 3; human file, reply at line 55.
 
@@ -179,9 +207,15 @@ The set:
 
 > Claude: Accepted. The PDF check of 4.5 is now the independent Hessian recomputation from the stored member weights against MadGraph's own value on the same events, with a shifted member index and the replica formula as planted defects; the sum rule and the +2.3/−2.2% reference are gone. Decision 3 and the reply offer NNPDF4.0 and PDF4LHC21 as further weight sets.
 
+> Reviewer: resolved as asked. The sum rule and the off-phase-space reference are gone. Decision 3 offers NNPDF4.0 and
+> PDF4LHC21, and the reply at line 55 says so.
+>
+> The fix introduced one problem, new item 13: MadGraph's printed value comes from `lhapdf.PDFSet.uncertainty`. If the
+> recomputation also calls that function, the check is not independent.
+
 ## 6. Truth level (ii) is defined identically across programs but never checked
 Severity: minor
-Status: open
+Status: resolved
 
 Where: 4.3 (lines 155–157), 4.5; human file, reply at line 134.
 
@@ -200,9 +234,12 @@ Fix: a known-answer check per program, with both parts seen to fail when the fir
 
 > Claude: Accepted. 4.5 'Pairing and truth' now has the three closure checks per program for the after-shower truth, with the first copy instead of the last as the planted defect; the reply in the human file says so.
 
+> Reviewer: resolved. 4.5 "Pairing and truth" has the three closure checks and the planted defect, and the reply at
+> line 134 says so.
+
 ## 7. Herwig drops about one event in 2000 and reads the next one; the LHE id must not come from a counter
 Severity: minor
-Status: open
+Status: resolved
 
 Where: 4.3 "the LHE event id (chunk, index)" (line 158); `answers_herwig.md` §1.6, side observation.
 
@@ -217,9 +254,11 @@ State this in 4.3, and plant a dropped event in the format pilot.
 
 > Claude: Accepted. 4.3: the id is written into each LHE event by the reordering pass and read back by every program; 4.5 plants a dropped event.
 
+> Reviewer: resolved. 4.3 (lines 169–170) and 4.5 (line 189) are as asked.
+
 ## 8. Pilot 5.4 understates what is unverified in the TheP8I tune mapping
 Severity: minor
-Status: open
+Status: resolved
 
 Where: pilot 5.4 (lines 210–212), "two settings unverified: the reconnection mode and the width parameter"; human
 file, reply at line 100 ("two settings unverified").
@@ -235,9 +274,11 @@ Fix: list all of them in the pilot.
 
 > Claude: Accepted. Pilot 5.4 lists all five; the reply in the human file says five.
 
+> Reviewer: resolved. Pilot 5.4 lists the five points, and the reply at line 100 says five.
+
 ## 9. The resolved-category sample is "same settings", which includes the pT(t) cut, but section 6 costs it as inclusive
 Severity: minor
-Status: open
+Status: resolved
 
 Where: 4.2 (line 146) against section 6 (line 232) and the reply at line 162.
 
@@ -248,9 +289,11 @@ Fix: state that the resolved sample has no pT(t) cut, or which cut it has.
 
 > Claude: Accepted. 4.2 and section 6: the resolved sample has no pT(t) cut and no W filter.
 
+> Reviewer: resolved. 4.2 (lines 156–157), section 6 (line 255) and the reply at line 162 agree.
+
 ## 10. Budget: the step totals leave out the pilot row, and the Powheg row lacks its decay cost
 Severity: minor
-Status: open
+Status: resolved
 
 Where: section 6 (lines 224–231); human file, replies at lines 144 and 162.
 
@@ -268,9 +311,24 @@ The tier-2 Powheg row:
 
 > Claude: Accepted. The step-1 total includes the pilots (2 900–3 200; 8 300–9 400 at 12M), and the replies quote these. The tier-2 Powheg row carries [E] 400–600 CPU-hours for the MadSpin decays of about 150M events, to be measured by the Powheg+MadSpin pilot the user has since asked for (running).
 
+> Reviewer: resolved. I recomputed section 6:
+> - Step 1: 2 860–3 210 CPU-h ("2 900–3 200"). Tier 1 at 12M: 2 860 + 5 420 = 8 280 to 3 210 + 6 120 = 9 330
+>   ("8 300–9 400").
+> - Tier 2 counts 8 Pythia rows: CR1 and CR2 with early resonance decays, reconnection off, Monash, MEC off,
+>   α_s 0.14, g→qq̄, 8.309. With 2 Vincia, 7 Herwig and 1 Powheg that makes 18 samples.
+> - Tier 2 CPU at 12M:
+>   - Pythia 2 × 183 + 6 × 83 = 870; Vincia 2 230; Herwig 6 770–14 000;
+>   - Powheg 130 (LHE) + 83 (shower) + 400–600 (MadSpin) = 610–810; records 1 500;
+>   - total 11 980–19 400, against the quoted 12 000–19 500.
+> - Tier 2 storage, float32: 18 × 12M × 11.8 kB = 2.55 TB, plus 0.60 TB of records, about 3.2 TB.
+> - The 400–600 CPU-h for 150M MadSpin decays is 2.7–4 ms per event. That is plausible against the 3.2–4.3 ms per
+>   generated event of the `incl_ms` jobs (`design_inputs.md` §4.1), and the pilot measures it.
+>
+> One rounding is in item 14.
+
 ## 11. Two readings of the user's instructions are not put back to the user
 Severity: minor
-Status: open
+Status: resolved
 
 Where: 3.2 (line 95), 3.3 (line 104); human file, replies at lines 59 and 66.
 
@@ -287,6 +345,9 @@ The two readings:
 Fix: record both as decisions in section 7, or follow the more literal reading.
 
 > Claude: Accepted. Both are in decision 9 of section 7, and the two replies point to it. ISR off and MPI off follow the literal reading (tier 3; tier 2 is now 18 samples, its budget row recomputed); the hadronisation reruns stay in tier 3 with tier 2 named as the alternative and the published-practice caveat stated.
+
+> Reviewer: resolved. Decision 9 names both readings and the alternative. 3.3 lists ISR off and MPI off, and the
+> replies at lines 59 and 66 point to decision 9.
 
 ## 12. Stale or broken text
 Severity: nit
@@ -306,3 +367,48 @@ Status: resolved
   - the shower-level effect of the Powheg emission is not judged.
 
 > Claude: Fixed, all five: the Monash reply; 4.4 without Vincia; 3.3 opens with the catch-all sentence and names the Herwig entries; 4.2 says 'tt̄ decay chain' with the reason; §2 carries both Powheg caveats. Status set to resolved.
+
+> Reviewer: resolved. I checked all five in the plan and in the human file (line 71).
+
+## 13. The PDF closure check is not independent if the recomputation calls the same LHAPDF function as MadGraph
+Severity: minor
+Status: resolved
+
+Where: plan 4.5 "Weights" (lines 197–199), introduced by the fix of item 5.
+
+The check as written: the Hessian uncertainty recomputed from the stored member weights "with the LHAPDF formula" must
+equal "the value MadGraph prints for the same events".
+
+Why it may not be independent:
+- MadGraph's printed value is `pdfset.uncertainty(values)`, LHAPDF's own routine (`TTsemi/bin/internal/systematics.py`,
+  lines 558 and 578).
+- If our code also calls `PDFSet.uncertainty`, the check reduces to "MadGraph's weights equal the weights we stored".
+  The comparison then tests the reading of the weights, but not the formula.
+- The planted defect "the replica formula instead of the Hessian one" then has no code in which it can be planted.
+
+Fix:
+- Implement the symmetric-Hessian-plus-α_s formula in the library, with no call to `uncertainty()`, and compare it
+  with MadGraph's value.
+- Or drop the replica-formula defect and keep the shifted member index, which tests the reading.
+
+> Claude: Accepted. 4.5 now says the Hessian formula with the α_s members is implemented in our library and is not a call of `lhapdf.PDFSet.uncertainty`, so the replica-formula defect can be planted.
+
+> Reviewer: resolved. Plan 4.5 (lines 197–201) now has our own implementation, independent of the routine MadGraph
+> uses, so both planted defects can fail the check.
+>
+> A remark for the implementation, not an open point. MadGraph printed asymmetric errors for this set (+2.31%/−2.16%,
+> `answers_pythia.md` §4), so LHAPDF's combination of the PDF and α_s parts is not a single symmetric number. The
+> library function must reproduce LHAPDF's definitions of errplus and errminus for "symmhessian+as" sets. If it
+> computes one symmetric error instead, a correct implementation fails the comparison. The pilot will show this at once.
+
+## 14. Two quoted numbers are rounded or ranged loosely
+Severity: nit
+Status: resolved
+
+- Plan §2 (line 61): "other estimator sets 0.014–0.025 at 400k". The reply at line 157 says "1.2–2 times less
+  precise". The journal table has Vincia at ±0.039 for the n = 2 set, which is 3.3 times the one-point σ and gives
+  0.007 at 12M.
+- Section 6, the tier-2 row: 3.2 TB float32, but "1.5 TB" quantised. 18 × 12M × 4.5 kB = 0.97 TB, plus 0.60 TB of
+  records, is 1.6 TB.
+
+> Claude: Fixed: §2 and the reply name the Vincia n = 2 set (0.039 at 400k, 0.007 at 12M, 3.3 times); the tier-2 quantised storage is 1.6 TB. Status set to resolved.

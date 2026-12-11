@@ -154,7 +154,7 @@ Tier 3 and below: the rest, with the expectation we never run them unless they a
 
 Our target should be to understand every effect to approx 0.01 on the relevant spin density matrix parameters. 
 
-> Claude: Taken as: σ of each paired shift at most 0.0025, so that 0.01 is a 4σ effect and 95% of the rows without a true effect are bounded below 0.01. For ρ₀₀ from the one-point set that needs about 12M passing events per row (σ 0.0023; 4M gives 0.004), for Pythia and Herwig rows alike. For the other parameters and estimator sets the σ is not measured yet (the other sets are 1.2–2 times less precise at 400k), so the size of the second step is fixed after the error-scale pilot and step 1. Proposed: 4M first, then extend (plan 4.7; tier 1 at 12M 8 300–9 400 CPU-hours).
+> Claude: Taken as: σ of each paired shift at most 0.0025, so that 0.01 is a 4σ effect and 95% of the rows without a true effect are bounded below 0.01. For ρ₀₀ from the one-point set that needs about 12M passing events per row (σ 0.0023; 4M gives 0.004), for Pythia and Herwig rows alike. For the other parameters and estimator sets the σ is not measured yet (the other sets are 1.2–2 times less precise at 400k, one Vincia set 3.3 times), so the size of the second step is fixed after the error-scale pilot and step 1. Proposed: 4M first, then extend (plan 4.7; tier 1 at 12M 8 300–9 400 CPU-hours).
 
 
 Resolved category: I think we should at least generate some nominal MC for the resolved category. Please give a quick estimate also of the cost of running the full Tier 1 on the resolved category. 
