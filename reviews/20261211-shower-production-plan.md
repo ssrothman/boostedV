@@ -35,6 +35,8 @@ Suggested fix:
 - Generate about 3.7× the LHE (85M for 23M showered; a few hundred CPU-hours [E] at about 10 ms per event).
 - Correct the Herwig/Vincia stage-2 claim.
 
+> Claude: accepted. Plan 4.2: events are filtered on the hard-process pT(W_had) > 180 GeV before the shower, and all counts are events passing that cut (4.7, 6). The LHE rows of section 6 are now 15M (stage 1) and 75M (stage 2) semileptonic MadSpin events at 27% efficiency, or 4.8M and 24M vibegraph events. Herwig and Vincia at 24M are stated as sigma 0.0025, a bound of about 0.0075 (4.7). Pilot 5.8 measures the error scale on the new LHE before the counts are fixed.
+
 ## 2. "The correct nominal (the CMS default)" covers the shower only; the hard process is not put to the user, and it cannot change later
 Severity: major
 Status: open
@@ -51,6 +53,8 @@ What is missing:
 - The resolved category gets only "a smaller inclusive sample" (line 157). No shower variation is produced on it, so its shower systematics would need a rerun. That is a scope decision, and it is not listed.
 - The precision target that defines "matters" (δ = 0.005 at 3σ) and the pruning rule of item 3 are also the user's decisions, and neither is listed.
 
+> Claude: accepted. Section 1 lists what the production fixes for good; section 2 says the CMS hard process is Powheg hvq with the POWHEG veto and ours is not; 4.2 has route C (the CMS gridpack, feasibility not measured) and decision 2 puts LO against NLO to the user. New decisions 5 (the target delta and the pruning rule) and 7 (variations on an inclusive sample for the resolved category).
+
 ## 3. Pruning by significance at 4M is underpowered, and the rule for what happens to pruned or un-extended variations is missing
 Severity: major
 Status: open
@@ -66,6 +70,8 @@ Why that fails:
 - **Tier 2.** "Only after a pilot shows it runs and does something" has the same problem at pilot scale. A pilot of minutes to an hour (≲ 100k events, σ ≈ 0.02) sees only shifts above about 0.06.
 
 What the card needs: the pruning statistic, its threshold relative to δ, and what enters the final uncertainty for variations left at 4M.
+
+> Claude: accepted. 4.7 rewritten: stage 1 ranks and clears nothing (the 16% power is quoted); a standard set is extended whatever stage 1 shows; any other variation is extended when |shift| + 2 sigma exceeds 2 delta; a variation not extended is reported with its value and bound and enters no quadrature sum; stage-2 shifts are quoted from the stage-2 events alone, so the selection does not bias them. Tier 2 is redefined (head of section 3): a pilot only shows that a card runs and is technically sound, then the row enters stage 1 at full size; no judgement of size at pilot scale.
 
 ## 4. The EFT-reweighting recommendation has no support in the inputs, its validation cannot fail on what is untested, and its cost is missing
 Severity: major
@@ -100,6 +106,8 @@ Caveats dropped:
 - With a QCD-only original sample, the colour-singlet qq̄ → γ*/Z flow never occurs, so EW and four-quark operator effects are always showered with the octet flow.
 - The plan should state these conditions and name the coefficients they affect.
 
+> Claude: accepted; the recommendation is withdrawn. 4.2 now calls reweighting of MadSpin events unsupported (no measurement, unknown CPU, decays not established) and keeps it only as pilot 5.6 with your three discriminating checks and planted defects. The CPU argument against vibegraph is also withdrawn: route B costs about 560 CPU-h per 4M and 3 400 for 24M, a tenth of the production. 4.2 states the validity conditions (a)-(e) and which operators they affect most, and recommends deciding between A and B after pilots 5.1 and 5.6; decision 3 puts it to the user.
+
 ## 5. The format validation demands bit-for-bit equality that the recommended quantised format cannot give, and 4.3 lacks inputs the record code reads
 Severity: major
 Status: open
@@ -122,6 +130,8 @@ Missing inputs:
 - 4.3 stores the hard process from the LHE, but not the shower-level resonance copies (`Truth_*` "after recoil", `design_inputs.md` §1.2) or the weakly decaying B hadrons. The present ntuple has both, and the record code may read them (W matching, `ak4`).
 - If it does, the test will show it, but the content list should include them up front.
 
+> Claude: accepted. 4.5 Format: tolerance 1e-5 relative on continuous columns for float32, a bound on the fraction of discrete flips derived from the float32 step in the pilot and stated before the comparison, planted defect float16 momenta. 4.4 no longer says 'exactly'. 4.3 adds the shower-level resonance copies (Truth_*), the weakly decaying B hadrons, and the junction list.
+
 ## 6. "Weights against explicit runs" compares two different definitions, with an underpowered acceptance rule
 Severity: major
 Status: open
@@ -142,6 +152,8 @@ What the card needs:
 - a test with the statistical power to resolve it, shown to fail on a planted defect (for example the weight of the wrong group).
 
 The same applies to the Herwig weights (row at line 118). For those, `herwig_others.md` open check 2 (whether "Hard" covers the decay showers) is in no pilot.
+
+> Claude: accepted. 4.5 Weights: stored weights keep the CMS definition; explicit runs are separate variations and are not expected to agree; the machinery is tested in a matched pilot (compensation term off, threshold at its minimum) with tolerance delta/2 on a sample that resolves it; a weight with N_eff/N < 0.1 is unusable whatever the comparison says; planted defect the weight of another group. Pilot 5.3 adds the Herwig check (whether 'Hard' covers the decay showers).
 
 ## 7. The "union" omits entries the inputs rate large or unknown, and several medium ones that bear on the W jet
 Severity: major
@@ -166,6 +178,8 @@ Omitted, medium, with a direct W-jet argument:
 
 Each should be listed, with a tier and a reason when it is not proposed.
 
+> Claude: accepted; all listed. 3.5 CP2, CP4 (tier 1); 3.2 toy reconnection and the colour-flipped W (tier 2: hooks that have never run); 3.6 MECorrMode, UseMEForT2, dipole alpha_s, ClSmrLight/ClDirLight, charm clusters (tier 1), fission and mass measure (tier 2), BaryonicMesonic; 3.3 the ISR dampening as the LO analogue of hdamp (tier 1), ISR and MPI alpha_s (tier 2); 3.4 charm fragmentation (tier 1); 3.5 Vincia recoil option (tier 2); 3.1 FSR start scale (tier 1).
+
 ## 8. The pilot programme misses checks whose failure would waste or invalidate the production
 Severity: major
 Status: open
@@ -178,6 +192,8 @@ Missing checks:
 - **Herwig 7.2.3p2.** Section 2 says it "does not" lose momentum, from 0/300. The input expects 3–5 events at the 7.3.0 rate from nested runs that share events and a seed (`herwig_others.md` finding 2). Pilot 2 tests only 7.3.0; the recommended reference needs the same 10k test.
 - **Herwig and the writer.** Herwig 7.2.3p2 comes from LCG_106, which has ROOT 6.32.02 (`/cvmfs/sft.cern.ch/lcg/releases/LCG_106/ROOT/`). Inference: ROOT before 6.34 writes the pre-1.0 RNTuple, which ROOT 6.38 and uproot 5.7 do not read. The pilot job of pilot 8 must run the 7.2.3p2 chain into the writer and read the file back in the coffea container, which has not been tested (`design_inputs.md` §2.7).
 - **Event counts.** No pilot calibrates the shift error on the new LHE (item 1). The nominal and the reseed at 400k on the production LHE would.
+
+> Claude: accepted. Pilot 5.4: the 8.309 against 8.317 comparison at 4M before production with listChanged() and a decision rule, and 4.1 says 8.309 has no recoil-to-top. Pilot 5.1: a pass criterion for MadSpin fixed in advance (within 2 sigma of +0.0004 and more than 3 sigma from the MadEvent value), and the production configuration checked against LO at 1M. Pilot 5.2: the 10k momentum test on both Herwig versions, and the 7.2.3p2 chain into the writer read back in the coffea container (TTree as fallback). Pilot 5.8: error scale on the new LHE.
 
 ## 9. Tiers that contradict the inputs, and misstated entries
 Severity: minor
@@ -199,6 +215,8 @@ Misstated entries:
 - The `VariationFrag` weights cost no CPU and do not change the events (`design_inputs.md` §2.8, §3).
 - They are not stored unless the pilot closes (line 89). Storing them keeps the option open once the cause of the bad means is found.
 
+> Claude: accepted. 3.6 CH3 up/down and MPI off in tier 1 with the GEN-19-001 values; 3.5 Vincia FSR scale in tier 1; 4.1 'the 44 CMS groups (they contain the per-branching variations)'; 3.3 ISR PDF members tier 2 with the reason; 3.4 EvtGen as a separate CMS sample, tier 2; 3.2 the corrections split by W decay and top decay (skipFirstMECinResDecIDs); 4.1 the VariationFrag weights are stored in the nominal.
+
 ## 10. Re-hadronisation from the stored partons is claimed, not shown, and the recommended quantisation makes it less likely
 Severity: minor
 Status: open
@@ -215,6 +233,8 @@ What a re-hadronisation needs:
 
 What the card needs: either a pilot (re-hadronise 1k stored nominal events with the same settings and compare the hadron-level distributions) or the claim withdrawn.
 
+> Claude: accepted. 4.3 no longer claims re-hadronisation: the partons are for parton-level observables and labels; pilot 5.7 re-hadronises 1k stored nominal events and the capability is listed only if it passes. Partons are float32 with the junction list in the recommended content.
+
 ## 11. The output-format decision drops the option the input recommends
 Severity: minor
 Status: open
@@ -228,6 +248,8 @@ What the plan offers:
 - Section 7 offers only quantised or cones, without the reason or the cost of float32.
 - Float32 plus partons is about 15 kB per event: stage 1 about 3.6 TB, against 1.4 TB, out of 13 TB free.
 - "Vertex class" in 4.3 is undefined. The measured set D has no vertex, and set C's vertex costs 1.2 kB.
+
+> Claude: accepted. 4.3 recommends float32 (15 kB with partons) with quantisation as the fallback and says what quantisation loses; decision 4 offers both; section 6 gives both sizes and says that float32 for both stages does not fit responsibly in the group area. 'Vertex class' is dropped.
 
 ## 12. Budget arithmetic: Herwig count, records CPU, missing rows
 Severity: minor
@@ -250,6 +272,8 @@ Ranges and inconsistencies:
 
 Corrected stage 1: about 11 000–20 000 CPU-h, against 9 000–14 000.
 
+> Claude: accepted. Counts are now 48 Pythia, 5 Vincia, 26 Herwig (3.8); records at 25 ms per event for both stages; Herwig ranges not truncated; weights (oversampling) charged to the nominal only, as 4.1 says. Stage 1: 14 000-23 000 CPU-h; with stage 2: 25 000-42 000.
+
 ## 13. Pairing: the guard can pass by construction, and there is no rule for events lost in one sample only
 Severity: minor
 Status: open
@@ -265,6 +289,8 @@ Lost events:
 - Events skipped by the new time limit, or flagged by the momentum check in one sample only (Herwig 7.3: 1–2%, shower-dependent), are removed by a shower-level criterion. Removal biases the paired shift if the criterion correlates with the W jet.
 - The card should say whether flagged events are kept, dropped from both samples, or dropped from one.
 
+> Claude: accepted. 4.5 Pairing: the angles of each sample come from its own generator record, never through the LHE id; planted defect an id offset. 4.5 Lost events: skipped or flagged events are dropped from that sample and the nominal together for the paired shift, and their number and nominal-sample W-jet distributions are reported per variation.
+
 ## 14. The null test is one realisation
 Severity: minor
 Status: open
@@ -275,10 +301,14 @@ Why one sample is not enough:
 - One reseed sample gives one correlated vector of pulls. It cannot test whether the error scale is right: a pull width of 1 needs many independent replicas.
 - With per-LHE-chunk shifts (40 chunks per 400k), the distribution of the chunk pulls tests the bootstrap. A planted unpaired bootstrap should show a width far from 1.
 
+> Claude: accepted. 4.5 Null: per-LHE-chunk shifts of the reseed sample, pull width 1 within its uncertainty, planted defect an unpaired bootstrap.
+
 ## 15. Order of work puts the writer's known-answer test before its design check
 Severity: nit
-Status: open
+Status: resolved
 
 Where: plan section 8 (lines 255–256) against pilot 8.
 
 Pilot 8 runs the format test of the writer, but "design check of the writer and format by a fresh reviewer" comes after the pilots. The design check belongs before the writer is written.
+
+> Claude: fixed. Head of section 5 and section 8: the design check of the writer and format comes before the writer is written.

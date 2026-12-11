@@ -319,7 +319,7 @@ Per event: Pythia 25 ms (nominal with weights 50), CR tunes 45–60, Vincia 335,
 | LHE for stage 2 (20M more): A 75M / B 24M | 1 | 210 / 2 800 | 100 GB |
 | stage 2: nominal + 12 Pythia, 1 Vincia, 3 Herwig, 20M each | 17 | 2 100 + 1 900 + 4 800–10 000 | 5.1 TB (2.0 TB) |
 | records of stage 2 | 17 | 2 400 | 0.9 TB |
-Totals: stage 1 about 14 000–23 000 CPU-hours and 5.6 TB (2.8 TB quantised); with stage 2 about 25 000–41 000
+Totals: stage 1 about 14 000–23 000 CPU-hours and 5.6 TB (2.8 TB quantised); with stage 2 about 25 000–42 000
 CPU-hours and 11.7 TB (5.8 TB quantised). Herwig is 60–75% of the stage-1 CPU: each Herwig row dropped saves
 320–670 CPU-hours. The inclusive sample for the resolved category is not in the table (decision 7).
 Storage: the user EOS area has 60 GB free; the group area (`lpcpfnano`) has 13 TB free of 350 (96.2% used).
