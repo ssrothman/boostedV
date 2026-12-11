@@ -21,8 +21,10 @@ Inputs: the catalogues `shower_production/pythia_vincia.md`, `herwig_others.md`,
 1. A **minimal** set of variations to start work with (tier 1), on hard-process events we trust, then the expanded
    set (tier 2); everything else is listed and run only as a spot check (tier 3).
 2. **Target: every effect understood to about 0.01 on the spin-density-matrix parameters.** Operationally: the
-   uncertainty of each paired shift is at most 0.0035, so that a shift of 0.01 is seen at about 3σ and a shift
-   compatible with zero is bounded below 0.01 at 95% (|shift| + 2σ).
+   uncertainty σ of each paired shift is at most 0.0025. A shift of 0.01 is then a 4σ effect, and a variation
+   with no true effect gets a bound |shift| + 2σ below 0.01 in 95% of the cases. The bound of a row is always
+   |shift| + 2σ. The event counts below reach this σ for ρ₀₀ from the one-point set on the jet axis, the only
+   quantity whose σ is measured; for the other parameters and estimator sets pilot 5.6 measures it first.
 3. Outputs from which any observable can be recomputed without a re-shower: the particles, the hard process,
    every weight (shower, scale, PDF, EFT), and the provenance to regenerate a lost file.
 
@@ -37,8 +39,9 @@ the nominal's settings including its weight controls, the stored content.
   (MadEvent's decay chain: −0.0020). MadEvent's artifact is removed by a gridpack or larger refine iterations; its
   mechanism is not identified, and neither MadSpin nor vibegraph shares the code.
 - **Powheg hvq** (the CMS gridpack) runs here, but its own top decays miss LO by +0.0024 ± 0.00015 in the
-  wrong-helicity population. NLO production moves the kinematic-truth ρ₀₀ of the boosted W by −0.0026 ± 0.0004:
-  below the target. Per-event k-factors from Powheg for MadGraph events are not possible.
+  wrong-helicity population. NLO production moves the kinematic-truth ρ₀₀ of the boosted W by −0.0026 ± 0.0004
+  (up to half of it possibly from the different mass inputs): below the target at the hard-process level. The
+  effect of the Powheg emission on the showered W jet is not judged. Per-event k-factors from Powheg for MadGraph events are not possible.
 - **EFT weights on shared LHE events work**: the MadGraph standalone of the SMEFTsim process reproduces vibegraph's
   exact weights to 6×10⁻⁸ and costs 0.29 s per event for the 86 hypotheses. vibegraph is not needed as the
   generator. Its duplicates and the doubled Herwig cross section are not bugs.
@@ -53,8 +56,10 @@ the nominal's settings including its weight controls, the stored content.
   variations come from MadGraph's systematics weights at generation, not from the shower.
 - **Pre-hadronisation partons** stored with the right selection reproduce a hadronisation-off run (193 of 200
   events identical): no separate sample.
-- **Scale**: σ of a paired ρ₀₀ shift is 0.004 at 4M events passing the W cut for Pythia rows and [E] 0.006 for
-  Herwig and Vincia rows; at 12M, 0.0023 and [E] 0.0035.
+- **Scale**: σ of a paired ρ₀₀ shift (one-point set, jet axis) is 0.012 at 400k events passing the W cut for
+  Pythia, Herwig and Vincia rows alike (corrected benchmark, journal WP3a): 0.004 at 4M and 0.0023 at 12M. Other
+  estimator sets are less precise at 400k (0.014–0.025; they would have 0.0026–0.0046 at 12M), and the other
+  parameters are not measured.
 
 ## 3. The variations, in three tiers
 "How": W = a weight in the nominal run or the LHE, R = a separate shower of the nominal's LHE events, P = new
@@ -68,7 +73,7 @@ is read. Tier **3**: not run unless tiers 1 and 2 call for a spot check.
 | P1 | reseed | R | null control of the paired errors |
 | P2 | recoil to b (the CMS default) | R | consistency with the full simulation; measured +0.016 |
 | P3 | recoil to W (`weightRF = 0`) | R | the variation the Pythia authors suggest against recoil-to-top |
-| P4, P5 | FSR μ_R ×½, ×2 as explicit runs | R | the full variation, including the soft emissions the weights skip |
+| P4, P5 | FSR μ_R ×½, ×2 as explicit runs | R | vary the emissions below the weights' threshold too. Not symmetric: for CP5 the ×½ run also raises the shower cutoff from 0.535 to 1.07 GeV (emissions between are removed, not varied); the ×2 run keeps it |
 | P6, P7 | CR1 (QCD-inspired), CR2 (gluon move) | R | colour reconnection; CR2 measured −0.031 ± 0.012 at 400k |
 | P8 | early resonance decays on | R | the only setting in which reconnection touches the W decay products |
 | P9, P10 | CP5 up, down | R | the CMS underlying-event variation of the tune (MPI and reconnection range) |
@@ -82,7 +87,7 @@ Weights, at no extra sample:
 - in the LHE: the 7-point μ_R, μ_F scales and the PDF members (section 4.2); the 86 EFT hypotheses;
 - in H0: Herwig's shower-scale weights if the reader passes pilot 5.3.
 
-### 3.2 Tier 2 (the expanded set, [E] 20 samples)
+### 3.2 Tier 2 (the expanded set, [E] 18 samples)
 | Sample | How | Note |
 |---|---|---|
 | early resonance decays with CR1, with CR2 | R | −0.6 and −1.3 charged particles in the W cone with the default and the gluon-move model |
@@ -92,7 +97,6 @@ Weights, at no extra sample:
 | matrix-element correction off in the W decay only | R | one diagnostic; the full on/off matrix is dropped |
 | FSR α_s at the value jet data prefer (0.14) | R | overlaps FSR ×½; kept as the data-driven point |
 | g→qq̄ kernel option 1 | R | the one documented alternative (charge flow) |
-| ISR off; MPI off | R | cheap diagnostics; cannot be emulated from stored labels |
 | Vincia with CP5 hadronisation | R | separates Vincia's shower from its tune |
 | Pythia 8.309 with the CMS card | R | the CMS program version itself, if it can be built here |
 | Herwig: Plain reconnection with the CH3 parameters; reconnection off | R | Herwig colour reconnection (Baryonic is the default) |
@@ -101,14 +105,18 @@ Weights, at no extra sample:
 | Powheg hvq without decays, decayed by MadSpin, with the POWHEG veto | P | NLO production; needs its own pilot (untested) |
 
 ### 3.3 Tier 3 (spot checks only)
-From the review: `phiPolAsym`; spin correlations in the Herwig shower; hadronisation-parameter reruns (Pythia and
+Every entry of the catalogues and of the third version of this plan that is not in 3.1 or 3.2 is tier 3; the
+main ones, with the reason:
+
+From the review: ISR off and MPI off (cheap, and they cannot be emulated from stored labels, but the review
+doubts their use; decision 9); `phiPolAsym`; spin correlations in the Herwig shower; hadronisation-parameter reruns (Pythia and
 Herwig); CP1–CP4; weights on MPI showers; Herwig evolution schemes; MPI and ISR settings beyond the ISR scale
 weights; ISR dampening (±0.1 charged particles); Monash and Vincia variations.
 From the studies: the shower cutoff (not coherent without a retune; Pythia and Herwig); FSR start scale in decays
 (no setting moves it); `recoilRFUseParents` (no effect); `forceResonance` (−0.13 ± 0.22); global recoil; toy
 reconnection and the colour-flipped W (worst cases, disfavoured by data, outside any total); g→qq̄ scale; Herwig
 colour partner (`Maximum` is untuned and disfavoured), `ScaleChoice`, POWHEG-style decays (weight problems),
-Herwig 7.2.3; b fragmentation, popcorn, ropes, Bose–Einstein, EvtGen; top mass and widths; Sherpa and other
+Herwig 7.2.3, `MECorrMode` and `UseMEForT2`, the dipole shower's α_s, Herwig MPI off; b fragmentation, popcorn, ropes, Bose–Einstein, EvtGen; top mass and widths; Sherpa and other
 programs (on hold).
 
 ## 4. The production (method card)
@@ -135,15 +143,18 @@ programs (on hold).
 - **PDF**: generated with NNPDF3.1 NNLO (LHAPDF 325300, the CMS Run 3 set), with its 100 Hessian members and the
   two α_s members, and the 7-point scale variations, as MadGraph systematics weights (`use_syst`; they survive
   MadSpin to 10⁻⁸). The existing LHE (NNPDF2.3 LO, no weights) is not reused.
-- **EFT weights**: the 86 hypotheses by the standalone matrix element of the full 2 → 6 process, on every
+- **EFT weights**: the 86 hypotheses by the standalone matrix element of the tt̄ decay chain (production and
+  both decays; the zero-width argument holds because every diagram has both top propagators), on every
   event of the nominal's LHE (0.29 s per event; top width set to zero in the standalone, without which the ratios
   are off by up to 1.2×10⁻³). Limits of weights on showered SM events, stated with every EFT result: the rate
-  carries a width factor for the operators in the decay (correctable per hypothesis); the colour flow stays SM
+  carries a width factor for the operators in the decay (correctable per hypothesis) and the Breit–Wigner line
+  shape of the top stays SM; the colour flow stays SM
   (C_tG, and the colour-singlet four-quark operators in about 1% of the events at c = 1); the shower's
   matrix-element corrections stay SM (order α_s of the operator's effect, not measured). Route A has no
   electroweak tt̄ production (0.07% of the rate, 0.1% boosted): the linear terms of the singlet four-quark
   operators are then evaluated on QCD-sampled events.
-- **Resolved category**: a second LHE sample without the W filter, same settings (section 6).
+- **Resolved category**: a second LHE sample without the pT(t) cut and without the W filter, otherwise the same
+  settings (section 6).
 
 ### 4.3 Outputs
 Per event, written by the C++ generator program, one file per job, on EOS (group area):
@@ -155,13 +166,15 @@ Per event, written by the C++ generator program, one file per job, on EOS (group
 - truth, identical in definition for every program: (i) the hard process as in the LHE record, before any shower
   (t, W, b, decay products; the reference of ρ and of the pairing guard); (ii) the last copy of t, W and b before
   their decay or hadronisation, after all shower recoil, with the program's own status in the file header;
-- the weakly decaying B hadrons, the LHE event id (chunk, index), all weights with names, a momentum-conservation
+- the weakly decaying B hadrons, the LHE event id (chunk, index; written into each LHE event by the reordering
+  pass and read back by every program, never counted: Herwig drops about one event in 2000 and reads the next),
+  all weights with names, a momentum-conservation
   flag; per file: schema and code versions, settings file and hash, seed, LHE chunk.
 Herwig and Vincia through the same writer. Precision: float32 (11.8 kB per event; +3.4 kB for the partons of the
 nominal); quantised as in MiniAOD (4.5 kB) is the fallback (decision 4).
 
 ### 4.4 Prediction
-- CMS recoil default minus nominal: +0.016 ± 0.004 in ρ₀₀. CR2: about −0.03. Herwig, Vincia and the estimator
+- CMS recoil default minus nominal: +0.016 ± 0.004 in ρ₀₀. CR2: about −0.03. Herwig and the estimator
   dependence as in the corrected benchmark (journal, WP3a).
 - Charged particles within ΔR 0.8 of the W (nominal 22.5): FSR ×½ +1.26, early resonance decays −0.6.
 - Unknown, to be measured: recoil to W in ρ₀₀, early resonance decays in ρ₀₀, CP5 up and down on the new nominal,
@@ -173,15 +186,21 @@ nominal); quantised as in MiniAOD (4.5 kB) is the fallback (decision 4).
   against an independent float32 emulation. Planted defects: float16 momenta, a dropped particle class, an event
   id offset by one.
 - **Pairing and truth.** `records.checkPairing` on every sample, with the hard-process angles read from each
-  sample's own generator record. Planted defect: an id offset.
+  sample's own generator record. Planted defects: an id offset; a dropped event in the middle of a chunk. The
+  after-shower truth, per program: the W equals the sum of its final decay products, the top equals its b, its W
+  and the radiation of the decay, and with the shower off it equals the hard-process truth. Planted defect: the
+  first copy taken instead of the last.
 - **Line order.** Every LHE file W-first; Herwig momentum flag 0 in the pilot. Planted defect: a b-first file
   (must be flagged at 1.6%).
 - **Lost events.** Events skipped or flagged in any sample are dropped from that sample and the nominal together,
   and counted per variation.
-- **Weights.** PDF and scale weights: the central weight is 1 and the member sum rule holds; the cross-section
-  uncertainty reproduces +2.3/−2.2%. EFT weights: the SM point gives 1, and the ρ₀₀ slope in C_tW reproduces the
-  analytic +0.0608. Shower weights: a weight with N_eff/N below 0.1 is declared unusable. Planted defects: a
-  shifted member index; the physical top width in the standalone.
+- **Weights.** PDF and scale weights: the Hessian uncertainty of the cross section recomputed from the stored
+  member weights with the LHAPDF formula equals the value MadGraph prints for the same events. Planted defects:
+  a shifted member index; the replica formula instead of the Hessian one. EFT weights: all 86 ratios from the
+  production code (its LHE parsing and parameter card included) against vibegraph's exact weights, event by
+  event, on the reference file of `answers_hardprocess.md` §6, within 10⁻⁶; and the ρ₀₀ slope in C_tW against the
+  analytic +0.0608. Planted defects: the physical top width in the standalone (seen at 1.2×10⁻³); two hypothesis
+  labels swapped. Shower weights: a weight with N_eff/N below 0.1 is declared unusable.
 - **Null.** Reseed minus nominal by LHE chunk: pulls of width 1. Planted defect: an unpaired bootstrap.
 - **Stable particles.** Identical lists of stable species in the Pythia and Herwig files (Vincia with tier 2).
 
@@ -193,10 +212,12 @@ tested prototype of `answers_hardprocess.md` §6), the Herwig weight reader.
 
 ### 4.7 Steps, and what each can claim
 Event counts are events passing the hard-process W cut.
-- **Step 1: tier 1 at 4M.** σ of a ρ₀₀ shift 0.004 (Pythia rows) and [E] 0.006 (Herwig rows). Enough to start
-  work and to see the large effects (0.016, 0.03); a null result is bounded at 0.012–0.018 only.
-- **Step 2: tier 1 extended to 12M.** σ 0.0023 and [E] 0.0035: the target of section 1 for every tier-1 row.
-  Extensions add files; nothing is rewritten.
+- **Step 1: tier 1 at 4M.** σ of a ρ₀₀ shift 0.004 for every row. Enough to start work and to see the large
+  effects (0.016, 0.03); a measured zero is bounded at 0.008, and only about 40% of the rows without a true
+  effect get a bound below 0.01.
+- **Step 2: tier 1 extended to 12M.** σ 0.0023: the target of section 1 for ρ₀₀ from the one-point set. Whether
+  12M is also enough for the other parameters and estimator sets is decided by pilot 5.6 and by step 1 itself;
+  the size of step 2 is fixed after them. Extensions add files; nothing is rewritten.
 - **Tier 2** after step 1 is read, at the size the target needs (12M unless pilot 5.6 changes the error scale).
 - A systematic total uses only rows at the target size.
 
@@ -208,12 +229,14 @@ Local runs or a few condor jobs each. The writer and format get a design check b
 3. **Weights.** The nominal's weight groups listed and matched to names; N_eff/N per group on 400k; Herwig's
    shower-scale weights against an explicit run (do they cover the t and W decay showers).
 4. **Cards that have not run as they will** (before tier 2; none is in tier 1). Vincia with its default tune;
-   Herwig Plain reconnection with CH3 parameters; the TheP8I tune mapping (two settings unverified: the
-   reconnection mode and the width parameter), against the tune paper's own validation plots.
-5. **EFT weights on the production LHE.** The checks of 4.5 at 100k events, and an injected truth: reweighted SM
-   events against a sample generated at C_tW = 1 with the width recomputed, in ρ, m_tt̄ and pT(t).
-6. **Error scale.** Nominal and reseed at 400k on the production LHE: σ per event for every parameter against
-   the 0.004-at-4M assumption; a Herwig row against H0; and the open point of `answers_herwig.md` (its reseed
+   Herwig Plain reconnection with CH3 parameters; the TheP8I tune mapping (unverified: `CRmode 1`, `CRlambdaForm` at its
+   default, the paper's μ² mapped to `InvRadius`, the evolution scheme, which the paper does not state, and the
+   tune's PDF, CT14LO, against ours), against the tune paper's own validation plots.
+5. **EFT weights on the production LHE.** The checks of 4.5, and an injected truth: reweighted SM events against
+   a sample generated at C_tW = 1 by the same chain (MadGraph with SMEFTsim, MadSpin decays, the same masses and
+   input scheme, the width recomputed), in ρ, m_tt̄ and pT(t), at 100k events each.
+6. **Error scale.** Nominal and reseed at 400k on the production LHE: σ per event for every parameter and
+   estimator set against the 0.004-at-4M assumption; a Herwig row against H0; and the open point of `answers_herwig.md` (its reseed
    pulls of rms 1.9 on the one-point moment, against 1.06 in our benchmark) resolved with `shiftWithError`.
 
 ## 6. Budget [E]
@@ -225,30 +248,36 @@ Per event: Pythia 25 ms (nominal with weights 50, CR tunes 55), Vincia 335, Herw
 | LHE, 4M passing, with weights; EFT weights | 1 | 80 + 320 | 10 GB |
 | tier 1, step 1 (4M): 11 Pythia, 2 Herwig | 13 | 400 + 1 550–1 900 | 0.63 TB (0.24 TB) |
 | records of step 1 | 13 | 360 | 0.14 TB |
-| **step 1 total** | | **2 700–3 100** | **0.8 TB (0.4 TB)** |
+| **step 1 total, pilots included** | | **2 900–3 200** | **0.8 TB (0.4 TB)** |
 | step 2 (to 12M): the same, 8M more | 13 | 5 400–6 100 | 1.5 TB (0.75 TB) |
-| **tier 1 at the target** | | **8 100–9 200** | **2.3 TB (1.15 TB)** |
-| tier 2 at 12M: 10 Pythia, 2 Vincia, 7 Herwig, 1 Powheg | 20 | 12 000–19 000 | 3.5 TB (1.7 TB) |
-| resolved category, nominal only, 4M inclusive | 1 | 110 (430 with EFT weights) | 60 GB |
-| resolved category, full tier 1 at 4M / at 12M | 13 | 2 700–3 100 / 8 100–9 200 | 0.8 TB / 2.3 TB |
+| **tier 1 at 12M** | | **8 300–9 400** | **2.3 TB (1.15 TB)** |
+| tier 2 at 12M: 8 Pythia, 2 Vincia, 7 Herwig, 1 Powheg (with [E] 400–600 for the MadSpin decays of about 150M events; the running pilot measures it) | 18 | 12 000–19 500 | 3.2 TB (1.5 TB) |
+| resolved category, nominal only, 4M inclusive (no pT(t) cut, no W filter) | 1 | 110 (430 with EFT weights) | 60 GB |
+| resolved category, full tier 1 at 4M / at 12M | 13 | 2 700–3 100 / 8 100–9 200 (no pilots) | 0.8 TB / 2.3 TB |
 
 Herwig is about 60% of the tier-1 CPU (the dipole shower alone 1 200 CPU-hours per 4M). The error scale of the resolved category is not known (no estimator has been
 benchmarked there), so its event counts are placeholders equal to the boosted ones.
 Storage: the user EOS area is at 97.5% (50 GB free); the group area (`lpcpfnano`) had 13 TB free of 350. Tier 1
-at the target in float32 takes 2.3 TB of it. `eosquota` is checked before each step.
+at 12M in float32 takes 2.3 TB of it. `eosquota` is checked before each step.
 
 ## 7. Decisions that are the user's
 1. **The tier-1 list** of 3.1: fixed by the user (2026-12-11). Still open: whether the explicit FSR runs (P4,
-   P5) stay next to the FSR weights.
+   P5) stay next to the FSR weights, given that the ×½ run also raises the shower cutoff (3.1).
 2. **Hard process**: route A (MadGraph LO with MadSpin decays), with NLO production as a tier-2 sample.
-3. **PDF**: NNPDF3.1 NNLO (325300) as the generation PDF with its members as weights.
-4. **Content and precision**: float32 full events (2.3 TB for tier 1 at the target) or quantised (1.15 TB);
+3. **PDF**: NNPDF3.1 NNLO (325300, the CMS Run 3 set) as the generation PDF with its members as weights; and
+   whether NNPDF4.0 (331100) and PDF4LHC21, which CMS also carries, are stored as further weight sets (about 1 kB
+   per LHE event each).
+4. **Content and precision**: float32 full events (2.3 TB for tier 1 at 12M) or quantised (1.15 TB);
    partons in the nominal only.
 5. **Steps**: step 1 at 4M now and step 2 to 12M after it is read (proposed), or 12M at once.
 6. **Resolved category**: the nominal at 4M with step 1 (proposed); further rows after its error scale is known.
 7. **Storage**: the group EOS area for these files.
 8. **Herwig bug**: whether to report it to the Herwig authors (a draft can be written from
    `answers_herwig.md` §1; nothing has been sent).
+9. **Two readings of the review**, taken as follows unless corrected: hadronisation-parameter reruns ("save that
+   rabbit hole for later") are tier 3, with only the ±1–3% weights in tier 1, although published practice rates
+   hadronisation parameters as the main gap for a charge-flow observable (tier 2 is the alternative); ISR off
+   and MPI off ("not sure we need" them) are tier 3.
 
 ## 8. Order of work
 User approval → design check of the writer, format and LHE chain → pilots of section 5 → LHE production →

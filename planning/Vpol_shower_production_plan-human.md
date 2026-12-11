@@ -18,7 +18,7 @@
 Pythia FSR shower:
 
  - Why do we need separate FSR runs (ie vs just using the weights)? 
-    > Claude: The weights and a run are different variations: the weights leave emissions below the threshold (2.4 GeV with CMS's controls) unvaried and include a compensation term, so ×½ gives +0.80 charged particles in the W cone as a weight and +1.26 as a run. With those two differences removed the weight reproduces the run (−1.36 ± 0.22 against −1.61 ± 0.09 for ×2). Tier 1 keeps the two runs and the weights; if you prefer the weights alone to start with, the runs move to tier 2 (decision 1). `shower_production/answers_pythia.md` §2.
+    > Claude: The weights and a run are different variations: the weights leave emissions below the threshold (2.4 GeV with CMS's controls) unvaried and include a compensation term, so ×½ gives +0.80 charged particles in the W cone as a weight and +1.26 as a run. With those two differences removed the weight reproduces the run (−1.36 ± 0.22 against −1.61 ± 0.09 for ×2). Tier 1 keeps the two runs and the weights. One caveat on the runs: for CP5 the ×½ run also raises the shower cutoff from 0.535 to 1.07 GeV, so it removes the softest emissions where the ×2 run does not; if you prefer the weights alone to start with, the runs move to tier 2 (decision 1). `shower_production/answers_pythia.md` §2.
  - What might we learn from the per-branching FSR? Is it physically meaningful/realistic? 
     > Claude: Which branching carries the scale dependence: q→qg carries about 70% of the ×½ shift in the W cone (85% in the decay showers), as CMS found in TOP-20-008. Physically meaningful as a decomposition, free in CPU (they are among the 44 CMS weight groups). The non-singular-term weights are probably inert where matrix-element corrections act (inference). `shower_production/answers_pythia.md` §5.
  - Is it coherent to change the shower cutoff without retuning everything else? Maybe we demote this?
@@ -52,23 +52,23 @@ Pythia recoil, decays, corrections:
 Pythia: ISR, MPI, beam, color reconnection
 
  - I think we do need PDF variations. We should figure out how to get them (CMSSW does this). And we should make sure to use the correct up-to-date PDF set
-    > Claude: From MadGraph's systematics weights at generation (`use_syst`): they survive MadSpin (checked to 10⁻⁸) but cannot be added to existing LHE. CMS Run 3 uses NNPDF3.1 NNLO (LHAPDF 325300; +2.3/−2.2% on σ); our LHE was NNPDF2.3 LO. The plan regenerates with 325300 and stores its 100 members, the two α_s members and the 7-point scales (plan 4.2; decision 3). Cost 9 ms per generated event. `shower_production/answers_pythia.md` §4.
+    > Claude: From MadGraph's systematics weights at generation (`use_syst`): they survive MadSpin (checked to 10⁻⁸) but cannot be added to existing LHE. CMS Run 3 uses NNPDF3.1 NNLO (LHAPDF 325300; +2.3/−2.2% on σ); our LHE was NNPDF2.3 LO. The plan regenerates with 325300 and stores its 100 members, the two α_s members and the 7-point scales (plan 4.2). NNPDF4.0 and PDF4LHC21, which CMS also carries, can be stored as further weight sets at about 1 kB per event each (decision 3). Cost 9 ms per generated event. `shower_production/answers_pythia.md` §4.
  - What is this ISR dampening? I'm guessing we can demote (expect ISR effects to be very small)
     > Claude: The Pythia analogue of hdamp: it damps ISR above the hard scale. ±0.1 charged particles in the W cone, 82–89% of events identical. Tier 3. `shower_production/answers_pythia.md` §14.
  - A hadronization off variation seems useful (although I guess it's just covered if we save the pre-hadronization partons in the nominal sample right?), but I'm not sure we need to toggle off ISR, MPI
-    > Claude: Right: stored partons with the correct selection reproduce a hadronisation-off run (193 of 200 events identical, the rest explained), so no sample; the selection of the prototype was the wrong one. ISR-off and MPI-off cannot be emulated from labels (the evolution is interleaved); they are cheap and sit in tier 2 as diagnostics. `shower_production/answers_pythia.md` §15.
+    > Claude: Right: stored partons with the correct selection reproduce a hadronisation-off run (193 of 200 events identical, the rest explained), so no sample; the selection of the prototype was the wrong one. ISR-off and MPI-off cannot be emulated from labels (the evolution is interleaved); given your doubt they are in tier 3 (decision 9). `shower_production/answers_pythia.md` §15.
  - I think the MPI/ISR settings can be low-priority (beyond the basic ISR scale variations) as we expect very small impact
     > Claude: Done: tier 3; the ISR scale weights are in the nominal.
 
 Pythia: hadronization/decays
 
  - Lets demote hadronization reruns with tweaked parameters out of tier 1. We can save that rabbit hole for later 
-    > Claude: Done: tier 3. The hadronisation weights at ±1–3% are stored in the nominal at no cost.
+    > Claude: Tier 3, with the hadronisation weights at ±1–3% stored in the nominal at no cost. If "for later" meant tier 2, say so (decision 9): published practice rates these parameters as the main gap for a charge-flow observable.
 
 Pythia: tunes/showers
 
  - I think an alt tune might be a good idea, and Monash would be sound. But I don't think we need the monash variations
-    > Claude: Monash is in tier 2 (your later decision) without variations. Its hadronisation is identical to CP5's; it differs in FSR α_s (about CP5 with μ_R ×½), PDF, MPI and reconnection range, so it overlaps the FSR-up variation and `shower_production/answers_pythia.md` §16.
+    > Claude: Monash is in tier 2 (your later decision) without variations. Its hadronisation is identical to CP5's; it differs in FSR α_s (about CP5 with μ_R ×½), PDF, MPI and reconnection range, so it overlaps the FSR-up variation. `shower_production/answers_pythia.md` §16.
  - Lets hold off on the CPN tunes 
     > Claude: Done: tier 3.
  - I think MPI shower weights can be demoted
@@ -97,7 +97,7 @@ Herwig:
  - Dipole shower (with the appropriate tune for an apples-to-apples) is a good idea
     > Claude: Tier 1. The card runs (2000 events, none flagged, 1.1 s per event, three times the angular-ordered shower). Caveat: its tune is the 7.2 dipole tune on top of the 7.3 cluster model, so it is not fully apples to apples. `shower_production/answers_herwig.md` §6.
  - If we can get the tune for angular-order + lund hadronization, that would be another good idea
-    > Claude: A tune exists (Divisova et al., arXiv:2509.02348) and the card runs, but our mapping of it is a draft with two settings unverified. Tier 2 (your later decision), after pilot 5.4 verifies the mapping. `shower_production/answers_herwig.md` §7.
+    > Claude: A tune exists (Divisova et al., arXiv:2509.02348) and the card runs, but our mapping of it is a draft with five points unverified (plan, pilot 5.4). Tier 2 (your later decision), after pilot 5.4 verifies the mapping. `shower_production/answers_herwig.md` §7.
 
 Other programs: I think we hold off for now
 
@@ -131,7 +131,7 @@ Outputs:
  - Do we need to store the detailed hadronization history? I imagine we could save a lot of space if we do not...
     > Claude: No history is stored. Per particle there are two small integers (its string or cluster, and the parton system behind it) inside the 11.8 kB per event; the partons entering hadronisation (+3.4 kB) only in the nominal. The real lever on space is the precision: 4.5 kB per event quantised as in MiniAOD (decision 4).
  - We should make sure our truth information is consistent between all programs (ie before/after PS recoil, ...)
-    > Claude: Two levels, defined identically for every program (plan 4.3): the hard process as in the LHE record, before any shower (the reference of ρ and of the pairing guard), and the last copy of t, W and b after all recoil. The first is checked to agree between programs event by event (plan 4.5).
+    > Claude: Two levels, defined identically for every program (plan 4.3): the hard process as in the LHE record, before any shower (the reference of ρ and of the pairing guard), and the last copy of t, W and b after all recoil. The first is checked to agree between programs event by event, the second by closure tests in each program (plan 4.5).
  - We probably only need to store the pre-hadronization partons in the nominal sample
     > Claude: Done: nominal only.
 
@@ -141,11 +141,11 @@ I think we should restructure the staging as follows:
 
 Tier 1: A subset of today's tier 1 (modulo the above comments) which establishes a ***minimal*** set of variations that we can start work with. This probably includes only:
 
-> Claude: As you then fixed it (plan 3.1), 13 samples: Pythia nominal, reseed, recoil to b (CMS), recoil to W, FSR ×½ and ×2 runs, CR1, CR2, early resonance decays, CP5 up and down; Herwig nominal and the dipole shower with its tune. Vincia, Monash, the Herwig reconnection sample and Lund after Herwig are in tier 2. All weights (FSR global and per branching, ISR, hadronisation, PDF, scales, EFT) ride on the nominal. First at 4M passing events: 2 700–3 100 CPU-hours and 0.8 TB.
+> Claude: As you then fixed it (plan 3.1), 13 samples: Pythia nominal, reseed, recoil to b (CMS), recoil to W, FSR ×½ and ×2 runs, CR1, CR2, early resonance decays, CP5 up and down; Herwig nominal and the dipole shower with its tune. Vincia, Monash, the Herwig reconnection sample and Lund after Herwig are in tier 2. All weights (FSR global and per branching, ISR, hadronisation, PDF, scales, EFT) ride on the nominal. First at 4M passing events: 2 900–3 200 CPU-hours with the pilots, and 0.8 TB.
 
 Tier 2: The remainder of today's tier 1 (modulo the above comments) with the expanded set of variations to fully cover and understand all of the possible systematics 
 
-> Claude: Plan 3.2: 20 samples.
+> Claude: Plan 3.2: 18 samples.
 
 Tier 3 and below: the rest, with the expectation we never run them unless they are needed as spot checks based on what we learn from tiers 1 and 2. 
 
@@ -154,9 +154,9 @@ Tier 3 and below: the rest, with the expectation we never run them unless they a
 
 Our target should be to understand every effect to approx 0.01 on the relevant spin density matrix parameters. 
 
-> Claude: Taken as: σ of each paired shift at most 0.0035, so that 0.01 is a 3σ effect and a null result is bounded below 0.01. That needs about 12M passing events per row (σ 0.0023 Pythia, [E] 0.0035 Herwig and Vincia); 4M gives 0.004 and 0.006. Proposed: 4M first, then extend to 12M (plan 4.7; tier 1 at the target 8 100–9 200 CPU-hours).
+> Claude: Taken as: σ of each paired shift at most 0.0025, so that 0.01 is a 4σ effect and 95% of the rows without a true effect are bounded below 0.01. For ρ₀₀ from the one-point set that needs about 12M passing events per row (σ 0.0023; 4M gives 0.004), for Pythia and Herwig rows alike. For the other parameters and estimator sets the σ is not measured yet (the other sets are 1.2–2 times less precise at 400k), so the size of the second step is fixed after the error-scale pilot and step 1. Proposed: 4M first, then extend (plan 4.7; tier 1 at 12M 8 300–9 400 CPU-hours).
 
 
 Resolved category: I think we should at least generate some nominal MC for the resolved category. Please give a quick estimate also of the cost of running the full Tier 1 on the resolved category. 
 
-> Claude: Proposed: the nominal at 4M inclusive events with step 1 (110 CPU-hours, 60 GB; 430 with EFT weights). The full tier 1 on it costs the same as for the boosted category per event: 2 700–3 100 CPU-hours and 0.8 TB at 4M, 8 100–9 200 and 2.3 TB at 12M. Caveat: no estimator has been benchmarked in the resolved category, so the events it needs for 0.01 are not known; the nominal sample is what will tell (plan 6, decision 6).
+> Claude: Proposed: the nominal at 4M inclusive events (no pT(t) cut, no W filter) with step 1 (110 CPU-hours, 60 GB; 430 with EFT weights). The full tier 1 on it costs the same as for the boosted category per event: 2 700–3 100 CPU-hours and 0.8 TB at 4M, 8 100–9 200 and 2.3 TB at 12M. Caveat: no estimator has been benchmarked in the resolved category, so the events it needs for 0.01 are not known; the nominal sample is what will tell (plan 6, decision 6).
