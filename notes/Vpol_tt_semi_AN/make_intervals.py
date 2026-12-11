@@ -44,6 +44,13 @@ NREP = 300
 COLUMNS = mp.COLUMNS          # record columns of data(), a subset of make_precision's (records.setColumns)
 
 
+def stage(what, t0=[]):
+    """Progress line with the CPU time since the first call (where a slow job spends its time)."""
+    import time
+    t0.append(time.process_time())
+    print('[%7.0f s] %s' % (t0[-1] - t0[0], what), flush=True)
+
+
 def gridFor(poi, t0, sigma):
     lo, hi = intervals.physicalRange(poi)
     c = t0[polar.THETA.index(poi)]
@@ -78,6 +85,7 @@ def frequentist(S, poi, nToys, rng, points=None, values=None):
     model, fixed = S['model'], S['fixed']
     grid = np.asarray(values, dtype=float) if values is not None else gridFor(poi, S['t0'], S['sTot'][poi])
     qObs, tBest = model.profileQ(S['asimov'], poi, grid, fixed)
+    stage('observed q on the Asimov data; fits %s' % dict(intervals.STATS))
     toyQ = []
     for i, v in enumerate(grid):
         if points is not None and i not in points:
@@ -89,6 +97,7 @@ def frequentist(S, poi, nToys, rng, points=None, values=None):
         except RuntimeError:                   # no physical fit at this value: the value is left untested
             toyQ.append(np.full(nToys, np.nan))
             continue
+        stage('%s grid %d/%d: fit at the value; fits %s' % (poi, i + 1, len(grid), dict(intervals.STATS)))
         toyQ.append(intervals.profileToys(model, S['toyModels'], tv, poi, v, nToys, rng, S['cData'], fixed))
         print('%s grid %d/%d: %.1f s for %d toys; fits %s' % (poi, i + 1, len(grid), time.time() - start, nToys,
                                                                dict(intervals.STATS)), flush=True)
@@ -306,9 +315,12 @@ def main():
         rng = np.random.default_rng([seed, a.points[0]] if a.points else [
             seed, 1000 + int(round(1000 * abs(a.values[0]))), int(a.values[0] < 0)] if a.values else seed)
     rec.setColumns(COLUMNS)
+    stage('start')
     G, th, ph, w, r0 = data(a.samples, a.ch)
+    stage('records read')
     free = CONFS[a.conf]
     S = setup(G[a.conf], th, ph, w, r0, free, rng)
+    stage('responses and replicas')
     if a.part == 'fc':
         out = frequentist(S, a.poi, a.toys, rng, a.points, a.values)
         out['sGauss'] = np.array(S['sGauss'][a.poi])

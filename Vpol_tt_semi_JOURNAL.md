@@ -1016,4 +1016,21 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   and open.
 - Benchmark code committed with this entry: `records.shiftWithError` (paired bootstrap, entries above), its test,
   and `pairBenchmark.py` (shift uncertainties, differences to the first set, jets without pair records left out).
+- **Interval table regenerated with the barrier solver** (2026-12-11). Pilot (W⁻, Even, ρ₀₀): grid, observed q and
+  the 21 × 200 toy q identical to the earlier piece (the Even configuration never reaches the boundary fit: its
+  fit counter is empty), so only the 34 pieces of the configuration All were rerun (both charges: 8 parameter
+  scans, 8 extra Δ values, the Bayesian part; the W⁻ Δ scan as one job instead of 21); Even and coverage pieces
+  kept. 9 to 25 CPU-min per piece (0.3 to 2.6 h before), 0.8 GB, about 7.5 CPU-h in all; no fit unconverged in
+  the pieces read. Table against the committed one: every entry equal except the W⁻ Δ row of All: Gaussian σ
+  0.4044 (was 0.4038), 68% interval [−0.125, 0.446] (was [−0.113, 0.446]), 95% [−0.416, 0.458] (was [−0.415,
+  0.458]); `\intAllDeltaminusFCHalf` 0.2853 (was 0.2793). Cause: this scan now has one random stream instead of
+  one per grid point (the replicas behind σ and the toys differ); the solver itself reproduces the toy q of a
+  given stream to 9e-5 (entry of 2026-12-10), and the W⁺ rows, same streams with the new solver, are unchanged.
+  The toy noise of that interval end, from resampling the 200 toys per grid value, is 0.016 (upper end 0.001,
+  half-width 0.008): the change of 0.012 is within it.
+- Worker node `cmswn2269` ran three of these jobs 5 to 15 times slower than the others (reading records 22
+  CPU-min against 45 s; one job removed at 129 CPU-min): a slow node, not the code. `make_intervals.py` now prints
+  the CPU time per stage, which showed it; a job much slower than its siblings is resubmitted with
+  `condor_qedit ... Requirements '(Machine != "<node>")'`. The stage lines also show that building the responses
+  and their replicas takes 520 of the 570 s of a piece: the next target of the CPU pass (WP0b item 3).
 
