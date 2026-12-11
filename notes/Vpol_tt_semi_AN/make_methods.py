@@ -199,7 +199,6 @@ def compute():
     extra (extraClosure) and residuals (per scanned parameter a: x, rows (fit - target, template and pool band, data
     sigma per shift), b0 and sb (slope and its uncertainty)). fitFailures; meta: samples, toys, replicas, quick stride.
     Arrays: pulls_<charge>_<method index> (NTOYS x 5 pulls of closure (2))."""
-    rng = np.random.default_rng(5)
     rec.setColumns(COLUMNS)
     T, P, R = load(TEMPLATES), load(PSEUDO), load([TRAIN])
     out = {'meta': {'script': os.path.basename(__file__), 'templates': TEMPLATES, 'pseudo': PSEUDO, 'train': TRAIN,
@@ -220,6 +219,7 @@ def compute():
         obs = {'linear moments': (linear, polar.THETA), 'quadratic moments': (lambda d: quadratic(linear(d)), polar.THETA),
                'binned (energy flow)': (lambda d: binning(linear(d)), polar.EVEN),
                'learned observables': (lambda d: learned(features(d)), polar.THETA)}
+        rng = np.random.default_rng([5, sgn + 1])
         permQ = rng.permutation(len(t['w']))
         tq = dict(t)
         for e in polar.CHARGE_ESTIMATORS:
@@ -342,7 +342,7 @@ def report(R, arrays):
     numbers, srows, crows, trows = {}, [], [], []
     numbers['methNTempl'] = '%d' % R['nTempl']
     numbers['methNPseudo'] = '%d' % R['nPseudo']
-    resid, allPulls, oddSig, meanChi = {}, {}, [], []
+    resid, allPulls, oddSig, meanChi, ctrlRatio = {}, {}, [], [], []
     free = list(polar.EVEN)
     idx = [polar.THETA.index(q) for q in polar.EVEN]
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
@@ -363,6 +363,7 @@ def report(R, arrays):
             numbers['methSig%sRhoZero%s' % (key, ch)] = '%.4f' % s[0]
             numbers['methSig%sReD%s' % (key, ch)] = '%.4f' % s[3]
             numbers['methCtrlUnc%s%s' % (key, ch)] = '%d' % int(np.sum(~np.isfinite(sA)))
+            ctrlRatio += [x / y for x, y in zip(sA, s) if np.isfinite(x)]
             if m in ('linear moments', 'quadratic moments'):
                 oddSig += [x for x in sAll[5:] if np.isfinite(x)]
             numbers['methReplicaStdOverRobust%s%s' % (key, ch)] = '%.1f' % E['replicaStdOverRobust']
@@ -442,6 +443,8 @@ def report(R, arrays):
         f.write('\n'.join(crows) + '\n\\bottomrule\n\\end{tabular}\n')
     plotResiduals(resid, suffix)
     numbers['methFitFailures'] = '%d' % R['fitFailures']
+    numbers['methCtrlFinite'] = '%d' % len(ctrlRatio)
+    numbers['methCtrlMinRatio'] = '%.0f' % min(ctrlRatio) if ctrlRatio else '--'
     if R['swap']:
         numbers = {'methSwap' + k[4:]: v for k, v in numbers.items()}
     anNumbers.writeNumbers('numbers_methods%s.tex' % suffix, numbers, __file__)

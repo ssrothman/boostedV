@@ -1114,4 +1114,14 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   so a change of that file needs a new compute; `meta.samples` of `result_spinres.json` omits the
   `TTsemi_incl0-9_r4` set; without fsspec-xrootd a missing result raises instead of being skipped (also in
   make_syst). The quick stamp of make_polsim is stale (lines re-wrapped after the submission).
+- **Small fixes after the conversion** (2026-12-11). (i) `make_methods`: the permutations of the two
+  no-information controls draw from a stream per charge (before, the W⁻ ones from the last method stream of the
+  W⁺); jobs `make_methods_20261211_090001` and `_090007`. Only the control rows of the precision table move
+  (noise of a quantity that scatters about zero): the count of even parameters without information in the
+  angle-permuted control is 4 of 5 for the linear moments of the W⁻ (was 5; σ = 0.37, 99 times the real one) and
+  5 for the learned observables of the W⁺ (was 4). The note said "the same holds for every method and charge",
+  which was already untrue after the morning's regeneration; the sentence now quotes generated numbers
+  (`\methCtrlFinite`, `\methCtrlMinRatio`). All closure and replica numbers are unchanged. (ii) `make_spinres`
+  reads `precEvenRhoZero` in the report step (output identical). (iii) `anResults._read` raises
+  FileNotFoundError when xrdcp fails, so that a missing result is skipped on the path without fsspec-xrootd.
 

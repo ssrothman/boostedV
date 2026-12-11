@@ -12,9 +12,9 @@ Two steps:
     python3 make_spinres.py             report: macros from the result (seconds)
 Environment: coffea container (condor) or mambaforge dev (PYTHONPATH as make_precision.py); the report reads no
 records.
-Inputs: analysis: records (jets, variants, tt, lhe) of TTsemi_tmpl0-9_r4, lhe of TTsemi_incl0-9_r4, and
-numbers_precision.tex (the statistical sigma); report: result_spinres.json (anResults.readResult: env VPOL_RESULTS,
-else EOS).
+Inputs: analysis: records (jets, variants, tt, lhe) of TTsemi_tmpl0-9_r4, lhe of TTsemi_incl0-9_r4; report:
+result_spinres.json (anResults.readResult: env VPOL_RESULTS, else EOS) and numbers_precision.tex (the statistical
+sigma).
 Outputs: analysis: result_spinres.json (anResults.writeResult; contents in compute()); report: numbers_spinres.tex.
 """
 import argparse
@@ -50,7 +50,7 @@ def basis(c, phi):
 
 def compute():
     """The result, unrounded. Per W charge (charges: plus, minus): shift (fitted rho_00 with the moments removed minus
-    the unweighted fit), sigStat (precEvenRhoZero<charge> of numbers_precision.tex), perSample ([chi2, ndf] of the
+    the unweighted fit), perSample ([chi2, ndf] of the
     l = 3, 4 test per sample of make_stages.NOMINAL, in order) and incl ([chi2, ndf] on TTsemi_incl0-9_r4). meta:
     samples, quick stride."""
     R = {'meta': {'script': os.path.basename(__file__), 'samples': list(ms.NOMINAL), 'quickStride': rec.quickStride()},
@@ -78,9 +78,8 @@ def compute():
         nom = polar.fitTheta(*polar.meanAndCov(g, w), resp, polar.EVEN, fixed)
         alt = polar.fitTheta(*polar.meanAndCov(g, w * rw), resp, polar.EVEN, fixed)[0]
         shift = alt[0] - nom[0][0]
-        sigStat = float(anNumbers.readNumbers('numbers_precision.tex')['precEvenRhoZero' + ch])
-        R['charges'][ch] = {'shift': shift, 'sigStat': sigStat}
-        print(ch, 'shift', shift, 'rel', abs(shift) / sigStat, flush=True)
+        R['charges'][ch] = {'shift': shift}
+        print(ch, 'shift', shift, flush=True)
     # does the W- excess of the l = 3, 4 test reproduce: each 4M sample alone (summed chi2), and the independent
     # inclusive decay-chain set
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
@@ -99,7 +98,8 @@ def report(R):
     for ch in ('plus', 'minus'):
         C = R['charges'][ch]
         numbers['srShiftRhoZero' + ch] = '%+.5f' % C['shift']
-        numbers['srShiftRel' + ch] = '%.2f' % (abs(C['shift']) / C['sigStat'])
+        sigStat = float(anNumbers.readNumbers('numbers_precision.tex')['precEvenRhoZero' + ch])
+        numbers['srShiftRel' + ch] = '%.2f' % (abs(C['shift']) / sigStat)
         c2, nd = map(sum, zip(*C['perSample']))
         numbers['srPerSampleChi' + ch], numbers['srPerSampleNdf' + ch] = '%.0f' % c2, '%d' % nd
         numbers['srPerSampleProb' + ch] = '%.2f' % chi2dist.sf(c2, nd)

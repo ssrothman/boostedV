@@ -42,9 +42,11 @@ and charge; the odd parameters come from the fit with all eight free and are sho
 charge observables permuted across jets, which removes their information. A second control pairs all observables of a jet
 with the decay angles of another jet, which removes all information.
 \begin{itemize}
-\item \emph{No information where there is none.} With the angles of another jet, \methCtrlUncLinearMomentsplus{} of the 5
-even parameters have no information for the linear moments ($W^+$), and the same holds for every method and charge; with
-the charge observables permuted, every odd parameter has none.
+\item \emph{No information where there is none.} With the angles of another jet the information left after the
+subtraction of its noise bias scatters about zero: of the 40 entries (5 even parameters, four methods, two charges)
+\methCtrlFinite{} have a finite uncertainty, at least \methCtrlMinRatio{} times that of the fit with the jet's own
+angles, and the others have no information (\methCtrlUncLinearMomentsplus{} of the 5 for the linear moments of the
+$W^+$); with the charge observables permuted, every odd parameter has none.
 \item \emph{Even parameters.} $\sigma(\rhoz)=\methSigLinearMomentsRhoZeroplus$ (linear moments),
 \methSigQuadraticMomentsRhoZeroplus{} (quadratic), \methSigBinnedEnergyFlowRhoZeroplus{} (binned) and
 \methSigLearnedObservablesRhoZeroplus{} (learned) for the $W^+$, and the same for the $W^-$

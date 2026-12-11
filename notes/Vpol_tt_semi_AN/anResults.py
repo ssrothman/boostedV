@@ -71,7 +71,8 @@ def _read(name, load):
             return load(f)
     tmp = tempfile.mkdtemp()
     try:
-        subprocess.run(['xrdcp', '-s', where, tmp], check=True)
+        if subprocess.run(['xrdcp', '-s', where, tmp], check=False).returncode:
+            raise FileNotFoundError(where)
         with open(os.path.join(tmp, name), 'rb') as f:
             return load(f)
     finally:
