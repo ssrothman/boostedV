@@ -54,6 +54,19 @@ def decayMaps(mt, mW):
     return K1, K2
 
 
+def wHelicityFractions(mt, mW, mb=0.0):
+    """(F+, F0, F-), shape (3, ...): LO fractions of the W+ helicities (along the W direction in the top rest frame)
+    in t -> W+ b with a V-A vertex and a b of mass mb; for the W- of the antitop F+ and F- swap. mb = 0 gives
+    F+ = 0 and F0 = mt^2 / (mt^2 + 2 mW^2)."""
+    mt, mW, mb = np.broadcast_arrays(*(np.asarray(m, float) for m in (mt, mW, mb)))
+    p = np.sqrt(np.maximum((mt ** 2 - (mW + mb) ** 2) * (mt ** 2 - (mW - mb) ** 2), 0)) / (2 * mt)
+    Eb = (mt ** 2 + mb ** 2 - mW ** 2) / (2 * mt)
+    EW = mt - Eb
+    # the left-chiral part of a b of helicity h scales as sqrt(Eb - 2hp); lambda = +1 needs h = +1/2, -1 needs -1/2
+    g = np.stack([2 * (Eb - p), (2 * Eb * (EW ** 2 + p ** 2) + 4 * EW * p ** 2) / mW ** 2, 2 * (Eb + p)])
+    return g / g.sum(axis=0)
+
+
 def rhoWW(C, t1, t2, mt=172.5, mW=80.4, normalise=True):
     """W pair state (..., 9, 9) in the triads t1, t2 (z = the W direction in its parent's rest frame), given in the
     axes of C. Without normalisation the trace is the decay rate into these W directions (up to a constant)."""

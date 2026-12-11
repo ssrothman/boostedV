@@ -1271,4 +1271,35 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
 
   For the user: "no set stable at 0.01" is not supported for the n = 1 spectrum. Deciding its stability, and the
   ranking, needs larger samples: the 4M scale-out, which waits for the shower production plan.
+- **MadSpin at 6M semileptonic events: the W decay angle follows LO** (2026-12-11; sub-agent; 40 samples
+  `TTsemi_incl_ms0..39` of 400k generated events, seeds 1000 + 7i for ms4..39, 5 996 235 semileptonic events;
+  25.5 slot-hours of the 40 allowed; merged record `vpolrecords/TTsemi_incl_ms0to39_lhe.npz` on EOS, LHE tars in
+  `vpollhe/`; `singleW.py`). Criterion fixed in the production plan before the result (pilot 5.1): physical if the
+  wrong-helicity population is within 2σ of the LO +0.0004 and more than 3σ from the MadEvent value −0.0020.
+  Result, both W combined, errors from the scatter of the 40 samples: ρ_wrong = +0.00027 ± 0.00021 (LO +0.00037,
+  −0.5σ; 7.8σ from the MadEvent value), ρ₀₀ = 0.69797 ± 0.00035 (LO 0.69750, +1.4σ; MadEvent 0.6998),
+  2⟨cos θ⟩ = 0.30148 ± 0.00029 (LO 0.30177, −1.0σ). The 36 new samples alone: ρ_wrong = +0.00037 ± 0.00021,
+  ρ₀₀ = 0.69781 ± 0.00036. Top-frame χ² of the 16 single-W parameters against LO 13.1/16, Legendre moments
+  l = 3..8 13.6/12. The earlier ρ₊₊ = −0.0006 ± 0.0006 of ms0..3 was a fluctuation. The pre-stated witness
+  statistic is −0.0316 ± 0.0028 against −0.0305 (−0.4σ); the −0.0500 ± 0.0089 of ms0..3 was a fluctuation too.
+  Verdict: passed; the artifact belongs to MadEvent's decay chain.
+  Surprises, not investigated and not called consistent (about 44 numbers were tested): in the laboratory helicity
+  frame the W⁻ has Re ρ₊₋ = −0.0307 ± 0.0005 against −0.0293 (−2.7σ, in the old and the new samples alike; frame
+  χ² 25.2/16, p = 0.067; the W⁺ agrees; the LO reference there assumes unpolarised tops); the W⁻ Legendre l = 7
+  moment −2.7σ (−3.5σ on the new samples); the witness at threshold on the new samples +2.5σ (a statistic chosen
+  after seeing the data); the per-sample scatter of the witness's no-rank-1 mode suggests errors about 15% too
+  small (χ² 52.6/39). New in the library: `ttspin.wHelicityFractions` (exact LO fractions with a massive b;
+  F₊ = 0.000367 at 172.5/80.4/4.7 GeV), tested against an explicit spinor amplitude and seen to fail on three
+  planted defects. The user EOS area is at 97.35% after the 7.3 GB of LHE tars and the 1.2 GB record.
+- **Herwig 7.3.0 momentum loss: a bug in the hard ME correction of t → bW, triggered by the LHE line order**
+  (2026-12-11; sub-agent, 10.9 CPU-hours; `planning/shower_production/answers_herwig.md`). In 1.61 ± 0.11% of
+  events with the b before the W in the LHE record (193/12000) the W is boosted through the wrong rest frame
+  (`PerturbativeDecayer::getHardEvent`), leaving a spacelike imbalance of median 88 GeV inside one top-decay
+  system; with the W first (our `tmpl`, `chain`, `incl` and vibegraph LHE) 0/26200. Swapping the two lines of the
+  same events turns it on and off. The 4M Herwig samples of the note are W-first and unaffected; early re-showers
+  of the b-first `TTsemi` sample are hit at 1.6%, with a ρ₀₀ effect of −0.001 ± 0.004 (kept) or −0.003 ± 0.005
+  (dropped). Herwig 7.2.3 shows nothing because another bug there disables the hard correction for two-body
+  decays. Every new LHE source is checked for its line order before Herwig. Not reported upstream (the user's
+  decision). Open: the agent's reseed null test gave per-chunk pulls of rms 1.9 for its paired errors on the
+  one-point moment; to be checked against `records.shiftWithError` (whose reseed control gave 1.06).
 

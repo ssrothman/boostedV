@@ -100,7 +100,7 @@ SAMPLES = {
     'TTsemi_incl_mb0': (ttChain(''), None, {'mass 5': '0'}),
     # the same without cuts, decayed by MadSpin instead of the decay chain of MadEvent
     **{'TTsemi_incl_ms%d' % i: (['p p > t t~'], ['t > w+ b, w+ > l+ vl', 't > w+ b, w+ > q q', 't~ > w- b~, w- > l- vl~',
-                                                  't~ > w- b~, w- > q q'], {}) for i in range(4)},
+                                                  't~ > w- b~, w- > q q'], {}) for i in range(40)},
 }
 OUTPUT_OPTIONS = {k: ' --hel_recycling=False' for k in ('TTsemi_WT_nohr', 'TTsemi_W0_nohr', 'TTsemi_incl_nohr')}
 FILTER = {'ZllVqq_ZZ': (1, 1), 'WlnVqq_WW': (1, 1), 'TTsemi': (1, 1), 'TTsemi_ext1': (1, 1), 'TTsemi_pt450': (1, 1), 'VBS_ZllVqq_ZZ': (1, 1), 'VBS_WlnVqq_WW': (1, 1)}

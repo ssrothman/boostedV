@@ -90,6 +90,41 @@ class DecayTest(unittest.TestCase):
         np.testing.assert_allclose(np.einsum('ijkj->ik', rho).real, np.diag([0, f0, 1 - f0]), atol=1e-12)
         np.testing.assert_allclose(np.einsum('ijil->jl', rho).real, np.diag([1 - f0, f0, 0]), atol=1e-12)
 
+    @staticmethod
+    def diracFractions(mt, mW, mb):
+        """W+ helicity fractions from |u_b-bar gamma^mu P_L u_t eps*_mu|^2 with Dirac spinors, summed over the top
+        and b spins (top at rest, W along +z)."""
+        s = [np.array([[0, 1], [1, 0]]), np.array([[0, -1j], [1j, 0]]), np.array([[1, 0], [0, -1]])]
+        z2, e2 = np.zeros((2, 2)), np.eye(2)
+        g = [np.block([[e2, z2], [z2, -e2]])] + [np.block([[z2, si], [-si, z2]]) for si in s]
+        PL = (np.eye(4) - np.block([[z2, e2], [e2, z2]])) / 2
+        p = np.sqrt((mt ** 2 - (mW + mb) ** 2) * (mt ** 2 - (mW - mb) ** 2)) / (2 * mt)
+        Eb = np.sqrt(p ** 2 + mb ** 2)
+        EW = mt - Eb
+        sp = -p * s[2]                                   # sigma . p of the b, along -z
+        chis = [np.array([1, 0]), np.array([0, 1])]
+        eps = {1: np.array([0, -1, -1j, 0]) / np.sqrt(2), 0: np.array([p, 0, 0, EW]) / mW,
+               -1: np.array([0, 1, -1j, 0]) / np.sqrt(2)}
+        out = []
+        for lam in (1, 0, -1):
+            e = np.conj(eps[lam]) * np.array([1, -1, -1, -1])           # lower index
+            V = sum(g[m] * e[m] for m in range(4)) @ PL
+            tot = 0.0
+            for ct in chis:
+                ut = np.sqrt(2 * mt) * np.concatenate([ct, [0, 0]])
+                for cb in chis:
+                    ub = np.sqrt(Eb + mb) * np.concatenate([cb, sp @ cb / (Eb + mb)])
+                    tot += abs(np.conj(ub) @ g[0] @ V @ ut) ** 2
+            out.append(tot)
+        return np.array(out) / sum(out)
+
+    def test_massiveBFractions(self):
+        for mt, mW, mb in ((172.5, 80.4, 4.7), (170.0, 79.0, 20.0)):
+            np.testing.assert_allclose(ttspin.wHelicityFractions(mt, mW, mb), self.diracFractions(mt, mW, mb),
+                                       rtol=0, atol=1e-12)
+        f0 = MT ** 2 / (MT ** 2 + 2 * MW ** 2)
+        np.testing.assert_allclose(ttspin.wHelicityFractions(MT, MW), [0, f0, 1 - f0], atol=1e-14)
+
 
 class RotationTest(unittest.TestCase):
     def test_decayDensityCovariant(self):
