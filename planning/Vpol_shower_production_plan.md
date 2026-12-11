@@ -312,6 +312,14 @@ and PDF4LHC21 as further weight sets. Open:
    The dedicated samples are cross-checks of what weights cannot carry, not anchors for reweighting. The EFT
    weights then hold the full per-event polynomial (all cross terms) if vibegraph writes it cheaply, and the
    present 86 hypotheses otherwise (user, 2026-12-11).
+   State (2026-12-11, `shower_production/vibegraph_checks.md`): the weight validations pass (PDF, scale and α_s
+   weights to 5×10⁻⁸; the CP-odd excess is electroweak qq̄ → tt̄, with one unexplained 2.8σ gg excess in the new
+   sample that the pooled data do not show). The full polynomial is not cheap (1 092 hypotheses for the
+   quadratic terms), so the 86 hypotheses stay. Not yet applied to sections 3.1, 4.2 and 6: vibegraph's
+   measured cost for the boosted sample (1.3 s per passing event with weights, 0.65–0.90 s without) is three
+   to four times what the user was told when deciding, which would add about 1 100 CPU-hours to the nominal
+   and make the three dedicated EFT samples 2 200–3 000 CPU-hours; a converged generation grid is being
+   measured first.
 2. **NLO production**: a tier-2 sample or more, after the Powheg-with-MadSpin pilot.
 3. **Storage**: the group EOS area for these files.
 5. **Herwig tune**: the 7.3.0 default tune in tier 1 with the CMS-like CH3 card in tier 2 (proposed), or the

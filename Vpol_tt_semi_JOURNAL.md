@@ -1324,4 +1324,23 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   wrong and every angular-ordered Herwig shift in the note is suspect through the selection (lepton cut flips in
   2%, b acceptance in 3.5–7.5% of 200 events) until regenerated. Records not regenerated (970–2 000 CPU-hours of
   Herwig; the user's decision, or the tier-1 production with the fixed converter).
+- **vibegraph checks for its use as the single hard-process generator** (2026-12-11; sub-agent, 27.6 CPU-hours;
+  `planning/shower_production/vibegraph_checks.md`, script `studies/vpol/cpoddNull.py`). PDF, scale and α_s
+  weights (`--systematics` on a grid with `use_syst = T`; 211 weights: NNPDF3.1 103, NNPDF4.0 Hessian 53,
+  PDF4LHC21 43, scales): equal to an independent LHAPDF computation to 5×10⁻⁸ on 2000 events and to MadGraph's
+  systematics module to 8×10⁻⁸; a shifted member index fails by 2–27%; +2.9 ms per event. **The CP-odd linear
+  null test of 2026-12-10 (93.5/64, rebuilt as 86.3/64) is understood**: the sample contains electroweak
+  qq̄ → tt̄ (0.554% of qq̄), whose tops are polarised and in which Im C_tW enters the ttZ/ttγ vertex; qq̄ pooled
+  ctWIm 87.4/16 against zero, 15.2/16 against the electroweak prediction (lab frame). In gg the old ctGIm
+  excess is gone (pooled 12.2/16); the new sample has a ctWIm excess of 34.2/16 (p 0.005) that the old one, with
+  twice the events, does not (pooled 23.9/16, p 0.09): read as a fluctuation, at 0.5× the old gg statistics, not
+  the 3× asked. All pooled with the prediction: 75.9/64 (top frame), 45.8/64 (lab). vibegraph's weights equal
+  the MadGraph standalone to 3×10⁻⁸ for the CP-odd hypotheses. A CP-odd control must subtract the electroweak
+  prediction or drop electroweak qq̄. **Cost is higher than assumed**: on a worker 0.096 s per inclusive event
+  without weights and 0.199 s with the 86; per event passing pT(W_had) > 180 GeV with the hand-stopped
+  `htjmin` grid 0.65–0.90 s and 1.3 s (the earlier 0.18 s and 0.5 s were not reproduced); the reweighting
+  cost scales with sampling trials, cause not identified. Follow-up running (converged grid). **Arbitrary EFT
+  points**: vibegraph cannot write the per-event polynomial; the quadratic truncation needs 1 092 hypotheses
+  (about 1.3 s per event, extrapolated): not cheap, so by the user's rule the 86 hypotheses stay. With them a
+  two-coefficient point off the stored diagonals is wrong by up to 1.5–2% per event.
 
