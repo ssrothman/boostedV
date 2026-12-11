@@ -901,4 +901,30 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   one by 0.031 (2.7σ: a deviation, not agreement; the 4M table of the note has the nominal one at the same size).
   Herwig and Vincia pair records are needed before a conclusion; the 400k samples resolve shifts of 0.03, so the
   4M scale is not needed for the shifts seen so far.
+- **Herwig pair records and shifts** (2026-12-10). 40 groups merged (`TTsemi_tmpl0_r4_Herwig_pairs.npz` on EOS;
+  group 1 had to be resubmitted). Shifts against the nominal (66908 Herwig W jets, 79007 nominal; σ from the
+  paired bootstrap, larger than for the Pythia variations; `scratch_claude/bench/r5_herwig.json`):
+
+  | estimator set | ρ₀₀ | Re ρ₊₋ | Re D |
+  |---|---|---|---|
+  | one-point, jet axis (nominal) | +0.046 ± 0.019 (+2.4σ) | −0.017 ± 0.008 (−2.2σ) | +0.027 ± 0.013 (+2.1σ) |
+  | one-point, finite-boost form | +0.216 ± 0.021 (+10.2σ) | −0.022 ± 0.008 | +0.070 ± 0.014 (+5.1σ) |
+  | two subjets as axes | +0.042 ± 0.019 (+2.2σ) | −0.011 ± 0.007 | +0.030 ± 0.013 (+2.3σ) |
+  | declustering, pair frame | +0.044 ± 0.019 (+2.3σ) | −0.010 ± 0.007 | +0.019 ± 0.013 |
+  | declustering, soft-drop constituents | +0.046 ± 0.017 (+2.7σ) | −0.010 ± 0.008 | +0.021 ± 0.011 (+2.0σ) |
+  | pair moments n = 1 | +0.052 ± 0.021 (+2.5σ) | −0.010 ± 0.009 | |
+  | E2C n = 1 spectrum + alignment | +0.010 ± 0.017 (+0.6σ) | −0.008 ± 0.007 | |
+  | E2C n = 1 charged, spectrum + alignment | +0.087 ± 0.021 (+4.2σ) | −0.009 ± 0.007 | |
+  | E2C n = 0.5 spectrum + alignment | −0.102 ± 0.021 (−4.8σ) | −0.010 ± 0.007 | |
+  | E2C n = 2 spectrum + alignment | −0.018 ± 0.032 | −0.013 ± 0.010 | |
+  | one-point nominal + E2C n = 1 spectrum | +0.039 ± 0.018 (+2.1σ) | −0.017 ± 0.008 | +0.029 ± 0.013 |
+
+  Pulls over all sets and parameters: rms 2.49 (82 values, 10 above 3). Reading: under Herwig the one-point,
+  two-subjet and declustering sets all move ρ₀₀ by +0.042 to +0.046 (2.2 to 2.7σ each, the same events, so one
+  deviation seen several times, of the size of the note's 4M table), the n = 1 all-particle spectrum with the
+  alignment by +0.010 ± 0.017; charged-only, n = 0.5 and the finite-boost form move by 0.09 to 0.22. Whether the
+  n = 1 spectrum is really more stable than the one-point set under Herwig is not established: the difference
+  of the two shifts, 0.036, has no uncertainty yet (the sets share events; the bootstrap replicas give it, next
+  step), and CP5CR2 and recoilRF1 show no such difference. If it holds at the 400k size with that uncertainty
+  near 0.02, this is the case for the 4M scale (Herwig only).
 
