@@ -856,4 +856,17 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   Reading, to be confirmed once the shifts have uncertainties: the resolved shifts are those of the pair moments
   under the recoil variation and of the one-point forms under colour reconnection (the finite-boost form most);
   the spectrum with the alignment and the declustering sets stay below 0.03 in both.
+- **Library review closed; the barrier fit on the real job** (2026-12-10). Both review files have every item
+  resolved (framework 6, physics 7). The physics reviewer's independent checks of the barrier fit: against the
+  best of `fitSLSQP(thorough)` and trust-constr on 23 ratio models (0, 1 or 4 fixed parameters, the last as in
+  the Even configuration) at most 2.7e-6 above, about 2e-10 χ²; for a = 0 on 30 boundary cases within 2.0e-10
+  max(1, χ²); the SLSQP fallback at the 16 ends of the ranges of three models holds the fixed value to 5e-15.
+  `make_intervals.gridFor` puts grid points on the ends of the range, so the fallback runs in production (0.15
+  to 3.7 s per fit). Not covered by a test: the shift of `profileQ` when a fixed-value fit is below the global one
+  (only a failed global fit reaches it). On the real job (W⁻, All, Δ, grid point 8, Δ = −0.2, 200 toys, against
+  the output of this morning): 3.6 s for the toys instead of 101.9 s; toy q equal within 9.3e-5, critical values
+  0.8006 (68.27%) and 3.4185 (95%) in both; observed q equal within 6e-5 from Δ = −0.4 up and at Δ = −1, lower by up to 0.126
+  (at q = 3843) at the far points, where SLSQP stopped short. The job is now dominated by the record loading
+  (14.8 CPU-min in total against 22.3, 5.5 GB). Herwig pair records: group 1 removed at 2 h CPU (typical 41
+  min) and resubmitted.
 

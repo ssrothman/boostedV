@@ -27,6 +27,22 @@ EVENT = '''12 1 +3.25e+00 2.0e+02 7.5e-03 1.12e-01
 1 1 7 7 503 0 -50.0 5.0 -30.0 84.8 0.0 0. -1.'''.splitlines()
 
 
+# g g -> t tbar, t -> b W+ (-> c sbar), tbar -> bbar W- (-> e- nubar_e)
+EVENT_GG = '''12 1 +7.8e+00 0.28e+03 0.75e-02 0.10e+00
+21 -1 0 0 502 503 0 0 378.5 378.5 0 0. 1.
+21 -1 0 0 503 504 0 0 -418.4 418.4 0 0. -1.
+-6 2 1 2 0 504 -32.5 221.7 -300.0 412.4 172.7 0. 9.
+-24 2 3 3 0 0 -34.1 220.2 -194.4 306.7 81.2 0. 9.
+6 2 1 2 502 0 32.5 -221.7 260.2 384.5 172.9 0. 9.
+24 2 5 5 0 0 41.9 -241.3 249.9 360.0 84.9 0. 9.
+4 1 6 6 501 0 -16.7 -117.9 145.9 188.3 0 0. -1.
+-3 1 6 6 0 501 58.7 -123.4 104.0 171.8 0 0. 1.
+5 1 5 5 502 0 -9.4 19.5 10.3 24.5 4.7 0. -1.
+11 1 4 4 0 0 -16.1 114.0 -152.5 191.1 0 0. -1.
+-12 1 4 4 0 0 -18.0 106.2 -41.9 115.5 0 0. 1.
+-5 1 3 3 0 504 1.6 1.5 -105.6 105.7 4.7 0. 1.'''.splitlines()
+
+
 class ParseEvent(unittest.TestCase):
     def test_leptonic_Wplus_hadronic_Wminus(self):
         ev, w = lheTruth.parseEvent(EVENT)
@@ -42,6 +58,23 @@ class ParseEvent(unittest.TestCase):
         for name, (pid, mom) in expect.items():
             self.assertEqual(ev[name][0], pid, name)
             np.testing.assert_array_equal(ev[name][1], mom, err_msg=name)
+
+    def test_hadronic_Wplus_gluon_initial_state(self):
+        ev, w = lheTruth.parseEvent(EVENT_GG)
+        self.assertAlmostEqual(w, 7.8)
+        self.assertEqual(ev['in'], [21, 21])
+        expect = {'Wh': (24, (360.0, 41.9, -241.3, 249.9)),       # W+ -> c sbar is the hadronic one
+                  'Wh_f': (4, (188.3, -16.7, -117.9, 145.9)),     # the c, not the sbar
+                  'Wl_f': (11, (191.1, -16.1, 114.0, -152.5)),    # the e- of W- -> e- nubar
+                  'th': (6, (384.5, 32.5, -221.7, 260.2)),
+                  'tl': (-6, (412.4, -32.5, 221.7, -300.0))}
+        for tag, (pid, p4) in expect.items():
+            self.assertEqual(ev[tag][0], pid, tag)
+            np.testing.assert_allclose(ev[tag][1], p4, err_msg=tag)
+
+    def test_all_hadronic_rejected(self):
+        lines = [l.replace('11 1 4 4', '1 1 4 4').replace('-12 1 4 4', '-2 1 4 4') for l in EVENT_GG]
+        self.assertIsNone(lheTruth.parseEvent(lines))
 
     def test_not_lepton_plus_jets_rejected(self):
         lines = [l.replace('-2 1 7 7 0 503', '13 1 7 7 0 0').replace('1 1 7 7 503 0', '-14 1 7 7 0 0')

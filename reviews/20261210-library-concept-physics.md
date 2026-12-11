@@ -22,9 +22,16 @@ environment errors that are not code defects (`test_frames.RestFrameHistograms` 
 not built in this worktree; `test_truthRho` needs `tests/` on `PYTHONPATH`, then it passes). `test_polar` and
 `test_intervals` were not run (long; the lead is changing `intervals.py`).
 
+**Follow-up pass (HEAD 2d91369): items 1 to 6 resolved; one new nit (item 7) open.** The barrier fit of
+`Model.fit` reaches the minimum to within its stated 3·`MU_END`·max(1, χ²) in every case I tried, holds the fixed
+values exactly, and hands the ends of the physical range to SLSQP, which is correct there. Run:
+`tests.test_intervals tests.test_intervalsRatio tests.test_lheTruth tests.test_recordsSelection tests.test_pairRecords
+tests.test_helicityFrame tests.test_jointDebiased` (48 tests, 67 s, all pass). Scratch scripts: `barrier1.py`,
+`barrier2.py`, `barrier3.py`, `mutate_intervals.py`, `mutate_study.py`.
+
 ## 1. `intervals.Model.fit`: SLSQP convergence is never checked, most runs end at the iteration limit, and the "convex" argument of the new fallback does not hold
 Severity: minor
-Status: open
+Status: resolved
 
 Location: `analysis/bvana/intervals.py:118-128` (the `run` helper and its `options={'maxiter': 500, 'ftol': 1e-10}`)
 and the new docstring sentence at line 98 ("The problem is convex in t, so two starts that agree have found the
@@ -89,9 +96,32 @@ SLSQP the analytic gradient; keep `AGREE` but with the justification above.
 > Not yet done: one piece of `make_intervals` on condor against today's output; I expect differences at the level of
 > SLSQP's shortfall (1e-3 to 1e-2 in q), to be stated with the result.
 
+> Reviewer: resolved. Checked against the code at 2d91369 (`intervals.py`: `_logdet`, `_newton`, `interiorPoint`,
+> `Model.fit`, `fitSLSQP`), with my own toys:
+> - a ≠ 0 (12 estimators, a of scale 0.1 to 0.3, weak odd columns in half the models; 23 models with 0, 1 or 4
+>   fixed parameters, the 4 being ρ₀₀ and the three odd ones as in configuration Even): the barrier χ² minus the
+>   best of `fitSLSQP(thorough=True)` and trust-constr from three random starts over ρ = AA†/tr is at most 2.7e-6
+>   (χ² of order 1e4, so at most about 2e-10·χ²) and never positive beyond that; `barrierNotConverged` stayed 0 in
+>   76 barrier fits (`barrier1.py`).
+> - a = 0, 30 boundary cases with χ² from 1e3 to 1e5: barrier minus trust-constr at most 2.0e-10·max(1, χ²), inside
+>   the 3·`MU_END` of the comment; once the barrier was 0.68 below trust-constr, which had failed (`barrier2.py`).
+> - `interiorPoint` returns None only when no point with a margin above 1e-9 exists: at ρ₀₀ = 1 − d it finds the
+>   best margin d/2 down to d = 1e-8 and gives None from d = 1e-9 on. The exact ends of `physicalRange` are grid
+>   points of `make_intervals.gridFor` whenever ±4σ exceeds the range (always for σ = inf), so the SLSQP fallback is
+>   used in production. At all 16 ends of the 8 parameters in 3 models (`barrier3.py`) it holds the value to 5e-15
+>   with a smallest eigenvalue ≥ −3.4e-16, and its χ² equals trust-constr's to 1e-4 relative or is below it (at
+>   ρ₀₀ = 0 by 1.3 to 6.5, where trust-constr does not converge). It takes 0.15 to 3.7 s per fit; one of the 48
+>   fits had 7 unconverged SLSQP runs and still the right χ².
+> - Planted defects in a scratch copy, against `test_intervals` and `test_intervalsRatio`:
+>   - caught: `MU_END` = 1e-4 (4 failures), one Newton step per stage (5), and the barrier Hessian left out of the
+>     Newton matrix (the tests had not finished after 900 s, against 63 s);
+>   - not caught: `MU_END` = 1e-6, a stage tolerance of 10·mu, and mu divided by 2 per stage. These change the cost,
+>     or the accuracy by at most 3e-6·χ², far below what q needs, so the tests discriminate what matters.
+> The condor comparison with today's `make_intervals` output remains for the result, as you say.
+
 ## 2. `Model.profileQ` clips negative q to zero, hiding a failed global fit
 Severity: minor
-Status: open
+Status: resolved
 
 Location: `analysis/bvana/intervals.py:154` (`return np.maximum(q, 0.0), tBest`).
 
@@ -108,9 +138,17 @@ was lower (they are a fit failure of the global minimum).
 > `intervals.STATS['constrainedBelowGlobal']`, which `make_intervals` prints with every grid point. q >= 0 holds by
 > construction, and when the global fit is the lowest the values are those of before.
 
+> Reviewer: resolved. `profileQ` returns `q - min(nanmin(q), 0)` and counts the cases; read and correct. Two remarks
+> that need no change:
+> - With a single value (`profileToys`), a failed global fit still gives that toy q = 0, as before. The count is
+>   the only signal, and the barrier produced no such case in my runs.
+> - No test covers the shift: putting the old `np.maximum(q, 0.0)` back passes all 24 interval tests. That is
+>   acceptable for a branch that only a failed global fit reaches; a test that mocks `fit` to return a χ² that is
+>   too high would pin it if you want one.
+
 ## 3. `polar.responseMatrix` is not fit for a reference state on or near the boundary (the W in the top frame)
 Severity: minor
-Status: open
+Status: resolved
 
 Location: `analysis/bvana/polar.py:224-242` (weights `decayDensity(r) / decayDensity(rGen)`), and every caller that
 passes an `rGen` measured by `spin.extract` (`records.productionRhoHP`, `make_top.py`).
@@ -146,9 +184,13 @@ the top frame, the response columns can be computed without importance weights f
 > from a denominator mixed with an isotropic part, to be decided in the method card of that work package (noted in
 > the journal entry of this review).
 
+> Reviewer: resolved. The guards are at `polar.py:237` and `joint.py:85`. Since 2d91369 both use
+> `not np.all(W > 0)`, so they also catch nan, and an empty sample passes. The docstrings state the requirement.
+> The top-frame method is recorded as open in `Vpol_tt_semi_JOURNAL.md:829-832`.
+
 ## 4. Numerics without a known-answer test
 Severity: minor
-Status: open
+Status: resolved
 
 Each of the following is an algorithm whose failure would be silent and is not exercised by any test in
 `analysis/tests/` (`grep` of every function name over the test files):
@@ -189,6 +231,15 @@ Each of the following is an algorithm whose failure would be silent and is not e
 > `genSelection` (the samples have none: the leptonic-W daughters of `TTsemi_tmpl0_r4` are 11, 12, 13, 14 only), and
 > `parseEvent` relies on MadGraph writing the +z beam first.
 
+> Reviewer: resolved. I read the new files; their answers are injected or computed independently.
+> - Spot checks by planted defects in a scratch copy (`mutate_study.py`), each caught:
+>   - |η| replaced by η in `productionRhoHP` (`test_charge_and_lhe_weight`);
+>   - the 1e-4 GeV check of `lheTruth.match` loosened to 1e-2 (`test_record_in_cell_of_other_event`);
+>   - share² changed to share^1.9 in `pairRecordsOf` (`test_intra_E2C`);
+>   - the beam side of `helicityAnglesP4` fixed to +1 (both tests of `test_helicityFrame`).
+> - The intervals tests are under item 1. `test_jointDebiased` belongs to the framework review.
+> - One new nit: item 7.
+
 ## 5. `spin.helicityAnglesP4(frame=...)` and `vpolio.ttRecords` use frame conventions that differ from `ttspin`
 Severity: nit
 Status: resolved
@@ -206,6 +257,9 @@ prevent a later mix-up.
 > from the lab directly and the beam axis is the lab z axis, so cos theta equals that of the ttspin frames and phi
 > does not. `test_helicityFrame.py` pins the documented convention.
 
+> Reviewer: resolved. The docstring at `spin.py:191-193` is correct. `test_helicityFrame` pins the convention: it
+> fails when the beam side is taken as +1.
+
 ## 6. `test_pinnedNearEdgeWeakParameter` tests one case, not five
 Severity: nit
 Status: resolved
@@ -217,6 +271,29 @@ say so (or seed the case directly).
 
 > Claude: Fixed (nit, closed): the loop is kept (it advances the generator to the case the search found) and says so
 > in a comment.
+
+> Reviewer: resolved (the comment at `test_intervals.py:157`).
+
+## 7. Two test modules for `lheTruth`
+Severity: nit
+Status: resolved
+
+Location: `analysis/tests/test_lheTruth.py` (new) and `analysis/studies/vpol/test_lheTruth.py` (from 9ee53f0).
+
+Both files test `parseEvent` and `match`:
+- each has a hand-written event (opposite charge assignments) and the rejection of a non-lepton+jets event;
+- each has a permuted-records `match` test and the case of a record in another event's cell (masses 2e-4 apart in
+  both).
+
+The study copy runs from `studies/vpol` with its own import, and not with the project's test command from
+`analysis/`. As a result, the same facts are tested in two places, and one of them is easy to miss: my item 4 missed
+it. Suggested: move the study file's event (W⁺ → c s̄, the gluon initial state) into `tests/test_lheTruth.py` and
+delete the study file.
+
+> Claude: Fixed (nit, closed): the event of the study file (g g initial state, W+ -> c sbar hadronic) and its
+> all-hadronic rejection are now `test_hadronic_Wplus_gluon_initial_state` and `test_all_hadronic_rejected` of
+> `analysis/tests/test_lheTruth.py` (7 tests, pass); `analysis/studies/vpol/test_lheTruth.py` is deleted. Its match
+> scenario was already covered by `test_permutation_and_shared_cells` and `test_record_in_cell_of_other_event`.
 
 ## Checked and found sound
 - `spin.d1`, `decayDistribution`: Wigner d¹ with Condon-Shortley phases, D = e^{-iλφ} d, σ = −1 for the left-handed
