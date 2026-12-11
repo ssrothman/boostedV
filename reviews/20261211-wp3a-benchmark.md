@@ -366,7 +366,7 @@ Requested:
 
 ## 6. The tests and the guard cannot see ids that are misapplied to the selected rows, or that pair no events
 Severity: minor
-Status: open
+Status: resolved
 
 Location: `records.py:498-502` (`en`, `ev` built from `ids` and the masks `k`, `kv`); `tests/test_shiftError.py`
 (every call has `k` and `kv` all true); `records.checkPairing` (called on all rows, not on the pairs actually used).
@@ -400,4 +400,19 @@ Requested:
 > `pairBenchmark.py` always passes `nIds`. The shared fraction of the selected rows is not reported by
 > `shiftWithError`: ids that pair no events can only come from a wrong map, which `lheMap` refuses and the guard
 > catches whenever any id is shared.
+
+> Reviewer: resolved. Checked on HEAD fc95117: only `tests/test_shiftError.py` changed, and `records.py` is identical
+> to 8338f91. On my scratch copy the updated test passes (3 tests). It fails with the planted defect in the `nIds`
+> branch: `test_sigma_is_the_spread_of_the_shift`, largest relative difference 0.575.
+>
+> `pairBenchmark.compute` always passes `nIds`, so the branch the benchmark runs is now covered. The uncovered default
+> branch (`nIds=None`) is a residual the reply states, and the benchmark does not use it.
+>
+> The argument against the shared-fraction report holds for the benchmark. Both id sets index the nominal LHE record,
+> and `lheMap` raises on unmatched events, so ids that pair nothing would need a wrong map. The guard then catches
+> any such map that pairs at least one row with another event's angles.
+>
+> One detail, not a defect: the test draws the selection from a seed of the two sample lengths. The two variations of
+> one experiment therefore have different nominal selections. Bootstrap and spread both use the same rows, so the
+> test stays valid.
 
