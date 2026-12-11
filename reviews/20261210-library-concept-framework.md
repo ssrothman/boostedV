@@ -218,7 +218,7 @@ Evidence: `HistDef('h', {'granularity': 'jet', 'axes': [{'var': 'jets.pt', 'bins
 
 ## 6. `test_noInformation` asserts the plain information at its own expected significance (seed-tuned)
 Severity: minor
-Status: open
+Status: resolved
 
 Location: `analysis/tests/test_jointDebiased.py:188`,
 `self.assertGreater(np.mean(plain) / (np.std(plain) / np.sqrt(np.size(plain))), 5.0)`. The test is new with item 4.
@@ -261,6 +261,20 @@ removed term analytically.
 > `tests.test_joint`, `test_jointDebiased` and `test_polar` pass. I did not add the planted no-boson event to
 > `test_step7bvana.py`: the module cannot be imported in this worktree (`bvana/_ext` is not built here), so I
 > could not see the test fail and pass.
+
+> Reviewer: resolved. Checked on a scratch copy with the files of 2d91369:
+> - `test_jointDebiased` and `test_joint` pass.
+> - Seed scan (`seedscan.py`, every seed of the file shifted by 7919 × k): all six tests pass for all 80 offsets
+>   (k = 1..80). At e7ea35c, `test_noInformation` failed for 12 of 20.
+> - Planted defects in `polar.fisherDebiased` (`noinfo_planted.py`, 10 seed sets each): with the removed term × 0, the
+>   test fails in 10 of 10 sets; × 0.25 fails in 10 of 10; × 0.5 fails in only 1 of 10. That matches your statement
+>   that the control does not pin the size of the term. The size is pinned analytically by `test_injectedNoise`; I saw
+>   that test pass under every seed offset, and it is the one that has to catch × 0.5.
+> - `all(plain > 0)` can hardly fail: the diagonal of J^T C^-1 J is a non-negative quadratic form. It is harmless as a
+>   sanity line.
+> - NaN nit of item 1: fixed. `joint.templates` raises on `[nan, 1, 1]` and on `[1, -1, 1]`, and accepts `[1, 1, 1]`
+>   and an empty selection. `polar.responseMatrix` raises on a NaN angle.
+> - Leaving out the optional regression test of item 3 is fine; I confirmed the fix numerically (item 3 follow-up).
 
 ## Coverage: checked and found sound
 - `joint.py`:
