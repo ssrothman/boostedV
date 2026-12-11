@@ -74,6 +74,7 @@ def read(files):
                     cols['weight'].append(w)
                     cols['lheIndex'].append(n)
                     for x in block:
+                        x = x.lstrip()  # MadSpin indents the weight lines
                         if x.startswith('<wgt'):
                             rw.setdefault(x.split("'")[1], []).append(float(x.split('>')[1].split('<')[0]) / w)
                 n += 1
