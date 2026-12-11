@@ -277,15 +277,17 @@ Event counts are events passing the hard-process W cut. Target δ: the size of a
   ranks; it clears nothing at δ = 0.005: no variation can be shown to be below 0.005 at 4M, and a true shift of
   0.008 would pass a 3σ test only 16% of the time. A variation left at stage 1 is bounded at about 0.012 (Pythia)
   or 0.018 (Herwig, Vincia) and no better.
-- **Stage 2**: a fixed envelope, extended by 20M events each: a core set named in advance (FSR ×½ and ×2 as
-  explicit runs, FSR α_s 0.14, recoil to top and to W, CR1, CR2, early resonance decays, CP5 up and down, reseed;
-  Vincia with its tune; the Herwig reference, the Herwig 7.3 default and the dipole shower) plus the two Pythia
-  rows that rank highest in |shift| at stage 1. Stage-2 shifts are quoted from the 20M stage-2 events alone
+- **Stage 2**: a fixed envelope, extended by 20M events each: a core set named in advance, of 13 Pythia rows (FSR ×½ and
+  ×2 as explicit runs, FSR α_s 0.14, recoil to top and to W, CR1, CR2, early resonance decays with CP5, CP5 up and
+  down, reseed, and two hadronisation points: the string parameters a, b, σ at the CR1 values, and the strangeness
+  and baryon rates at the edge of the tune range), Vincia with its tune, and three Herwig rows (the reference, the
+  7.3 default, the dipole shower), plus the two Pythia rows that rank highest in |shift| at stage 1: 20 samples
+  with the nominal. Stage-2 shifts are quoted from the 20M stage-2 events alone
   (σ 0.0018 Pythia, [E] 0.0027 Herwig and Vincia: bounds of about 0.0054 and 0.008), so that the ranking on
   stage-1 events does not bias them.
 - Only variations at stage-2 size enter a systematic total. Next to that total the note quotes, for the variations
-  left at stage 1, each value with its bound and the quadrature sum of their σ ([E] about 0.024 for 36 Pythia rows
-  and 0.03 for 27 Herwig and Vincia rows): what is not controlled is shown, not dropped.
+  left at stage 1, each value with its bound and the quadrature sum of their σ ([E] about 0.023 for 33 Pythia rows
+  and 0.033 for 31 Herwig and Vincia rows): what is not controlled is shown, not dropped.
 - **Why not "extend everything that is not cleared"**: under the rule |shift| + 2σ > 2δ with δ = 0.005, every
   Herwig and Vincia row and about two thirds of the Pythia rows are extended whatever their true shift, and stage 2
   costs [E] 66 000–111 000 CPU-hours and 20 TB (float32). That is the price of bounding every listed variation at
@@ -314,7 +316,8 @@ the writer is written.
    weights cover the t and W decay showers (explicit run against weight).
 4. **Nominal.** Pythia 8.309 with the CMS card against our 8.317 nominal on the same 24M LHE events (new
    `tmpl`-like LHE; about 350 CPU-hours in all), with `listChanged()` of both; rule: if |Δ| + 2σ exceeds δ for any
-   ρ parameter (σ ≈ 0.0016), the nominal is revisited with the user before production. At 4M the version could be
+   ρ parameter (σ ≈ 0.0016), the nominal is revisited with the user before production (identical versions would
+   trigger this about a quarter of the time: the rule errs towards asking). At 4M the version could be
    cleared only to about 0.012. `recoilToColoured` is a no-op in 8.317 (two seeded runs); the three recoil
    options differ as documented.
 5. **Physics checks that decide rows.** Whether Pythia's W → q q′ g correction uses the W polarisation (polarised
@@ -340,15 +343,20 @@ Per event: Pythia 25 ms (nominal with weights 50; weights on MPI showers 245), C
 | stage 1 at 4M: 48 Pythia, 5 Vincia, 30 Herwig | 83 | 1 850 + 1 900 + 9 700–20 000 | 5.0 TB (2.0 TB) |
 | records of stage 1 | 83 | 2 300 | 0.9 TB |
 | LHE for stage 2 (20M more): A 75M / B 24M | 1 | 210 / 2 800 | 100 GB |
-| stage 2: nominal + 12 Pythia, 1 Vincia, 3 Herwig, 20M each | 17 | 2 100 + 1 900 + 4 800–10 000 | 5.1 TB (2.0 TB) |
-| records of stage 2 | 17 | 2 400 | 0.9 TB |
+| stage 2: nominal + 15 Pythia, 1 Vincia, 3 Herwig, 20M each | 20 | 2 400 + 1 900 + 4 800–10 000 | 6.0 TB (2.4 TB) |
+| records of stage 2 | 20 | 2 800 | 1.1 TB |
 | only with route A: vibegraph sample of 4M for the EFT studies, nominal + 5 Pythia variations | 6 | 560 + 170 | 0.4 TB |
-Totals: stage 1 about 16 000–26 000 CPU-hours and 5.9 TB (2.9 TB quantised); with stage 2 about 27 000–43 000
-CPU-hours and 12 TB (5.9 TB quantised). Herwig is 60–75% of the stage-1 CPU: each Herwig row dropped saves
-320–670 CPU-hours. Not in the table: the inclusive sample for the resolved category (decision 7), and the
-"extend everything" option of 4.7 (66 000–111 000 CPU-hours, 20 TB).
+Totals by route:
+| Route | Stage 1, CPU-hours | With stage 2, CPU-hours |
+|---|---|---|
+| A (MadSpin) | 16 500–26 800 | 28 600–44 100 |
+| A with the vibegraph sample for EFT | 17 200–27 500 | 29 300–44 800 |
+| B (vibegraph) | 17 000–27 300 | 31 700–47 200 |
+EOS: stage 1 5.9 TB (2.9 TB quantised); with stage 2 13 TB (6.5 TB quantised). Herwig is 60–75% of the stage-1
+CPU: each Herwig row dropped saves 320–670 CPU-hours. Not in the table: the inclusive sample for the resolved
+category (decision 7), and the "extend everything" option of 4.7 (66 000–111 000 CPU-hours, 20 TB).
 Storage: the user EOS area has 60 GB free; the group area (`lpcpfnano`) has 13 TB free of 350 (96.2% used).
-Float32 for both stages does not fit responsibly; float32 for stage 1 alone would take the group area to 97.9%.
+Float32 for both stages does not fit; float32 for stage 1 alone would take the group area to 97.9%.
 
 ## 7. Decisions that are the user's
 1. **Pruning** of section 3: which tier-1 rows to drop, which tier-2 or tier-3 rows to promote.
@@ -361,10 +369,11 @@ Float32 for both stages does not fit responsibly; float32 for stage 1 alone woul
    weights with oversampling 10 and without weights on MPI showers; float32 full events with partons (15 kB)
    or quantised (6 kB).
 5. **The target δ and what stage 2 covers** (4.7): the fixed envelope proposed (a named core set bounded at about
-   0.005–0.008, everything else shown with a bound of 0.012–0.018), or every listed variation bounded at 0.01
+   0.005–0.008, everything else shown with a bound of 0.012–0.018; the core set has two hadronisation points only,
+   although hadronisation is the least studied input to the charge flow: more of them is the first thing to add), or every listed variation bounded at 0.01
    (66 000–111 000 CPU-hours, 20 TB), or something between by pruning the list first.
 6. **Scale, storage and CPU**: stage 1 at 4M for every tier-1 row, then stage 2; the group EOS area for 2.9–5.9 TB
-   (stage 1) and up to 5.9 TB quantised with stage 2; 16 000–26 000 CPU-hours for stage 1.
+   (stage 1) and 6.5 TB quantised with stage 2; CPU by route as in section 6 (stage 1: 16 500–27 500 CPU-hours).
 7. **Resolved category**: which variations (if any) are also showered on an inclusive sample.
 8. **Herwig**: the reference version (7.2.3p2 with the CMS card, recommended) and how many internal variations
    to afford.

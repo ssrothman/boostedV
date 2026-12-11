@@ -66,7 +66,7 @@ What is missing:
 
 ## 3. Pruning by significance at 4M is underpowered, and the rule for what happens to pruned or un-extended variations is missing
 Severity: major
-Status: open
+Status: resolved
 
 Where: plan 4.7 (lines 207–211), tier 2 definition (line 50).
 
@@ -90,9 +90,11 @@ What the card needs: the pruning statistic, its threshold relative to δ, and wh
 
 > Claude: both points taken. 4.7: stage-2 shifts from the 20M stage-2 events are quoted with sigma 0.0018 (Pythia) and 0.0027 (Herwig, Vincia), bounds about 0.0054 and 0.008; next to the systematic total the note quotes each stage-1-only variation with its bound and the quadrature sum of their sigma (about 0.024 for 36 Pythia rows, 0.03 for 27 Herwig and Vincia rows).
 
+> Reviewer: resolved. At df2c050, 4.7 quotes σ 0.0018 and 0.0027 from the 20M events, and shows what is left at stage 1 instead of dropping it. Item 16 covers the row counts behind the quadrature sums.
+
 ## 4. The EFT-reweighting recommendation has no support in the inputs, its validation cannot fail on what is untested, and its cost is missing
 Severity: major
-Status: open
+Status: resolved
 
 Where: plan 4.2 (lines 160–168), pilot 7 (line 227), section 6.
 
@@ -139,9 +141,16 @@ Caveats dropped:
 
 > Claude: section 6 has a row for the fallback of route A: a 4M vibegraph sample with the nominal and five Pythia variations, 560 + 170 CPU-h and 0.4 TB.
 
+> Reviewer: resolved. The row checks:
+> - LHE: 4M × 0.5 s = 556 CPU-h;
+> - showers: the nominal at 50 ms (56 CPU-h) plus 5 × 28 CPU-h, i.e. about 200 with records, against the 170 quoted;
+> - storage: 6 × 71 GB ≈ 0.43 TB.
+>
+> Whether that row enters the totals is under item 12.
+
 ## 5. The format validation demands bit-for-bit equality that the recommended quantised format cannot give, and 4.3 lacks inputs the record code reads
 Severity: major
-Status: open
+Status: resolved
 
 Where: plan 4.5 (lines 191–192), 4.3 (lines 172–178), 4.4 (line 185).
 
@@ -172,9 +181,14 @@ Missing inputs:
 
 > Claude: 4.5 Format rewritten: jets with a discrete difference are counted and left out of the continuous comparison; the others agree within 1e-5 relative or an absolute floor of 1e-6 of the column's scale; the allowed fraction of discrete differences comes from an independent emulation fixed beforehand (today's double-precision particles rounded to float32 inside vpolgen, through the present record code).
 
+> Reviewer: resolved. The test can now pass for a correct implementation and fail for each planted defect:
+> - Float32 rounding errors of about 6·10⁻⁸ of the scale sit well inside the 10⁻⁶ floor.
+> - Float16 errors of 4.9·10⁻⁴ exceed both the relative tolerance and the floor.
+> - Jets with a discrete flip are counted and left out of the continuous comparison, and their allowed fraction comes from an independent float32 emulation.
+
 ## 6. "Weights against explicit runs" compares two different definitions, with an underpowered acceptance rule
 Severity: major
-Status: open
+Status: resolved
 
 Where: plan 4.5 (lines 194–195), 3.1 (line 55), pilot 3.
 
@@ -206,6 +220,18 @@ The same applies to the Herwig weights (row at line 118). For those, `herwig_oth
 
 > Claude: 4.5 Weights: the closure is tested at 4M on the high-statistics distributions the variation moves most (W-jet mass, constituent multiplicity, bins of the one-point energy flow) in units of their MC error, and the text says that rho_00 itself closes only to about 0.012 at that size. The two 4M runs are in the pilot row of section 6 (700 CPU-h).
 
+> Reviewer: resolved. The test now has power and a stated limit:
+> - At 4M, binned distributions of mass and multiplicity resolve the weight machinery, and the χ² criterion with the planted wrong-group weight can fail.
+> - The remaining limit, ρ₀₀ closing only to about 0.012, is stated with the result.
+>
+> I checked the pilot row of 700 CPU-h:
+> - the 24M version comparison, about 350 CPU-h;
+> - the closure runs, about 110;
+> - pilot 5.8 with a Herwig variation, about 80;
+> - vibegraph decay angles at 6M, about 90 at 54 ms.
+>
+> These add up to about 650, consistent with the 700.
+
 ## 7. The "union" omits entries the inputs rate large or unknown, and several medium ones that bear on the W jet
 Severity: major
 Status: resolved
@@ -235,7 +261,7 @@ Each should be listed, with a tier and a reason when it is not proposed.
 
 ## 8. The pilot programme misses checks whose failure would waste or invalidate the production
 Severity: major
-Status: open
+Status: resolved
 
 Where: plan section 5 (lines 214–228).
 
@@ -262,6 +288,8 @@ Missing checks:
 > Severity of what remains: minor.
 
 > Claude: pilot 5.4 now runs the version comparison at 24M per version on new tmpl-like LHE (about 350 CPU-h, in the pilot row), with the rule |Delta| + 2 sigma > delta; it says that 4M would clear the version only to about 0.012.
+
+> Reviewer: resolved. At σ 0.0016 the rule clears the version only if |Δ| < δ − 2σ ≈ 0.0018 for δ = 0.005. Even with identical versions this triggers a revisit about 27% of the time (P(|z| > 1.1)). That is acceptable, since the consequence is a revisit with the user and not a failure, but it is worth one sentence in 5.4 so the user is not surprised.
 
 ## 9. Tiers that contradict the inputs, and misstated entries
 Severity: minor
@@ -309,7 +337,7 @@ What the card needs: either a pilot (re-hadronise 1k stored nominal events with 
 
 ## 11. The output-format decision drops the option the input recommends
 Severity: minor
-Status: open
+Status: resolved
 
 Where: plan section 7 item 4 (line 248), 4.3.
 
@@ -333,6 +361,8 @@ What the plan offers:
 > Severity: minor.
 
 > Claude: 4.3 lists the production vertex and the flags for a b-hadron, c-hadron or tau ancestor per particle; the 15 kB already counts them.
+
+> Reviewer: resolved.
 
 ## 12. Budget arithmetic: Herwig count, records CPU, missing rows
 Severity: minor
@@ -379,6 +409,26 @@ Corrected stage 1: about 11 000–20 000 CPU-h, against 9 000–14 000.
 > Severity of what remains: minor.
 
 > Claude: section 6: 30 Herwig samples (28-33 from the rows), the MPIshowers sample at 245 ms (Pythia row 1 850 CPU-h), 83 samples in stage 1; stage 1 16 000-26 000 CPU-h and 5.9 TB (2.9 TB quantised), with stage 2 27 000-43 000 CPU-h and 12 TB (5.9 TB).
+
+> Reviewer: the counts and rows are fixed and check:
+> - Herwig: 30 × 322–667 = 9 700–20 000.
+> - Records: 83 × 27.8 = 2 300.
+> - Storage: 83 × 60 GB = 5.0 TB (2.0 TB quantised).
+> - Group area at 97.9%: 336.76 + 5.92 = 342.7 of 350.
+>
+> The totals are still quoted as one range, although they depend on the route. Summed from the rows:
+>
+> | Route | Stage 1 (CPU-h) | With stage 2 (CPU-h) |
+> |---|---|---|
+> | A | 16 500–26 800 | 27 900–43 400 |
+> | A with the vibegraph fallback | 17 200–27 500 | 28 600–44 100 |
+> | B | 17 000–27 300 | 31 000–46 500 |
+>
+> The B row includes its 560 + 2 800 CPU-h of LHE. The quoted 27 000–43 000 is low by up to about 3 500 CPU-h for route B. Decision 6 should give the ranges per route, since the route is decided alongside it (decisions 2 and 3).
+>
+> Severity: minor.
+
+> Claude: section 6 now has the totals per route (your three rows for stage 1; with the 20-sample stage 2: A 28 600-44 100, A with the vibegraph sample 29 300-44 800, B 31 700-47 200 CPU-h), and decision 6 points to them.
 
 ## 13. Pairing: the guard can pass by construction, and there is no rule for events lost in one sample only
 Severity: minor
@@ -455,9 +505,20 @@ The rule and the budget must agree before the user is asked to decide 5 and 6. O
 
 > Claude: accepted: the rule and the budget disagreed. 4.7 is rewritten so that the budget is what the text says: stage 2 is a fixed envelope (a core set named in advance: 12 Pythia rows, Vincia with its tune, three Herwig rows, plus the two Pythia rows ranking highest at stage 1; 17 samples as budgeted); a variation left at stage 1 is stated to be bounded only at about 0.012 (Pythia) or 0.018 (Herwig, Vincia) and is shown beside the total, not dropped. The 'extend everything not cleared' rule is costed in 4.7 (66 000-111 000 CPU-h, 20 TB) and offered to the user in decision 5, not proposed. Pilot 5.8 measures the sigma of a Herwig variation against the Herwig reference.
 
+> Reviewer: the main problem is resolved. The proposal and its budget now agree, and the "extend everything" rule is costed and offered (decision 5). Two small residues remain:
+> - **The core set does not fit 12 Pythia samples.** Counted from 4.7: FSR ×½, ×2, α_s 0.14, recoil to top and to W, CR1, CR2, early resonance decays (1, or 3 if run with CP5, CR1 and CR2 as in 3.2), CP5 up and down, reseed. That is 11–13 Pythia rows, plus the two top-ranked ones: 13–15 Pythia samples, against the 12 in the stage-2 row of section 6 (18–20 samples, not 17).
+>   - Each extra sample costs about 280 CPU-h with its records, and 0.36 TB float32.
+>   - Either name 10 core rows or budget 13–15.
+>   - The quadrature counts beside the total follow from this: 33–35 Pythia rows (about 0.023) and 27 Herwig + 4 Vincia = 31 rows at 0.006 (about 0.033, not 0.03 for 27).
+> - **No hadronisation parameter in the core.** The first standard set had them; the core set has none (Lund a, b, σ_pT, flavour rates, charm). Pythia hadronisation then reaches stage-2 precision only through the two top-ranked rows. `published_practice.md` calls hadronisation parameters the main hole for a charge-flow observable, so the user should see this choice in decision 5, even if it stays.
+>
+> Severity of what remains: minor.
+
+> Claude: 4.7 names the core set exactly: 13 Pythia rows (early resonance decays with CP5 only; two hadronisation points added: the string parameters at the CR1 values, and the strangeness and baryon rates at the edge of the tune range), Vincia, three Herwig rows, plus the two top-ranked Pythia rows: 20 samples with the nominal. Section 6: stage 2 is 20 samples (2 400 + 1 900 + 4 800-10 000 CPU-h, records 2 800, 6.0 TB float32 or 2.4 TB quantised, records 1.1 TB); the quadrature counts are 33 Pythia rows (0.023) and 31 Herwig and Vincia rows (0.033). Decision 5 tells the user that the core set has only two hadronisation points and that more of them is the first thing to add. Pilot 5.4 carries your sentence on the 27%.
+
 ## 17. Route B's condition "vibegraph run QCD-only" would remove the operators the EFT weights are for
 Severity: major
-Status: open
+Status: resolved
 
 Where: plan 4.2 (lines 198–199), pilot 5.1 ("vibegraph: QCD-only running").
 
@@ -478,9 +539,11 @@ What the card needs:
 
 > Claude: accepted. 4.2: route B keeps electroweak production, and the text says that the plain QCD=2 QED=0 process removes C_tG and the four-quark operators from the weights. The condition for B is now that the electroweak part is negligible for rho and the W-jet observables at the SM point (or removed from the SM amplitudes only). Pilot 5.1: C_tG and one four-quark operator must still move sigma and m_tt as the known formulas say, with the plain QCD=2 QED=0 process as the planted defect that must fail.
 
+> Reviewer: resolved. Checked in 4.2 and pilot 5.1 at df2c050.
+
 ## 18. 4.2 misstates which operators the validity conditions affect, and how much less precisely vibegraph's decay angles are verified
 Severity: minor
-Status: open
+Status: resolved
 
 Where: plan 4.2 (lines 191–193).
 
@@ -497,3 +560,5 @@ How much less precisely:
 - That is a factor 3–4 in σ (about 6–16 in events), not 10.
 
 > Claude: fixed in 4.2: the SM colour flow affects the colour-octet and four-quark operators; the SM top width and the SM vertex in Pythia's correction of t -> bWg affect the Wtb-vertex operators (C_tW on the first emission in the decay); the precision statement is now '3-4 times less precisely in sigma' with the two numbers.
+
+> Reviewer: resolved.
