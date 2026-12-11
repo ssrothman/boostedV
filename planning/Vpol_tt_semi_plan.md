@@ -402,6 +402,33 @@ per-jet quantity whose mean is linear in ρ after reweighting by the true decay 
 - *cost*: pairs are O(N²) per jet (N ≈ 50); one records pass over the ntuples of the showered samples
   (constituents, `cInSD` and `cSub2` are stored): pilot on one sample first.
 
+### WP3c The nominal shower: the CMS recoil default (user, 2026-12-11)
+"Fix the nominal to be the CMS default everywhere, but keep the other option as a systematic variation."
+- *definition*: the generator-level nominal is Pythia 8.317 with `TimeShower:recoilStrategyRF = 1` (the b quark
+  as recoiler for both colour lines of the first gluon of t → bWg: the default of Pythia 8.160–8.313 and so of
+  the Pythia 8.309 of CMSSW 14_0); option 0 (the W as recoiler, with the wide-angle suppression `weightRF`) is
+  the variation "RF recoil option 0". One constant in `studies/vpol/records.py` names the nominal tag; no script
+  spells a sample tag.
+- *samples*: the 4M set exists with option 1 (`TTsemi_tmpl{0..9}_r4_recoilRF1`, all record kinds; pair records
+  of `tmpl0`). To re-shower with option 1 from their LHE events (same seeds): `TTsemi_ext1` (pool and training),
+  `TTsemi_chain`, `TTsemi_pt450`, the polarized `TTsemi_W0`, `TTsemi_WT` and their untruncated versions. A pilot
+  job per sample gives the cost; the other variations (CP5 up/down, CR1, CR2, CRoff, MPIoff, the stages, Herwig,
+  Vincia, global recoil, no ME corrections) keep their shifts as measured against option 0 on the same events
+  and are re-showered on option 1 with the 4M scale-out of WP3a (assumption stated in the note: a variation's
+  shift does not depend on the recoil option at the precision quoted).
+- *prediction*: the shift of option 0 against the new nominal is the mirror of the table of the note,
+  −0.016 ± 0.004 in ρ₀₀, +0.003 ± 0.002 in Re ρ₊₋, −0.005 ± 0.003 in Re D, up to the change of the response
+  (second order); the statistical precisions change by less than 2% (the two showers have the same jet yields
+  within 1%: to be read off the records before the rerun); closure tests of `make_methods` close as now; the
+  hard-process truth numbers do not change at all (same LHE events).
+- *validation*: (i) the re-showered `tmpl0` chunk 0 reproduces the existing `_r4_recoilRF1` records bit for bit
+  (done on 2026-12-10 for 2000 events); (ii) with the constant switched back, every script reproduces its
+  committed output (the switch is the only change); (iii) the option-0 row of the regenerated recoil table
+  against the prediction above; (iv) every number of the note that changes is listed with its cause, and a
+  change beyond the prediction is investigated before it replaces the old number.
+- *cost*: re-showers about 12 CPU-hours per 400k events (pilot first; storage on EOS, quota checked); the rerun
+  of the record-based note scripts, about 10 CPU-hours with the two-step scripts.
+
 ### WP4 Selection, topologies, top reconstruction and backgrounds (in-scope item E)
 - *definition*: three exclusive categories of the hadronic top (resolved, boosted W, boosted top); the
   reconstruction of both tops (b-jet assignment, neutrino), which the top frame and m(tt̄) need, with its resolution

@@ -132,4 +132,8 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   `TTsemi_incl_ms0..3` (part of the MadSpin sample).
 - (user, 2026-12-11) **Merge**: approved; pull request 1 (`study/vpol-step5` into `main`, a fast-forward) is open
   for the user to merge (the session's rules do not let it merge itself).
+- (user, 2026-12-11) **Nominal shower**: the CMS recoil default (`recoilStrategyRF = 1`) is the nominal
+  everywhere, option 0 stays as a systematic variation (plan WP3c). Decided by me, reversible: the other
+  variations keep their shifts measured against option 0 until the 4M scale-out; the samples without an
+  option-1 shower are re-showered (pilot first).
 

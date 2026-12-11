@@ -1,0 +1,211 @@
+# Substance review: WP3a benchmark (precision and model-variation shifts of the pair and declustering estimators)
+
+Scope: the WP3a card in `planning/Vpol_tt_semi_plan.md` and its design check `reviews/20261210-wp3a-design.md`;
+`analysis/bvana/polar.py` (`pairEstimators`, `responseMatrix`, `responseReplicas`, `_densityBasis`,
+`_responseOfBasis`, `fitTheta`/`fitFixed`); `analysis/studies/vpol/pairBenchmark.py`;
+`analysis/studies/vpol/records.py` (`shiftWithError`, `pool`, `setColumns`, `quickKeep`); `vpolio.pairRecordsOf`;
+tests `test_shiftError`, `test_polar`, `test_records`; the journal entries "WP3a method card and design check" to
+"Vincia pair records and shifts" (`Vpol_tt_semi_JOURNAL.md:585-1000`); and the result files
+`scratch_claude/bench/r5_*.json`. HEAD 06965f1.
+
+My checks are scripts in `/uscms_data/d3/srothman/vpolgen/scratch_claude/review_wp3a/scripts/`, with outputs
+`checks_*.json` next to them. Records were read through xrootd, with `VPOL_RECORDS` set to the scratch directory.
+Each run took 1 to 3 minutes. The three test modules pass on a scratch copy (30 tests). Planted defects were run on
+that copy only. One background run of the checks was refused by the permission classifier, so I ran the same checks
+as short foreground runs.
+
+**Verdict: revise before building on the shift results.** The estimators and the precision table are sound up to a
+small like-for-like correction. The paired bootstrap is silently unpaired for Herwig and Vincia (item 1). The two
+stability conclusions are not supported at the significance the data give (item 2).
+
+Checked and found sound:
+- **The pair records describe the same jets as the round-4 jet records, in every sample.** The pair alignment A2/S2
+  at n = 1 correlates with the one-point cos2phi about the jet axis at 0.9997 to 0.9998 in every group of the
+  nominal, reseed, Herwig and Vincia samples (`samejets.py`). The estimators are what the card says: positions
+  sin θ e^{iφ} about the jet axis, x the helicity-frame beam reference of `labCoordinates`, self-pairs only in the
+  first E2C bin, the scale from E_J of all constituents for the charged variant too, and declustering in the
+  helicity frame of p_a + p_b.
+- **The shift definition is the right one.** At t0 the reweighting basis is 1 for every event, so the mean of the
+  nominal response is exactly the nominal mean, and `fit(g, wn)` returns t0 with χ² = 0. The shift is then the bias
+  of the calibrated extraction when the variation is the truth, including its acceptance, which is the quantity the
+  conclusion needs.
+- **Not resampling the response loses nothing.** On Herwig, with the response resampled in each replica as well,
+  σ(ρ₀₀) changes by at most 2%: one-point 0.0142 to 0.0144, finite-boost form (shift 0.216) 0.0150 to 0.0152
+  (`checks_herwig.json`, modes `paired` and `fullpaired`).
+- **The Vincia shift of the pair moments (+0.59) is the arithmetic of a weak slope, as the journal says.** The
+  selected-mean Jacobian of s2 is 0.045 per unit ρ₀₀, and the acceptance term cancels most of R = 0.47. The mean of
+  s2 moves by +0.0228 (+2.05%). The ratio, 0.50, accounts for most of the fitted +0.59 (`moments.py`).
+- **The Vincia subsample is not biased.** The 18896 jets without pair records are exactly groups 29 and 36, which are
+  whole 10k-event LHE chunks. The other 38 chunks are an unbiased subsample.
+- **The Herwig event losses are not a bias either.** Herwig loses 11% of the events in 200 < p_T < 450 GeV from the
+  truth records, against 4% in Pythia. The lost events have ⟨P2(cos θ*)⟩ = −0.0710 ± 0.0024, against −0.0728 for
+  the kept ones (`herwigloss.py`), which is no measurable bias.
+- **The tests discriminate the defects the journal names.** `test_shiftError` fails with the nominal not resampled
+  (both tests fail). It also fails with independent counts, as the journal says.
+
+## 1. Herwig and Vincia: `event` does not name the same LHE event as in the nominal, so the "paired" bootstrap is unpaired
+Severity: major
+Status: open
+
+Location: `records.py:458-482` (`shiftWithError`, pairing by `d['event']`/`dv['event']`, lines 476-477, and its
+docstring); `pairBenchmark.py:130`; journal `:906` ("σ from the paired bootstrap, larger than for the Pythia
+variations") and the Herwig, differences and Vincia tables (`:908-947`, `:975-987`).
+
+Failure scenario: `event` is the row index within a production group plus 10⁷ × group. The nominal and the Pythia
+variations have 8 groups of 50k events. Herwig and Vincia have 40 groups of 10k (`groups.py`: Herwig 40 groups, 9188
+to 9330 truth rows each, index ≤ 9999). An event number g·10⁷ + i with g ≥ 1 is therefore a different LHE event in
+the two samples, and only group 0 lines up.
+
+Evidence (`pairing.py`, LHE momenta of the matched events compared at equal `event`):
+
+| sample | common event numbers | same LHE event |
+|---|---|---|
+| reseed, recoilRF1, CP5CR2 | 383923 | 383923 (100%) |
+| Herwig | 68618 | 8904 (13%) |
+| Vincia | 74025 | 9581 (13%) |
+
+The counts of the Herwig and Vincia replicas are therefore effectively independent of the nominal's. The quoted σ is
+that of independent samples, not of samples that share their LHE events. The reseed control cannot see this, because
+its numbering agrees.
+
+Re-pairing by LHE event (`lheRow` mapped with the existing `records.lheMap`; for the reseed this reproduces the
+as-run σ exactly) gives, for ρ₀₀ (`checks_herwig.json`, `checks_vincia.json`; current code, rng 23):
+
+| | as run | LHE-paired |
+|---|---|---|
+| Herwig one-point nominal | +0.0457 ± 0.0158 (2.9σ) | ± 0.0142 (3.2σ) |
+| Herwig declustering, soft-drop | +0.0464 ± 0.0139 | ± 0.0125 (3.7σ) |
+| Herwig E2C n=0.5 + alignment | −0.1024 ± 0.0246 | ± 0.0165 |
+| Herwig Re D, one-point | +0.0270 ± 0.0167 | ± 0.0114 (2.4σ) |
+| Herwig n=1 spectrum + alignment minus one-point | −0.0361 ± 0.0097 (3.7σ) | ± 0.0072 (5.0σ) |
+| Vincia declustering, pair frame | +0.0509 ± 0.0170 (3.0σ) | ± 0.0139 (3.7σ) |
+| Vincia one-point, charged minus one-point | −0.0187 ± 0.0051 (−3.6σ) | ± 0.0064 (−2.9σ) |
+| Vincia n=1 spectrum + alignment minus one-point | +0.0403 ± 0.0077 (5.2σ) | ± 0.0094 (4.3σ) |
+
+The shifts are overestimated by 10 to 35%. The differences move either way, by up to 25%, and at least one statement
+crosses the 3σ line used in the journal (Vincia charged-only, "−3.6σ"). The journal's Herwig table (± 0.019, from
+`r5_herwig.json`, before the counts were drawn over the whole records) explains the larger σ as a property of
+Herwig. Its cause is the broken pairing.
+
+Requested:
+- Pair by LHE event, for example `lheRow` mapped to the nominal with `lheMap`.
+- Make `shiftWithError` refuse ids that disagree. For instance, rows that share an id must have identical
+  hard-process angles (`thetaStar`, `phiStar` come from the LHE in both samples).
+- Regenerate the Herwig and Vincia tables and the differences, and reread the sentences that quote them.
+
+## 2. The stability conclusions are not supported at the significance the 400k samples give
+Severity: major
+Status: open
+
+Location: journal `:994-1000` ("The n = 1 all-particle spectrum with the alignment has the smallest largest shift
+(0.026 against 0.046 and 0.051) … No set is stable under all four at the 0.01 level"), and the same conclusion in
+the task statement.
+
+**"No set is stable at 0.01."** This is shown for the one-point and the declustering sets, at about 2.2 to 2.9σ
+(one-point: Herwig 0.046 ± 0.014 and CP5CR2 −0.031 ± 0.010, that is 2.5σ and 2.2σ beyond 0.01; declustering:
+Vincia 0.051 ± 0.014, 2.9σ). It is not shown for the n = 1 all-particle spectrum with the alignment. Its four
+shifts, with paired σ, are +0.010 ± 0.014, −0.018 ± 0.014, +0.009 ± 0.010 and +0.026 ± 0.013. The largest excess
+over 0.01 is 1.2σ (Vincia), so the data are compatible with |shift| ≤ 0.01 under all four variations. What
+the 400k samples support is "the resolution per shift (0.010 to 0.016) does not decide stability at 0.01".
+
+**"Smallest worst shift."** The worst shifts of the spectrum and of the one-point set come from different variations:
+0.026 (Vincia) against 0.046 (Herwig), each with σ ≈ 0.013 to 0.014. Inference, not computed: their difference,
+0.020, is about 1 to 1.5σ for any plausible correlation. The minimum over 22 sets of a maximum over 4 noisy shifts
+is also biased low (winner's curse). The per-variation differences do not single out the spectrum either. It is
+closer to zero than the one-point set under Herwig (−0.036 ± 0.007), but further from zero under Vincia (+0.040 ±
+0.009 on a one-point shift of −0.014). The journal's hedge ("decide this ranking only where the differences exceed
+3σ") contradicts the sentence it follows: no difference of worst shifts exceeds 3σ.
+
+Requested: state the conclusion at the precision the data have. A set is found unstable only where |shift| − 0.01
+exceeds the stated significance, and no ranking of worst shifts is claimed below 3σ. Per the plan (journal `:929`),
+this is the case for the larger samples, which is the user's decision.
+
+## 3. The uncertainty is validated to about ±30%, not 15%; 50 replicas make each quoted significance uncertain by 10%
+Severity: minor
+Status: open
+
+Location: journal `:957-968` ("the bootstrap uncertainty is right to about 15% (possibly low by that much)", and the
+3σ decisions taken after a 15% inflation); `tests/test_shiftError.py:49` (rtol 0.35).
+
+**The reseed control has about 9 independent pulls, not 82.** I computed the correlation of the 82 reseed pulls over
+the bootstrap replicas (`pulls.py` on `checks_reseed.json`). The effective number of independent values is 8.7 (for
+the 22 ρ₀₀ values, 2.8, which is why all of them are positive). Under the null, the rms of the 82 pulls has a 68%
+range of [0.74, 1.20] and a 95% range of [0.60, 1.47]. If the true σ were 1.3 or 1.5 times the quoted one, an rms
+at or below the observed 1.10 would still occur with probability 0.31 or 0.14. The control therefore excludes only
+gross errors.
+
+**The test admits ρ₀₀ errors from −33% to +38%.** In its own setup the quoted σ over the spread is 0.98, 0.92 and
+0.93 for the first three parameters, and 1.12 and 1.22 for Re D and Im D. The assertion therefore passes any common
+factor in [0.67, 1.38] for ρ₀₀ (`shiftratio.py`). With σ multiplied by 1.3 (a planted defect), the test fails only
+through Re D and Im D, which sit at 1.12 and 1.22 without any defect.
+
+**The σ of 50 replicas carries a 10% error, and the tables mix code versions.** The relative error is
+1/√(2·49) = 0.10. The same Herwig shift has σ = 0.0191 in `r5_herwig.json` and 0.0158 in `r5_var4.json`, which
+differ only by the replica draws. CP5CR2 one-point: 0.0115 (var3) against 0.0096 (var4). Pulls quoted to 0.1σ
+(2.7σ, 3.0σ) are uncertain by about ±0.3σ. The journal's tables come from three code versions.
+
+On the 2.9σ n = 2 reseed shift (question in the prompt): it is not evidence against the uncertainty model.
+- With the correlations above, P(max |pull| ≥ 2.9 among the 82) = 0.12, and P(≥ 3.07, the largest) = 0.07.
+- It is antisymmetric under exchanging the samples: with the response from the reseed, the n = 2 spectrum shifts by
+  −0.050 ± 0.020 and the spectrum with alignment by −0.045 ± 0.020, against +0.055 and +0.055.
+- It is unchanged with the nominal covariance instead of the variation's (+0.049). It is therefore not a bias of the
+  fit with an estimated covariance, but a fluctuation of the pair of samples, or a real difference between them.
+
+The journal correctly does not call it consistent.
+
+Requested:
+- Replace "right to about 15%" by what the control supports (rms 1.10, 68% null range 0.74 to 1.20, about 9
+  independent values).
+- Use more replicas where a statement depends on the 3σ line.
+- Regenerate all tables with one code version (they are regenerated anyway for item 1).
+
+## 4. Precision table: like for like, the n = 1 spectrum with alignment is 4.5% worse, not "within about 3%"
+Severity: minor
+Status: open
+
+Location: journal `:713-740`, the precision table and its reading "reach the same statistical precision within
+about 3%".
+
+The pair sets fit ρ₀₀, Re ρ₊₋ and Im ρ₊₋ with the D-type parameters fixed, against five free parameters in the
+reference row. The journal says that this is not like for like, but leaves the size open. With the D-type parameters
+fixed in the reference too (nominal sample, `checks_prec.json`), σ(ρ₀₀) per 100 fb⁻¹ is:
+
+| set | 5 free | 3 free |
+|---|---|---|
+| one-point, jet axis | 0.00604 | 0.00582 |
+| two subjets | 0.00622 | 0.00601 (1.033) |
+| declustering, pair frame | 0.00611 | 0.00589 (1.012) |
+| E2C n=1 spectrum + alignment | 0.00928 | 0.00608 (1.045) |
+
+The like-for-like ratios of the rows the reading quotes are 1.045 (spectrum with alignment), about 1.24 (moments),
+1.37 (charged spectrum), 1.41 (n = 0.5) and 1.60 (n = 2), against 1.01, 1.19, 1.33, 1.35 and 1.51 in the table.
+The journal's table is of the recoilRF1 sample, while I computed mine on the nominal sample. The 5-free ratios of
+the two samples agree to 0.03 (`r5_reseed.log`, top table).
+
+The spectrum with D free gives 0.0093, finite σ(Re D) = 0.020 and σ(Im D) = 0.018 through the acceptance. The
+spectrum is therefore not free of the D-type parameters in a combined fit.
+
+Requested: quote the pair rows against the 3-free reference (or both), and restate "within about 3%" (it is 1 to 5%
+at n = 1).
+
+## 5. Shift tables mix the spectrum-only sets with the spectrum + alignment sets; fits with an unconstrained parameter enter the pull rms
+Severity: minor
+Status: open
+
+Location: journal `:893` (row "E2C n = 0.5 spectrum | | +0.060 ± 0.020 (+3.0σ) | +0.015 ± 0.024") and `:962` ("the
+n = 2 spectrum shifts by +0.055 ± 0.019 (2.9σ)"); `pairBenchmark.py:75` and `:111` (free = ALIGN for every pair set).
+
+**Two rows quote the spectrum-only sets among spectrum + alignment rows.** Both quoted rows are the spectrum-only
+sets. Every other pair row of these tables, and the Herwig table's n = 0.5 row, is spectrum + alignment:
+- the n = 0.5 spectrum + alignment shifts are +0.024 ± 0.020 (recoilRF1) and +0.018 ± 0.018 (CP5CR2), so the "3.0σ"
+  is not of the set compared elsewhere;
+- for the reseed, the n = 2 spectrum + alignment shifts by +0.055 ± 0.020 (2.7σ), with Re ρ₊₋ at −0.0202 ± 0.0066
+  (3.1σ, the "one above 3").
+
+**The spectrum-only fits free a parameter they cannot constrain.** They free Im ρ₊₋, which has σ = ∞ in the
+precision table, and their Re ρ₊₋ and Im ρ₊₋ shifts come out at ±0.1 to ±0.9 (`r5_reseed.log`). These near-degenerate
+fits, 18 of the 82 values (6 sets × 3), are included in the pull rms of each control.
+
+Requested:
+- Label the rows by their set.
+- Fit the spectrum-only sets with ρ₀₀ alone free, or leave them out of the shift tables and the pull statistics.
