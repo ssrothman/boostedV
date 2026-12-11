@@ -43,6 +43,12 @@ the nominal's settings including its weight controls, the stored content.
   wrong-helicity population. NLO production moves the kinematic-truth ρ₀₀ of the boosted W by −0.0026 ± 0.0004
   (up to half of it possibly from the different mass inputs): below the target at the hard-process level. The
   effect of the Powheg emission on the showered W jet is not judged. Per-event k-factors from Powheg for MadGraph events are not possible.
+- **Higher-order corrections to the decay are of the size of the target and in none of our hard processes**:
+  NNLO QCD moves F₀ from about 0.698 to 0.687 (quoted in arXiv:1005.5382 from Czarnecki, Körner and Piclum;
+  the original is being read). MadSpin, vibegraph and Powheg hvq all decay at tree level; the shower adds the
+  gluon emission of t → bWg. How much of the shift the showered events carry is being measured
+  (`shower_production/helicity_after_shower.md`, to come); it bears on what is called the truth, not on the
+  list of variations.
 - **EFT weights on shared LHE events work**: the MadGraph standalone of the SMEFTsim process reproduces vibegraph's
   exact weights to 6×10⁻⁸ and costs 0.29 s per event for the 86 hypotheses. vibegraph is not needed as the
   generator. Its duplicates and the doubled Herwig cross section are not bugs.
@@ -87,7 +93,7 @@ Weights, at no extra sample:
 - in the LHE: the 7-point μ_R, μ_F scales and the PDF members of three sets (section 4.2); the 86 EFT hypotheses;
 - in H0: Herwig's shower-scale weights if the reader passes pilot 5.3.
 
-### 3.2 Tier 2 (the expanded set, [E] 29 samples)
+### 3.2 Tier 2 (the expanded set, [E] 30 samples)
 | Sample | How | Note |
 |---|---|---|
 | early resonance decays with CR1, with CR2 | R | −0.6 and −1.3 charged particles in the W cone with the default and the gluon-move model |
@@ -102,8 +108,8 @@ Weights, at no extra sample:
 | Pythia 8.309 with the CMS card | R | the CMS program version itself, if it can be built here |
 | Herwig: Plain reconnection with the CH3 parameters; reconnection off | R | Herwig colour reconnection (Baryonic is the default) |
 | Herwig shower with Lund string hadronisation (TheP8I, tune of arXiv:2509.02348) | R | separates shower from hadronisation; needs the tune mapping verified (pilot 5.4) |
-| Herwig: `HardEmission None`; `General` kinematics reconstruction; CH3 up, down | R | 4 samples |
-| Powheg hvq without decays, decayed by MadSpin, with the POWHEG veto | P | NLO production; its pilot is running (`shower_production/powheg_madspin_pilot.md`) |
+| Herwig: `HardEmission None`; `General` kinematics reconstruction; the CMS-like card (CH3 MPI parameters and PDF, Plain reconnection at the CH3 probability, Q² scheme, α_s 0.118) with its up and down variations | R | 5 samples. The CMS-like card is a hybrid on 7.3 (CH3 was tuned with the 7.1 hadronisation) and could instead be the tier-1 Herwig (decision 5) |
+| Powheg hvq without decays, decayed by MadSpin, with the POWHEG veto | P | NLO production; its pilot is running (`shower_production/powheg_madspin_pilot.md`). A cut on the undecayed pT of the hadronically decaying top (about 140–150 GeV, the pilot measures the safe value) before MadSpin cuts its cost by about three; the production b is put back on its mass after MadSpin |
 | Pythia hadronisation parameters: Lund a, b and `StringPT:sigma`; strangeness, diquark and baryon rates; charm fragmentation (`rFactC`) | R | [E] 6 samples (an up and a down point per group, values from the tune uncertainties, fixed in the tier-2 design); the main gap for a charge-flow observable in published practice |
 | Herwig cluster hadronisation: ClMax, ClPow, PSplit and strangeness; `ClSmrLight`/`ClDirLight`; charm clusters | R | [E] 3 samples |
 
@@ -271,7 +277,7 @@ Per event: Pythia 25 ms (nominal with weights 50, CR tunes 55), Vincia 335, Herw
 | resolved category, tier 1 at 4M inclusive (no pT(t) cut, no W filter), LHE, EFT weights and records included | 11 | 2 600–3 000 | 0.35 TB |
 | **step 1 total: both samples** | 22 | **5 400–6 100** | **0.7 TB** |
 | step 2, if to 12M: 8M more, per sample (boosted or resolved) | 11 | 5 200–5 900 | 0.7 TB |
-| tier 2 at 12M, boosted: 16 Pythia, 2 Vincia, 10 Herwig, 1 Powheg (with [E] 400–600 for the MadSpin decays of about 150M events; the running pilot measures it) | 29 | 16 500–27 500 | 2.5 TB |
+| tier 2 at 12M, boosted: 16 Pythia, 2 Vincia, 11 Herwig, 1 Powheg (with [E] 400–600 for the MadSpin decays of about 150M events; the running pilot measures it) | 30 | 17 500–29 500 | 2.6 TB |
 
 Herwig is about 60% of the tier-1 CPU (the dipole shower alone 1 200 CPU-hours per 4M). The error scale of the
 resolved category is not known (no estimator has been benchmarked there), so its event counts are placeholders
@@ -288,6 +294,8 @@ and PDF4LHC21 as further weight sets. Open:
    Powheg-with-MadSpin pilot; the last number of `answers_hardprocess.md` §5).
 2. **NLO production**: a tier-2 sample or more, after the Powheg-with-MadSpin pilot.
 3. **Storage**: the group EOS area for these files.
+5. **Herwig tune**: the 7.3.0 default tune in tier 1 with the CMS-like CH3 card in tier 2 (proposed), or the
+   CMS-like card as the tier-1 Herwig (replies to the follow-ups in the review file).
 4. **Herwig bug**: whether to contact the Herwig authors; the note for the user is
    `shower_production/herwig_bug_note.md` (nothing has been sent).
 

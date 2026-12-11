@@ -207,4 +207,12 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   open to the user's correction: the explicit FSR runs go to tier 2 with the note (the condition "if not" is not
   literally met). Tier 1 is 11 samples. Particles quantised as in MiniAOD, truth, weights and the nominal's
   partons in float32. NNPDF4.0 (331600) and PDF4LHC21 stored as weight sets.
+- (user, 2026-12-11, follow-ups at the end of `planning/Vpol_shower_production_plan-human.md`, replied inline):
+  why Powheg's decays miss LO and whether NLO corrections to the decay matter (reply: the offset is not understood
+  and not NLO; NNLO QCD moves F₀ by about −0.011, in none of our hard processes; a measurement of what the showers
+  reproduce is running); whether Powheg+MadSpin loses NLO decay corrections (no); "Please make a fix to put the b
+  back on mass in the powheg+madspin flow" (with the pilot's agent); the Pythia xPDF = 0 messages (harmless);
+  a filter before MadSpin (a top-pT cut, being measured); "Can we use the CH3 tune for Herwig instead of the
+  nominal one?" (possible as a hybrid on 7.3; the user's call, plan decision 5); EFT reweighting (understanding
+  confirmed).
 
