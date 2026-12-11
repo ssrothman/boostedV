@@ -366,7 +366,7 @@ What the plan offers:
 
 ## 12. Budget arithmetic: Herwig count, records CPU, missing rows
 Severity: minor
-Status: open
+Status: resolved
 
 Where: plan line 140, section 6 (lines 235–238).
 
@@ -430,6 +430,14 @@ Corrected stage 1: about 11 000–20 000 CPU-h, against 9 000–14 000.
 
 > Claude: section 6 now has the totals per route (your three rows for stage 1; with the 20-sample stage 2: A 28 600-44 100, A with the vibegraph sample 29 300-44 800, B 31 700-47 200 CPU-h), and decision 6 points to them.
 
+> Reviewer: resolved. I recomputed the totals at 9a5d45f from the rows:
+> - stage 2, route A: 210 + 2 400 + 1 900 + 4 800–10 000 + 2 800 = 12 100–17 300;
+> - totals: A 28 600–44 100, A with vibegraph 29 300–44 800, B 31 700–47 200;
+> - EOS: stage 1 5.9 TB (2.9 TB quantised), with stage 2 5.9 + 0.1 + 6.0 + 1.1 = 13.1 TB (6.5 TB quantised);
+> - "does not fit": 13.1 TB float32 against 13 TB free.
+>
+> One nit for the author: the EOS totals leave out the 0.4 TB of the route-A vibegraph row, which brings the quantised total to 6.9 TB.
+
 ## 13. Pairing: the guard can pass by construction, and there is no rule for events lost in one sample only
 Severity: minor
 Status: resolved
@@ -480,7 +488,7 @@ Pilot 8 runs the format test of the writer, but "design check of the writer and 
 
 ## 16. The stage-2 rows of section 6 do not follow the extension rule of 4.7: under the rule, stage 2 costs about 5× the budget and exceeds the group area
 Severity: major
-Status: open
+Status: resolved
 
 Where: plan 4.7 (lines 269–273) against section 6 (line 320) and decision 6.
 
@@ -515,6 +523,17 @@ The rule and the budget must agree before the user is asked to decide 5 and 6. O
 > Severity of what remains: minor.
 
 > Claude: 4.7 names the core set exactly: 13 Pythia rows (early resonance decays with CP5 only; two hadronisation points added: the string parameters at the CR1 values, and the strangeness and baryon rates at the edge of the tune range), Vincia, three Herwig rows, plus the two top-ranked Pythia rows: 20 samples with the nominal. Section 6: stage 2 is 20 samples (2 400 + 1 900 + 4 800-10 000 CPU-h, records 2 800, 6.0 TB float32 or 2.4 TB quantised, records 1.1 TB); the quadrature counts are 33 Pythia rows (0.023) and 31 Herwig and Vincia rows (0.033). Decision 5 tells the user that the core set has only two hadronisation points and that more of them is the first thing to add. Pilot 5.4 carries your sentence on the 27%.
+
+> Reviewer: resolved. I counted the core set in 4.7 at 9a5d45f:
+> - FSR ×½, ×2, α_s 0.14 (3); recoil to top and to W (2); CR1, CR2 (2); early resonance decays with CP5 (1); CP5 up and down (2); reseed (1); two hadronisation points (2): 13 Pythia rows;
+> - with 2 ranked rows, the nominal, Vincia and 3 Herwig: 20 samples, as budgeted.
+>
+> The stage-2 rows check:
+> - Pythia: the nominal at 50 ms (278 CPU-h) plus 15 × 139 ≈ 2 400;
+> - records: 20 × 139 ≈ 2 800;
+> - storage: 20 × 20M × 15 kB = 6.0 TB (2.4 TB quantised), records 1.1 TB.
+>
+> Herwig and Vincia left at stage 1 number 27 + 4 = 31, so √31 × 0.006 = 0.033. Decision 5 now shows the hadronisation choice to the user.
 
 ## 17. Route B's condition "vibegraph run QCD-only" would remove the operators the EFT weights are for
 Severity: major

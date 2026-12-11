@@ -352,7 +352,8 @@ Totals by route:
 | A (MadSpin) | 16 500–26 800 | 28 600–44 100 |
 | A with the vibegraph sample for EFT | 17 200–27 500 | 29 300–44 800 |
 | B (vibegraph) | 17 000–27 300 | 31 700–47 200 |
-EOS: stage 1 5.9 TB (2.9 TB quantised); with stage 2 13 TB (6.5 TB quantised). Herwig is 60–75% of the stage-1
+EOS: stage 1 5.9 TB (2.9 TB quantised); with stage 2 13 TB (6.5 TB quantised), plus
+0.4 TB for the vibegraph sample of route A. Herwig is 60–75% of the stage-1
 CPU: each Herwig row dropped saves 320–670 CPU-hours. Not in the table: the inclusive sample for the resolved
 category (decision 7), and the "extend everything" option of 4.7 (66 000–111 000 CPU-hours, 20 TB).
 Storage: the user EOS area has 60 GB free; the group area (`lpcpfnano`) has 13 TB free of 350 (96.2% used).
