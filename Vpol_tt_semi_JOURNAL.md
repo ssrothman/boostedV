@@ -954,4 +954,16 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   sample without a physics change for the pair sets yet (for the one-point against the two-subjet set the reseed
   gives +0.014 with σ near 0.007): pair records of the reseed sample submitted (`r5_reseed_pairs`, 8 jobs, seeds
   of `TTsemi_tmpl0_r4_reseed`, 0.35 GB; user quota 96.9%).
+- **Reseed control of the pair sets and of the differences between sets** (2026-12-10). Pair records of the reseed
+  sample merged (`TTsemi_tmpl0_r4_reseed_pairs.npz` on EOS, 8 jobs). No physics change, so every shift and every
+  difference to the one-point set should be zero (`scratch_claude/bench/r5_reseed.json`): shifts, 82 values, pull
+  rms 1.10, one above 3 (3.1); differences, 77 values, pull rms 1.14, largest 2.6. For ρ₀₀: two subjets minus
+  one-point +0.014 ± 0.007 (2.0σ), declustering pair frame +0.012 ± 0.007, n = 1 spectrum with alignment
+  +0.010 ± 0.008, pair moments +0.027 ± 0.014; the n = 2 spectrum shifts by +0.055 ± 0.019 (2.9σ, a deviation in a
+  null test; the n = 2 sets share events and all ρ₀₀ values of this one reseed are positive, so it is one
+  fluctuation counted several times, but it is not explained). Reading: the bootstrap uncertainty is right to
+  about 15% (possibly low by that much). The differences of the entry above for the n = 1 spectrum with the
+  alignment (3.7, 4.6, 5.0σ, opposite in sign to the one-point shift each time) and for the declustering sets
+  under the Pythia variations (3.9 to 4.6σ) stay above 3σ with the uncertainty inflated by 15%; those quoted at
+  2.4 to 3.0σ do not count as established.
 
