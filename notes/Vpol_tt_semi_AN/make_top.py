@@ -33,24 +33,24 @@ F_NNLO = (0.0017, 0.687, 0.311)          # Czarnecki, Korner, Piclum (as quoted 
 F_MEAS = (1 - 0.693 - 0.315, 0.693, 0.315)  # ATLAS+CMS 8 TeV combination (2005.03799)
 
 
-def truthWs(samples):
-    """Per W (hadronic and leptonic) with the top of the same sign, from the LHE records of the samples: four-vectors
-    (E, px, py, pz) of W, fermion, antifermion (W - fermion), top, b (top - W); W id, kind (0 hadronic, 1 leptonic), the
-    fermion id class d1Id (12 for a neutrino, 11 otherwise, leptonic W only) and the W (pt, eta, phi)."""
+def truthWs(samples, kind):
+    """Per W of one kind (0 hadronic, 1 leptonic) with the top of the same sign, from the LHE records of the samples:
+    four-vectors (E, px, py, pz) of W, fermion, antifermion (W - fermion), top, b (top - W); W id, kind, the fermion id
+    class d1Id (12 for a neutrino, 11 otherwise, leptonic W only) and the W (pt, eta, phi)."""
+    side, top = (('Wh', 'th'), ('Wl', 'tl'))[kind]
     out = []
     for smp in samples:
         lhe = tc.loadLHE(smp)
-        for side, kind, top in (('Wh', 0, 'th'), ('Wl', 1, 'tl')):
-            W, f, t = lheTruth.p4(lhe, side), lheTruth.p4(lhe, side + '_f'), lheTruth.p4(lhe, top)
-            ident = lhe[side + '_id'].astype(float)
-            pt, eta, phi, _ = kinematics.ptEtaPhiM(W)
-            out.append({'W': W, 'f': f, 'fb': W - f, 't': t, 'b': t - W, 'id': ident,
-                        'kind': np.full(len(ident), float(kind)),
-                        # the fermion of a leptonic W+ is the neutrino, of a W- the charged lepton
-                        'd1Id': np.where((kind == 1) & (ident > 0), 12.0, 11.0),
-                        'pt': pt, 'eta': eta, 'phi': phi,
-                        'topPt': np.hypot(t[1], t[2])})
-    return {k: np.concatenate([o[k] for o in out], axis=-1) for k in out[0]}
+        W, f, t = lheTruth.p4(lhe, side), lheTruth.p4(lhe, side + '_f'), lheTruth.p4(lhe, top)
+        ident = lhe[side + '_id'].astype(float)
+        pt, eta, phi, _ = kinematics.ptEtaPhiM(W)
+        out.append({'W': W, 'f': f, 'fb': W - f, 't': t, 'b': t - W, 'id': ident,
+                    'kind': np.full(len(ident), float(kind)),
+                    # the fermion of a leptonic W+ is the neutrino, of a W- the charged lepton
+                    'd1Id': np.where((kind == 1) & (ident > 0), 12.0, 11.0),
+                    'pt': pt, 'eta': eta, 'phi': phi,
+                    'topPt': np.hypot(t[1], t[2])})
+    return {k: np.concatenate([o.pop(k) for o in out], axis=-1) for k in list(out[0])}
 
 
 def anglesIn(p, d, Wp4=None):
@@ -141,7 +141,7 @@ def main():
     trows = []
     maxPull = maxPullBin = 0.0
     pullsMC, offRho, pullsBin = [], [], []          # simulation minus prediction (simulation's F): pulls of all comparisons, rho_00 offsets
-    d = truthWs(SAMPLES)
+    d = truthWs(SAMPLES, 0)           # one kind of W at a time (memory)
     had = d['kind'] == 0
     cT = topFrameCos(d)
     th, ph = anglesIn(d['f'], d)
@@ -207,6 +207,8 @@ def main():
                 ' & '.join(['$\\rhoz$', '$\\Re D$', '$\\Delta$'] * 3) + ' \\\\\n\\midrule\n')
         f.write('\n'.join(trows[:-1]) + '\n\\bottomrule\n\\end{tabular}\n')
 
+    del d
+    d = truthWs(SAMPLES, 1)
     nrows, worst = [], []
     for charge, clab, ckey, _ in vc.CHARGES:
         c, rs, res = neutrinoStudy(d, nrows, 'leptonic ' + clab, True, charge)

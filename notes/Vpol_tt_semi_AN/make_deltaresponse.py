@@ -32,6 +32,8 @@ from bvana import polar, spin
 
 EDGES = np.array([0.0, 0.3, 0.6, 0.8, 1.0])
 FLAV = {'ud': (1, 2), 'cs': (3, 4)}
+# record columns read here and in make_intervals.data besides the loaders' own (records.setColumns)
+COLUMNS = ['tt_Wh_d1Id', 'tt_Wh_d2Id', 'matched'] + mi.COLUMNS
 
 
 def counts(samples, partons=None):
@@ -126,6 +128,7 @@ def main():
         tag = 'Partons' + {'b': '', 'noB': 'NoB', 'containment': 'Cont'}[partons]
     samples = args or rec.NOMINAL_4M
     numbers, rows = {}, []
+    rec.setColumns(COLUMNS)
     tot = counts(samples, partons)
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         for flav in FLAV:

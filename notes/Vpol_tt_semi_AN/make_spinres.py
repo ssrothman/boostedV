@@ -19,6 +19,9 @@ import records as rec
 import ttcommon as tc
 from bvana import polar
 
+# record columns read here besides the loaders' own (records.setColumns)
+COLUMNS = ['V_id'] + ['E3d__' + e for e in rec.EVEN_EST]
+
 
 def basis(c, phi):
     """The 16 functions f_lm = P_l^m(c) cos/sin(m phi), l = 3, 4."""
@@ -35,6 +38,7 @@ def basis(c, phi):
 def main():
     numbers = {}
     mp.TEMPLATES[:] = ms.NOMINAL
+    rec.setColumns(COLUMNS)
     d = mp.load()
     E = rec.cols(d, 'E3d', rec.EVEN_EST, slice(None))
     ok = np.all(np.isfinite(E), axis=0)

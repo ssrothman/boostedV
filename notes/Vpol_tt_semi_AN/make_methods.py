@@ -70,14 +70,13 @@ METHODS = ['linear moments', 'quadratic moments', 'binned (energy flow)', 'learn
 TAG = ['RhoZero', 'RePM', 'ImPM', 'ReD', 'ImD', 'Delta', 'ReS', 'ImS']
 NAMES = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\\Im D$', '$\\Delta$', '$\\Re S$',
          '$\\Im S$']
+# record columns read here besides the loaders' own (records.setColumns)
+COLUMNS = ['V_id', 'jet_mass', 'jet_all_M2'] + ['E3d__' + e for e in rec.EVEN_EST] + \
+    ['Qk%s__%s' % (k, e) for k in ('0.3', '0.5', '1') for e in polar.CHARGE_ESTIMATORS]
 
 
 def load(samples):
-    parts = [tc.loadHP(s) for s in samples]
-    for p in parts:
-        p['w'] = p['w'] / len(parts)
-    keys = set.intersection(*(set(p) for p in parts))
-    d = {k: np.concatenate([p[k] for p in parts]) for k in keys}
+    d = rec.pool([tc.loadHP(s) for s in samples])
     k = (d['hp_Wh_pt'] >= tc.PT_RANGE[0]) & (d['hp_Wh_pt'] < tc.PT_RANGE[1]) & (np.abs(d['hp_Wh_eta']) < 2.4)
     k &= np.all(np.isfinite(features(d)), axis=0)
     return {key: x[k] for key, x in d.items()}
@@ -176,6 +175,7 @@ def main():
     cmsplot.style()
     rng = np.random.default_rng(5)
     numbers, srows, crows = {}, [], []
+    rec.setColumns(COLUMNS)
     T, P, R = load(TEMPLATES), load(PSEUDO), load([TRAIN])
     numbers['methNTempl'] = '%d' % len(T['w'])
     numbers['methNPseudo'] = '%d' % len(P['w'])

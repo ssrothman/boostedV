@@ -998,4 +998,22 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   charged-only spectra and the pair moments are not stable (0.09 to 0.6 under Vincia or Herwig). No set is
   stable under all four at the 0.01 level, and the 400k samples decide this ranking only where the differences
   exceed 3σ (reseed entry above).
+- **Memory pass on the record loading** (WP0b, 2026-12-11; sub-agent, diff read and outputs re-checked by the lead).
+  `records.setColumns(patterns)`: the loaders read, of the jet-level record kinds (`KIND_PREFIX`), only the join
+  keys, `LOADER_COLUMNS` and the columns a script declares in its `COLUMNS` (a missing column raises); `pool`
+  releases each part column by column. Further: bootstrap counts as uint8 filled row by row (same values and
+  generator state; make_syst, make_polsim), make_top one W kind at a time, make_estimators without the copies of
+  the estimator arrays and without the nominal records in the staged-shower section. Outputs: quick `.tex`, npz
+  and stdout identical to before for every converted script (make_methods and make_polsim stop in quick mode with
+  the same error before and after; their tables up to it and the loaded tables are equal); full-size
+  make_precision (2.18 GB, was 4.3; 1.16 CPU-h) and make_estimators (3.30 GB, was 9.32; 2.32 CPU-h) byte-identical
+  to the committed files, except five stale `\estLo*` macros in `numbers_estimators.tex` that the script no longer
+  writes and nothing uses (file replaced by the regenerated one). Memory requests from now on: make_estimators
+  5000, make_polsim 4500, make_recoil / make_deltaresponse / make_spinres 4000, make_precision / make_intervals
+  3500, make_syst / make_methods / make_top 3000, make_mccheck 2500 (those not yet run at full size are estimates
+  from the quick peaks; the next full run's condor log settles them). Batch: 9.8 CPU-h. The quick-mode failures of
+  make_methods (ZeroDivisionError in fitTotal) and make_polsim (fitTheta in splitTest) are older than this pass
+  and open.
+- Benchmark code committed with this entry: `records.shiftWithError` (paired bootstrap, entries above), its test,
+  and `pairBenchmark.py` (shift uncertainties, differences to the first set, jets without pair records left out).
 

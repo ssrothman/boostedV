@@ -20,9 +20,12 @@ import ttcommon as tc
 from bvana import polar
 
 VARIATIONS = {'Herwig': 'Herwig', 'CP5CR2': 'CPFiveCRtwo', 'reseed': 'Reseed'}
+# record columns read here besides the loaders' own (records.setColumns)
+COLUMNS = ['matched', 'V_id'] + ['E3d__' + e for e in rec.EVEN_EST]
 
 
 def main():
+    rec.setColumns(COLUMNS)
     r = rec.halves(None)[0]
     shifts = {v: [] for v in VARIATIONS}
     errs = {v: [] for v in VARIATIONS}

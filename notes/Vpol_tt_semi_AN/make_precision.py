@@ -37,6 +37,8 @@ RUN3 = float(anNumbers.readNumbers(os.path.join(os.path.dirname(os.path.abspath(
              ['lumiTotal'])   # fb^-1: the full Run 3 luminosity of the projection
 
 TEMPLATES = sys.argv[1:] or ['TTsemi_chain']
+# record columns read here besides the loaders' own (records.setColumns)
+COLUMNS = ['V_id'] + ['E3d__' + e for e in rec.EVEN_EST] + ['Qk0.5__' + e for e in polar.CHARGE_ESTIMATORS]
 NBOOT = 30
 NAMES = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\\Im D$', '$\\Delta$', '$\\Re S$',
          '$\\Im S$']
@@ -45,11 +47,9 @@ NAMES = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\
 def load():
     parts = [tc.loadHP(s) for s in TEMPLATES]
     for i, p in enumerate(parts):
-        p['w'] = p['w'] / len(parts)
         p['half'] = np.full(len(p['w']), int(i >= len(parts) // 2))   # independent halves (jointHalves)
         p['sample'] = np.full(len(p['w']), i)
-    keys = set.intersection(*(set(p) for p in parts))
-    d = {k: np.concatenate([p[k] for p in parts]) for k in keys}
+    d = rec.pool(parts)
     k = (d['hp_Wh_pt'] >= tc.PT_RANGE[0]) & (d['hp_Wh_pt'] < tc.PT_RANGE[1]) & (np.abs(d['hp_Wh_eta']) < 2.4)
     return {key: x[k] for key, x in d.items()}
 
@@ -255,6 +255,7 @@ def harm(th, ph, even=True):
 def main():
     rng = np.random.default_rng(11)
     numbers, rows, jrows, oddAll, binRows = {}, [], [], [], []
+    rec.setColumns(COLUMNS)
     d = load()
     numbers['precNTempl'] = '%d' % len(d['w'])
     E = rec.cols(d, 'E3d', rec.EVEN_EST, slice(None))

@@ -41,6 +41,7 @@ NAMES = dict(zip(polar.THETA, ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{
 TAGS = dict(zip(polar.THETA, ['RhoZero', 'RePM', 'ImPM', 'ReD', 'ImD', 'Delta', 'ReS', 'ImS']))
 NGRID = 21
 NREP = 300
+COLUMNS = mp.COLUMNS          # record columns of data(), a subset of make_precision's (records.setColumns)
 
 
 def gridFor(poi, t0, sigma):
@@ -304,6 +305,7 @@ def main():
     else:
         rng = np.random.default_rng([seed, a.points[0]] if a.points else [
             seed, 1000 + int(round(1000 * abs(a.values[0]))), int(a.values[0] < 0)] if a.values else seed)
+    rec.setColumns(COLUMNS)
     G, th, ph, w, r0 = data(a.samples, a.ch)
     free = CONFS[a.conf]
     S = setup(G[a.conf], th, ph, w, r0, free, rng)

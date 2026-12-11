@@ -28,7 +28,7 @@ def loadChannel(channel, kind):
             return None
         parts.append(load(s, kind))
     keys = set.intersection(*(set(p) for p in parts))
-    return {k: np.concatenate([p[k] for p in parts]) for k in keys}
+    return {k: np.concatenate([p.pop(k) for p in parts]) for k in keys}     # parts released column by column
 
 
 def available(kind='jets'):

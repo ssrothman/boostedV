@@ -11,7 +11,9 @@ The large records are kept on EOS only.
 Subsample mode (env VPOL_QUICK set and not '0', as in quick.py): every record with an `event` column keeps only the
 events with event % QUICK_STRIDE == 0, so that the record kinds of one sample stay joinable, and its weights are scaled
 by QUICK_STRIDE so that yields stay those of the full sample; LHE records (no event number) are read whole.
+Column selection (setColumns, memory): the loaders then read only the declared columns of the kinds in KIND_PREFIX.
 """
+import fnmatch
 import json
 import os
 import shutil
@@ -102,13 +104,38 @@ def meta(sample):
         return json.load(f)
 
 
+# record kind -> prefix of its columns in the joined table of loadAllJets; only these kinds are column-selected
+KIND_PREFIX = {'jets': '', 'variants': '', 'wide': '', 'top3': 'top3_', 'tt': 'tt_'}
+JOIN_KEYS = ('event', 'jetIdx')       # read from every kind under setColumns (joins, alignment, subsample mode)
+_COLUMNS = None
+
+
+def setColumns(patterns):
+    """From now on readNpz (and so every loader) reads, of the record kinds in KIND_PREFIX, only JOIN_KEYS and the
+    columns whose joined name (KIND_PREFIX + column) matches one of the fnmatch `patterns` or LOADER_COLUMNS; None: all
+    columns (the default). A script declares every column it reads, including those that optional-feature checks
+    (`in`, hasCols, the column intersection of pool) look for."""
+    global _COLUMNS
+    _COLUMNS = None if patterns is None else tuple(patterns) + LOADER_COLUMNS
+
+
+def selectedColumns(name, files):
+    """The columns of the record file `name` (columns `files`) that readNpz reads under setColumns."""
+    kind = name[:-len('.npz')].rsplit('_', 1)[-1]
+    if _COLUMNS is None or kind not in KIND_PREFIX:
+        return list(files)
+    return [k for k in files if k in JOIN_KEYS or
+            any(fnmatch.fnmatchcase(KIND_PREFIX[kind] + k, p) for p in _COLUMNS)]
+
+
 def readNpz(name, columns=None):
-    """dict of the arrays (all, or `columns`) of the record file `name`, subsampled in the subsample mode when it has
-    an `event` column (then `columns` must include it for the record kinds to stay joinable)."""
+    """dict of the arrays (`columns`, else those of selectedColumns) of the record file `name`, subsampled in the
+    subsample mode when it has an `event` column (then `columns` must include it for the record kinds to stay
+    joinable)."""
     u = remote(name)
     p = None if u else fetch(name)
     with (fsspec.open(u, 'rb') if u else open(p, 'rb')) as fh, np.load(fh) as f:
-        d = {k: f[k] for k in (f.files if columns is None else columns)}
+        d = {k: f[k] for k in (selectedColumns(name, f.files) if columns is None else columns)}
     if p:
         release(p)
     s = quickStride()
@@ -167,7 +194,8 @@ def joinOnEvent(rows, table, prefix, skip=('event', 'w')):
 def mergeAligned(d, sample):
     """Adds the row-aligned records of the jets to d: the estimator variants, and where they exist (generator records
     v2) the wide-region/two-subjet variants (_wide) and the three-subjet records (_top3, keys prefixed top3_)."""
-    for kind, prefix in (('variants', ''), ('wide', ''), ('top3', 'top3_')):
+    for kind in ('variants', 'wide', 'top3'):
+        prefix = KIND_PREFIX[kind]
         v = loadSample(sample, kind)
         if v is None:
             if kind == 'variants':
@@ -184,15 +212,16 @@ def loadAllJets(sample, variants=True):
     d = loadSample(sample)
     if variants:
         mergeAligned(d, sample)
-    return joinOnEvent(d, loadTT(sample), 'tt_')
+    return joinOnEvent(d, loadTT(sample), KIND_PREFIX['tt'])
 
 
 def pool(parts):
     """One record from the records `parts` of statistically equivalent samples: the columns all parts have,
-    concatenated, with each part's weights 'w' divided by the number of parts."""
-    parts = [dict(p, w=p['w'] / len(parts)) for p in parts]
+    concatenated, with each part's weights 'w' divided by the number of parts. Each column is removed from the parts
+    as it is concatenated, so that the pooled record does not exist twice."""
+    n = len(parts)
     keys = set.intersection(*(set(p) for p in parts))
-    return {k: np.concatenate([p[k] for p in parts]) for k in keys}
+    return {k: np.concatenate([p.pop(k) / n if k == 'w' else p.pop(k) for p in parts]) for k in keys}
 
 
 def chargeMask(d, charge):
@@ -212,6 +241,12 @@ def leptonicSide(d, prefix='tt_'):
     f, fb = p4(d, prefix + 'Wl_d1'), p4(d, prefix + 'Wl_d2')
     nu, lep = np.where(nuIsF, f, fb), np.where(nuIsF, fb, f)
     return lep, nu, p4(d, prefix + 'tl_d1'), nuIsF
+
+
+# joined columns that the loaders read themselves (genSelection with leptonicSide, loadHP with lheTruth.match,
+# withVariantsOne): always read under setColumns
+LOADER_COLUMNS = ('jet_pt', 'jet_eta', 'jet_phi', 'jet_sdMass', 'dRb', 'tt_Wl_d1*', 'tt_Wl_d2*', 'tt_tl_d1*',
+                  'tt_th_d1*', 'thetaStar', 'phiStar', 'cosTheta', 'tt_Wh_mass', 'tt_Wl_mass', 'V_pt', 'V_eta', 'V_phi')
 
 
 def genSelection(d, choice='leading', window=True):
@@ -403,3 +438,30 @@ def fitShift(d, k, g, w, wResp, r, dv=None, kv=None, gv=None, free=polar.EVEN):
     resp = polar.responseMatrix(g, d['thetaStar'][k], d['phiStar'][k], np.ones(k.sum()), r, wResp)
     gbar, cov = polar.meanAndCov(g, w) if dv is None else polar.meanAndCov(gv, dv['w'][kv])
     return polar.fitFixed(gbar, cov, resp, free, polar.paramsToTheta(r))[0]
+
+
+def shiftWithError(d, k, g, r, dv, kv, gv, free=polar.EVEN, nboot=50, rng=None):
+    """Shift of the parameters `free` fitted to the estimator means of a variation (rows kv of dv, estimators gv
+    (K, kv.sum())) with respect to the nominal (rows k of d, estimators g (K, k.sum())), both with the response of
+    the nominal rows (as fitShift), and its statistical uncertainty: (shift, sigma, replicas (nboot, len(free))).
+    sigma is the spread over Poisson bootstrap replicas in which an LHE event (column 'event', common to a sample and
+    the variations showered from its events) has the same count in both samples, so that what the two share cancels
+    as in the shift. The response is common to both fits and not resampled."""
+    rng = np.random.default_rng(0) if rng is None else rng
+    resp = polar.responseMatrix(g, d['thetaStar'][k], d['phiStar'][k], np.ones(k.sum()), r, d['w'][k])
+    t0 = polar.paramsToTheta(r)
+
+    def fit(x, w):
+        return polar.fitFixed(*polar.meanAndCov(x, w), resp, free, t0)[0]
+
+    wn, wv = d['w'][k], dv['w'][kv]
+    central = fit(gv, wv) - fit(g, wn)
+    # counts per event of the whole records, not of the selected rows: the same rng gives every estimator set the
+    # same replicas, so that the replicas of two sets can be subtracted
+    ids, inv = np.unique(np.concatenate([d['event'], dv['event']]), return_inverse=True)
+    en, ev = inv[:len(d['event'])][k], inv[len(d['event']):][kv]
+    reps = []
+    for _ in range(nboot):
+        c = rng.poisson(1.0, len(ids))
+        reps.append(fit(gv, wv * c[ev]) - fit(g, wn * c[en]))
+    return central, np.std(reps, axis=0, ddof=1), np.array(reps)

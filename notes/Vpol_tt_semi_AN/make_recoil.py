@@ -32,6 +32,8 @@ TAGS = {'': 'Nominal', 'recoilRF1': 'RecoilRF', 'noMEC': 'NoMEC', 'globalRecoil'
         'Herwig': 'Herwig', 'herwigGeneral': 'HwGeneral', 'herwigMaximum': 'HwMaximum', 'herwigDipole': 'HwDipole'}
 NBOOT = 30
 SHOW = ('rho_00', 'Re_rho_pm', 'Re_D')
+# record columns read here besides the loaders' own (records.setColumns)
+COLUMNS = ['matched', 'V_id'] + ['E3d__' + e for e in rec.EVEN_EST]
 
 
 def wShift(d, k):
@@ -47,6 +49,7 @@ def wShift(d, k):
 
 def main():
     numbers, rows = {}, []
+    rec.setColumns(COLUMNS)
     d = me.withVariants('', hp=True)
     k = rec.selection(d, 'E3d', rec.EVEN_EST)
     g = rec.cols(d, 'E3d', rec.EVEN_EST, k)

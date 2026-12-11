@@ -8,7 +8,9 @@ from EOS); a sample without pair records gives the one-point and two-subjet rows
 Usage: python3 pairBenchmark.py <sample> [--variations <sample> ...] [--out benchmark.json]
 Output: a table on stdout (sigma per 100 fb^-1 and its ratio to the nominal one-point set); with --variations, for
 each variation sample (showered from the same LHE events) the shift of the parameters fitted to its estimator means
-with the response of <sample>, minus the same fit of <sample> itself; with --out, the same numbers as JSON.
+with the response of <sample>, minus the same fit of <sample> itself, with its statistical uncertainty
+(records.shiftWithError); with --out, the same numbers as JSON, and the difference of each set's shift to that of
+the first set with its uncertainty (the sets share events).
 """
 import argparse
 import json
@@ -24,14 +26,18 @@ ALIGN = ('rho_00', 'Re_rho_pm', 'Im_rho_pm')     # what a pair correlator can co
 
 
 def joinPairs(d, pairs):
-    """The rows of the pair records for the jets of d (matched on event and jetIdx)."""
+    """(d, p): the jets of d that have pair records and the rows of the pair records for them (matched on event and
+    jetIdx). A production with chunks left out has pair records for fewer jets."""
     key = pairs['event'].astype(np.int64) * 2 + pairs['jetIdx']
     if np.any(np.diff(key) <= 0):
         raise ValueError('pair records not in ascending (event, jetIdx) order')
-    pos = np.searchsorted(key, d['event'].astype(np.int64) * 2 + d['jetIdx'])
-    if not np.array_equal(key[pos], d['event'].astype(np.int64) * 2 + d['jetIdx']):
-        raise ValueError('jets without pair records')
-    return {k: v[pos] for k, v in pairs.items() if k not in ('event', 'jetIdx')}
+    want = d['event'].astype(np.int64) * 2 + d['jetIdx']
+    pos = np.minimum(np.searchsorted(key, want), len(key) - 1)
+    has = key[pos] == want
+    if not has.all():
+        print('%d of %d jets without pair records: left out' % ((~has).sum(), len(has)))
+        d = {k: v[has] for k, v in d.items()}
+    return d, {k: v[pos[has]] for k, v in pairs.items() if k not in ('event', 'jetIdx')}
 
 
 def spectrum(p, power, st, align=True, drop=None):
@@ -77,8 +83,9 @@ def sets(d, p):
 def loadSet(sample):
     """Candidate jets with the hard-process truth, and their pair records (None when the sample has none)."""
     d = rec.withVariantsOne(sample, hp=True)
-    p = joinPairs(d, rec.load(sample, 'pairs', weighted=False)) if rec.exists(sample + '_pairs.npz') else None
-    return d, p
+    if not rec.exists(sample + '_pairs.npz'):
+        return d, None
+    return joinPairs(d, rec.load(sample, 'pairs', weighted=False))
 
 
 def baseSelection(d):
@@ -106,24 +113,33 @@ def main():
         s = dict(zip(free, (float(x) for x in s)))
         if ref is None:
             ref = s
-        res[lab] = {'jets': int(k.sum()), 'K': int(g.shape[0]), 'sigma': s, 'shift': {}}
-        nom[lab] = (k, g[:, k], free, rec.fitShift(d, k, g[:, k], d['w'][k], d['w'][k], rA, free=free))
+        res[lab] = {'jets': int(k.sum()), 'K': int(g.shape[0]), 'sigma': s, 'shift': {}, 'shiftSigma': {}, 'shiftVsFirst': {}, 'shiftVsFirstSigma': {}}
+        nom[lab] = (k, g[:, k], free)
         print('%-40s %8d %5d | %s' % (lab, k.sum(), g.shape[0], '  '.join(
             ('%.4f (%4.2f)' % (s[x], s[x] / ref[x])).ljust(16) if x in s else ' ' * 16 for x in polar.EVEN)))
     for v in a.variations or []:
         dv, pv = loadSet(v)
         bv = baseSelection(dv)
         print('\nshift for %s (%d W jets)' % (v, bv.sum()))
+        first = None
         for lab, gv, full in sets(dv, pv):
             if lab not in nom:
                 continue
-            k, g, free, t0 = nom[lab]
+            k, g, free = nom[lab]
             kv = bv & np.all(np.isfinite(gv), axis=0)
-            sh = rec.fitShift(d, k, g, d['w'][k], d['w'][k], rA, dv, kv, gv[:, kv], free=free) - t0
-            sh = dict(zip(free, (float(x) for x in sh)))
-            res[lab]['shift'][v] = sh
+            sh, er, reps = rec.shiftWithError(d, k, g, rA, dv, kv, gv[:, kv], free=free,
+                                              rng=np.random.default_rng(23))
+            if first is None:
+                first = (sh, reps)
+            # against the first (nominal one-point) set: the difference of the shifts and its uncertainty
+            m = len(free)
+            df = dict(zip(free, (float(x) for x in sh - first[0][:m])))
+            de = dict(zip(free, (float(x) for x in np.std(reps - first[1][:, :m], axis=0, ddof=1))))
+            sh, er = dict(zip(free, (float(x) for x in sh))), dict(zip(free, (float(x) for x in er)))
+            res[lab]['shift'][v], res[lab]['shiftSigma'][v] = sh, er
+            res[lab]['shiftVsFirst'][v], res[lab]['shiftVsFirstSigma'][v] = df, de
             print('%-40s %8d       | %s' % (lab, kv.sum(), '  '.join(
-                ('%+.4f' % sh[x]).ljust(16) if x in sh else ' ' * 16 for x in polar.EVEN)))
+                ('%+.4f +- %.4f' % (sh[x], er[x])).ljust(18) if x in sh else ' ' * 18 for x in polar.EVEN)))
     if a.out:
         with open(a.out, 'w') as f:
             json.dump(res, f, indent=1)

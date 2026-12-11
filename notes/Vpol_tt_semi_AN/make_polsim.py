@@ -56,6 +56,9 @@ NBOOT = 200
 NBOOT_FIT = 40          # Poisson replicas of the LHE events for the MC uncertainty of the extraction biases
 NBOOT_FACT = 200        # replicas of the factorisation test (total and each side, to compare their spreads)
 MIX = 0.4               # share of the other state in the intermediate states wL + MIX wT and wT + MIX wL
+# record columns read here besides the loaders' own (records.setColumns)
+COLUMNS = ['matched', 'V_id', 'jet_mass'] + ['jet_all_' + e for e in ('P2', 'cos2phi', 'D_cos', 'sDcos')] + \
+    ['E3d__' + e for e in rec.EVEN_EST] + ['Qk0.5__' + e for e in polar.CHARGE_ESTIMATORS]
 
 
 def frameAngles(d, frame):
@@ -111,6 +114,7 @@ def localWeight(d, k):
 def main():
     cmsplot.style()
     numbers = {}
+    rec.setColumns(COLUMNS)
     d = chain()
     thF, phF = frameAngles(d, 'F')
     thL, phL = frameAngles(d, 'lab')
@@ -210,7 +214,10 @@ def main():
         labels['jet_' + e] = {'P2': r'$\hat P_2$', 'cos2phi': r'$g_{\cos2\phi}$', 'D_cos': r'$g_{c\cos\phi}$'}[e] + \
             ' (W jets)'
     rng = np.random.default_rng(5)
-    boots = rng.poisson(1.0, (NBOOT, len(d['weight'])))
+    # row by row into uint8: the values of one (NBOOT, n) draw, 1/8 the memory
+    boots = np.empty((NBOOT, len(d['weight'])), np.uint8)
+    for b in boots:
+        b[:] = rng.poisson(1.0, len(d['weight']))
     rows = []
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         k = np.sign(d['Wh_id']) == sgn

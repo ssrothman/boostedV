@@ -42,6 +42,8 @@ KEYS = {'FSR $\\mu_R\\times2$': 'FsrUp', 'FSR $\\mu_R\\times\\frac12$': 'FsrDown
         'Herwig 7': 'Herwig', 'Vincia': 'Vincia'}           # macro names (letters only)
 NBOOT = 50
 SHOW = (0, 1, 3)        # rho_00, Re rho_+-, Re D
+# record columns read here besides the loaders' own (records.setColumns); wJets looks for PSWeight
+COLUMNS = ['matched', 'V_id', 'PSWeight'] + ['E3d__' + e for e in rec.EVEN_EST]
 
 
 WINDOW = True
@@ -93,11 +95,15 @@ def main():
         SHOWERS = []
         suffix, prefix = '_nowindow', 'systNoWin'
     numbers, rows = {}, []
+    rec.setColumns(COLUMNS)
     offsets = lheOffsets()
     nom = wJets('', offsets)
     names = vc.meta(NOMINAL[0])['psWeightNames']
     rng = np.random.default_rng(23)
-    boots = rng.poisson(1.0, (NBOOT, offsets[-1])).astype(float)    # every LHE event, also those not selected
+    # every LHE event, also those not selected; row by row into uint8: the values of one (NBOOT, n) draw, 1/8 the memory
+    boots = np.empty((NBOOT, offsets[-1]), np.uint8)
+    for b in boots:
+        b[:] = rng.poisson(1.0, offsets[-1])
     byCharge = {}
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):
         r0 = np.mean([tc.productionRhoHP(smp, sgn) for smp in NOMINAL], axis=0)
