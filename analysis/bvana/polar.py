@@ -234,9 +234,9 @@ def responseMatrix(g, theta, phi, pMinus, rGen, weights=None):
     A non-positive density is an error."""
     w = np.ones(len(theta)) if weights is None else np.asarray(weights, dtype=float)
     W0 = decayDensity(theta, phi, rGen, pMinus)
-    if len(W0) and np.min(W0) <= 0:
+    if not np.all(W0 > 0):          # also catches nan
         raise ValueError('responseMatrix: the density of rGen is not positive for %d of %d events'
-                         % (np.sum(W0 <= 0), len(W0)))
+                         % (np.sum(~(W0 > 0)), len(W0)))
     r0, T = affineTheta()
 
     def sums(r):

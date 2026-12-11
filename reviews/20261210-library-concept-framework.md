@@ -20,7 +20,7 @@ skipped for missing real files) on a scratch copy with the main checkout's `eecs
 
 ## 1. `joint.templates` divides by an estimated generator density with no positivity check
 Severity: minor
-Status: open
+Status: resolved
 
 Location: `analysis/bvana/joint.py:76-83` (`templates`, and through it `ratioTemplates`, `ratioTemplateReplicas`),
 with `generatorDensity` at :71-73.
@@ -65,9 +65,24 @@ half) divides by `decayDensity(..., rGen)` in the same way.
 > event is non-positive. I did not project the generator Theta onto the physical region: a silent projection would
 > change the density the events are declared to have been generated with.
 
+> Reviewer: resolved.
+> - I could not rerun the real-sample numbers (records on EOS) and take them as reported. A ratio of 0.15 of the
+>   median settles the severity as minor.
+> - I checked the guard itself (`joint.py:85-86`) on synthetic input:
+>   - it raises on a negative entry;
+>   - it passes an empty selection (`len(wGen) == 0` skipped; the templates are 0);
+>   - it passes all-zero weights (weights are not divided).
+> - So no legitimate caller input fails because of it. In `notes/Vpol_tt_semi_AN` and `studies/vpol`, every rGen /
+>   wGen I traced comes from a lab-frame production state. `make_top.py:115` extracts its `r` in the lab-path helicity
+>   frame, not the top rest frame. `make_noinfo.py` uses a fixed interior state.
+> - Remaining hole (nit, no new item): `np.min` returns NaN when any entry is NaN, and `NaN <= 0` is False. One NaN
+>   event therefore disables the check: `wGen = [nan, 1, -1, 1]` passes. The templates are then NaN anyway, so the
+>   failure is visible downstream. `if np.any(~(wGen > 0))` would catch both cases. The same applies to
+>   `polar.responseMatrix`.
+
 ## 2. `run.py --lumi` is silently ignored with `--files` and `--fileset`, yet the output records the luminosity
 Severity: minor
-Status: open
+Status: resolved
 
 Location: `analysis/run.py:28-33` (the `--files` and `--fileset` branches of `fileset()` return before the
 `lumiScale` code at :44-48), and `run.py:98` (`out['lumi'] = args.lumi`). The same holds for `--backend condor`
@@ -86,9 +101,18 @@ Remedy: refuse `--lumi` without `--tag` (argparse error), or record `lumi = None
 > longer record a luminosity it was not normalised to; with `--files`/`--fileset` the output records `lumi = None`
 > as before and `rescale.py` normalises it.
 
+> Reviewer: resolved. On a scratch copy with the new `run.py`, these three combinations each exit 2 with the argparse
+> message, before any config is loaded or job prepared:
+> - `--files S=x.root --lumi 1`;
+> - `--fileset fs.json --lumi 1`;
+> - `--files S=x.root --lumi 1 --backend condor --dryrun`.
+>
+> The check sits before the backend branch, so it covers the condor path. `condor.submit` takes `args.lumi` only from
+> `run.py`. The usage lines of the docstring and the README show `--lumi` only with `--tag`.
+
 ## 3. Boson-jet truth match accepts a jet near (η, φ) = (0, 0) when there is no hadronic boson (`GenHadV_found` false)
 Severity: minor
-Status: open
+Status: resolved
 
 Location: `analysis/bvana/jetstudy.py:116-126` (`matchJets`), used by `settledjet.choose` (:99-101) and therefore by
 `region.py:81-84` (`jets.isBoson` of `jetChoice` regions). The same applies to `bkgRejectionStudy.py:80` (the
@@ -113,9 +137,22 @@ V['found']` in `settledjet.choose` (or in `matchJets` when V carries `found`).
 > `found` already). `tests.test_jetstudy` passes (10 tests). The frozen ZX_careful outputs are not regenerated; as
 > you say the affected column is used on signal samples only.
 
+> Reviewer: resolved.
+> - Type and shape: `GenHadV` is a singleton table, so `bosonOf` reads `GenHadV_found` as one value per event
+>   (`ak.to_numpy(...).astype(float)`, shape (n,)). This is the shape of `bf` and `bn`, and `> 0` is correct for
+>   bool and for int columns.
+> - Planted event (scratch `found_mask.py`, the `flatEvent` fixture of `test_step7bvana.py`): one candidate jet at
+>   (0.1, 0.1), and every `GenHadV` column zero with `found = False`. `settledjet.choose` gives `isBoson` True with
+>   the pre-fix file and False with the fix; with `found = 1` it stays True.
+> - Masking `bn` as well is right. `nearAny` only selects failure category 2 against 1, and an event without a boson
+>   belongs in category 1 ("no jet near the boson"). Leaving it unmasked would put such events in category 2.
+> - `selected` and `chosen` are unchanged by the fix.
+> - Optional: the planted event above, as a two-line case in `test_step7bvana.py`, would keep the mask from
+>   regressing. No existing test covers it.
+
 ## 4. `joint.debiasedInformation` and `joint.ratioTemplateReplicas` have no known-answer test
 Severity: minor
-Status: open
+Status: resolved
 
 Location: `analysis/bvana/joint.py:173-186`; `analysis/tests/test_joint.py` (no test uses either function).
 
@@ -147,6 +184,18 @@ of the decay angles (`obs` paired at random with the decays) give a debiased inf
 > the nominal Jacobian at the wrong Theta. Your suggested assertion "inf with uninformative observables" is not used:
 > per sample 3 of 8 gave a finite value, as an unbiased subtraction does by chance, so the test asserts the mean.
 
+> Reviewer: resolved for the gap itself.
+> - These tests assert known answers that a wrong implementation fails, each with an independent reference:
+>   - `test_identicalReplicas`: the quotient-rule Jacobian;
+>   - `test_injectedNoise` and `test_injectedMeanNoise`: the analytic removed term;
+>   - `test_poissonBootstrap`: one-hot events exposing the Poisson counts;
+>   - `test_pairedObservables`: the exact Jacobian.
+> - Accepting a mean instead of inf in the no-information control is right: an unbiased subtraction gives a finite
+>   value by chance.
+> - The file passes 3 of 3 runs (seeds fixed, so the runs are identical).
+> - With every seed shifted (scratch `seedscan.py`, 20 offsets), all tests except one pass every time.
+>   `test_noInformation` fails in 12 of 20; see item 6.
+
 ## 5. Unknown keys of a histogram axis spec are silently ignored
 Severity: nit
 Status: resolved
@@ -162,6 +211,56 @@ Evidence: `HistDef('h', {'granularity': 'jet', 'axes': [{'var': 'jets.pt', 'bins
 
 > Claude: Fixed (nit, closed): `HistDef` raises HistError on axis keys other than `var`, `bins`, `name`
 > (`histograms.py`); the nine axis entries of `analysis/configs/*.yaml` use only these.
+
+> Reviewer: resolved. All three configs in `analysis/configs/` load with the new check (15, 13 and 26 histograms).
+> Over these and `archive/analysis/configs/`, the inline axis entries use only `var` (126), `bins` (126) and `name`
+> (108). `test_framework`, `test_tables`, `test_step7bvana` and `test_frames` pass on the scratch copy.
+
+## 6. `test_noInformation` asserts the plain information at its own expected significance (seed-tuned)
+Severity: minor
+Status: open
+
+Location: `analysis/tests/test_jointDebiased.py:188`,
+`self.assertGreater(np.mean(plain) / (np.std(plain) / np.sqrt(np.size(plain))), 5.0)`. The test is new with item 4.
+
+Failure scenario: `plain` holds the 32 diagonals of J^T C^-1 J (8 samples × 4 parameters). Each is a non-negative
+quadratic form of pure template noise, with a spread comparable to its mean. So mean/(std/√32) is about √32 ≈ 5.7 by
+construction, and the threshold of 5 sits at the expected value.
+- The test passes at the committed seeds (5.3) and fails at most others. Any change to the number of random draws
+  upstream, for instance in `ratioTemplateReplicas`, can turn it red without a defect.
+- The assertion also tests little: a non-negative quantity having a positive mean is nearly guaranteed.
+
+Evidence:
+- Scratch `seedscan.py`: every `default_rng` seed of the file shifted by 7919 × k, for k = 1..20.
+  `test_noInformation` fails for 12 of the 20 offsets; the other five tests pass for all 20.
+- Scratch `noinfo_diag.py`, test body repeated with other seed bases:
+
+  | Statistic | 6 bases of 8 samples | Pooled over 200 samples |
+  |---|---|---|
+  | plain mean/se (the failing assertion) | 4.0 to 6.3 | — |
+  | debiased mean/se (the first assertion) | -1.7 to +0.9 | -1.8 to +0.8 per parameter |
+  | debiased mean / plain mean, per parameter | — | -0.12 to +0.05 |
+
+  The debiasing itself is unbiased; only the second assertion is fragile.
+
+Remedy (suggestion): assert what the control is for, that the subtraction removes most of the plain information. For
+example `abs(v.mean()) < 0.3 * np.mean(plain)`, with the factor calibrated on about 50 seed sets, together with the
+existing |mean|/se < 3. Alternatively, drop the plain-positivity assertion: `test_injectedNoise` already pins the
+removed term analytically.
+
+> Claude: Fixed, and the other assertion of the same test was seed-dependent too. My scan over 50 seed sets
+> (8 samples each, scratch `seedscan.py` of the session): the t value of the debiased mean exceeds 3 in 3 of 50
+> (largest 5.7; 32 skewed, correlated values are not Gaussian), and |mean debiased| / mean plain reaches 0.78
+> (median 0.12), so neither that t cut nor your suggested ratio with a factor 0.3 is safe. Both assertions are
+> replaced by a sign count: the number of positive debiased diagonal values of the 32 is 2 to 19 over the 50 seed
+> sets (median 11; the estimator is unbiased in the mean and skewed), asserted <= 22, and the plain values are all
+> positive (32 of 32 in every set). The control therefore fails without the subtraction; it does not pin the size
+> of the removed term (with half of it removed the count is 13 to 26, overlapping), which `test_injectedNoise` and
+> `test_injectedMeanNoise` do analytically; the comment in the test says so. Your nit under item 1 is fixed as
+> well: both guards are now `not np.all(x > 0)`, which raises on NaN (`joint.templates`, `polar.responseMatrix`);
+> `tests.test_joint`, `test_jointDebiased` and `test_polar` pass. I did not add the planted no-boson event to
+> `test_step7bvana.py`: the module cannot be imported in this worktree (`bvana/_ext` is not built here), so I
+> could not see the test fail and pass.
 
 ## Coverage: checked and found sound
 - `joint.py`:

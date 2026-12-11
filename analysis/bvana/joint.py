@@ -82,8 +82,9 @@ def templates(obs, w1, w2, wGen, weights=None):
     wGen must be positive and bounded away from zero (a Theta estimated near the boundary of the physical region
     gives a density that crosses zero); a non-positive value is an error."""
     w = np.ones(obs.shape[1]) if weights is None else np.asarray(weights, dtype=float)
-    if len(wGen) and np.min(wGen) <= 0:
-        raise ValueError('templates: wGen is not positive for %d of %d events' % (np.sum(np.asarray(wGen) <= 0), len(wGen)))
+    if not np.all(np.asarray(wGen) > 0):          # also catches nan
+        raise ValueError('templates: wGen is not positive for %d of %d events'
+                         % (np.sum(~(np.asarray(wGen) > 0)), len(wGen)))
     return np.einsum('kn,an,bn->kab', obs * (w / wGen), w1, w2)
 
 
