@@ -297,6 +297,9 @@ and PDF4LHC21 as further weight sets. Open:
    CP-odd null test; `shower_production/vibegraph_checks.md`) come back clean, vibegraph replaces MadGraph with
    MadSpin as the hard process of everything, and dedicated EFT samples (generated at non-SM points, nominal
    shower) join the 4M tier-1 run; sections 3.1, 4.2 and 6 are then rewritten.
+   The dedicated samples are cross-checks of what weights cannot carry, not anchors for reweighting. The EFT
+   weights then hold the full per-event polynomial (all cross terms) if vibegraph writes it cheaply, and the
+   present 86 hypotheses otherwise (user, 2026-12-11).
 2. **NLO production**: a tier-2 sample or more, after the Powheg-with-MadSpin pilot.
 3. **Storage**: the group EOS area for these files.
 5. **Herwig tune**: the 7.3.0 default tune in tier 1 with the CMS-like CH3 card in tier 2 (proposed), or the

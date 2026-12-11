@@ -229,4 +229,10 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   EFT samples", to be confirmed with the plan update: three samples generated at C_tG = 1, at one colour-singlet
   four-quark point (cQj11 = 1) and at C_tW = 1, nominal shower only, boosted sample only, the nominal being their
   SM reference.
+- (user, 2026-12-11) "Understood: the dedicated EFT samples are cross-checks. If vibegraph makes it cheap lets
+  store the full polynominal, otherwise keep the plan as is." The stored 86 hypotheses fix the weight along each
+  single-coefficient axis and four pair diagonals only; whether vibegraph can write the full per-event polynomial
+  (cross terms of all 23 coefficients), and at what CPU and size, is being established in
+  `planning/shower_production/vibegraph_checks.md`. "Cheap" is not quantified by the user: I will state the
+  measured cost with the plan update and apply it only if it is a small fraction of the step-1 budget.
 
