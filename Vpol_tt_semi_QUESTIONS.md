@@ -136,4 +136,13 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   everywhere, option 0 stays as a systematic variation (plan WP3c). Decided by me, reversible: the other
   variations keep their shifts measured against option 0 until the 4M scale-out; the samples without an
   option-1 shower are re-showered (pilot first).
+- (user, 2026-12-11) **One production of all shower variations.** (1) A comprehensive list of every shower
+  variation that could be important or interesting (from the documentation of the shower programs, published
+  practice, matrix-element settings), to prune from; (2) a production plan whose outputs are general enough
+  never to be rerun (final-state particles kept, every weight and variation saved), on hard-process kinematics
+  we trust (MadSpin, MadEvent or vibegraph, with the EFT weights if that is advantageous) and with the correct
+  nominal settings; (3) a break for the user's review; (4) submission only after it. Consequence, decided by me:
+  the re-showers of plan WP3c (option-1 nominal for the samples that lack it) and the 4M scale-out of WP3a wait
+  for this production; no shower production is submitted before the review. The plan will be
+  `planning/Vpol_shower_production_plan.md`, its inputs `planning/shower_production/`.
 
