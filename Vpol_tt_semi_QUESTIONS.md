@@ -151,4 +151,22 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   under all four variations (largest excess 1.3 sigma), neither shown stable nor unstable at 400k events; no
   ranking of the sets is established. Told to the user on 2026-12-11; the scale-out that decides it comes with
   the shower production.
+- (user, 2026-12-11, review of the shower production plan: `planning/Vpol_shower_production_plan-human.md`)
+  Instructions in it, apart from its questions (answered inline in that file):
+  - target: every effect understood to about 0.01 on the relevant spin-density-matrix parameters;
+  - tiers restructured: tier 1 a minimal set to start work with, tier 2 the expanded set that covers all the
+    possible systematics, tier 3 and below never run unless needed as spot checks;
+  - kept: the recoil variations, FSR variations, colour reconnection (Pythia and Herwig), an alternative tune
+    (Monash, without its variations), Vincia as a shower comparison (without its variations), the Herwig dipole
+    shower with its own tune, Herwig with Lund hadronisation if its tune can be found, PDF variations (very
+    important; the up-to-date set);
+  - demoted from tier 1: `phiPolAsym` and Herwig spin correlations, hadronisation-parameter reruns (Pythia and
+    Herwig), the CP1-CP4 tunes, weights on MPI showers, Herwig evolution schemes, MPI and ISR settings beyond the
+    ISR scale variations; candidates to demote pending the answers: the shower cutoff, the g -> q qbar kernel, the
+    FSR start scale, the ISR dampening, ISR-off and MPI-off samples;
+  - other shower programs (Sherpa): on hold;
+  - pre-hadronisation partons probably in the nominal sample only; truth information consistent between programs;
+  - Powheg: a quick pilot (does it run, are the outputs physical, costs and cuts, importance of NLO);
+  - resolved category: at least a nominal sample, and a cost estimate of the full tier 1 on it;
+  - vibegraph: reports for its authors if the duplicated events or the Herwig cross section are bugs.
 
