@@ -240,4 +240,8 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   production replace them and mark the Herwig numbers of the note as suspect until then (proposed)?
 - **Open (2026-12-11), higher-order decay corrections**: truth stays LO with the −0.010 shift quoted, or a stored
   per-event weight in cos θ* to the NNLO fractions (proposed: store the weight, decide its use later)?
+- (user, 2026-12-11) Herwig converter bug: "Let the T1 production replace them" (no regeneration of the existing
+  angular-ordered Herwig records; their numbers in the note are suspect until the production). Higher-order
+  decay weight: not computed or stored now, it can be computed after generation from the stored hard-process
+  decay angles. Both items above are closed.
 

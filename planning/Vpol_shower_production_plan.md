@@ -55,7 +55,8 @@ the nominal's settings including its weight controls, the stored content.
   b and W at their hard-process momenta. Fixed (`movedPair`); the existing angular-ordered Herwig records
   (`_r4_Herwig`, `_r4_herwigGeneral`, `_r4_herwigMaximum`) have wrong shower-level decay products, decay angles,
   truth lepton (and with it the AK4 lepton removal and the selection); the dipole, Pythia and Vincia records are
-  read correctly. The production regenerates all Herwig samples with the fixed converter.
+  read correctly. The production regenerates all Herwig samples with the fixed converter. The existing records are
+  not regenerated before it (user, 2026-12-11); their Herwig numbers in the note are suspect until then.
 - **EFT weights on shared LHE events work**: the MadGraph standalone of the SMEFTsim process reproduces vibegraph's
   exact weights to 6×10⁻⁸ and costs 0.29 s per event for the 86 hypotheses. vibegraph is not needed as the
   generator. Its duplicates and the doubled Herwig cross section are not bugs.
@@ -315,8 +316,9 @@ and PDF4LHC21 as further weight sets. Open:
 3. **Storage**: the group EOS area for these files.
 5. **Herwig tune**: the 7.3.0 default tune in tier 1 with the CMS-like CH3 card in tier 2 (proposed), or the
    CMS-like card as the tier-1 Herwig (replies to the follow-ups in the review file).
-6. **Higher-order decay corrections**: leave the truth at LO and quote the known shift, or weight the events in
-   cos θ* to the NNLO fractions (a weight, so it can be stored and decided later; proposed: store it).
+6. **Higher-order decay corrections** (decided, user 2026-12-11): no weight is computed or stored at
+   generation. A weight to the NNLO fractions is a function of the hard-process cos θ* of each W, which every
+   record holds, so it can be computed afterwards if wanted.
 4. **Herwig bug**: whether to contact the Herwig authors; the note for the user is
    `shower_production/herwig_bug_note.md` (nothing has been sent).
 
