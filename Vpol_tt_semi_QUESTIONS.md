@@ -190,4 +190,13 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   CR variations, and Herwig+Lund to T2."** Tier 1 is now 13 samples (11 Pythia: nominal, reseed, recoil to b,
   recoil to W, FSR ×½ and ×2 runs, CR1, CR2, early resonance decays, CP5 up and down; Herwig nominal and dipole
   shower). "CP5 eigentunes" is read as the CMS CP5 up and down variations (CP5 has no other eigentunes).
+- (user, 2026-12-11, on the open decisions of the shower production plan; "The plan is NOT approved yet, pending
+  the remaining pieces that are still pending and my full review of the plan file"): (1) "If we trust
+  MadGraph+MadSpin to high confidence and the CPU cost is not dominant anyway then lets just stick with that";
+  (5) "4M now sounds good, and then after pilot studies on the 4M we can scale up as needed"; (6) "Lets run the
+  full T1 on the resolved category as well"; (7) "Hadronization reruns to T2"; (8) "Write up a small note about the
+  Herwig bug for me, and we can see about talking to the authors" (`planning/shower_production/herwig_bug_note.md`;
+  nothing sent); (9) the Powheg pilot records on EOS may be deleted ("Sure go ahead and clean up"; done only
+  after the Powheg-with-MadSpin pilot, which reads them, has reported). Still open with the user: the FSR runs
+  in tier 1, the extra PDF weight sets, float32 or quantised.
 

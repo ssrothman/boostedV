@@ -56,14 +56,14 @@ Pythia: ISR, MPI, beam, color reconnection
  - What is this ISR dampening? I'm guessing we can demote (expect ISR effects to be very small)
     > Claude: The Pythia analogue of hdamp: it damps ISR above the hard scale. ±0.1 charged particles in the W cone, 82–89% of events identical. Tier 3. `shower_production/answers_pythia.md` §14.
  - A hadronization off variation seems useful (although I guess it's just covered if we save the pre-hadronization partons in the nominal sample right?), but I'm not sure we need to toggle off ISR, MPI
-    > Claude: Right: stored partons with the correct selection reproduce a hadronisation-off run (193 of 200 events identical, the rest explained), so no sample; the selection of the prototype was the wrong one. ISR-off and MPI-off cannot be emulated from labels (the evolution is interleaved); given your doubt they are in tier 3 (decision 9). `shower_production/answers_pythia.md` §15.
+    > Claude: Right: stored partons with the correct selection reproduce a hadronisation-off run (193 of 200 events identical, the rest explained), so no sample; the selection of the prototype was the wrong one. ISR-off and MPI-off cannot be emulated from labels (the evolution is interleaved); given your doubt they are in tier 3. `shower_production/answers_pythia.md` §15.
  - I think the MPI/ISR settings can be low-priority (beyond the basic ISR scale variations) as we expect very small impact
     > Claude: Done: tier 3; the ISR scale weights are in the nominal.
 
 Pythia: hadronization/decays
 
  - Lets demote hadronization reruns with tweaked parameters out of tier 1. We can save that rabbit hole for later 
-    > Claude: Tier 3, with the hadronisation weights at ±1–3% stored in the nominal at no cost. If "for later" meant tier 2, say so (decision 9): published practice rates these parameters as the main gap for a charge-flow observable.
+    > Claude: Tier 2, as you then decided; the hadronisation weights at ±1–3% are stored in the nominal at no cost.
 
 Pythia: tunes/showers
 
@@ -145,7 +145,7 @@ Tier 1: A subset of today's tier 1 (modulo the above comments) which establishes
 
 Tier 2: The remainder of today's tier 1 (modulo the above comments) with the expanded set of variations to fully cover and understand all of the possible systematics 
 
-> Claude: Plan 3.2: 18 samples.
+> Claude: Plan 3.2: 27 samples.
 
 Tier 3 and below: the rest, with the expectation we never run them unless they are needed as spot checks based on what we learn from tiers 1 and 2. 
 
@@ -159,4 +159,4 @@ Our target should be to understand every effect to approx 0.01 on the relevant s
 
 Resolved category: I think we should at least generate some nominal MC for the resolved category. Please give a quick estimate also of the cost of running the full Tier 1 on the resolved category. 
 
-> Claude: Proposed: the nominal at 4M inclusive events (no pT(t) cut, no W filter) with step 1 (110 CPU-hours, 60 GB; 430 with EFT weights). The full tier 1 on it costs the same as for the boosted category per event: 2 700–3 100 CPU-hours and 0.8 TB at 4M, 8 100–9 200 and 2.3 TB at 12M. Caveat: no estimator has been benchmarked in the resolved category, so the events it needs for 0.01 are not known; the nominal sample is what will tell (plan 6, decision 6).
+> Claude: As you then decided, the full tier 1 runs on it in step 1, on 4M inclusive events (no pT(t) cut, no W filter). The nominal alone would be 110 CPU-hours and 60 GB (430 with EFT weights). The full tier 1 on it costs the same as for the boosted category per event: 2 700–3 100 CPU-hours and 0.8 TB at 4M, 8 100–9 200 and 2.3 TB at 12M. Caveat: no estimator has been benchmarked in the resolved category, so the events it needs for 0.01 are not known; the nominal sample is what will tell (plan 6, decision 6).
