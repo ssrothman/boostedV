@@ -1,0 +1,5 @@
+! CMS CP5 eigentune "Up" (CMSSW Configuration/Generator/python/MCTunesRun3ECM13p6TeV/PythiaCP5UpSettings_cfi.py)
+MultipartonInteractions:pT0Ref=1.407
+MultipartonInteractions:coreRadius=0.6671
+MultipartonInteractions:coreFraction=0.4281
+ColourReconnection:range=4.881

@@ -1,0 +1,62 @@
+%=======================================================================================================================
+\section{Shower recoil}
+\label{app:recoil}
+In both Pythia and Herwig the parton shower moves the $W$ of the hard process: gluons radiated in the top decay take
+momentum from the $b$ quark and its colour partners, and the generator restores momentum conservation by changing the
+momenta of other particles, the $W$ among them. How the recoil is shared is a choice of each shower, with several options.
+This appendix measures how much the $W$ moves, what it does to the truth, and how strongly the measured density matrix
+depends on the recoil option (\code{make\_recoil.py}; the 4M-event set, showered again from the same LHE events with each
+option; $W$ jets of the generator-level selection with the mass window, $200\leq\ptW<450\GeV$). The options
+(\code{analysis/studies/vpol/gen/variations/}):
+\begin{itemize}
+\item Pythia: the resonance-final recoil option~1 (\code{TimeShower:recoilStrategyRF = 1}, the $b$ quark recoils for both
+colour lines of the first gluon; the default of Pythia~8.160--8.313); no matrix-element corrections of the first emission
+(\code{TimeShower:MEcorrections = off}); global recoil (\code{TimeShower:globalRecoil = on}, all final-state partons
+share the recoil of an emission); and the Vincia antenna shower;
+\item Herwig~7: the default angular-ordered shower; the \code{General} kinematics reconstruction (default \code{Colour3});
+the shower partner with the maximum scale (default random); and the dipole shower.
+\end{itemize}
+
+\paragraph{How much the $W$ moves.} The median relative change of the $W$ transverse momentum between the hard process
+and the shower record is \rcDptNominal{} in the nominal Pythia shower, with a median change of direction of
+\rcAngleNominal{} mrad; every option gives about the same (\rcDptHerwig{} and \rcAngleHerwig{} mrad for Herwig~7), except
+Pythia's global recoil, which moves the $W$ about twice as much (\rcDptGlobal{}, \rcAngleGlobal{} mrad).
+
+\paragraph{The truth.} The truth of this note is the hard process, before the recoil (Section~\ref{sec:sim:truth}). The
+density matrix computed from the $W$ after the shower differs little from it: for the selected $W$ jets in the window
+(Section~\ref{sec:sim:truth} quotes $\tdShiftChain\pm\tdShiftErrChain$ for all hadronic $W$ of the unpolarized sample, a
+different population) $\rhoz$ changes by \rcDRhoZeroNominal{} in
+the nominal shower and by at most \rcDRhoZeroGlobal{} (global recoil) among the options. Which $W$ is called the truth is
+therefore not a significant choice; that the difference is small because the recoil moves the decay products with the $W$
+(Section~\ref{sec:sim:truth}), changing the helicity frame only through the small change of the $W$ direction, is an
+inference.
+
+\paragraph{The measurement.} The recoil options change the jets more than the truth: the energy flow inside the jet depends
+on how the radiation and its recoil are shared. Fitted with the nominal response, the options move $\rhoz$ by between
+$\rcShiftRhoZeroGlobal$ (global recoil) and $\rcShiftRhoZeroHerwig$ (Herwig~7; Table~\ref{tab:recoil}), one to ten statistical
+standard deviations per $100\fbinv$ ($\sigma(\rhoz)=\precEvenRhoZeroplus$). The recoil is therefore part of the shower-model dependence of
+Section~\ref{sec:syst}, not a separate question of the truth definition; its in-situ constraint is that of the shower model.
+The options are settings of the showers, not tuned alternatives, so their spread measures the sensitivity rather than
+an uncertainty to be quoted as such.
+
+\paragraph{The default of the full simulation.} The generator-level nominal of this note is Pythia~8.317, whose default
+is the resonance-final recoil option~0 (\code{TimeShower:recoilStrategyRF = 0}, with the $W$ as recoiler and, from 8.314,
+a suppression of wide-angle RF radiation by \code{TimeShower:weightRF}). Up to and including Pythia~8.309 the
+equivalent of option~1 was the default (the flag \code{TimeShower:recoilToColoured = on}; Pythia~8.317 documentation,
+\code{TimelikeShowers.xml}). The CMSSW~14\_0 releases ship Pythia~8.309 (checked in CMSSW\_14\_0\_9), and the CMS
+generator settings (\code{Configuration/Generator/python}, the CP5 tune) do not change this flag. If the 2024 full
+simulation was generated with these releases, its templates use option~1, and the generator-level studies of this note,
+with option~0, differ from them by the shift of the ``RF recoil option~1'' row of Table~\ref{tab:recoil},
+$\rcShiftRhoZeroRecoilRF\pm\rcShiftErrRhoZeroRecoilRF$ in $\rhoz$. The release used for the generation step of the
+2024 samples is not in their public metadata and is to be confirmed (McM).
+
+\begin{table}[htbp]
+\centering
+\caption{Shower recoil: median relative change of the $W$ transverse momentum and median change of its direction between
+the hard process and the shower record; $\rhoz$ of the $W$ after the shower minus that of the hard process (the same
+events); and the shift of the fitted $\rhoz$, $\Re\rho_{+-}$ and $\Re D$ against the nominal (nominal response,
+energy-flow observables, odd parameters fixed), with the MC uncertainty from a bootstrap paired by LHE event. The 4M-event
+set, $W$ jets of the generator-level selection with the mass window, $200\leq\ptW<450\GeV$ (\code{make\_recoil.py}).}
+\label{tab:recoil}
+\resizebox{\textwidth}{!}{\input{recoil_table.tex}}
+\end{table}

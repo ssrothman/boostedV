@@ -4,6 +4,8 @@ reduce() slices and projects by axis name; plot1d() overlays or stacks 1D histog
 the uncertainty propagation and the stack band); plot2d() draws one 2D histogram. Normalisations: 'none', 'area' (unit integral over the visible bins);
 bin-width division: 'none', 'linear' (per unit x) or 'log' (per unit ln x, e.g. dSigma/dln(dR)).
 """
+import os
+
 import hist
 import matplotlib
 
@@ -12,6 +14,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import cmsplot  # noqa: E402
 import mplhep as hep  # noqa: E402
 import numpy as np  # noqa: E402
+
+REGISTRY = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'processes.yaml')    # for cmsplot.Registry
 
 
 def parseSlice(text):

@@ -1,0 +1,88 @@
+"""Result files of the AN scripts, the interface between their two steps: the analysis step of a make_*.py (records and
+fits, on condor) writes its numbers unrounded with writeResult, and the report step reads them with readResult and
+writes the .tex tables, number macros and figures (locally, in seconds).
+
+Files: result_<name>.json (dict; numpy arrays as nested lists, numpy scalars as numbers, inf and nan as Python's
+Infinity and NaN) and, for arrays too large for JSON, result_<name>.npz. Its 'meta' dict gets the code version (env
+VPOL_CODE_VERSION, set by submit_an.py; else 'unknown'), the job (env VPOL_JOB; else 'local') and the UTC time.
+Writing: to the directory of env VPOL_RESULTS if set, else the working directory (a submit_an.py job returns the files
+in out.tar and copies them to EOSDIR). Reading: from VPOL_RESULTS if set, else from EOSDIR through xrootd
+(fsspec-xrootd, or without it xrdcp to a temporary directory); never through the /eos mount.
+
+Environment: any python3 with numpy (reading from EOS: fsspec-xrootd or xrdcp).
+"""
+import datetime
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+
+import numpy as np
+
+try:
+    import fsspec
+    import fsspec_xrootd  # noqa: F401  (registers root://)
+except ImportError:
+    fsspec = None
+
+EOS = 'root://cmseos.fnal.gov/'
+EOSDIR = '/store/user/srothman/vpolresults'
+
+
+def _plain(x):
+    if isinstance(x, np.ndarray):
+        return x.tolist()
+    if isinstance(x, np.generic):
+        return x.item()
+    raise TypeError('not storable in a result file: %r' % type(x))
+
+
+def writeResult(name, result, arrays=None):
+    """Writes the dict `result` (its 'meta' completed) to result_<name>.json and the dict of numpy arrays `arrays`, if
+    given, to result_<name>.npz; returns the path of the .json."""
+    out = os.environ.get('VPOL_RESULTS') or '.'
+    os.makedirs(out, exist_ok=True)
+    meta = dict(result.get('meta', {}), code=os.environ.get('VPOL_CODE_VERSION', 'unknown'),
+                job=os.environ.get('VPOL_JOB', 'local'),
+                created=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'))
+    if arrays:
+        meta['arrays'] = sorted(arrays)
+        np.savez(os.path.join(out, 'result_%s.npz' % name), **arrays)
+    path = os.path.join(out, 'result_%s.json' % name)
+    with open(path, 'w') as f:
+        json.dump(dict(result, meta=meta), f, indent=1, default=_plain)
+    return path
+
+
+def location(name):
+    """Where readResult reads the file `name` (a path or an xrootd URL)."""
+    d = os.environ.get('VPOL_RESULTS')
+    return os.path.join(d, name) if d else EOS + os.path.join(EOSDIR, name)
+
+
+def _read(name, load):
+    where = location(name)
+    if not where.startswith('root://'):
+        with open(where, 'rb') as f:
+            return load(f)
+    if fsspec is not None:
+        with fsspec.open(where, 'rb') as f:
+            return load(f)
+    tmp = tempfile.mkdtemp()
+    try:
+        subprocess.run(['xrdcp', '-s', where, tmp], check=True)
+        with open(os.path.join(tmp, name), 'rb') as f:
+            return load(f)
+    finally:
+        shutil.rmtree(tmp)
+
+
+def readResult(name):
+    """The dict of result_<name>.json."""
+    return _read('result_%s.json' % name, json.load)
+
+
+def readArrays(name):
+    """The arrays of result_<name>.npz, as a dict."""
+    return _read('result_%s.npz' % name, lambda f: dict(np.load(f)))

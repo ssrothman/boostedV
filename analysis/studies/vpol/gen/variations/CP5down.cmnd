@@ -1,0 +1,5 @@
+! CMS CP5 eigentune "Down" (PythiaCP5DownSettings_cfi.py)
+MultipartonInteractions:pT0Ref=1.46
+MultipartonInteractions:coreRadius=0.6879
+MultipartonInteractions:coreFraction=0.7253
+ColourReconnection:range=4.691

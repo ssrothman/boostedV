@@ -20,7 +20,8 @@ python3 plot.py out.coffea --hist NAME --region REGION [--samples ...] [--split 
 - Output: `hists[hist][region][sample]`, `cutflow[region][sample][cut]` (`n`, `sumw`, `jets`), `sumw[sample]`,
   `tables[table][region][sample][column]`, `lumi` (or None). `rescale.py` scales hists, cutflow, sumw and table weights.
 - `plot.py --help` lists every option (overlays of samples, regions or axis bins, slices, ratios, maps). Plot rules,
-  the `cmsplot` helpers and the process registry (`--grouping`): `.claude/skills/cms-plotting/SKILL.md`.
+  the `cmsplot` helpers (submodule `simon-cmsplot`) and the process registry `bvana/processes.yaml` (`--grouping`): the
+  `cms-kit:cms-plotting` skill.
 
 ## Configuration
 Top-level keys (`bvana/config.py`): `variables`, `binning`, `regions`, `histograms`, `tables`, `ceec`, `jetTables`.
@@ -64,7 +65,8 @@ Every script documents its inputs and outputs in its docstring (`--help`).
 | `studies/axisStudy.py`, `axisDeltaR.py` | jet-axis comparison (rest-frame E1C, ΔR to the truth) |
 | `studies/jetVetoMapOccupancy.py`, `validateB2B.py` | jet veto map occupancy; offline vs in-job back-to-back selection |
 | `plotting/e2cPlots.py`, `humpPlots.py`, `ptdRPlots.py` | plots of step-7 and jet-free E2C outputs |
-| `../notes/ZX_careful_AN/make_*.py` | AN figures and tables |
+| `studies/vpol/` | W polarization in tt̄: LHE and shower production (`gen/`: `make_lhe.py`, `submit_lhe.py`, `submit_templates.py`, the C++ `vpolgen`/`vpolhepmc`; the SMEFT sample of vibegraph: `vg_cards.py`, `submit_vg.py`; its coefficient-dependent W states: `smeftState.py`, `smeftKnown.py`), the benchmark of the pair correlators and declustering estimators (`pairBenchmark.py`), its condor submitters (`submit_vpolgen.py`, `submit_herwig.py`) and matrix-element tools (`me_weights.py`, `me_purity.py`); generator records (`vpolio.py`, `make_records.py`, `make_variants.py`, `make_merged.py`, `slim_records.py`, `eventRecords.py`, `lheTruth.py`, with `submit_records.py`, `submit_lheTruth.py`; `records.py`: loading, joining, pooling and the shared constants of the records for the AN scripts, `VPOL_QUICK` subsampling), detector-level records (`ttRecoRecords.py`, `submit_ttreco.py`; ZX_careful-era `recoRecords.py`, `recoTruth.py`); the W pair spin state at the hard-process level against the LO prediction (`wwState.py` with `submit_wwState.py`, library `bvana/ttspin.py`); statistics in `bvana/polar.py`, `bvana/spin.py`, `bvana/intervals.py` |
+| `../notes/<AN>/make_*.py` | AN figures, tables and numbers (current AN: CLAUDE.md, *Project roles*) |
 
 ## Tests
 ```

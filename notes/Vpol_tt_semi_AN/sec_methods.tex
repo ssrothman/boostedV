@@ -1,0 +1,290 @@
+%=======================================================================================================================
+\section{Extraction methods compared}
+\label{sec:methods}
+
+All methods use the response of Section~\ref{sec:method}; they differ in which functions of the jet are averaged. This
+section compares four choices by their statistical precision, by controls in which the information is removed, and by
+their closure, with independent simulated samples for the response, the pseudo-data and the training
+(\code{make\_methods.py}: response from \code{TTsemi\_tmpl0}--4, \methNTempl{} selected candidates of both charges;
+pseudo-data from the independent \code{TTsemi\_tmpl5}--9, \methNPseudo{} candidates, and the two halves exchanged for
+Table~\ref{tab:methsigswap} and test~3 below; training of the learned
+observables on \code{TTsemi\_ext1}; generator-level selection with the mass window; all candidates, $W$ jets
+and others, so that the response describes the composition of the selected sample).
+
+\paragraph{Methods.}
+\begin{enumerate}
+\item \emph{Linear moments}: the means of the seven energy-flow and five charge-flow E1C observables
+(Section~\ref{sec:est}).
+\item \emph{Quadratic moments}: in addition, the products of each charge-flow with each energy-flow observable (31
+independent products, 43 observables). The idea is
+that the charge information depends on the configuration of the decay (in an asymmetric decay the charge of the harder
+quark dominates), so weighting the charge flow by the energy flow could use it better. The fit stays linear in $\rho$,
+because the mean of any function of the jet is (Section~\ref{sec:method:linear}).
+\item \emph{Binned fit of the observables' distributions}: the means of the indicators of bins in the space of the
+observables ($\hat P_2$ in five quantile bins, the azimuth of $Q_2$ in six bins, the azimuth of $\mathcal D$ in four bins;
+119 independent bins). The mean of a bin indicator is the fraction of jets in the bin, so this is a template fit of the
+three-dimensional distribution of the observables, with templates linear in $\rho$; its expected precision equals that of
+a Poisson likelihood of the bin counts. It uses the shapes of the distributions (Figure~\ref{fig:stagespol}), not only
+their means.
+\item \emph{Learned observables}: for a density linear in the parameters, the most informative function of the jet for
+the parameter $a$ near a reference is the expected \emph{score} $E[w_a(\Omega)/W_{\mathrm{gen}}(\Omega)\,|\,x]$ given the
+jet's features $x$, with $w_a$ the decay density of the basis matrix $B_a$ (Section~\ref{sec:formalism:joint}). We learn it
+by regression (gradient-boosted trees, \code{scikit-learn}) of the per-jet score on the features (all the observables
+above, charge flows with $\kappa=0.3$ and 1, the jet momentum, pseudorapidity, mass, groomed mass and $M_2$), trained on a
+separate sample, and fit the means of the eight learned functions. The machine learning affects only how much information
+is used, never the accuracy: the response of the learned observables is computed by the same reweighting.
+\end{enumerate}
+
+\paragraph{Precision and controls.} Table~\ref{tab:methsig} gives the statistical precision of each method per
+$100\fbinv$ (data statistics only, debiased information; the template statistics enter the closure tests below). The even
+parameters are fitted with the odd ones fixed to the simulation, the configuration of the measurement, for every method
+and charge; the odd parameters come from the fit with all eight free and are shown with, in brackets, the same fit with the
+charge observables permuted across jets, which removes their information. A second control pairs all observables of a jet
+with the decay angles of another jet, which removes all information.
+\begin{itemize}
+\item \emph{No information where there is none.} With the angles of another jet, \methCtrlUncLinearMomentsplus{} of the 5
+even parameters have no information for the linear moments ($W^+$), and the same holds for every method and charge; with
+the charge observables permuted, every odd parameter has none.
+\item \emph{Even parameters.} $\sigma(\rhoz)=\methSigLinearMomentsRhoZeroplus$ (linear moments),
+\methSigQuadraticMomentsRhoZeroplus{} (quadratic), \methSigBinnedEnergyFlowRhoZeroplus{} (binned) and
+\methSigLearnedObservablesRhoZeroplus{} (learned) for the $W^+$, and the same for the $W^-$
+(\methSigLinearMomentsRhoZerominus{} for the linear moments): with the odd parameters fixed, the CP-mirror charges give
+the same precision, as they must.
+\item \emph{Odd parameters.} $\Re S$ and $\Im S$ are constrained for both charges by every method that uses the charge flow,
+at the level of a few hundredths (Table~\ref{tab:methsig}), while their
+charge-permuted controls have no information: this is real information. $\Delta$ is different. It has a finite precision for some methods and charges, but which ones depends on
+which half of the sample gives the templates: with the halves exchanged (Table~\ref{tab:methsigswap}), the finite values
+of the jet-charge moments move from the $W^-$ to the $W^+$, and the learned observables lose theirs for the $W^-$. The jet
+charge also has no analysing power for $\Delta$ (Section~\ref{sec:est:charge}). These finite values are therefore
+fluctuations of the template noise that pass the criterion, not information. $\Delta$ is not measured by these observables; the result quoted for $\Delta$ is its interval in the physical
+region, which covers almost the whole range (Table~\ref{tab:intervals}). The learned observables are trained on
+\code{TTsemi\_ext1}, a sample independent of the templates and of the pseudo-data, and the response is exact for any
+function of the jet.
+\end{itemize}
+
+\paragraph{Why the even parameters depend on $\Delta$.} With all eight parameters free, the linear moments correlate
+$\rhoz$ with $\Delta$ (correlation coefficient $\drespCorrplus$ for the $W^+$, $\drespCorrminus$ for the $W^-$), and
+$\sigma(\rhoz)$ grows from \drespSigFixedplus{} with $\Delta$ fixed to \drespSigFreeplus{} with it free ($W^+$;
+\drespSigFreeminus{} for the $W^-$). The energy-flow observables are even in the decay angles and do not distinguish the
+quark from the antiquark, so the coupling must come from the selection. It does: the fraction of hadronic $W$ bosons
+that pass the selection depends on which decay quark goes forward along the $W$ direction (Table~\ref{tab:deltaresp}).
+It is higher when the down-type quark goes forward (the antifermion for the $W^+$, the fermion for the $W^-$), by up to
+$\drespCsminusMaxPull$ standard deviations of the efficiency difference per bin for $c\bar s$ decays and
+\drespUdminusMaxPull{} for $u\bar d$ decays ($W^-$). $\Delta$ is the forward--backward asymmetry of the decay
+distribution, so with an asymmetric efficiency the selected rate and the composition of the selected sample, and with
+them the means of the energy-flow observables, respond to $\Delta$. A change of
+the value at which $\Delta$ is fixed moves the fitted $\rhoz$ by $\drespSlopeplus$ per unit $\Delta$ ($W^+$;
+$\drespSlopeminus$ for the $W^-$); this is the model dependence that fixing $\Delta$ to the simulation introduces
+(Section~\ref{sec:plan}). The asymmetry is a property of the hard process: with the
+hard-process partons and only the requirement that both decay quarks lie within $\Delta R=0.8$ of the $W$ direction it
+is as large as for the jets (largest pulls \drespPartonsContUdminusMaxPull{} for $u\bar d$ and
+\drespPartonsContCsminusMaxPull{} for $c\bar s$, $W^-$; Table~\ref{tab:deltaresp_stages}); adding the requirement that the
+lepton lie outside leaves it unchanged, and that the $b$ quark lie outside reduces it (largest pulls
+\drespPartonsNoBUdminusMaxPull{} and \drespPartonsUdminusMaxPull{}, $u\bar d$, $W^-$). For a given $W$ momentum this requirement treats the two quarks
+alike (exchanging them maps the decay onto itself), so the asymmetry comes from the correlation, in the hard process,
+between the $W$ momentum within the bin and which quark goes forward: a production--decay correlation of the top decay,
+which the containment then turns into an efficiency asymmetry. It is therefore part of the production model, described
+by the matrix element of the generator; the reweighting with one density matrix per bin does not represent it, and its
+model dependence belongs to the production model (Section~\ref{sec:syst:model}). The two shower generators agree on it
+(Herwig~7: largest pulls \drespHerwigUdminusMaxPull{} and \drespHerwigCsminusMaxPull{}), as they must for a property of
+the hard process; hadronisation adds a part for $c\bar s$ only. The shower stages confirm it (Table~\ref{tab:deltaresp_stages}: with final-state radiation alone the pulls are
+\drespstageFSRUdminusMaxPull{} and \drespstageFSRCsminusMaxPull{}, the same for $u\bar d$ and $c\bar s$).
+
+\begin{table}[htbp]
+\centering
+\caption{Selection efficiency (\%) of the hadronic $W$ with the fermion of the decay forward / backward along the $W$
+direction ($\cos\theta>0$ / $<0$), in bins of $|\cos\theta|$, per charge configuration and decay flavour, with the
+difference in units of its statistical uncertainty in brackets (generator level, selection with the mass window,
+$200\leq\ptW<450\GeV$, $|\eta_W|<2.4$; 4M-event set; \code{make\_deltaresponse.py}). The fermion is the up-type quark
+for the $W^+$ and the down-type quark for the $W^-$.}
+\label{tab:deltaresp}
+\resizebox{\textwidth}{!}{\input{deltaresp_table.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{As Table~\ref{tab:deltaresp}: for the hard-process partons with only the containment requirement (both decay
+quarks within $\Delta R=0.8$ of the $W$; first), for the same LHE events with final-state radiation only, partons
+(second), the same with hadronisation (third; both without initial-state radiation and MPI, the stage samples of Section~\ref{sec:est:stages}), and showered with Herwig~7
+(last).}
+\label{tab:deltaresp_stages}
+\resizebox{\textwidth}{!}{\input{deltaresp_table_PartonsCont.tex}}\\[4pt]
+\resizebox{\textwidth}{!}{\input{deltaresp_table_stageFSR.tex}}\\[4pt]
+\resizebox{\textwidth}{!}{\input{deltaresp_table_stageHad.tex}}\\[4pt]
+\resizebox{\textwidth}{!}{\input{deltaresp_table_Herwig.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Statistical precision per $100\fbinv$ of the eight parameters of the hadronic $W$ for four extraction methods, per
+charge configuration (generator level, selection with the mass window, $200\leq\ptW<450\GeV$, debiased information). The
+five even parameters are fitted with the odd ones fixed to the simulation; the control row below each method pairs its
+observables with the decay angles of another jet (no information). The three odd parameters come from the fit with all
+eight free; the value in brackets is the same fit with the charge observables permuted across jets. ``no inf.'' and
+$\infty$: no information (the debiased information does not exceed its template-noise part).}
+\label{tab:methsig}
+\resizebox{\textwidth}{!}{\input{methods_table_sigma.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{As Table~\ref{tab:methsig}, with the template half and the pseudo-data pool exchanged (templates from
+\code{TTsemi\_tmpl5}--9).}
+\label{tab:methsigswap}
+\resizebox{\textwidth}{!}{\input{methods_table_sigma_swap.tex}}
+\end{table}
+
+\paragraph{Closure.} The closure tests use templates and pseudo-data from independent events: the 4M-event nominal
+sample is split into a template half (five LHE samples) and a pseudo-data pool (the other five). The even parameters are
+fitted with the odd ones fixed, as in the measurement. Four tests, each answering one question:
+\begin{enumerate}
+\item \emph{Is the fit procedure unbiased and are its uncertainties right?} 2000 Gaussian pseudo-experiments per charge at
+the data yield are drawn about the template prediction itself, at targets with every even parameter shifted by a random
+amount up to $\pm0.05$, and fitted with the template response. The pulls must have mean 0 and width 1. Over the
+\methPullAllNLinearMoments{} pulls of each method (five parameters, both charges) the means are $\methPullAllMeanLinearMoments$
+(linear), $\methPullAllMeanQuadraticMoments$ (quadratic), $\methPullAllMeanBinnedEnergyFlow$ (binned) and
+$\methPullAllMeanLearnedObservables$ (learned), each $\pm\methPullAllMeanErrLinearMoments$, and the widths
+$\methPullAllWidthLinearMoments$, $\methPullAllWidthQuadraticMoments$, $\methPullAllWidthBinnedEnergyFlow$ and
+$\methPullAllWidthLearnedObservables$ (Table~\ref{tab:methclosure}, Figure~\ref{fig:methpulls}). Per parameter, the
+largest mean of each method and charge is between \methPullMaxMeanLinearMomentsminus{} and
+\methPullMaxMeanBinnedEnergyFlowminus{} (the linear moments and the binned fit of the $W^-$), each
+$\pm\methAllFreePullErrplus$. With their covariance (the five parameters of a method share the pseudo-experiments, the
+methods draw their own) the 40 means give $\chi^2=\methPullMeanChi$ for \methPullMeanNdf{} degrees of freedom (probability
+\methPullMeanProb; $\methSwapPullMeanChi$ and \methSwapPullMeanProb{} with the two halves exchanged): the means are
+compatible with zero, and any bias of the fit procedure is below a tenth of its own uncertainty. The bias expected from
+the nonlinearity of the ratio model is measured with an independent set of 2000 pseudo-experiments (linear moments),
+each fitted at the data yield and, with the same draw halved, at four times the yield: in the linear regime the two pulls
+are equal, so their difference isolates the bias from the nonlinearity of the ratio model. A curvature bias grows as
+$\sigma^2$, so in units of $\sigma$ it halves at four times the yield and the difference is half the bias at the data
+yield. For $\rhoz$ the difference is $\methFourYieldDiffRhoZeroplus\pm\methFourYieldDiffErrRhoZeroplus$ ($W^+$) and
+$\methFourYieldDiffRhoZerominus\pm\methFourYieldDiffErrRhoZerominus$ ($W^-$) in units of $\sigma$, so the curvature bias at
+the data yield is $\methFourYieldCurvRhoZeroplus$ and $\methFourYieldCurvRhoZerominus$: measurable with paired draws, but a
+few thousandths of $\sigma$, far below what the means above can resolve. In this
+independent set the mean pull of $\rhoz$ at the data yield is $\methFourYieldNomMeanRhoZeroplus$ ($W^+$) and
+$\methFourYieldNomMeanRhoZerominus$ ($W^-$), each $\pm\methAllFreePullErrplus$.
+The same pseudo-experiments fitted with all eight parameters free (linear moments) give pulls with means between
+$\methAllFreePullMeanRhoZeroplus$ and $\methAllFreePullMeanReSminus$ ($\pm\methAllFreePullErrplus$) and widths between
+\methAllFreePullWidthRePMplus{} and \methAllFreePullWidthRhoZerominus{} for every parameter, $\Re S$ and $\Im S$ included:
+the fit that gives the odd-parameter results closes as well.
+\item \emph{Is the replica spread the same at the pseudo-data as at the pool?} The same pseudo-experiments fitted with template replicas and
+the total uncertainty, with the odd parameters fixed as in the measurement (Table~\ref{tab:methreplica}) give pull widths
+compatible with one for every parameter and method: between \methToyTMinWidthLinearMomentsplus{} and
+\methToyTMaxWidthLinearMomentsplus{} for the linear moments of the $W^+$, and between
+\methToyTMinWidthQuadraticMomentsminus{} and \methToyTMaxWidthQuadraticMomentsminus{} for the quadratic moments of the
+$W^-$ (\methSwapToyTMinWidthQuadraticMomentsminus{} to \methSwapToyTMaxWidthQuadraticMomentsminus{} with the two halves
+exchanged, test 3). The replica fits of the pool, whose spread is the template term, have no outliers: for the
+quadratic moments of the $W^-$, \methReplicaOutliersQuadraticMomentsminus{} of the 30 lie more than five robust
+standard deviations (1.4826 times the median absolute deviation) from the median, and the standard deviation of the
+replica fits is \methReplicaStdOverRobustQuadraticMomentsminus{} times their robust spread
+(\methReplicaStdOverRobustLinearMomentsminus{} for the linear moments). The quadratic moments leave out the four
+products of the scaled charge dipole with the energy dipole, which equal event by event the products of the charge
+dipole with the scaled energy dipole: with them the covariance of the observables is singular and the fit is decided
+by rounding, which in an earlier version of this test gave replica fits far from the others and an overestimated
+template term.
+With all eight parameters free (linear moments) the same test gives pull widths between \methAllFreeReplicaWidthReSminus{} and \methAllFreeReplicaWidthReSplus{} for
+$\Re S$ and $\Im S$ and down to \methAllFreeReplicaWidthDeltaminus{} for $\rhoz$ and $\Delta$, with means within about
+two tenths (whose uncertainty is $\methAllFreeReplicaMeanErrRhoZeroplus$, from the 30 shared replicas). The
+denominator of these pulls is the spread of the same replicas that the fits use, so the width is one by construction
+whenever that spread is the same at the pool and at the pseudo-data: the test checks that consistency, not the size of
+the template term. The size is tested against independent template sets: the expected means fitted with the response of
+each of the ten independent 4M samples scatter by \precTemplCheckRhoZeroRatioplus{} ($W^+$) and
+\precTemplCheckRhoZeroRatiominus{} ($W^-$) times the bootstrap template term of a one-sample response for $\rhoz$, and
+\precTemplCheckReDRatioplus{} and \precTemplCheckReDRatiominus{} for $\Re D$, each $\pm\precTemplCheckRatioErr$
+(\code{make\_precision.py}). For the fit with all eight parameters free the same ratios are \precTemplCheckAllRhoZeroRatioplus{}
+and \precTemplCheckAllRhoZeroRatiominus{} for $\rhoz$, \precTemplCheckAllReDRatioplus{} and \precTemplCheckAllReDRatiominus{} for
+$\Re D$, \precTemplCheckAllReSRatioplus{} and \precTemplCheckAllReSRatiominus{} for $\Re S$, and \precTemplCheckAllImSRatioplus{}
+and \precTemplCheckAllImSRatiominus{} for $\Im S$ ($W^+$, $W^-$). The ratios scatter about one as much as their uncertainty
+allows: the bootstrap estimates the template term to within about a quarter per parameter, with no sign of a common
+under- or overestimate, the odd parameters included; a more precise test needs more independent template sets.
+\item \emph{Are the template half and the pool statistically consistent?} The whole pool, reweighted to the generated
+density matrix, is fitted with the template response; its deviation from the truth is given in units of the data
+$\sigma$ per $100\fbinv$ with its uncertainty from the pool and template statistics (Table~\ref{tab:methclosure},
+``pool bias''). The deviations reach about two of their uncertainties for some parameters (for the linear moments
+$\methPoolBiasLinearMomentsRhoZeroplus\pm\methPoolBiasErrLinearMomentsRhoZeroplus$ for $\rhoz$ of the $W^+$). Exchanging
+the template half and the pool reverses the sign of each deviation and leaves its size nearly unchanged, for every method (for the same parameter
+$\methSwapPoolBiasLinearMomentsRhoZeroplus$): the deviations are the statistical difference between the two halves, not a
+bias of the method. At the
+generated density matrix the two orders are opposite to first order by construction, so this test checks the
+statistical consistency of the two halves and not the bias of the method; a bias of the method is tested by test 1 and
+by the residual scan below, which moves the target away from the simulated density matrix.
+\item \emph{Without the Gaussian assumption:} 20 disjoint subsamples of the pool, each a pseudo-experiment of its own,
+give pulls whose distribution over the five parameters has mean, width and $\chi^2$ probability as given in the last
+column of Table~\ref{tab:methreplica}. The widths and probabilities are compatible with a unit Gaussian; the means of the
+$W^+$ are all negative, by a fraction of a standard deviation, because the subsamples share the same template half and
+pool, whose difference (test 3) moves them together.
+\end{enumerate}
+Tests 3 and 4 fit the even parameters with the odd ones fixed; the fit with all eight parameters free is tested in
+tests 1 and 2. All four methods close in all four tests.
+
+\begin{table}[htbp]
+\centering
+\caption{Closure tests 2 and 4, per charge and method: mean / width of the pulls of the 2000 Gaussian pseudo-experiments
+fitted with template replicas and the total uncertainty, per even parameter (the pseudo-experiments share 30
+replicas, so the uncertainty of a mean comes from the spread of the per-replica means: for the largest mean of each
+method and charge it is about 0.1, e.g.\ $\methToyTMaxMeanLearnedObservablesminus\pm\methToyTMeanErrLearnedObservablesminus$
+for the learned observables of the $W^-$); and mean / width / $\chi^2$ probability of
+the pulls of the 20 subsamples of the pool over all five parameters.}
+\label{tab:methreplica}
+\resizebox{\textwidth}{!}{\input{methods_table_replica.tex}}
+\end{table}
+
+\emph{Why the fit is not the linear solution.} The linearised form
+of Eq.~\eqref{eq:response}, $\bar g_k(1+\sum_j\varepsilon_j\xi_j)=c_k+\sum_jR_{kj}\xi_j$, has the measured means multiplying the
+acceptance term: their noise enters the design matrix and biases its solution by an amount that grows with the number of
+observables, which this closure test detects for the binned fit (119 observables) and the quadratic moments (43) when
+the linear solution is used. The fit is therefore the least-squares fit of the ratio model itself (Gauss--Newton from the
+linearised solution), unbiased in a toy test with 119 observables (\code{tests/test\_polar.py}), and the closure above is
+with it.
+
+Figure~\ref{fig:methresid} shows the residual of the linear-moment fit of the whole pool as a function of the distance of
+the target from the simulated density matrix, in units of the data $\sigma$ (left) and absolute (Figure~\ref{fig:methresidabs});
+the bands are the template statistics and the pool statistics. All points of a curve share the same events, so a common
+offset is one fluctuation of the pool and the templates, not a trend. The test of linearity is the slope of the residual
+against the shift: $\methSlopeRhoZeroplus\pm\methSlopeErrRhoZeroplus$ ($\rhoz$, $W^+$), $\methSlopeRhoZerominus\pm
+\methSlopeErrRhoZerominus$ ($W^-$), $\methSlopeReDplus\pm\methSlopeErrReDplus$ and $\methSlopeReDminus\pm\methSlopeErrReDminus$
+($\Re D$), $\methSlopeRePMplus\pm\methSlopeErrRePMplus$ and $\methSlopeRePMminus\pm\methSlopeErrRePMminus$ ($\Re\rho_{+-}$), all
+compatible with zero: the fit is linear in the distance from the template point, as it must be
+(Section~\ref{sec:method:linear}), and the $W^+$ and $W^-$ curves differ only by the statistical fluctuation of their
+independent events.
+
+\begin{sidewaystable}
+\centering
+\caption{Closure of the extraction methods, per charge configuration and even parameter: mean $\pm$ its error / width of
+the pulls of 2000 Gaussian pseudo-experiments about the template prediction (test 1), and the deviation of the fit of the
+independent pseudo-data pool from the truth in units of the data $\sigma$ per $100\fbinv$, with its uncertainty from the
+pool and template statistics (test 3; ``outside phys.\ range'': the pool fit leaves the physical region; ``replica
+spread'': the template uncertainty exceeds 10 data $\sigma$; neither occurs here).}
+\label{tab:methclosure}
+\resizebox{\textheight}{!}{\input{methods_table_closure.tex}}
+\end{sidewaystable}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/methods_pulls.pdf}
+\caption{Pulls of the five even parameters for the linear moments over 2000 Gaussian pseudo-experiments per charge
+configuration about the template prediction, with the unit Gaussian expected for a correct fit and correct
+uncertainties.}
+\label{fig:methpulls}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/methods_residuals.pdf}
+\caption{(fit $-$ target) in units of the data $\sigma$ per $100\fbinv$ for the linear moments when the pool is reweighted to
+$\rhoz$, $\Re\rho_{+-}$ and $\Re D$ shifted from the simulated values by the amount on the horizontal axis; error bars: the
+pool statistics (Poisson replicas); band: pool and template statistics combined. Points of one curve share the events;
+legend: the fitted slope and its uncertainty.}
+\label{fig:methresid}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/methods_residuals_abs.pdf}
+\caption{As Figure~\ref{fig:methresid}, fit $-$ target in absolute units.}
+\label{fig:methresidabs}
+\end{figure}
+
+\paragraph{Choice.} The linear moments are the baseline: they close, with the odd parameters fixed they are as precise as the other methods
+for the even parameters (whose no-information controls, the angles of another jet, have none), and their response is the easiest to understand and to vary. The learned observables are the most
+promising route to odd information before charm tagging is available; the binned fit is the natural extension when
+backgrounds are fitted with their own templates.

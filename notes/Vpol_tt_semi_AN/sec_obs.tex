@@ -1,0 +1,126 @@
+%=======================================================================================================================
+\section{Observables of the hadronic $W$}
+\label{sec:est}
+
+The method of Section~\ref{sec:method} works with any observables; how much they reveal about $\rho$ determines the
+precision. This section defines the observables of the hadronic $W$ used in this note and explains the reasoning behind
+them; Section~\ref{sec:esteval} follows them through the stages of the simulation and settles the choices among their
+variants, with the precision of Section~\ref{sec:method:stat}.
+
+\subsection{One-point energy correlators in the laboratory frame}
+\label{sec:est:e1c}
+The decay distribution Eq.~\eqref{eq:W} is a sum of harmonics of the fermion direction $(\theta,\phi)$ in the $W$ rest
+frame. For a boosted $W$ the two decay quarks are collimated in the laboratory, and their directions relative to the $W$
+direction encode $(\theta,\phi)$: the quark emitted forward in the rest frame ($\cos\theta\to1$) is harder and closer to
+the axis, the angle between the two quarks scales as $m_W/E_W$, and the azimuth of the pair about the $W$ direction is
+the rest-frame azimuth $\phi$. Energy correlators make this quantitative without reconstructing the rest frame or the
+individual quarks. For each particle $i$ of a jet, let $z_i=E_i/\sum_jE_j$ be its energy fraction, $\psi_i$ its angle to
+the jet axis and $\phi_i$ its azimuth about the axis, measured in the laboratory helicity frame of
+Section~\ref{sec:formalism:frame}. We use the moments of the one-point energy correlator (E1C)
+\begin{equation}
+M_p=\sum_iz_i\psi_i^p,\qquad Q_2=\frac{1}{M_2}\sum_iz_i\psi_i^2e^{2i\phi_i},\qquad \mathcal D=\sum_iz_ie^{i\phi_i}.
+\end{equation}
+For a two-body decay of a $W$ of energy $E$ into massless partons along the axis, at leading order in $1/\gamma$ with
+$\gamma=E/m_W$,
+\begin{equation}
+\label{eq:exact}
+M_2=\frac{m_W^2}{E^2},\qquad\frac{M_1^2}{M_2}=\sin^2\theta,\qquad Q_2=e^{2i\phi},\qquad\mathcal D=\cos\theta\,e^{i\phi},
+\end{equation}
+and the forms $\sum_iz_i\sin\psi_i=(m/E)\sin\theta$ and $\mathcal D=\beta\cos\theta e^{i\phi}$ hold exactly at any boost.
+Each observable therefore estimates a fixed function of the decay angles (the dipole $\mathcal D$ is an observable
+and not the density-matrix combination $D$ of Eq.~\eqref{eq:thetadefs}):
+\begin{gather}
+\hat P_2=1-\tfrac32\frac{M_1^2}{M_2}\to P_2(\cos\theta),\qquad g_{\cos2\phi}+ig_{\sin2\phi}=Q_2\to e^{2i\phi},\\
+g_{c\cos\phi}+ig_{c\sin\phi}=\mathcal D\to\cos\theta\,e^{i\phi},\qquad
+g_{sc\cos\phi}+ig_{sc\sin\phi}=\mathcal D\sqrt{M_1^2/M_2}\to\sin\theta\cos\theta\,e^{i\phi}.
+\end{gather}
+$P_2(\cos\theta)$, $e^{2i\phi}$ and $\sin\theta\cos\theta\,e^{i\phi}$ are harmonics of Eq.~\eqref{eq:W};
+$\cos\theta\,e^{i\phi}$ is not, but its mean measures $\Re D$ and $\Im D$ through its projection onto
+$\sin\theta\cos\theta\,e^{i\phi}$. These seven energy-flow observables are symmetric under the exchange of the two
+partons and measure the five even parameters (Table~\ref{tab:obsmap}). The charge-flow observables
+$Q_z=\sum_iQ_iz_i^\kappa$ and $Q_{\mathrm{dip}}=\sum_iQ_iz_i^\kappa e^{i\phi_i}$ (and $Q_{\mathrm{dip}}\sqrt{M_1^2/M_2}$), with
+$Q_i$ the electric charge and an exponent $\kappa$, are odd under the exchange and measure the three odd parameters
+(Section~\ref{sec:formalism:flows}).
+
+\begin{table}[htbp]
+\centering
+\caption{The observables of the hadronic $W$, the function of the decay angles each estimates (Eq.~\eqref{eq:exact}),
+and the parameters its mean measures. Other names used in this note: $\hat D_{\cos}=g_{c\cos\phi}$,
+$\widehat{\cos2\phi}=g_{\cos2\phi}$.}
+\label{tab:obsmap}
+\begin{tabular}{lll}
+\toprule
+Observable & estimates & parameters \\
+\midrule
+$\hat P_2$ & $P_2(\cos\theta)$ & $\rhoz$ \\
+$g_{\cos2\phi}$, $g_{\sin2\phi}$ & $\cos2\phi$, $\sin2\phi$ & $\Re\rho_{+-}$, $\Im\rho_{+-}$ \\
+$g_{c\cos\phi}$, $g_{c\sin\phi}$ & $\cos\theta\cos\phi$, $\cos\theta\sin\phi$ & $\Re D$, $\Im D$ \\
+$g_{sc\cos\phi}$, $g_{sc\sin\phi}$ & $\sin\theta\cos\theta\cos\phi$, $\sin\theta\cos\theta\sin\phi$ & $\Re D$, $\Im D$ \\
+$Q_z$ & $\cos\theta$ (times the analysing power) & $\Delta$ \\
+$Q_{\mathrm{dip}}$ (real, imaginary) & $\sin\theta\cos\phi$, $\sin\theta\sin\phi$ (idem) & $\Re S$, $\Im S$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The rest-frame angle $\theta$ is estimated without knowing the boost, although every laboratory angle depends on it.
+At small angles each decay product's angle to the axis is $\psi_i\approx(m_W/E)\,a_i(\theta)$, with $a_i$ a function of
+the rest-frame decay angle only, so the whole angular pattern shrinks by the common factor $m_W/E$ as the boost grows. Ratios of
+moments of equal total power in $\psi$, such as $M_1^2/M_2$ and $Q_2$ (normalised by $M_2$), are independent of that
+factor, and the energy fractions $z_i=(1\pm\beta\cos\theta)/2$ of the two partons depend on $\theta$ but not on $\gamma$ for
+$\beta\to1$. The boost sets the size of the pattern ($M_2=m_W^2/E^2$), the decay angles its shape, and the observables
+measure the shape. The small-angle forms
+deviate from the harmonics by terms of order $1/\gamma^2$ (Figure~\ref{fig:logamma}: mean $|\hat P_2-P_2|$ of
+\loDevPtwoTwoHalf{} at $\gamma=2.5$ and \loDevPtwoFive{} at $\gamma=5$); the finite-boost forms are exact for two
+partons at any boost (deviation below \loMaxExact; \code{test\_polar.TestExactBoost}). The nominal observables are the
+small-angle forms; the finite-boost forms are one of the variants of Section~\ref{sec:est:variants}, compared there on
+precision and on the modelling shifts. Both are valid observables, since the method needs only means that are linear in
+$\rho$ (Section~\ref{sec:method:linear}); the $1/\gamma^2$ deviation is part of the response.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/estimators_lo_gamma.pdf}
+\caption{Mean absolute deviation of the small-angle observables $\hat P_2$ and $\mathcal D$ from the true harmonics against
+the boost, for exactly boosted two-parton decays ($m=80.4\GeV$, uniform decay angles, $|\eta|<2.4$). The finite-boost forms
+deviate by less than \loMaxExact.}
+\label{fig:logamma}
+\end{figure}
+
+\paragraph{Axis.} The jet axis is the energy-weighted direction of the decay products and the estimate of the $W$
+direction. Table~\ref{tab:axeskin} and Figure~\ref{fig:axesres} compare it with the soft-drop and the winner-take-all
+(WTA)~\cite{Bertolini:2013iqa,Larkoski:2014uqa} axes; Table~\ref{tab:axescorr} gives the correlation of each observable with its
+harmonic for four axes and three particle sets. The jet axis with all particles is best: grooming removes the soft quark
+of asymmetric decays and destroys $\hat P_2$ (correlation \axesCorrPTwoSdSd{} with groomed constituents about the groomed
+axis, against \axesCorrPTwoJetAll), and about the WTA axis, which follows the harder quark, the dipole changes sign
+(\axesCorrDcosWtaAll).
+
+\paragraph{Momentum.} The $W$ momentum enters in two places: it defines the $(\ptW,|\eta_W|)$ bins of the measurement, and
+the finite-boost observables use the jet's $m/E$ and $\beta=p/E$. Table~\ref{tab:axeskin} and Figure~\ref{fig:axesres}
+give the jet and the soft-drop transverse momenta relative to the true $\ptW$: the jet momentum is the better estimate
+(smaller spread), the soft-drop one loses the soft radiation removed by the grooming. In the measurement a wrong
+momentum only moves events between bins: events are selected in bins of the reconstructed momentum and the response is
+computed from them with the true decay angles, so migrations are part of it, while the target is defined in bins of the
+true $\ptW$ (Section~\ref{sec:method:target}). The generator-level studies of this note bin in the true $\ptW$.
+
+\begin{table}[htbp]
+\centering
+\caption{Direction and momentum estimators for $W$ jets (generator level, jet $\pt>200\GeV$, $|\eta|<2.4$): median and half
+the 16--84\% interval (momentum) or the 84\% quantile (direction) (\code{make\_axes.py}).}
+\label{tab:axeskin}
+\input{axes_table_kin.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/axes_residuals.pdf}
+\caption{Signed residuals of the jet, soft-drop and WTA axes in $\eta$ and $\phi$ (units of $m_W/\ptW$) and momentum
+estimators relative to $\ptW$, $W$ jets at generator level (unit area; error bars: Poisson).}
+\label{fig:axesres}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Correlation of each observable with its true harmonic ($c=\cos\theta$, $s=\sin\theta$) for $W$ jets at generator
+level (jet $\pt>200\GeV$, $|\eta|<2.4$, both charges), per axis and particle set (\code{make\_axes.py}).}
+\label{tab:axescorr}
+\input{axes_table_corr.tex}
+\end{table}

@@ -10,3 +10,6 @@
 [submodule "simulation/EventSelection"]
 	path = simulation/EventSelection
 	url = git@github.com:ssrothman/EventSelection.git
+[submodule "simon-cmsplot"]
+	path = simon-cmsplot
+	url = git@github.com:ssrothman/simon-cmsplot.git

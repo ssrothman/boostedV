@@ -1,7 +1,4 @@
 {
-  "skillOverrides": {
-    "dataviz": "off"
-  },
   "permissions": {
     "allow": [
       "Bash(condor_q)",
@@ -23,28 +20,19 @@
       "Bash(correction summary *)"
     ]
   },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash|Monitor|Read|Edit|Write|NotebookEdit|Glob|Grep",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block_eos_fuse.py",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/allow_safe_workflow.py",
-            "timeout": 10
-          }
-        ]
+  "skillOverrides": {
+    "dataviz": "off"
+  },
+  "extraKnownMarketplaces": {
+    "simon-claude-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "ssrothman/simon-claude-marketplace"
       }
-    ]
+    }
+  },
+  "enabledPlugins": {
+    "cms-kit@simon-claude-marketplace": true,
+    "general-kit@simon-claude-marketplace": true
   }
 }

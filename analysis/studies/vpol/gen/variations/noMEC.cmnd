@@ -1,0 +1,2 @@
+! no matrix-element corrections (first emission in t -> bWg and the hard process)
+TimeShower:MEcorrections = off

@@ -1,0 +1,3 @@
+PartonLevel:ISR = off
+PartonLevel:MPI = off
+HadronLevel:all = off

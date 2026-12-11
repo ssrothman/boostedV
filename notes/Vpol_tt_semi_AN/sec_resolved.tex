@@ -1,0 +1,67 @@
+%=======================================================================================================================
+\clearpage
+\section{The resolved category}
+\label{sec:resolved}
+Below a hadronic-$W$ $\pt$ of about $250\GeV$ the two $W$ quarks are mostly reconstructed as two separate AK4 jets
+(Section~\ref{sec:sel:cat}), and the resolved category receives most of the events there. It is in the measurement's
+scope. Its observables are those of Section~\ref{sec:est} with the two jets taken as
+the two quarks: their energies as weights and their axes as directions about the axis of the pair (the finite-boost
+forms), and the jet charges for the charge flow. This section gives for the resolved category what the preceding sections
+give for the boosted $W$, at generator level with hard-process truth (\code{make\_resolved.py}): the events it receives in
+the exclusive assignment of Section~\ref{sec:sel:cat} (priority boosted top, boosted $W$, resolved, top threshold
+$400\GeV$; with the lepton requirement), per charge and bin of $\ptW$, the inclusive decay-chain samples below $180\GeV$
+and the 4M-event set above.
+
+\paragraph{Precision and correlations.} Table~\ref{tab:resolved} gives $\sigma(\rhoz)$ per $100\fbinv$, the debiased
+data term and, in quadrature, the template term (the spread of the fits of the expected means with the template
+replicas): \resSigRhoZeroLowplus{} at $100$--$180\GeV$, \resSigRhoZeroMidplus{} at $180$--$250\GeV$ and \resSigRhoZeroHighplus{}
+at $250$--$350\GeV$ ($W^+$; the $W^-$ is similar). The template term is \resTemplFracRhoZeroLowplus\% of the variance at
+$100$--$180\GeV$, where the inclusive decay-chain samples are much smaller than the data yield, and
+\resTemplFracRhoZeroMidplus\% and \resTemplFracRhoZeroHighplus\% above, so below $180\GeV$ the precision is set by the
+simulation, not by the data; a larger inclusive sample would reduce it. The correlations of the observables with their
+harmonics, \resCorrMin--\resCorrMax, are lower than for the boosted $W$ jet (Table~\ref{tab:stagecorr}): two jets measure
+the quark directions less well than the constituents of one jet measure the energy flow.
+
+\paragraph{Closure.} With the response from the first five samples of each set and the other five fitted as
+pseudo-data, the deviation of the fitted $\rhoz$ from the truth is $\resBiasRhoZeroMidplus\pm\resBiasRhoZeroErrMidplus$
+data standard deviations at $180$--$250\GeV$ and $\resBiasRhoZeroHighplus\pm\resBiasRhoZeroErrHighplus$ at $250$--$350\GeV$
+($W^+$); below $180\GeV$, where the sample is small compared with the yield, the test resolves only several standard
+deviations ($\resBiasRhoZeroLowplus\pm\resBiasRhoZeroErrLowplus$ and $\resBiasRhoZeroLowminus\pm\resBiasRhoZeroErrLowminus$).
+The resolved fit closes within these precisions.
+
+\paragraph{Model dependence.} The resolved category depends on the shower model far more than the boosted $W$
+(Table~\ref{tab:resolvedsyst}). At $180$--$250\GeV$ Herwig~7 shifts $\rhoz$ by
+$\resShiftHerwigMidplus\pm\resShiftErrHerwigMidplus$ and Vincia by $\resShiftVinciaMidplus\pm\resShiftErrVinciaMidplus$ ($W^+$),
+\resShiftSigHerwigMidplus{} and \resShiftSigVinciaMidplus{} standard deviations of the total precision per $100\fbinv$, against \estHadHerwigRhoZero{} for Herwig~7 and
+little for Vincia with the boosted-$W$ observables (Table~\ref{tab:variants}); CP5-CR2 ($\resShiftCPFiveCRtwoMidplus$) and
+the FSR scale $\times2$ ($\resShiftFsrUpMidplus$) shift it less, and the reseeded showers give
+$\resShiftReseedMidplus\pm\resShiftErrReseedMidplus$, compatible with zero. That the large shifts come from the description
+of the hard jets (their energies and directions, which the shower models predict differently for wide-angle emissions) is
+an inference; the variations of the energy flow inside one jet, which the boosted-$W$ observables use, are smaller. Until
+this model dependence is constrained, the resolved category contributes precision that is not usable: at $180$--$250\GeV$
+its model shifts exceed its total precision by about an order of magnitude, and at $250$--$350\GeV$ by
+\resShiftSigHerwigHighminus--\resShiftSigVinciaHighplus{} standard deviations (Herwig~7 and Vincia). Constraining it in situ (the dijet mass and the jet energy
+profile, as for the boosted $W$, Section~\ref{sec:syst}) or choosing observables of the two jets that depend less on the
+shower model is the work this category needs before it enters the measurement.
+
+\begin{table}[htbp]
+\centering
+\caption{The resolved category per $W$ charge and bin of $\ptW$ (generator level, hard-process truth, exclusive
+assignment with the lepton requirement): candidates, $\sigma(\rhoz)$ / $\sigma(\Re D)$ per $100\fbinv$ (five even
+parameters, odd fixed; debiased data term and template term in quadrature), correlation of $\hat P_2$, $g_{\cos2\phi}$ and $g_{sc\cos\phi}$ with their
+harmonics, and the closure bias of $\rhoz$ / $\Re D$ in data standard deviations with its uncertainty
+(\code{make\_resolved.py}).}
+\label{tab:resolved}
+\resizebox{\textwidth}{!}{\input{resolved_table.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Model shifts of $\rhoz$ / $\Re D$ in the resolved category (absolute units, with the bootstrap MC uncertainty over
+the LHE events common to the nominal and the variation): the same LHE events showered with other seeds, CP5-CR2,
+Herwig~7 and Vincia (varied events fitted with the nominal response), and the FSR scale (the nominal events fitted with
+the response of the FSR-weighted nominal, so a positive FSR shift corresponds to the opposite sign in the convention of
+the shower columns); 4M-event set, the variations exist only above $180\GeV$.}
+\label{tab:resolvedsyst}
+\resizebox{\textwidth}{!}{\input{resolved_table_syst.tex}}
+\end{table}

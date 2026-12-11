@@ -1,0 +1,2 @@
+! Vincia antenna shower (ISR, FSR, resonance decays); MPI and Lund-string hadronization as CP5
+PartonShowers:model = 2

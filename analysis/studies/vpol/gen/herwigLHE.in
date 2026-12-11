@@ -1,0 +1,43 @@
+# Herwig 7 (default tune) showering of the LHE file events.lhe.gz, HepMC2 output to events.hepmc (submit_herwig.py).
+read snippets/PPCollider.in
+cd /Herwig/EventHandlers
+library LesHouches.so
+create ThePEG::LesHouchesEventHandler LesHouchesHandler
+set LesHouchesHandler:PartonExtractor /Herwig/Partons/PPExtractor
+set LesHouchesHandler:CascadeHandler /Herwig/Shower/ShowerHandler
+set LesHouchesHandler:DecayHandler /Herwig/Decays/DecayHandler
+set LesHouchesHandler:HadronizationHandler /Herwig/Hadronization/ClusterHadHandler
+set LesHouchesHandler:WeightOption VarNegWeight
+set /Herwig/Generators/EventGenerator:EventHandler /Herwig/EventHandlers/LesHouchesHandler
+create ThePEG::Cuts /Herwig/Cuts/NoCuts
+create ThePEG::LHAPDF /Herwig/Partons/LHAPDF ThePEGLHAPDF.so
+set /Herwig/Partons/LHAPDF:PDFName NNPDF31_nnlo_as_0118
+set /Herwig/Partons/RemnantDecayer:AllowTop Yes
+set /Herwig/Partons/LHAPDF:RemnantHandler /Herwig/Partons/HadronRemnants
+set /Herwig/Particles/p+:PDF /Herwig/Partons/LHAPDF
+set /Herwig/Particles/pbar-:PDF /Herwig/Partons/LHAPDF
+set /Herwig/Partons/PPExtractor:FirstPDF  /Herwig/Partons/LHAPDF
+set /Herwig/Partons/PPExtractor:SecondPDF /Herwig/Partons/LHAPDF
+create ThePEG::LesHouchesFileReader LesHouchesReader
+set LesHouchesReader:FileName events.lhe.gz
+set LesHouchesReader:AllowedToReOpen No
+set LesHouchesReader:InitPDFs 0
+set LesHouchesReader:Cuts /Herwig/Cuts/NoCuts
+set LesHouchesReader:MomentumTreatment RescaleEnergy
+set LesHouchesReader:PDFA /Herwig/Partons/LHAPDF
+set LesHouchesReader:PDFB /Herwig/Partons/LHAPDF
+insert LesHouchesHandler:LesHouchesReaders 0 LesHouchesReader
+set /Herwig/Shower/ShowerHandler:MaxPtIsMuF Yes
+set /Herwig/Shower/ShowerHandler:RestrictPhasespace Yes
+set /Herwig/Shower/PartnerFinder:PartnerMethod Random
+set /Herwig/Shower/PartnerFinder:ScaleChoice Partner
+create ThePEG::HepMCFile /Herwig/Analysis/HepMC HepMCAnalysis.so
+set /Herwig/Analysis/HepMC:PrintEvent 100000000
+set /Herwig/Analysis/HepMC:Format GenEvent
+set /Herwig/Analysis/HepMC:Units GeV_mm
+set /Herwig/Analysis/HepMC:Filename events.hepmc
+insert /Herwig/Generators/EventGenerator:AnalysisHandlers 0 /Herwig/Analysis/HepMC
+cd /Herwig/Generators
+set EventGenerator:PrintEvent 0
+set EventGenerator:MaxErrors 10000
+saverun LHE EventGenerator

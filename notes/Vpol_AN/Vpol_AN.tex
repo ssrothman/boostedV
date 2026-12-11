@@ -1,0 +1,1350 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper, margin=1in, headheight=13.6pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[backend=biber,style=numeric-comp,sorting=none,url=true,isbn=false]{biblatex}
+\addbibresource{references.bib}
+\graphicspath{{../../plots/Vpol_AN/}}   % figures: anPaths.FIGURES (git-ignored plots/)
+
+\newcommand{\pt}{p_{\mathrm{T}}}
+\newcommand{\GeV}{\ensuremath{\,\mathrm{GeV}}}
+\newcommand{\TeV}{\ensuremath{\,\mathrm{TeV}}}
+\newcommand{\fbinv}{\ensuremath{\,\mathrm{fb}^{-1}}}
+\newcommand{\ptV}{\pt^{V}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\rhoz}{\rho_{00}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\input{numbers_truth.tex}
+\input{numbers_axes.tex}
+\input{numbers_extraction.tex}
+\input{numbers_selection.tex}
+\input{numbers_syst.tex}
+\input{numbers_reco.tex}
+\input{numbers_joint.tex}
+\input{numbers_estimators.tex}
+\input{numbers_frames.tex}
+\input{numbers_top.tex}
+\input{numbers_validation.tex}
+\input{numbers_sideband.tex}
+\input{numbers_fsr.tex}
+\input{numbers_formalism.tex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{CMS Analysis Note (draft, not for circulation)}
+\rhead{boostedV: \code{Vpol}}
+\cfoot{\thepage}
+
+\title{Spin-density matrix of boosted hadronically decaying vector bosons\\from lab-frame one-point energy
+correlators: a feasibility study (\code{Vpol})}
+\author{Simon Rothman}
+\date{Draft of \today}
+
+\begin{document}
+\sloppy
+\maketitle
+
+\begin{abstract}
+\emph{Status: second draft of the \code{Vpol} feasibility study (\code{Vpol.md}), after review round 1
+(\code{notes/Vpol\_AN/human-review-1.md}, answered inline). Generator level for all final states, full simulation for
+$Z(\ell\ell)+V$. Open questions: \code{Vpol\_QUESTIONS.md}.}
+
+This note studies which parts of the spin-density matrix $\rho$ of a boosted $W$ or $Z$ boson decaying to
+$q\bar q$ can be measured with CMS from the energy flow and the charge flow of its AK8 jet in the laboratory frame.
+Boost-invariant ratios of the angular moments of the one-point energy correlator (E1C) about the jet axis estimate, per
+jet, the five parity-even (tensor-polarization) parameters of $\rho$ at 75--100\% of the precision of an ideal
+flavour-blind polarimeter; a finite-boost form of the estimators is exact for two-body decays at any boost.
+Charge-weighted moments add sensitivity to the three parity-odd (vector-polarization) parameters. The density matrix is
+extracted with a simulated response that corrects exactly for decay-dependent acceptance, validated by linearity,
+pseudo-experiment and polarized-sample closure tests. Eight final states are compared at generator level and
+$Z(\ell\ell)+V$ in full simulation with the CMS ParticleNet and GloParT taggers. The measurement is limited by the
+purity of boson jets in channels tagged by leptons or photons, by the sculpting of the decay angles by mass windows and
+all existing taggers (mass-decorrelated ones included), by the kinematic dependence of that sculpting within a $\ptV$
+bin, and by the modelling of final-state radiation, colour reconnection and hadronisation. Semileptonic $t\bar t$ is the
+one channel with a pure and large sample; its laboratory-frame $W$ density matrix is predicted from the measured
+top-decay helicity fractions, which makes it the natural calibration.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=======================================================================================================================
+\section{Introduction and scope}
+\label{sec:intro}
+
+The polarization of a vector boson $V$ is described by its $3\times3$ spin-density matrix $\rho$, with eight real
+parameters. Measurements so far use leptonic decays, in which the charged lepton analyses the full
+matrix~\cite{Aguilar-Saavedra:2015yza}. A hadronic decay $V\to q\bar q'$ has a larger branching fraction, but the quark
+and the antiquark are not distinguished event by event, and at high $\ptV$ both are inside one jet. Published
+phenomenological studies of boosted hadronic $W$ bosons target only the longitudinal fraction, from the energy sharing
+of two subjets~\cite{De:2020iwq,Dey:2021sug}, and find it difficult to measure. Ref.~\cite{Gao:2026hoj} shows that the
+energy flow and the charge flux of the decay probe complementary parts of $\rho$.
+
+This note builds per-jet estimators of the decay harmonics from moments of the lab-frame one-point energy correlator
+(E1C), energy- and charge-weighted, about an estimate of the boson direction, and extracts $\rho$ from their averages
+with a response matrix. The questions studied are:
+\begin{enumerate}[nosep]
+  \item event selections that give a high purity of AK8 jets containing the boson decay (Sections~\ref{sec:evsel}
+  and~\ref{sec:selection});
+  \item estimators of the boson direction and momentum (Section~\ref{sec:axes});
+  \item the lab-frame E1C observables, energy- and charge-weighted (Sections~\ref{sec:formalism} and~\ref{sec:axes});
+  \item the extraction of $\rho$ from them (Section~\ref{sec:extraction});
+  \item systematic uncertainties of the extraction (Section~\ref{sec:syst});
+  \item jets not from the boson: non-boson jets of signal events and jets of background processes
+  (Section~\ref{sec:bkg}).
+\end{enumerate}
+The final states considered are $Z(\ell\ell)+V$, $W(\ell\nu)+V$, $\gamma+V$, jet$+V$, vector-boson scattering (VBS)
+with $Z(\ell\ell)$ or $W(\ell\nu)$, and semileptonic and fully hadronic $t\bar t$. Which part of $\rho$ is measurable
+(full matrix, diagonal, diagonal and parity-even off-diagonal elements, or joint diboson quantities) is a result of the
+study.
+
+%=======================================================================================================================
+\section{Simulated samples}
+\label{sec:samples}
+
+\subsection{Generation}
+All final states are simulated at generator level with MadGraph5\_aMC@NLO~3.6.4~\cite{Alwall:2014hca} at leading
+order (LO), $\sqrt s = 13.6\TeV$, the default \code{nn23lo1} parton densities and the \code{sm} model
+($\sin^2\theta_W = 1-m_W^2/m_Z^2 = 0.22263$). The bosons are produced undecayed with $\pt > 180\GeV$ and decayed by
+MadSpin~\cite{Artoisenet:2012st} with full spin correlations. MadSpin decays with the full decay matrix element, so the
+off-diagonal elements of $\rho$ and the correlations between the two bosons are kept; the narrow-width approximation
+drops non-resonant diagrams and the $\gamma^*$ contribution to $Z\to q\bar q$. A cut on an intermediate resonance of a
+decay chain is not applied by MadGraph, which is why decays are not generated in the chain. For two bosons of the same
+type the two decay lines are assigned one to each boson (all of 5000 test $ZZ$ events were $\ell\ell q\bar q$); $WW$
+and semileptonic $t\bar t$, whose decays are drawn per boson, are filtered at the process level to exactly one hadronic
+and one leptonic decay. VBS samples are electroweak only (\code{QCD=0}) with $m_{jj}>500\GeV$. The $t\bar t$ samples
+require $\pt^t>200\GeV$ ($\ell$+jets) and $\pt^t>300\GeV$ (all-jets) on the undecayed tops.
+
+\paragraph{Decay chains and polarized samples.} As a check of the MadSpin decays, $Z$+jet is also generated with the
+decay in the matrix element (\code{p p > z j, z > q q}, $\pt^j>180\GeV$, which at LO equals $\ptV$). Polarized $Z$+jet
+samples use the decay-chain polarization syntax~\cite{BuarqueFranzosi:2019boy} ($Z_0$, $Z_T$); they are pure helicity
+states in the generator's frame, without interference between helicities, and serve as closure tests
+(Section~\ref{sec:extraction}). A sample with an arbitrary, also off-diagonal, $\rho$ is obtained exactly by weighting
+every event with $W_\rho(\theta,\phi)/W_{\rho_{\mathrm{gen}}}(\theta,\phi)$ at its true decay angles, as long as
+$W_{\rho_{\mathrm{gen}}}>0$ everywhere (all samples here); this is how the extraction is tested.
+
+\subsection{Shower and hadronisation}
+The events are showered and hadronised with Pythia~8.317~\cite{Bierlich:2022pfr} with the CP5 tune~\cite{CMS:2019csb}
+and the CMS common settings, with ISR and FSR renormalisation-scale variations ($\times2$, $\times\tfrac12$) stored as
+weights. The $Z(\ell\ell)+V$ $ZZ$ sample is showered again from the same LHE events with the CP5 eigentunes, the CP5-CR1
+and CP5-CR2 tunes, Herwig~7 (angular-ordered shower, cluster hadronisation, its default tune), without colour
+reconnection or multiparton interactions (MPI), with other seeds, and in stages: partons without any shower, with FSR
+only (no hadronisation, ISR or MPI), and with FSR and hadronisation. Semileptonic $t\bar t$ is reshowered with CP5-CR2,
+Herwig~7 and other seeds.
+
+\subsection{Jets}
+Jets are clustered with the anti-$k_{\mathrm T}$ algorithm~\cite{Cacciari:2008gp} with $R=0.8$ from all visible
+final-state particles (FastJet~\cite{Cacciari:2011ma}); the leading four jets with $\pt>150\GeV$, $|\eta|<3$ are stored
+with their constituents, the soft-drop~\cite{Larkoski:2014wba} ($\beta=0$, $z_{\mathrm{cut}}=0.1$) groomed momentum and
+constituents, and the winner-take-all (WTA) axis~\cite{Bertolini:2013iqa,Larkoski:2014uqa} of a Cambridge--Aachen
+reclustering. A jet is matched to the hadronic boson closest in $\Delta R$ if $\Delta R<0.6$; in $t\bar t$ a boson jet
+must also be farther than $\Delta R=0.8$ from the $b$ quark of the top decays, since otherwise it is a three-prong top
+jet. The chain is \code{analysis/studies/vpol/gen/} (\code{make\_lhe.py}, \code{vpolgen}, \code{submit\_vpolgen.py},
+\code{submit\_herwig.py}), the per-jet records \code{analysis/studies/vpol/make\_records.py} and
+\code{make\_variants.py}.
+
+\subsection{Sample list}
+Table~\ref{tab:samples} lists the samples. LO cross sections are used throughout: rates are indicative. The background
+samples correspond to integrated luminosities far below $300\fbinv$ (last column, down to $0.01\fbinv$ for multijets):
+their yields at $300\fbinv$ are scaled, and after tight selections few simulated jets remain, which the MC statistical
+errors in Table~\ref{tab:sel} show.
+
+\begin{table}[htbp]
+\centering
+\caption{Generator-level samples: process, MadSpin decays, generator cut, LO cross section after decays and filter,
+events after the filter and the equivalent luminosity. $q$: $u,d,s,c,b$ and antiquarks; $\ell$: $e,\mu$.}
+\label{tab:samples}
+\resizebox{\textwidth}{!}{\input{samples_table.tex}}
+\end{table}
+
+\subsection{Full-simulation samples}
+The detector-level study of the $Z(\ell\ell)+V$ channel uses the boostedV production \code{20261126\_zxcareful-step6b}
+of Run~3 2022 post-EE simulation (\code{ZZto2L2Q} and \code{WZto2L2Q} Powheg samples, Drell--Yan in $\pt^{\ell\ell}$
+bins). That production stores all PUPPI-weighted constituents of the reconstructed and generator jets with their
+charges, the ParticleNet (mass-correlated and mass-decorrelated) and GloParT3 scores, and the hadronic boson with its
+two decay quarks (\code{GenHadV}), so every estimator of this note is computed from it offline
+(\code{analysis/studies/vpol/recoRecords.py}). Drell--Yan uses 8 files per $\pt^{\ell\ell}$ bin, scaled to the full
+sample. The production density matrix is taken from all written events with the leptonic selection (\code{recoTruth.py}),
+which do not depend on the hadronic decay. Events are weighted by the generator weight, the pileup weight and
+$\sigma L/\sum w$.
+
+%=======================================================================================================================
+\section{Event selection per channel}
+\label{sec:evsel}
+Table~\ref{tab:evsel} gives the selection of each channel. At generator level the tagging object is represented by the
+truth boson or photon before its decay (lepton-level requirements are not applied, which overestimates the rates by the
+lepton acceptance); the jet requirements are applied to the generator-level AK8 jets. The analysed jet is the leading
+jet passing the jet requirements (selection studies, Section~\ref{sec:selection}) or every boson jet (estimator and
+extraction studies). Mass windows and taggers, studied as options, come on top (Section~\ref{sec:selection}).
+
+\begin{table}[htbp]
+\centering
+\caption{Event selection per channel (\code{vpolcommon.tagSelection}, \code{channelSelection}; full simulation:
+\code{ZX\_careful} settled selection).}
+\label{tab:evsel}
+\small
+\begin{tabularx}{\textwidth}{lXX}
+\toprule
+Channel & Tagging object & Jet \\
+\midrule
+$Z(\ell\ell)+V$, VBS $Z(\ell\ell)+V$ & leptonic $Z$: $\pt>150\GeV$, $|\eta|<2.4$ & AK8, $\pt>200\GeV$, $|\eta|<2.4$ \\
+$W(\ell\nu)+V$, VBS $W(\ell\nu)+V$ & leptonic $W$: $\pt>150\GeV$, $|\eta|<2.4$ & as above \\
+$\gamma+V$ & photon: $\pt>200\GeV$, $|\eta|<1.44$ & as above \\
+jet$+V$ & none & as above, and a jet with $\pt>450\GeV$ (AK8 trigger proxy) \\
+$t\bar t$ ($\ell$+jets) & none (process-level filter: one leptonic, one hadronic $W$) & as above; boson jet $\Delta R>0.8$ from both $b$ quarks \\
+$t\bar t$ (all-jets) & none & as jet$+V$; boson jet $\Delta R>0.8$ from both $b$ quarks; both $W$ analysed \\
+\addlinespace
+$Z(\ell\ell)+V$ full simulation & $\mu\mu$ or $ee$ selection of \code{ZX\_careful}, $\pt^{\ell\ell}\geq150\GeV$ &
+leading AK8 PUPPI jet, $\pt>200\GeV$, $|\eta|<2.4$, TightLeptonVeto, no selected lepton within $\Delta R=0.8$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=======================================================================================================================
+\section{Formalism}
+\label{sec:formalism}
+
+\subsection{Helicity frame}
+\label{sec:formalism:frame}
+The helicity frame of a boson is its rest frame reached by a pure boost from the laboratory, with $z$ along the boson
+momentum in the laboratory and $x$ in the plane of $z$ and the beam axis, pointing toward the beam direction on the
+boson's side: toward $+z_{\mathrm{lab}}$ for $\eta_V\geq0$ and toward $-z_{\mathrm{lab}}$ for $\eta_V<0$; $y = z\times x$.
+This is the jet frame of the boostedV E1C code (\code{bvana.frames.axisKinematics}), and the same choice of the azimuth origin as in the CMS $WZ$ polarization measurement (azimuth zero for the
+proton with the smaller angle in the boson rest frame~\cite{CMS:2021icx}). It is defined entirely by measured laboratory quantities: no proton is identified as the
+quark or antiquark (unlike the Collins--Soper frame of Drell--Yan, where the quark direction is inferred from the sign of
+the dilepton rapidity), so the measured $\rho$ is exactly the quantity predicted by a generator in the same frame and
+the frame choice adds no uncertainty. Theoretical frames that differ (the diboson rest frame, the top rest frame for $W$
+from top decays) are related to it by event-dependent rotations; Appendix~\ref{app:top} computes one such relation.
+
+Because $pp$ collisions are symmetric under $z_{\mathrm{lab}}\to-z_{\mathrm{lab}}$, which maps the frame of a boson at
+$\eta_V$ onto that of a boson at $-\eta_V$, the density matrix is a function of $|\eta_V|$. The orientation of $x$ flips
+at $\eta_V=0$ while the physics is continuous there, so the elements that change sign under $x\to-x$
+($\Re D$, $\Im D$, $\Re S$, $\Im S$, the $\cos\phi$ and $\sin\phi$ terms) vanish at $\eta_V=0$ and grow with $|\eta_V|$;
+$\rhoz$, $\Delta$ and $\rho_{+-}$ do not. Figure~\ref{fig:frameeta} shows this in simulation ($\Re D=\frameReDEtaZeroZllV
+\pm\frameReDEtaZeroErrZllV$ for $Z(\ell\ell)+V$ at $|\eta_V|<0.3$). A jet whose $\eta$ has the opposite sign to the
+boson's uses the flipped $x$ axis; this happens for a fraction \frameFlipFracZllV{} of the boson jets of
+$Z(\ell\ell)+V$ (\frameFlipFracTTsemi{} in $t\bar t$), all with $|\eta_V|<\frameFlipEtaMaxZllV$, where the affected
+elements vanish anyway. The effect is part of the simulated response.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/frames_eta.pdf}
+\caption{Production $\Re D$ (left) and $\Re\rho_{+-}$ (right) of the hadronic boson against $|\eta_V|$,
+$200<\ptV<450\GeV$, generator level, per channel. Error bars: statistical uncertainty of the samples.}
+\label{fig:frameeta}
+\end{figure}
+
+\subsection{Density matrix and its parametrisation}
+\label{sec:formalism:rho}
+With massless fermions and the Wigner functions $D^1_{\lambda\sigma}$, the decay distribution of $V\to f\bar f'$ in the
+helicity frame is~\cite{Aguilar-Saavedra:2015yza}
+\begin{equation}
+W(\theta,\phi) = \frac{3}{4\pi}\sum_{\sigma=\pm1} P_\sigma \sum_{\lambda\lambda'} \rho_{\lambda\lambda'}
+D^{1*}_{\lambda\sigma}(\phi,\theta,0)\,D^{1}_{\lambda'\sigma}(\phi,\theta,0),
+\end{equation}
+where $(\theta,\phi)$ are the angles of the fermion ($f$: the quark for $W^+\to u\bar d$ and $Z\to q\bar q$, the
+down-type quark for $W^-\to d\bar u$, the neutrino for $W^+\to\ell^+\nu$), $\sigma$ the helicity difference of the
+fermion pair, $P_{-1}=(1+A_f)/2$ and $A_f = 2g_V^fg_A^f/(g_V^{f2}+g_A^{f2})$ (\code{bvana.spin}). Equivalently,
+with the spin-1 matrices $\boldsymbol J$ in the basis $(+,0,-)$ and $\hat n$ the fermion direction,
+\begin{equation}
+\label{eq:Wop}
+\tfrac{8\pi}{3}W = \operatorname{tr}\left[\rho\,(\hat n\cdot\boldsymbol J)^2\right] - A_f\operatorname{tr}\left[\rho\,\hat n\cdot\boldsymbol J\right],
+\end{equation}
+since $(\hat n\cdot\boldsymbol J)^2$ and $\hat n\cdot\boldsymbol J$ are the sum and the difference of the projectors on the
+helicity states $\pm1$ along $\hat n$; the two forms agree to machine precision for random $\rho$
+(\code{test\_polar.TestOperatorForm}). We parametrise $\rho$, with $\operatorname{tr}\rho=1$, by eight real numbers:
+\begin{equation}
+\label{eq:rhomatrix}
+\begin{pmatrix} \rho_{++} & \rho_{+0} & \rho_{+-}\\ \rho_{0+} & \rho_{00} & \rho_{0-}\\ \rho_{-+} & \rho_{-0} & \rho_{--}\end{pmatrix}
+=\begin{pmatrix}
+\frac{1-\rhoz+\Delta}{2} & \frac{S+D}{2} & \Re\rho_{+-}+i\Im\rho_{+-}\\[2pt]
+\frac{S^*+D^*}{2} & \rhoz & \frac{S-D}{2}\\[2pt]
+\Re\rho_{+-}-i\Im\rho_{+-} & \frac{S^*-D^*}{2} & \frac{1-\rhoz-\Delta}{2}
+\end{pmatrix},
+\end{equation}
+with $D=\rho_{+0}-\rho_{0-}$, $S=\rho_{+0}+\rho_{0-}$ (complex) and $\Delta=\rho_{++}-\rho_{--}$.
+Table~\ref{tab:params} gives the conversion both ways and the interpretation. In terms of the expectation values of
+the spin operators, the three odd parameters are the vector polarization $\langle\boldsymbol J\rangle$ and the five even
+parameters the tensor polarization (alignment) $\langle\{J_i,J_j\}\rangle/2-\tfrac23\delta_{ij}$, the ``three
+polarization and five alignment components'' of Ref.~\cite{Aguilar-Saavedra:2015yza}, Eq.~(1). The vector polarization
+is odd under the exchange of the decay fermion and antifermion, the tensor polarization even.
+
+\begin{table}[htbp]
+\centering
+\caption{The eight real parameters: definition in terms of $\rho$, the inverse relations, and their meaning as
+expectation values of the spin-1 operators in the helicity frame ($J_\pm = J_x\pm iJ_y$).}
+\label{tab:params}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Parameter & In terms of $\rho$ & Spin operator & Meaning \\
+\midrule
+$\rhoz$ & $\rho_{00}$ & $1-\langle J_z^2\rangle$ & longitudinal fraction \\
+$\Re\rho_{+-}$, $\Im\rho_{+-}$ & $\rho_{+-}$ & $\rho_{+-}=\tfrac12\langle J_-^2\rangle$, $\langle J_x^2-J_y^2\rangle=2\Re\rho_{+-}$ & transverse alignment (quadrupole about $z$) \\
+$\Re D$, $\Im D$ & $\rho_{+0}-\rho_{0-}$ & $\langle\{J_z,J_x\}\rangle=\sqrt2\Re D$ & tilt of the alignment axis in the $xz$ ($yz$) plane \\
+$\Delta$ & $\rho_{++}-\rho_{--}$ & $\langle J_z\rangle$ & helicity (vector polarization along $z$) \\
+$\Re S$, $\Im S$ & $\rho_{+0}+\rho_{0-}$ & $\langle J_x\rangle=\sqrt2\Re S$, $\langle J_y\rangle=-\sqrt2\Im S$ & transverse vector polarization \\
+\midrule
+\multicolumn{4}{l}{Inverse: $\rho_{++}=\tfrac12(1-\rhoz+\Delta)$, $\rho_{--}=\tfrac12(1-\rhoz-\Delta)$,
+$\rho_{+0}=\tfrac12(S+D)$, $\rho_{0-}=\tfrac12(S-D)$ (\code{bvana.polar.thetaToParams}).} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Expanding Eq.~\eqref{eq:Wop} in the parameters,
+\begin{multline}
+\label{eq:W}
+\tfrac{8\pi}{3}W = \tfrac12(1+c^2) + \tfrac12\rhoz(1-3c^2) + s^2\left(\Re\rho_{+-}\cos2\phi - \Im\rho_{+-}\sin2\phi\right)\\
++ \sqrt2\,sc\left(\Re D\cos\phi - \Im D\sin\phi\right)
+- A_f\left[\Delta\,c + \sqrt2\,s\left(\Re S\cos\phi - \Im S\sin\phi\right)\right],
+\end{multline}
+with $c=\cos\theta$, $s=\sin\theta$. The even parameters multiply the harmonics with $l=0,2$, the odd ones those with
+$l=1$, which also carry $A_f$. This is the split of Ref.~\cite{Gao:2026hoj}, App.~D, Eq.~(82), with one difference:
+there the energy-flow trace $\operatorname{tr}[\rho(\hat n\cdot\boldsymbol J)^2]$ has the coefficient 2 for
+$\sin\vartheta\cos\vartheta\,\Re[(\rho_{+0}-\rho_{0-})e^{i\Phi}]$, here $\sqrt2$. The difference is not physics: with the
+standard spin-1 matrices, $\langle\{J_z,J_x\}\rangle=\sqrt2\Re D$ and the trace contains exactly $\sqrt2\,sc\Re[De^{i\phi}]$
+(checked numerically, \code{test\_polar.TestOperatorForm}), while all other coefficients of Eq.~(82) agree with ours.
+Either Eq.~(82) uses a different normalisation of the off-diagonal elements, which the text does not state, or the
+factor is a typo; the $\sqrt2$ of Eq.~\eqref{eq:W} is the one consistent with $\operatorname{tr}\rho=1$ and positivity
+in the standard basis. All results of this note use Eq.~\eqref{eq:W}.
+
+\subsection{Analysing power of the decay}
+\label{sec:formalism:af}
+Table~\ref{tab:af} gives $A_f$ at tree level. For the $W$, $A_f=1$ (pure $V-A$, massless fermions). For the $Z$ it
+depends on the weak mixing angle, strongly for charged leptons: \afZlepSim{} at the $\sin^2\theta_W$ of the simulation,
+\afZlepEff{} at the effective value $0.23152$ used in ATLAS polarization measurements~\cite{ATLAS:2019bsc}. Effects that
+modify the analysing power:
+\begin{itemize}[nosep]
+\item \emph{Electroweak scheme and corrections.} The effective $\sin^2\theta$ absorbs the leading electroweak
+corrections to the $Z$ couplings; ATLAS corrects LO templates for the difference between the $G_\mu$ scheme and the
+effective value~\cite{ATLAS:2019bsc}. For the hadronic $Z$ the quark analysing powers change by only a few per cent
+(Table~\ref{tab:af}), and the even parameters do not depend on $A_f$ at all.
+\item \emph{Photon interference.} A $\gamma^*\to f\bar f$ amplitude interfering with the $Z$ changes the effective
+couplings away from the pole; for leptonic $Z$ measurements the fractions are then ``effective'' and include
+$\gamma^*$~\cite{ATLAS:2019bsc}. The MadSpin decays here are of an on-shell $Z$ without $\gamma^*$; its size within a
+jet-mass window is not evaluated here.
+\item \emph{QCD in the decay.} Gluon radiation off the decay quarks changes the energy flow and the charge flow, not the
+couplings; it enters the response through the parton shower (Pythia applies matrix-element corrections to the first emission where
+available, \code{TimeShower:MEcorrections}) and is the FSR uncertainty of Section~\ref{sec:syst}. Hadronisation dilutes the
+charge flow (Section~\ref{sec:formalism:shower}).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Tree-level analysing powers $A_f=2g_Vg_A/(g_V^2+g_A^2)$ at the $\sin^2\theta_W$ of the simulation and at the
+effective leptonic value (\code{make\_formalism.py}).}
+\label{tab:af}
+\input{af_table.tex}
+\end{table}
+
+\paragraph{Unflavoured decays.} If the quark and the antiquark are not distinguished, the observed distribution is
+$W(\theta,\phi)+W(\pi-\theta,\phi+\pi)$, under which the $l=1$ harmonics cancel. The five even parameters are therefore
+measurable from the energy flow alone, independently of the quark couplings; the three odd parameters need a
+quark--antiquark discriminant, such as the electric charge, and their sensitivity is proportional to $A_f$ times the
+charge analysing power.
+
+\paragraph{Charge analysing power at parton level.} For the charge flux $\sum_i Q_i\,\delta(\hat n-\hat n_i)$ of the
+two decay partons, the $q\leftrightarrow\bar q$-odd part is $\tfrac12(Q_f-Q_{\bar f'})$ times the odd harmonics.
+For $W^\pm$ it is $+\tfrac16$ for both charges ($u\bar d$: $\tfrac23-\tfrac13$; $d\bar u$: $-\tfrac13+\tfrac23$), with
+$A_f=1$. For the $Z$ it is $+\tfrac23$ for up-type and $-\tfrac13$ for down-type quarks; weighted by the partial widths
+and $A_f$ the two types nearly cancel, to \afZhadOddSim{} per hadronic decay (\afZhadOddEff{} at the effective
+$\sin^2\theta$), against $+\tfrac16$ for the $W$. Selecting one quark type, e.g.\ $Z\to b\bar b$ with a $b$ tagger,
+removes the cancellation ($A_b=\afZdownSim$, charge factor $-\tfrac13$).
+
+\subsection{Lab-frame E1C moments}
+\label{sec:formalism:moments}
+For each particle $i$ of a jet, let $z_i = E_i/\sum_j E_j$, $\theta_i$ its angle to an axis (an estimate of the boson
+direction), and $\phi_i$ its azimuth about the axis in the helicity frame. The lab-frame E1C is
+$\sum_i z_i\,\delta(\theta-\theta_i)\delta(\phi-\phi_i)$; we use its moments
+\begin{equation}
+M_p = \sum_i z_i\theta_i^p,\qquad
+Q_2 = \frac{1}{M_2}\sum_i z_i\theta_i^2 e^{2i\phi_i},\qquad
+\mathcal D = \sum_i z_i e^{i\phi_i}.
+\end{equation}
+For a two-body decay of massless partons boosted along the axis with $\gamma=E/m$, the parton with energy fraction
+$z=(1+\beta\cos\theta)/2$ and its partner have the same transverse momentum $p_\perp=\tfrac m2\sin\theta$ about the axis,
+and the same azimuth up to $\pi$, as in the rest frame (the boost is along the axis). Hence, exactly,
+\begin{equation}
+\label{eq:exact}
+\sum_i z_i\sin\theta_i = \frac{m}{E}\sin\theta,\qquad Q_2 = e^{2i\phi},\qquad \mathcal D = \beta\cos\theta\,e^{i\phi},
+\end{equation}
+and, at leading order in $1/\gamma$ ($\theta_i\simeq\sin\theta_i$; parton angles $\theta_1=(m/E)\sqrt{(1-z)/z}$,
+$\theta_2=(m/E)\sqrt{z/(1-z)}$),
+\begin{equation}
+\label{eq:lo}
+M_2 = \frac{m^2}{E^2},\qquad \frac{M_1^2}{M_2} = \sin^2\theta,\qquad
+\mathcal D = \cos\theta\,e^{i\phi}.
+\end{equation}
+Section~\ref{sec:axes:design} discusses the estimators built from them.
+
+%=======================================================================================================================
+\section{Truth polarization}
+\label{sec:truth}
+\paragraph{Method.} The production density matrix of the hadronic boson is computed from the generator decay angles
+(the decay quarks from MadSpin, boosted to the helicity frame of the boson as stored after the shower) by the method of
+moments (\code{bvana.spin.extract}): the weighted means of the nine real spherical harmonics with $l\leq2$ ($1$, $c$,
+$s\cos\phi$, $s\sin\phi$, $3c^2-1$, $sc\cos\phi$, $sc\sin\phi$, $s^2\cos2\phi$, $s^2\sin2\phi$) are linear in the
+parameters, with a matrix computed by exact quadrature of Eq.~\eqref{eq:W} with the mean $A_f$ of the sample (exact,
+since the means are affine in $A_f$); inverting it gives the parameters and their covariance. Selection: the channel's
+tagging object, $|\eta_V|<2.4$ and the $\ptV$ bin; nothing that depends on the hadronic decay.
+
+Table~\ref{tab:truth} and Figure~\ref{fig:truth} give the result per channel. In diboson production the hadronic
+boson has $\rhoz\approx0.15$--$0.18$, nearly independent of $\ptV$. In $\gamma+V$, jet$+V$ and VBS it is more
+transverse, $\rhoz\lesssim0.12$, and in jet$+V$ the vector polarization $\Delta$ is large ($\approx-0.3$): this channel
+is where the parity-odd part is largest, but it is only accessible through the charge flux. Off-diagonal elements reach
+0.1--0.15 in VBS ($\Re\rho_{+-}$, $\Re D$ at low $\ptV$) and jet$+V$ ($\Re D$). The full-simulation Powheg $ZZ/WZ\to2\ell2q$
+samples give \recoRhoZeroProduction{} for $200<\ptV<450\GeV$, against 0.17--0.19 at LO here: the prediction depends on
+the generator at the level of the measurement precision, which is what makes the measurement interesting.
+
+\paragraph{Imaginary parts.} All 45 imaginary parts ($\Im\rho_{+-}$, $\Im D$, $\Im S$) of Table~\ref{tab:truth}'s
+bins are compatible with zero (within $2.1\sigma$) and omitted. This is expected: they are odd under naive time
+reversal, so at tree level and without CP violation they need an absorptive phase, which LO amplitudes with
+narrow-width bosons do not have; in the SM they arise only from loops and widths and are small. They are null tests of
+the extraction.
+
+\paragraph{$t\bar t$.} The $W$ from top decays has $\rhoz\approx0.56$ in the laboratory helicity frame, different from
+the top-rest-frame fraction $F_0\approx0.7$ because the two frames differ by an event-dependent rotation.
+Appendix~\ref{app:top} predicts the laboratory matrix from $(F_0,F_L,F_R)$ and the top kinematics and reproduces the
+simulation (largest deviation \topMaxPull$\sigma$). The two $t\bar t$ samples differ at low $\ptV$ ($\rhoz=\truthRhoFirstBinTTsemi$
+in $\ell$+jets against \topHadRhoZeroLow{} in all-jets for $200<\ptV<300\GeV$) because of their generator cuts on the
+top $\pt$ (200 and $300\GeV$): a $W$ of $200$--$300\GeV$ from a top above $300\GeV$ is emitted backwards in the top rest
+frame, which changes the rotation between the frames. The prediction of Appendix~\ref{app:top}, which uses only the
+kinematics, reproduces both. In the all-jets sample both $W$ bosons are analysed.
+
+\paragraph{MadSpin and interference.} Table~\ref{tab:madspin} compares the $Z$ bosons of the jet$+V$ sample (MadSpin)
+with the $Z$+jet sample decayed in the matrix element. The \frameMadspinNPulls{} compared values agree within
+\frameMadspinMaxPull$\sigma$ at most, off-diagonal elements included, so MadSpin reproduces the interference between
+helicity states within the statistics of these samples; the systematic trend in $\Re D$ at $200$--$450\GeV$ is within
+$2\sigma$ per bin and would need larger samples to resolve.
+
+\begin{table}[htbp]
+\centering
+\caption{Production density matrix of the hadronic boson per channel and $\ptV$ bin at generator level (LO), with
+statistical uncertainties of the samples.}
+\label{tab:truth}
+\resizebox{\textwidth}{!}{\input{truth_table.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Production density matrix of $Z\to q\bar q$ in $Z$+jet: MadSpin decays (the $Z$ of the jet$+V$ sample) and
+decays in the matrix element (\code{Zj\_chain}), $|\eta_V|<2.4$, generator level (\code{make\_frames.py}).}
+\label{tab:madspin}
+\resizebox{\textwidth}{!}{\input{frames_table_madspin.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/truth_rho.pdf}
+\caption{Production $\rhoz$ of the hadronic boson against $\ptV$ per channel (generator level, LO; error bars:
+statistical uncertainty of the samples).}
+\label{fig:truth}
+\end{figure}
+
+%=======================================================================================================================
+\section{Boson direction and momentum, and the E1C estimators}
+\label{sec:axes}
+
+\subsection{Direction and momentum}
+The estimators need the direction of the boson; its momentum enters through the binning in $\ptV$ and, for the
+finite-boost estimators, through $m/E$ and $\beta$ of the jet itself. Table~\ref{tab:axeskin} and
+Figure~\ref{fig:axesres} compare, for boson jets of all channels at generator level, the angle between each axis and the
+true boson in units of the decay opening angle ($\approx m_V/\ptV$), the signed residuals in $\eta$ and $\phi$, and the
+transverse momenta of the jet, of its groomed part and of the recoiling tagging object relative to $\ptV$. All
+direction residuals are unimodal and centred at zero (means below \axesMaxMeanResid{} in units of $m_V/\ptV$), so no
+axis biases the azimuth. The jet and soft-drop axes agree with the boson within a few per cent of the opening angle; the
+WTA axis follows the harder quark and lies a sizeable fraction of the opening angle away. The jet $\pt$ is the best
+momentum estimator at generator level (bias ${\approx}1\%$, spread ${\approx}4\%$); the groomed $\pt$ loses the soft
+prong of asymmetric decays, and the recoil is broadened by initial-state radiation, so that an inverse-variance
+combination with the jet (if they were uncorrelated) would reduce the jet's spread by less than 3\%. At detector level
+the jet momentum resolution of CMS AK8 PUPPI jets dominates and the binning in $\ptV$ must be unfolded; the response
+depends on $\ptV$ within a bin when the selection depends on the decay angles (Section~\ref{sec:syst:model}).
+
+\begin{table}[htbp]
+\centering
+\caption{Direction and momentum estimators for boson jets of all channels (generator level, jet $\pt>200\GeV$,
+$|\eta|<2.4$): median and half the 16--84\% interval (momentum) or the 84\% quantile (direction).}
+\label{tab:axeskin}
+\input{axes_table_kin.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/axes_residuals.pdf}
+\caption{Signed residuals of the jet, soft-drop and WTA axes in $\eta$ (left) and $\phi$ (centre), in units of
+$m_V/\ptV$, and momentum estimators relative to $\ptV$ (right), for boson jets of all channels at generator level
+(unweighted, unit area; error bars: Poisson).}
+\label{fig:axesres}
+\end{figure}
+
+\subsection{Estimator design}
+\label{sec:axes:design}
+Each estimator is designed so that its mean over jets is, at parton level, the corresponding harmonic of
+Eq.~\eqref{eq:W}, and hence linear in $\rho$:
+\begin{gather}
+\hat P_2 = 1-\tfrac32\frac{M_1^2}{M_2}\to P_2(\cos\theta),\qquad Q_2\to(\cos2\phi,\sin2\phi),\\
+\mathcal D\to c\,(\cos\phi,\sin\phi),\qquad \mathcal D\sqrt{M_1^2/M_2}\to sc\,(\cos\phi,\sin\phi).
+\end{gather}
+The ratios are dimensionless and boost invariant, so neither the boson energy nor its mass is needed. Their
+assumptions, and the risks that follow:
+\begin{itemize}[nosep]
+\item \emph{Two-body kinematics at small angles} (Eq.~\eqref{eq:lo}). The deviation of the small-angle forms from the
+true harmonic falls as $1/\gamma^2$ (Figure~\ref{fig:logamma}): mean $|\hat P_2-P_2|=\estLoDevPtwoTwoHalf$ at $\gamma=2.5$
+and \estLoDevPtwoFive{} at $\gamma=5$. With $m_W\approx80\GeV$, $\gamma=2.5$, 5 and 50 correspond to boson energies of
+200, 400 and $4000\GeV$; the $\pt$ range of this study, $200$--$1000\GeV$, is $\gamma\approx2.5$--13 at $\eta=0$, so the
+high-boost limit is not reached and the response absorbs the deviation. The finite-boost forms of
+Eq.~\eqref{eq:exact},
+\begin{equation}
+\sin^2\theta\to\frac{(\sum_iz_i\sin\theta_i)^2}{(m_J/E_J)^2},\qquad c\,e^{i\phi}\to\mathcal D/\beta_J,
+\end{equation}
+with the jet's own mass, energy and velocity, are exact for two partons at any boost and any $\cos\theta$ (deviation
+below \estLoMaxExact{} in Figure~\ref{fig:logamma}; \code{test\_polar.TestExactBoost}) and extend the estimators to large
+angles and low boosts. They need $m_J$ and $E_J$, which are measured.
+\item \emph{The energy flow follows the partons.} Radiation and hadronisation spread the energy; since the estimators are
+energy-weighted sums (infrared and collinear safe), the leading effect is FSR at angles comparable to the opening angle,
+which changes the response (Section~\ref{sec:formalism:shower}).
+\item \emph{The axis is the boson direction.} The jet axis is the energy-weighted centroid of the decay, which for two
+partons is exactly the boson direction; extra radiation inside the jet does not move it on average
+(Figure~\ref{fig:axesres}). The WTA axis is not suitable (it follows the harder parton).
+\item \emph{All decay products are in the jet.} A decay with one parton outside $R=0.8$ (large $|\cos\theta|$ at low
+$\ptV$) gives a jet without angular information on the decay; the response models it, at a cost in precision.
+\end{itemize}
+Additional terms can improve the estimators: the finite-boost forms above; higher moments $M_p$, which weight the
+angular profile differently (the information they add was not evaluated); and the full per-jet likelihood
+(Section~\ref{sec:extraction:likelihood}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/estimators_lo_gamma.pdf}
+\caption{Mean absolute deviation of the small-angle estimators $\hat P_2$ and $\mathcal D$ from the true harmonics
+$P_2(\cos\theta)$ and $\cos\theta\cos\phi$ against the boost, for exactly boosted two-parton decays ($m=80.4\GeV$,
+uniform decay angles, $|\eta|<2.4$). The finite-boost forms deviate by less than \estLoMaxExact.}
+\label{fig:logamma}
+\end{figure}
+
+\subsection{Axes and particle sets}
+Table~\ref{tab:axescorr} gives the correlation of each per-jet estimator with the true harmonic it estimates, for four
+axes and three particle sets: all jet constituents, the soft-drop groomed constituents, and charged particles only.
+\begin{itemize}[nosep]
+\item With all constituents and the jet axis, $\hat P_2$ and the azimuthal estimators correlate with the truth at
+0.75--0.85 (0.64 for the dipole $c\cos\phi$), and at 0.8--0.9 about the true boson direction.
+\item Grooming the constituents destroys $\hat P_2$: soft drop removes the soft quark of asymmetric decays, exactly the
+information on $\cos\theta$. Groomed jets may still be used for the selection, but not for the estimators.
+\item Charged particles alone keep most of the information (Section~\ref{sec:reco} shows the same at detector level).
+\item About the WTA axis the dipole estimators change sign: the axis follows the harder quark, so the energy-weighted
+azimuth about it points away from it.
+\end{itemize}
+Figure~\ref{fig:p2} shows $\hat P_2$ against the true $P_2(\cos\theta)$, and Figure~\ref{fig:corrpt} the correlations
+against $\ptV$: they improve with $\ptV$ as the decay becomes contained in the jet.
+
+\begin{table}[htbp]
+\centering
+\caption{Correlation of each estimator with its true harmonic ($c=\cos\theta$, $s=\sin\theta$ of the fermion in the
+helicity frame) for boson jets of all channels at generator level ($\pt>200\GeV$, $|\eta|<2.4$), per axis and particle
+set. The sign of the $c\cos\phi$ and $sc\cos\phi$ harmonics is invariant under $q\leftrightarrow\bar q$.}
+\label{tab:axescorr}
+\input{axes_table_corr.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.48\textwidth]{figures/axes_p2_jet.pdf}
+\includegraphics[width=0.48\textwidth]{figures/axes_p2_sd.pdf}
+\caption{$\hat P_2 = 1-\tfrac32M_1^2/M_2$ about the jet axis (left) and the soft-drop axis (right), from all jet
+constituents, against the true $P_2(\cos\theta)$, for boson jets of all channels at generator level (unweighted jets,
+logarithmic colour scale). The pile-up at $P_2=-\tfrac12$ is the Jacobian peak at $\cos\theta=0$.}
+\label{fig:p2}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/axes_corr_pt.pdf}
+\caption{Correlation of the estimators about the jet axis (all constituents) with their true harmonics against the
+true $\ptV$, boson jets of all channels at generator level. Error bars: $(1-r^2)/\sqrt N$.}
+\label{fig:corrpt}
+\end{figure}
+
+\subsection{Where the information is lost: shower and hadronisation}
+\label{sec:formalism:shower}
+Table~\ref{tab:stage} follows the precision of the estimators through the stages of the event simulation, for the
+$ZZ$ sample showered in steps from the same LHE events, restricted to decays with both quarks inside the jet (at parton
+level an uncontained decay leaves a one-parton jet, without angular information). For two partons the energy-flow
+estimators are exact, so their precision equals that of the true angles. FSR costs about 10\% on $\rhoz$ and $\Re D$:
+gluons emitted by the colour-singlet $q\bar q$ dipole stay mostly within the decay cone (colour coherence), so the energy
+flow follows the partons, but they smear the energy sharing. Hadronisation, ISR and MPI add little to the energy-flow
+estimators. The charge flow behaves differently: already for two partons it is far from the ideal, because the ideal
+knows which parton is the quark while the charge weight of a $Z$ decay averages over up- and down-type quarks
+(Section~\ref{sec:formalism:af}); hadronisation then transfers the parton charges to many hadrons, and the charge flux
+is not infrared and collinear safe~\cite{Krohn:2012fg}.
+
+\begin{table}[htbp]
+\centering
+\caption{Precision of the E1C estimators relative to the true decay angles (ideal; for $\Delta$ and $\Re S$ the ideal
+knows the quark) at successive simulation stages: $Z(\ell\ell)+V$ ($ZZ$), $200<\ptV<450\GeV$, boson jets with both decay
+quarks within the jet, energy-weighted and charge-weighted ($\kappa=0.5$) estimators about the jet axis.}
+\label{tab:stage}
+\input{estimators_table_stage.tex}
+\end{table}
+
+\subsection{Variants of the energy-flow estimators}
+\label{sec:axes:variants}
+Table~\ref{tab:variants} compares variants of the estimators by their statistical precision (relative to the nominal),
+by their sensitivity to the FSR scale and by their shifts under the hadronisation-model variations (with the nominal
+response; Section~\ref{sec:syst}):
+\begin{itemize}[nosep]
+\item \emph{Finite-boost form}: the same precision, a 25--35\% smaller FSR shift of $\rhoz$, and slightly smaller
+hadronisation shifts. It is the preferred form.
+\item \emph{$\pt$ instead of $E$ weights}: the same precision; the Herwig and CP5-CR2 shifts of $\Re\rho_{+-}$ are 3--5
+times smaller, those of $\Re D$ unchanged. Transverse-momentum weights $p_{\mathrm T,i}=E_i/\cosh\eta_i$ change the
+weight of particles along the $\eta$ direction, i.e.\ along the frame's $x$ axis, which is where the colour-reconnection
+effects act (Section~\ref{sec:syst}).
+\item \emph{Distances in $(\eta,\phi)$ instead of 3D angles}: at small angles $\Delta R=\theta\cosh\eta$ with the same
+azimuth (\code{test\_polar.TestEtaPhi}), so the boost-invariant ratios agree at leading order; $(\eta,\phi)$ distances
+with energy weights are 1--3\% less precise and twice as sensitive to the hadronisation model, with $\pt$ weights they are
+equivalent to the nominal.
+\item \emph{Particle $\pt$ thresholds}: up to $1\GeV$ they cost at most 3\%; above $1\GeV$ the $\Re\rho_{+-}$ shifts under
+Herwig and CP5-CR2 vanish (soft hadrons carry the colour-reconnection effect), but the $\Re D$ shifts grow; $2\GeV$
+reduces the FSR shift of $\rhoz$ by about 40\% at 6--8\% statistical cost.
+\item \emph{Energy exponents} ($E^{0.5}$, $E^2$ weights): no gain in precision; $E^2$ reduces the FSR shift at 12\% cost.
+\item \emph{Core cuts} ($\theta_i<k\sqrt{M_2}$): in $Z(\ell\ell)+V$ they reduce the FSR shift of $\rhoz$ by up to a
+half, in $t\bar t$ not at all, at 5--30\% statistical cost (up to 54\% in jet$+V$).
+\item \emph{Charged particles only}: 3--6\% less precise and more sensitive to FSR in $\Re D$.
+\end{itemize}
+No single variant removes all model sensitivity; the choice is a trade-off to be made with the data-driven constraints
+of Section~\ref{sec:syst}.
+
+\begin{table}[htbp]
+\centering
+\caption{Estimator variants (generator level, boson jets, $200<\ptV<450\GeV$; jet$+V$ $450$--$700\GeV$):
+statistical precision relative to the nominal for $\rhoz$ / $\Re\rho_{+-}$; FSR shift ($\times2$ scale variation in the
+response) of $\rhoz$ / $\Re D$; and the shift of $\Re\rho_{+-}$ / $\Re D$ when the $ZZ$ sample is reshowered with other
+seeds, CP5-CR2 or Herwig~7 (nominal response of the same variant). \code{make\_estimators.py}.}
+\label{tab:variants}
+\resizebox{\textwidth}{!}{\input{estimators_table_even.tex}}
+\end{table}
+
+\subsection{Charge-flow estimators}
+\label{sec:axes:charge}
+With charges $Q_i$ (in units of $e$) and a weight exponent $\kappa$, the odd harmonics are estimated by
+$\sum_i Q_i z_i^\kappa$ (at $\kappa=1$ and parton level: $\tfrac12(Q_f+Q_{\bar f'}) + \tfrac12(Q_f-Q_{\bar
+f'})\cos\theta$), $\sum_i Q_i z_i^\kappa e^{i\phi_i}$ and the latter times $\sqrt{M_1^2/M_2}$; these relations are
+unit-tested (\code{test\_polar}). Table~\ref{tab:kappavar} gives the precision on $\Delta$ and $\Re S$ for
+$\kappa=0$--$1.5$, particle thresholds and $\pt$ weights. The best $\kappa$ depends on the channel and the parameter: for
+$\Delta$ in $Z(\ell\ell)+V$ and $W(\ell\nu)+V$ large $\kappa$ is best, in $t\bar t$ $\kappa\approx0.3$--$0.5$, for
+$\Re S$ in jet$+V$ large $\kappa$. The dependence has a simple origin: at $\kappa=0$, $\sum_iQ_i$ is the total charge of
+the jet, which measures the boson charge and not the decay angle; increasing $\kappa$ weights the leading hadrons, which
+carry the charge of the harder parton, but with larger fluctuations from hadronisation. For the discrimination of
+$W'$ from $Z'$ dijets, Ref.~\cite{Krohn:2012fg} finds the best power at $\kappa\sim0.3$ and notes that for $\kappa>0$ the
+charge is dominated by collinear rather than soft radiation. Particle thresholds up to $2\GeV$ and $\pt$ weights change
+little. The charge flow is far from the ideal, but it is clearly sensitive in the large samples ($t\bar t$: $\sigma(\Delta)
+\approx0.007$; jet$+V$: $\sigma(\Re S)\approx0.01$ at $300\fbinv$, without background); it remains part of the study.
+
+\begin{table}[htbp]
+\centering
+\caption{Statistical precision on $\Delta$ / $\Re S$ at $300\fbinv$ (boson jets only, generator level, all eight
+parameters fitted with the nominal energy-flow and the charge-flow estimators) for charge-weight exponents $\kappa$,
+particle thresholds and $\pt$ weights. \code{make\_estimators.py}.}
+\label{tab:kappavar}
+\resizebox{\textwidth}{!}{\input{estimators_table_odd.tex}}
+\end{table}
+
+\subsection{Detector level}
+\label{sec:reco}
+Table~\ref{tab:recocorr} repeats the comparison for the $Z(\ell\ell)+V$ full simulation, for the reconstructed PUPPI jet
+and for its matched generator jet. The correlations are equal within 0.01--0.06, the largest loss being in the dipole
+estimators: particle-flow reconstruction, PUPPI and pileup cost little, because the estimators are ratios of
+energy-weighted moments of all particles. Table~\ref{tab:recodet} shows the shift of the extracted parameters when
+neutral-hadron, photon or charged energies are scaled, or 2\% of the charged particles dropped (placeholder sizes of the
+boostedV constituent variations): at most a few $10^{-3}$, an order of magnitude below the statistical precision.
+Energies enter the estimators only through the weights $z_i$, so a common energy scale cancels and species-dependent
+scales enter through the mixture of particle types; the angles of particle-flow candidates are precise. Neutral-hadron
+energies are the least well measured, and their $5\%$ scale shifts $\rhoz$ by \recoDetNhUp.
+
+\begin{table}[htbp]
+\centering
+\caption{Estimator--truth correlations for boson jets of the full-simulation $Z(\ell\ell)+V$ sample
+(\code{ZZto2L2Q}, \code{WZto2L2Q}; settled \code{ZX\_careful} selection, jet $200<\pt<450\GeV$) for the reconstructed
+jet and its matched generator jet.}
+\label{tab:recocorr}
+\input{reco_table_corr.tex}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Shift of the even parameters extracted from the full-simulation $Z(\ell\ell)+V$ boson jets ($200<\pt<450\GeV$)
+when the constituents are varied and the response is kept nominal. The jet axis is not recomputed.}
+\label{tab:recodet}
+\input{reco_table_det.tex}
+\end{table}
+
+%=======================================================================================================================
+\section{Extraction of the spin-density matrix}
+\label{sec:extraction}
+
+\subsection{Strategy and assumptions}
+\label{sec:formalism:extraction}
+The target is the production density matrix $\rho$ of the bosons in a bin of $\ptV$ and $|\eta_V|<2.4$, after the
+selection of the tagging object but before any requirement that depends on the hadronic decay. Hadronisation, the axis
+resolution, the jet requirements and the detector make the estimators $g_k$ differ from the harmonics, and the jet
+requirements make the selection probability depend on the decay angles. For selected jets the mean of each estimator is
+a ratio of two functions linear in the parameters $\vartheta$,
+\begin{equation}
+\label{eq:response}
+\langle g_k\rangle_\rho = \frac{c_k + \sum_a R_{ka}\vartheta_a}{1+\sum_a a_a\vartheta_a},
+\end{equation}
+where $a_a$ is the relative change of the selected yield per parameter. The response $(c,R,a)$ is computed from the
+selected simulated jets, each reweighted by $W_\rho(\theta,\phi)/W_{\rho_{\mathrm{gen}}}(\theta,\phi)$ with its true
+decay angles and its own $A_f$, where $\rho_{\mathrm{gen}}$ is the simulated sample's production density matrix in the
+same bin (\code{bvana.polar.responseMatrix}). Since Eq.~\eqref{eq:response} becomes linear after multiplying by its
+denominator, the parameters follow by generalised least squares in one step, with the covariance of the measured means
+(\code{bvana.polar.fitTheta}); parameters without sensitivity (the odd ones in an energy-flow-only fit) are fixed to their
+simulated values. The assumptions, how they are checked, and the risks:
+\begin{enumerate}[nosep]
+\item \emph{The jet given the decay angles does not depend on $\rho$.} The reweighting is exact for the mean of $g$ and
+for the selection probability given the decay angles, as simulated. It assumes that, within the bin, the joint
+distribution of the production kinematics and the decay angles factorises as $p(\mathrm{kin})\,W_{\rho(\mathrm{kin})}$
+with the same $p(\mathrm{kin})$ in simulation and data. Checked with polarized samples (Table~\ref{tab:closure}) and by
+reweighting the kinematics (Section~\ref{sec:syst:model}); the risk is a template kinematics different from the data's,
+which biases $\rhoz$ strongly when the acceptance depends on the decay angles and on $\ptV$ (mass windows, taggers).
+\item \emph{The denominator is the production $\rho$.} Using the apparent density matrix of the selected jets instead
+is wrong: the fit then returns that apparent matrix; a test with a decay-dependent toy acceptance excludes it by more
+than $5\sigma$ (\code{test\_polar}).
+\item \emph{The simulation of the jet given the decay is right}: FSR, hadronisation, the underlying event and the
+detector. These are the systematic uncertainties of Section~\ref{sec:syst}.
+\item \emph{Fixed parameters are known.} The even fit depends on the fixed odd parameters only through the acceptance
+and the per-flavour $A_f$ (Table~\ref{tab:fixed}): shifting $\Delta$ by 0.3 or $\Re S$ by 0.2 moves the even
+parameters by less than 0.012, below the statistical precision except in $t\bar t$.
+\item \emph{Linearity}: the mean is exactly of the form~\eqref{eq:response} for any $\rho$, and the fit is linear in
+$\vartheta$ after the multiplication; the covariance is evaluated at the fitted point.
+\end{enumerate}
+
+\subsection{Validation}
+\label{sec:extraction:validation}
+Fitting a sample as generated cannot test the method: at the production density matrix all reweighting factors are 1,
+so the fit returns the reference whatever it is. All closure tests therefore use pseudo-data with a $\rho$ different
+from the template's. Events with an even event number provide the response; the odd ones are the pseudo-data,
+reweighted with their true decay angles to a target $\rho$ away from the production one, which is then the truth.
+\begin{itemize}[nosep]
+\item \emph{Unit tests} (\code{analysis/tests/test\_polar.py}): toy decays generated with a $\rho$ different from the
+template sample's, without and with a selection that depends on $\cos\theta$ ($1-0.95\cos^4\theta$), and with mixed
+flavours; all pulls are below 4, the template's own values are excluded at more than $10\sigma$, and neglecting the
+yield term $a$ or the per-flavour $A_f$ biases $\rhoz$ by more than $5\sigma$.
+\item \emph{Closure on every channel and bin} (target $\rhoz+0.1$, $\Re\rho_{+-}+0.05$, $\Re D+0.05$): the \extrNPulls{}
+pulls of the five even parameters have a root mean square of \extrPullRms.
+\item \emph{Linearity} (Figure~\ref{fig:linearity}): targets along a line from $\rhoz-0.15$ to $\rhoz+0.25$ (with
+$\Re\rho_{+-}$ and $\Re D$ shifted by half as much), $Z(\ell\ell)+V$ and $t\bar t$, without and with a mass window. With
+the ratio model the residuals are flat and within $1.5\sigma$ (their common offset is the fluctuation of the one
+pseudo-data half); the linear model ($a=0$) fails as soon as the mass window is applied, with residuals that grow with
+the distance to the template.
+\item \emph{Pseudo-experiments} (Figure~\ref{fig:pulls}): the pseudo-data split into 50 independent samples; the pull
+means are below \valPullMeanMax{} and the widths between \valPullWidthMin{} and \valPullWidthMax{}, compatible with 1
+for 50 experiments.
+\item \emph{Polarized samples} (Table~\ref{tab:closure}): the response of the unpolarized $Z$+jet sample extracts
+$\rhoz=\closureRhoZeroFitLongitudinal\pm\closureRhoZeroErrLongitudinal$ from the longitudinal sample (truth
+\closureRhoZeroTruthLongitudinal{} in the laboratory helicity frame; pull \closureRhoZeroPullLongitudinal) and
+\closureRhoZeroFitTransverse{} from the transverse one (truth \closureRhoZeroTruthTransverse; pull
+\closureRhoZeroPullTransverse), although these density matrices are far from the template's and their kinematics differ.
+The largest deviation is in \closureMaxPullParam{} (\closureMaxPullShift, \closureMaxPull$\sigma$).
+\item \emph{Detector level}: the same reweighted closure on the full-simulation $Z(\ell\ell)+V$ sample for every tagger
+option (Table~\ref{tab:recosel}).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/validation_linearity.pdf}
+\caption{Linearity: (fit $-$ target)/$\sigma$ of $\rhoz$, $\Re\rho_{+-}$ and $\Re D$ for pseudo-data reweighted to
+targets $\rhoz+s$, $\Re\rho_{+-}+s/2$, $\Re D+s/2$; $Z(\ell\ell)+V$ and $t\bar t$ ($\ell$+jets), boson jets with
+$200<\ptV<450\GeV$, without (solid) and with (dashed) a $65<m_{\mathrm{SD}}<105\GeV$ window; dotted: the linear model
+with the window. $\sigma$: fit uncertainty of the pseudo-data half (generator level). The points of one curve share the
+pseudo-data and are fully correlated.}
+\label{fig:linearity}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/validation_pulls.pdf}
+\caption{Pulls of 50 pseudo-experiments (target $s=0.1$), same samples and selections as Figure~\ref{fig:linearity}
+(error bars: Poisson).}
+\label{fig:pulls}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Shift of the even parameters ($200<\ptV<450\GeV$, generator level) when the fixed odd parameters are moved away
+from their true values.}
+\label{tab:fixed}
+\input{validation_table_fixed.tex}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Closure on polarized $Z$+jet samples ($200<\ptV<450\GeV$, boson jets, generator level): response from the
+unpolarized sample, fit of each sample, truth in the laboratory helicity frame (the generator's polarization is
+defined in another frame).}
+\label{tab:closure}
+\resizebox{\textwidth}{!}{\input{closure_table.tex}}
+\end{table}
+
+\subsection{Statistical precision}
+The projected precision at $L=300\fbinv$ is $\sqrt{\operatorname{diag}[(J^TC^{-1}J)^{-1}]}$ with $J$ the Jacobian of
+Eq.~\eqref{eq:response} at the true parameters and $C$ the covariance of the estimator means expected at that
+luminosity: the weighted per-jet covariance of the pseudo-data divided by the expected number of boson jets (LO cross
+sections, the channel's selection; \code{bvana.polar.projectedCov}). Backgrounds enter in Section~\ref{sec:selection}.
+
+\paragraph{Parity-even parameters.} Table~\ref{tab:extreven} and Figure~\ref{fig:sigma} compare the precision with the
+E1C estimators with that of an ideal flavour-blind polarimeter, which knows the true decay angles of the selected jets
+but not which parton is the quark (it uses the five true even harmonics). The E1C estimators reach 74--100\% of the
+ideal precision on the even parameters (61--95\% in the small VBS samples), the lowest for $\Re D$ at low $\ptV$.
+
+\paragraph{Parity-odd parameters.} The charge-weighted estimators add sensitivity to $\Delta$ and $S$.
+Table~\ref{tab:extrodd} compares the precision with the ideal (which knows the quark); Section~\ref{sec:axes:charge}
+discusses the choice of $\kappa$. The charge flux of the hadrons retains only a small part of the parton charge
+asymmetry: the precision is 5--100 times worse than ideal, depending on the mix of $W$ and $Z$ and of quark flavours.
+The odd parameters are measurable in channels with large samples (jet$+V$, $t\bar t$), or for the $Z$ with a flavour tag.
+
+\begin{table}[htbp]
+\centering
+\caption{Statistical precision on the even parameters at $300\fbinv$ (boson jets only, generator level, LO rates),
+with the E1C estimators about the jet axis and with the true decay angles (ideal, flavour blind).}
+\label{tab:extreven}
+\resizebox{\textwidth}{!}{\input{extraction_table_even.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/extraction_sigma_rho00.pdf}
+\caption{Statistical precision on $\rhoz$ at $300\fbinv$ for boson jets only (no background), with the E1C estimators
+(solid) and an ideal flavour-blind polarimeter (dashed), per channel, against the true $\ptV$.}
+\label{fig:sigma}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Statistical precision on the odd parameters at $300\fbinv$ (boson jets only, generator level): full fit with
+energy- and charge-weighted ($\kappa=0.5$) estimators, and the ideal polarimeter that knows the quark.}
+\label{tab:extrodd}
+\input{extraction_table_odd.tex}
+\end{table}
+
+\subsection{Beyond moments: a likelihood extraction}
+\label{sec:extraction:likelihood}
+The moment ideal above is not the information limit: a likelihood of the full angular distribution can be more
+precise. Its analogue here is a fit of the per-jet distribution of the estimators rather than their means: templates
+of the multidimensional distribution of $(\hat P_2, Q_2, \mathcal D,\dots)$, obtained from the same simulation by the
+reweighting of Eq.~\eqref{eq:response} (for each basis $\rho$), are linear in $\rho$ after normalisation, so a binned
+likelihood fit with the acceptance term is straightforward; with backgrounds and nuisance parameters it becomes a
+standard template fit. A per-jet regression of the decay angles (e.g.\ a network trained on the constituents) would play
+the role of better estimators. Neither is studied here; the moment fit is the transparent baseline.
+
+\subsection{Joint density matrix of the two bosons}
+\label{sec:joint}
+In the diboson channels the leptonic boson's decay analyses its own spin fully, so the joint density matrix of the pair
+is accessible in the part allowed by the unflavoured hadronic decay: products of the leptonic harmonics with $l=1,2$
+(8, which separate the helicities $+$ and $-$ of the leptonic boson with power $A_\ell$: fully for $W\to\ell\nu$, weakly
+for $Z\to\ell\ell$, Table~\ref{tab:af}) and the hadronic even harmonics (5); the hadronic $\pm$ helicities are separated
+only by the charge flow. The diagonal is summarised by the joint fractions $f_{00}$, $f_{0T}$, $f_{T0}$, $f_{TT}$
+(leptonic boson first; Table~\ref{tab:joint}), from the products of the per-decay helicity projectors (the hadronic
+longitudinal projector $f_0=[1-5(3\cos^2\theta-1)]/3$ depends only on $\cos^2\theta$). The two bosons are strongly
+correlated: $f_{00}$ (\jointFzzZllV{} in $Z(\ell\ell)+V$, \jointFzzWlnV{} in $W(\ell\nu)+V$) is about four times the
+product of the two single-boson longitudinal fractions of the same events. Without background, $f_{00}$ would be
+measured to \jointSigFzzZllV{} and \jointSigFzzWlnV{} (ideal precision scaled by the E1C-to-ideal ratio of
+$\sigma(\rhoz)$ of the hadronic boson).
+
+Figure~\ref{fig:jointcorr} shows all 40 connected correlations between a leptonic and a hadronic harmonic, in units of
+their statistical precision at $300\fbinv$ with the E1C estimators. The off-diagonal joint elements are visible: the
+correlations of the azimuthal alignments of the two decays ($s^2\cos2\phi\times s^2\cos2\phi$, $s^2\sin2\phi\times
+s^2\sin2\phi$) reach $15\sigma$ in $W(\ell\nu)+V$ and \jointNSigEWlnV{} correlations exceed $5\sigma$ there; in
+$Z(\ell\ell)+V$ none does (\jointNSigEZllV). The background is not included (Section~\ref{sec:selection}), and the
+neutrino of $W\to\ell\nu$ is taken from the generator (Appendix~\ref{app:nu} discusses its reconstruction).
+
+\begin{table}[htbp]
+\centering
+\caption{Joint helicity fractions of (leptonic, hadronic) boson, $200<\ptV<450\GeV$, boson jets at generator level:
+truth and statistical precision at $300\fbinv$ without background, ideal and estimated for the E1C estimators.}
+\label{tab:joint}
+\resizebox{\textwidth}{!}{\input{joint_table.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/joint_corr.pdf}
+\caption{Connected correlation $\langle Y_{\mathrm{lep}}Y_{\mathrm{had}}\rangle-\langle Y_{\mathrm{lep}}\rangle\langle
+Y_{\mathrm{had}}\rangle$ of the leptonic boson's harmonics (rows) and the hadronic boson's even harmonics (columns), in
+units of its statistical precision at $300\fbinv$ without background, with the hadronic harmonic replaced by its E1C
+estimator divided by the estimator's slope on the harmonic (an estimate that ignores the off-diagonal response);
+$200<\ptV<450\GeV$, generator level.}
+\label{fig:jointcorr}
+\end{figure}
+
+%=======================================================================================================================
+\section{Purity and taggers}
+\label{sec:selection}
+
+\subsection{Generator level}
+Table~\ref{tab:sel} gives, per channel, the leading-jet yields at $300\fbinv$ after the channel selection
+(Table~\ref{tab:evsel}), for boson jets ($S$), non-boson jets of the signal samples ($B_{\mathrm{non}}$) and jets of the
+background samples ($B_{\mathrm{bkg}}$), without and with a jet-mass window; the shift $\delta\rho_{00}^{\mathrm{app}}$ of
+the apparent $\rhoz$ of the selected boson jets (the moment extraction applied to the selected jets: a measure of the
+sculpting, not a physical density matrix); the statistical precision on $\rhoz$ without background ($\sigma_S$) and after
+subtracting a perfectly known background ($\sigma_{S+B}$: covariance of the signal mean $(S+B)/S^2$ times the per-jet
+covariance of the mixture); the $\rhoz$ a background-only sample would give ($\rho_{00}^{\mathrm{bkg}}$); and the shift
+from varying the FSR scale of the background sample by a factor 2, with its MC statistical uncertainty.
+
+In the channels tagged by a lepton pair, a lepton and $\nu$, or a photon, the boson jets are a fraction of a per cent
+to a few per cent of the selected jets, even with a mass window: $Z$, $W$ and $\gamma$ produced with a jet are two to
+three orders of magnitude more frequent than with a boson. The background jets look like $\rhoz<0$ (a single hard prong
+mimics $|\cos\theta|=1$), so they bias the extraction strongly, and the subtraction must know their estimator means to a
+precision of order $S/B$ times the target precision, which a factor-2 FSR variation exceeds by far. A mass window
+improves the purity by factors of 3--20 but removes asymmetric decays, which carry the information on $\rhoz$, and
+$\sigma_S$ doubles. In $t\bar t$ the $W$ jets are abundant and pure enough (purity 0.3--0.4 with a mass window, the rest
+mostly non-$W$ jets of the same events) to measure $\rho$ statistically below the per-cent level.
+
+\begin{table}[htbp]
+\centering
+\caption{Leading-jet selection at generator level (LO, $300\fbinv$): yields, purity, apparent $\rhoz$ shift of the
+selected boson jets, precision on $\rhoz$ without and with background subtraction, background pseudo-$\rhoz$ and
+shift of $\rhoz$ from the background FSR scale ($\pm$ its MC statistical error). Mass windows in GeV.}
+\label{tab:sel}
+\resizebox{\textwidth}{!}{\input{selection_table.tex}}
+\end{table}
+
+\subsection{Detector level: $Z(\ell\ell)+V$ with CMS taggers}
+Table~\ref{tab:recosel} repeats the study for the full-simulation $Z(\ell\ell)+V$ sample with the Drell--Yan
+background, for these taggers on top of the soft-drop mass window:
+\begin{itemize}[nosep]
+\item ParticleNet with mass (``mass-correlated''; the larger of the $W$ and $Z$ vs QCD scores);
+\item ParticleNet mass-decorrelated (the largest of $X_{qq}$, $X_{cc}$, $X_{bb}$ vs QCD);
+\item GloParT3, mass-decorrelated two-prong score $(X_{qq}+X_{cs}+X_{cc}+X_{bb})/(\ldots+\mathrm{QCD})$;
+\item the decorrelated taggers at the Drell--Yan efficiency of the mass-correlated ParticleNet working points 0.95 and
+0.98, also without the mass window;
+\item a $Z\to b\bar b$ selection (GloParT3 $X_{bb}$ vs QCD $>0.9$) and the corresponding $b$ veto.
+\end{itemize}
+Figure~\ref{fig:tageff} shows the efficiency of the main options against the true $|\cos\theta|$. Every option keeps
+mostly symmetric decays. The mass window alone already removes most of the asymmetric decays (the soft quark is groomed
+away or falls outside the jet); the mass-correlated ParticleNet then reaches the highest purity (\recoPurityPnetC) at
+the lowest Drell--Yan efficiency; at the same Drell--Yan efficiency the mass-decorrelated ParticleNet and GloParT3 have
+lower signal efficiency and the same sculpting ($\delta\rho_{00}^{\mathrm{app}}=\recoSculptGptC$ for GloParT3, against
+\recoSculptPnetC). Without the mass window, GloParT3 alone at the same background efficiency still falls by an order of
+magnitude from $|\cos\theta|=0$ to 1: decorrelation from the mass is not decorrelation from the decay angle, because
+the taggers learn the two-prong energy sharing. The best precision with background is
+$\sigma_{S+B}(\rhoz)=\recoSigRhoZeroSBPnetC$ (mass-correlated ParticleNet $>0.98$) against \recoSigRhoZeroSBNone{} without
+any tag; the alignment $\Re\rho_{+-}$ profits from tagging (\recoSigRePMSBPnetC). The $b\bar b$ tag has purity
+\recoPurityBb{} but too few jets; the $b$ veto changes nothing. The reweighted closure (the jets of odd event number
+reweighted to $\rhoz+0.2$, $\Re\rho_{+-}+0.1$, $\Re D+0.05$ and fitted with the response of the even ones) passes for
+every option with the ratio model of Eq.~\eqref{eq:response}, and fails with the linear model as soon as a mass window is
+applied.
+
+\paragraph{A decay-angle-decorrelated tagger.} A tagger whose efficiency is flat in $\cos\theta$ would keep $\sigma_S$
+while raising the purity. The established decorrelation techniques for the jet mass (training-sample reweighting to flat
+distributions, adversarial or distance-correlation penalties, designed decorrelated observables) apply to any
+variable known in simulation, here the true $\cos\theta$; the difficulty is that the asymmetric decays it must keep look
+like one-prong QCD jets, so the achievable background rejection at flat signal efficiency is the open question. Such a
+GloParT extension needs a training on $W/Z$ samples with the true decay angles and a decorrelation term; it is listed as
+a future feasibility study (\code{Vpol\_QUESTIONS.md}).
+
+\begin{table}[htbp]
+\centering
+\caption{Full-simulation $Z(\ell\ell)+V$ (\code{ZX\_careful} settled selection, leading jet $200<\pt<450\GeV$,
+$300\fbinv$): yields of boson jets, non-boson jets of the $ZZ/WZ$ samples and Drell--Yan jets; purity; apparent $\rhoz$
+shift; precision on $\rhoz$ and $\Re\rho_{+-}$ for an ideal polarimeter, the E1C estimators without background, and
+with the background subtracted; and the $\rhoz$ pull of the reweighted closure test with the ratio model and with the
+linear model ($a=0$). Boson jets are binned in the true $\ptV$, the other jets in jet $\pt$. Thresholds of the
+decorrelated taggers are set to the Drell--Yan efficiency of ParticleNet $>0.95$ and $>0.98$.}
+\label{tab:recosel}
+\resizebox{\textwidth}{!}{\input{reco_table_sel.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/reco_tag_costheta.pdf}
+\caption{Selection efficiency of boson jets against the true $|\cos\theta|$ for the soft-drop mass window, the window
+with the mass-correlated ParticleNet or the decorrelated GloParT3 at the same Drell--Yan efficiency, and GloParT3 alone
+at that efficiency ($Z(\ell\ell)+V$ full simulation, $200<\ptV<450\GeV$; error bars: binomial with weights).}
+\label{fig:tageff}
+\end{figure}
+
+%=======================================================================================================================
+\section{Jets not from the boson}
+\label{sec:bkg}
+Two kinds of jets dilute the boson jets. Non-boson jets of the signal processes (initial-state radiation recoiling
+against the diboson system, or the hadronic boson below the jet threshold) number 0.15 to 3 times the boson jets without
+a mass window (Tables~\ref{tab:sel} and~\ref{tab:recosel}), and are reduced by factors of 2 to 100 by the mass window; in
+$t\bar t$ they are the $b$-quark and top jets. Jets of background processes dominate every channel tagged by a leptonic
+boson or a photon. For both, three effects enter the extraction:
+\begin{enumerate}[nosep]
+\item their estimator means, which differ strongly from those of boson jets ($\rho_{00}^{\mathrm{bkg}}$ of
+Table~\ref{tab:sel}), must be subtracted with the background yield; a relative yield uncertainty $\delta B/B$ shifts the
+parameters by $(B/S)\,\delta B/B$ times the difference between background and signal means;
+\item the modelling of their estimators (FSR, quark/gluon fraction) enters with the same factor $B/S$; the FSR variation
+of Table~\ref{tab:sel} shows that at purities below 10\% this alone exceeds any useful precision;
+\item the statistical fluctuations of the background enter through $\sigma_{S+B}$.
+\end{enumerate}
+
+\subsection{Sidebands}
+A sideband method measures the background estimator means in data away from the boson mass and transfers them into the
+signal window. Figure~\ref{fig:sideband} shows the means of $\hat P_2$, the $\cos2\phi$ estimator and the dipole against
+the soft-drop mass for Drell--Yan jets (full simulation), multijet jets (generator level) and boson jets. The background
+means vary strongly with the mass: $\hat P_2$ falls by about 0.3 between 40 and $140\GeV$, because the soft-drop mass and
+the radial moments both measure the angular spread of the energy. A straight line through the sidebands (40--65 and
+105--$140\GeV$) misses the mean in the window by \sbBiasPTwoDY{} for Drell--Yan and \sbBiasPTwoQCD{} for multijets
+(Table~\ref{tab:sideband}). Multiplied by $B/S\approx\sbBoverS$ of the mass-window selection, the Drell--Yan bias alone
+moves $\rhoz$ by $\sbRhoShiftDY\pm\sbRhoShiftErrDY$, far outside the physical range. A sideband method therefore needs either a purity of order one,
+or a transfer function from simulation whose uncertainty is itself small compared with $S/B$ times the target; with the
+purities of Table~\ref{tab:recosel} neither holds. Alternatives with smaller extrapolations: sidebands in the tagger
+score at fixed mass (with a tagger decorrelated from the decay angle, the background estimator means in a low-score
+region at the same mass are the natural control), and control regions of the same process without the boson (e.g.\
+$Z(\ell\ell)$+jet at lower recoil $\pt$) to constrain the modelling of the background estimators.
+
+\begin{table}[htbp]
+\centering
+\caption{Linear interpolation of the background estimator means from the sidebands (40--65, 105--$140\GeV$) into the
+window (65--$105\GeV$): interpolated minus true mean, with the statistical error of the true mean (\code{make\_sideband.py}).
+Drell--Yan: full simulation, $200<\pt<450\GeV$; multijet: generator level, leading jet $450<\pt<700\GeV$.}
+\label{tab:sideband}
+\input{sideband_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/sideband_means.pdf}
+\caption{Mean estimators against the soft-drop mass for Drell--Yan jets and boson jets ($Z(\ell\ell)+V$ full
+simulation, $200<\pt<450\GeV$) and multijet jets (generator level, $450<\pt<700\GeV$). Shaded: sidebands (grey) and
+window (orange). Error bars: standard error of the weighted mean.}
+\label{fig:sideband}
+\end{figure}
+
+%=======================================================================================================================
+\section{Systematic uncertainties}
+\label{sec:syst}
+The extraction relies on a simulated response. Its uncertainties are those of the simulation of the jet given the
+decay, of the production kinematics in the template, of the detector, of the selection and of the background.
+Table~\ref{tab:syst} summarises those evaluated at generator level for the boson jets of each channel
+($200<\ptV<450\GeV$; the shift of each parameter, which has no statistical fluctuation of the pseudo-data since the same
+events are refitted).
+
+\subsection{Parton shower}
+\label{sec:syst:fsr}
+The response is recomputed with the ISR or FSR renormalisation scale varied by a factor 2 (Pythia shower weights; the
+standard variation). FSR is the leading uncertainty of this type: it changes the radiation inside the jet given the decay
+angles, and so the response of every estimator, by about 0.02 on $\rhoz$ in every channel, comparable to or larger than
+the statistical precision at $300\fbinv$. ISR is negligible.
+
+\paragraph{Mitigation.} Table~\ref{tab:variants} gives the trade-offs: the finite-boost estimators reduce the FSR shift
+of $\rhoz$ by 25--35\% at no statistical cost; a particle threshold of $2\GeV$ by about 40\% at 6--8\%; a core cut by up to
+a half in $Z(\ell\ell)+V$ (not in $t\bar t$) at 15--30\%.
+
+\paragraph{In-situ constraint.} The same jets measure the FSR. Table~\ref{tab:fsr} gives, for observables of the boson
+jets, the slope $dO/d\nu$ with the FSR nuisance $\nu$ (the logarithm of the scale factor in units of $\log2$), the
+statistical precision of $\langle O\rangle$ at $300\fbinv$, the response of $\langle O\rangle$ to $\rhoz$ (the
+confusion with the physics, handled by fitting $\nu$ and $\rho$ together), and the residual uncertainty on $\rhoz$ if
+$\nu$ were constrained by that observable alone. Statistically, $t\bar t$ constrains $\nu$ so well that the residual
+FSR uncertainty on $\rhoz$ falls below $10^{-3}$ for the jet mass, the multiplicity and the energy fraction of the
+jet periphery ($\theta>2\sqrt{M_2}$); $Z(\ell\ell)+V$ alone constrains it to about 0.015. Two effects limit this: (i) at
+detector level the jet-mass scale (about 1\%, comparable to the whole FSR variation of $dO/d\nu\approx0.5\GeV$) must be
+constrained too, and the multiplicity depends on the track reconstruction; (ii) the observables move under the
+hadronisation model by one to ten units of $\nu$ (last columns of Table~\ref{tab:fsr}), so FSR and hadronisation must be
+constrained together, by several observables with different sensitivities (the multiplicity is the least confused, the
+groomed-$\pt$ fraction the most). A combined fit of FSR and hadronisation nuisances to the substructure of the $t\bar t$
+$W$ jets, the $W$ density matrix fixed by the top decay (Appendix~\ref{app:top}), is the natural in-situ calibration and
+should reduce the factor-2 variation substantially; quantifying it needs the full-simulation $t\bar t$ sample.
+
+\begin{table}[htbp]
+\centering
+\caption{FSR-sensitive observables of the boson jets ($200<\ptV<450\GeV$, generator level): mean, slope with the FSR
+nuisance $\nu$ ($\mu_R\times2^{-\nu}$), statistical precision of the mean at $300\fbinv$, response to $\rhoz$, residual
+uncertainty on $\rhoz$ after constraining $\nu$ with that observable alone, and the shift of the observable when the $ZZ$
+sample is reshowered with Herwig~7 or CP5-CR2, in units of the slope (\code{make\_fsr.py}).}
+\label{tab:fsr}
+\resizebox{\textwidth}{!}{\input{fsr_table.tex}}
+\end{table}
+
+\subsection{Hadronisation, underlying event and colour reconnection}
+\label{sec:syst:had}
+The $ZZ$ and semileptonic $t\bar t$ samples are showered again from the same LHE events with varied models, and the
+nominal response is applied to each (Table~\ref{tab:systhad}). A reshowering of the nominal sample with other seeds
+measures the statistical floor of these comparisons (\systHadreseed{} on $\rhoz$ for $ZZ$, \systHadTTreseed{} for $t\bar
+t$). In $ZZ$ the eigentunes shift $\rhoz$ at the level of the floor. The colour reconnection and the hadronisation model
+matter for the azimuthal estimators: CP5-CR2 shifts $\Re\rho_{+-}$ by \systHadRePMCPFiveCRtwo{} (floor
+\systHadRePMreseed), Herwig~7 by \systHadRePMHerwig{} and $\Re D$ by \systHadReDHerwig, and the extremes by up to
+\systHadRePMCRoff; Herwig~7 shifts $\rhoz$ by only \systHadHerwig. In $t\bar t$ CP5-CR2 shifts $\rhoz$ by
+\systHadTTCPFiveCRtwo{} and $\Re\rho_{+-}$ by \systHadRePMTTCPFiveCRtwo; Herwig~7 shifts $\rhoz$ by only
+\systHadTTHerwig{} but $\Re D$ by \systHadReDTTHerwig{} and $\Re\rho_{+-}$ by \systHadRePMTTHerwig{}, the same pattern
+as in $ZZ$ (the Herwig $t\bar t$ sample is not filtered to one leptonic $W$, so its boson jets also include $W$ bosons
+of all-hadronic events from the same LHE file).
+
+\paragraph{Mechanism and the azimuth reference.} At the same true decay angles the mean of the $\cos2\phi$ estimator
+moves when the colour reconnection or the MPI are switched off: the strings of the colour-singlet decay connect to the
+beam remnants and the MPI, and hadrons are redistributed with respect to the beam direction that defines the azimuth.
+Table~\ref{tab:frameref} tests this by changing the azimuth reference. With the recoiling $Z\to\ell\ell$ as reference
+(which lies close to the production plane containing the beam), the shifts are unchanged. With a random reference (a
+control that keeps no physics), the Herwig shift disappears (\frameShiftRandomHerwig), confirming that it is correlated
+with the beam direction; but a random reference also removes the off-diagonal elements. A reference that keeps the
+physics and decouples from the beam is the production plane in a frame where the beam does not lie in it, e.g.\ the $b$
+quark of the same top for $W$ bosons from top decays, where the off-diagonal elements arise from the rotation between
+the top and laboratory frames (Appendix~\ref{app:top}); this is the next test, on the $t\bar t$ samples. The $\pt$
+weights and particle thresholds of Section~\ref{sec:axes:variants} reduce the $\Re\rho_{+-}$ shifts by factors 3--15,
+not those of $\Re D$.
+
+\paragraph{In-situ control from the jet periphery.} The azimuthal energy flow of the jet periphery
+($\theta>2\sqrt{M_2}$, \frameHaloFrac{} of the jet energy), $\langle\cos2\phi\rangle$ and $\langle\cos\phi\rangle$, moves with
+every variation that moves the core estimators, in a fixed direction relative to them (Table~\ref{tab:halo}), by three to
+twenty times its statistical error in the $ZZ$ sample (CP5-CR1 moves neither), and it responds three times less to $\Re\rho_{+-}$ than the core (slopes
+\frameHaloRespRePM{} and \frameCoreRespRePM). It is therefore a sensitive monitor. Used as a correction (the ratio of the
+core to the periphery shift taken from the other variations, at \frameHaloInflationRePM{} times the statistical
+uncertainty), it removes 90--97\% of the extreme shifts of $\Re\rho_{+-}$ but not those of Herwig and CP5-CR2, because
+the ratio is model dependent (about 1.1 for those, 1.8 for the extremes); for $\Re D$ it does not work. In data it
+constrains the models (tune) rather than correcting the estimators. In $t\bar t$ the periphery $\langle\cos2\phi\rangle$ moves by
+\frameHaloTTShiftCRtwo{} under CP5-CR2 ($\pm\frameHaloTTErr$ statistical in the simulated samples; reseeding moves it
+by \frameHaloTTShiftReseed), while its statistical precision at $300\fbinv$ is \frameHaloTTLumiErr: the $W$ jets of
+$t\bar t$ distinguish CP5-CR2 from CP5 at many standard deviations through this observable.
+
+\begin{table}[htbp]
+\centering
+\caption{Azimuth reference of the helicity frame, $Z(\ell\ell)+V$ ($ZZ$ sample, $200<\ptV<450\GeV$, generator level):
+production $\Re\rho_{+-}$ and $\Re D$ in that frame, fit uncertainty of the sample, and the shifts of the fit (nominal
+response) when the sample is reshowered (\code{make\_frames.py}).}
+\label{tab:frameref}
+\resizebox{\textwidth}{!}{\input{frames_table_ref.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Azimuthal energy flow of the jet periphery ($\theta>2\sqrt{M_2}$) and the core fit under the reshowering
+variations of the $ZZ$ sample: shift of the periphery moment (statistical error of the two samples), shift of the
+fitted parameter, and the parameter after the periphery correction with the ratio from the other variations.}
+\label{tab:halo}
+\resizebox{\textwidth}{!}{\input{frames_table_halo.tex}}
+\end{table}
+
+\subsection{Production model}
+\label{sec:syst:model}
+The response averages the estimators over the kinematics of the simulated events within a bin. If the data have other
+kinematics (parton densities, higher orders, a different process mix), the average differs. This matters when the
+selection depends on the decay angles in a way that changes within the bin: the mass window loses asymmetric decays
+much more at low $\ptV$ (one quark leaves the jet) than at high $\ptV$, so the yield term $a$ and the constant $c$ of
+Eq.~\eqref{eq:response} vary steeply with $\ptV$. Table~\ref{tab:model} reweights both the truth records and the jets by a
+20\% tilt across the bin and fits with the nominal response, against the reweighted production $\rho$. Without the mass
+window the bias is below 0.006; with it, a $\ptV$ tilt biases $\rhoz$ by \valTiltPtCoarseZllVWin{} in one $200$--$450\GeV$
+bin, reduced to \valTiltPtFineZllVWin{} in four bins of 50--$75\GeV$. Hence: narrow $\ptV$ bins (or a response
+differential in $\ptV$), and the template kinematics reweighted to the data, which measure the $\ptV$ and $\eta_V$
+spectra; the residual is then the uncertainty of that reweighting. An $|\eta_V|$ tilt biases mostly $\Re D$, which
+depends on $|\eta_V|$ itself (Figure~\ref{fig:frameeta}), and is not reduced by $\pt$ bins; $|\eta|$ bins are the remedy.
+
+The response of a different process (jet$+V$ boson jets) applied to each channel (column ``model'' of
+Table~\ref{tab:syst}) is a deliberately extreme variation of the kinematics and of the colour flow around the boson. The
+polarized samples (Table~\ref{tab:closure}) test the assumption where the density matrix is far from the template's.
+
+\begin{table}[htbp]
+\centering
+\caption{Bias of $\rhoz$ / $\Re D$ when the kinematics of the events (truth and jets) are tilted by 20\% across the bin
+in $\ptV$ or $|\eta_V|$ and the nominal response is used: one $200$--$450\GeV$ bin, or four bins (largest bias), without
+and with the $65<m_{\mathrm{SD}}<105\GeV$ window (generator level, boson jets, \code{make\_validation.py}).}
+\label{tab:model}
+\resizebox{\textwidth}{!}{\input{validation_table_model.tex}}
+\end{table}
+
+\subsection{Detector, selection and background}
+\paragraph{Detector.} Energy scales of the constituents cancel in the ratios of moments and leave the jet axis
+unchanged; Table~\ref{tab:recodet} shows shifts of at most a few $10^{-3}$. The jet energy scale and resolution enter
+through the binning in $\ptV$, which, with the $\ptV$ dependence of the response under a mass window
+(Section~\ref{sec:syst:model}), makes the unfolding in $\ptV$ part of the extraction. Pileup with PUPPI leaves the
+estimator--truth correlations unchanged (Table~\ref{tab:recocorr}). The charge-weighted estimators are also sensitive to
+the track efficiency and charge misassignment, not evaluated here.
+
+\paragraph{Selection.} A mass window or tagger makes the acceptance depend on the decay angles. The response models it
+exactly as simulated; its uncertainty is that of the tagger efficiency as a function of the decay angle, which the
+inclusive tagger scale factors do not constrain. The $W$ jets of $t\bar t$, whose density matrix follows from the top
+decay (Appendix~\ref{app:top}), can calibrate the response, including the tagger, in data.
+
+\paragraph{Background.} See Section~\ref{sec:bkg}: at the purities of the boson-tagged channels the background
+modelling dominates every other uncertainty.
+
+\begin{table}[htbp]
+\centering
+\caption{Shifts of the even parameters at generator level ($200<\ptV<450\GeV$, boson jets): ISR and FSR scale
+variations (factor 2) in the response, and the response of jet$+V$ boson jets (``model''), with the statistical
+precision at $300\fbinv$ for comparison.}
+\label{tab:syst}
+\resizebox{\textwidth}{!}{\input{syst_table.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Shifts of the even parameters ($200<\ptV<450\GeV$, boson jets, generator level) when the same LHE events are
+showered and hadronised with a varied model and the nominal response is applied; statistical precision of the samples:
+\systHadStat{} ($ZZ$) and \systHadStatTT{} ($t\bar t$) on $\rhoz$.}
+\label{tab:systhad}
+\resizebox{\textwidth}{!}{\input{syst_table_had.tex}}
+\end{table}
+
+\subsection{Comparison with published measurements of $W$ polarization in top decays}
+\label{sec:syst:lit}
+The closest published analogues are the measurements of the $W$ helicity fractions in top decays, which use the
+leptonic $W$ (or the hadronic $W$ with jets as partons). The ATLAS and CMS combination at $8\TeV$~\cite{CMS:2020ezf}
+lists, besides the statistical and background uncertainties: the size of the simulated samples, jet energy scale and
+resolution, jet vertex fraction and reconstruction, lepton efficiency, $b$ tagging, pileup, the top-quark mass, the
+choice of the simulation model, radiation and scales, the top-quark $\pt$ spectrum, parton densities and the single-top
+method; after the statistical uncertainty, radiation and scales, the simulated-sample size and the model choice
+dominate. The ATLAS $13\TeV$ dilepton measurement~\cite{ATLAS:2022rms} quotes as largest the $t\bar t$ generator choice,
+jet reconstruction, $t\bar t$ radiation and the top-quark mass. All of these have counterparts here: the generator
+choice is our production model and its kinematics (Section~\ref{sec:syst:model}), radiation is the FSR and ISR variation,
+and the parton shower and hadronisation entries correspond to Section~\ref{sec:syst:had}. Two are missing from our list
+and enter a $t\bar t$ measurement: the top-quark mass (through the $W$ kinematics and the rotation of
+Appendix~\ref{app:top}) and the top $\pt$ spectrum (a kinematic tilt as in Table~\ref{tab:model}); one of ours has no
+counterpart there: the colour-reconnection dependence of the azimuthal estimators, since those measurements use only
+the polar angle. CMS measurements of the top polarization, spin correlations and entanglement in dilepton
+events~\cite{CMS:2019nrx,CMS:2024pts} use leptons, whose angles are not affected by hadronisation; their analysis notes
+would be the reference for the treatment of the $t\bar t$ modelling uncertainties.
+
+%=======================================================================================================================
+\section{Feasibility summary}
+\label{sec:summary}
+
+\paragraph{What the energy flow measures.} The lab-frame E1C of a boosted $V\to q\bar q$ jet measures the five
+parity-even (alignment) parameters of $\rho$ ($\rhoz$, $\Re\rho_{+-}$, $\Im\rho_{+-}$, $\Re D$, $\Im D$) independently of
+the quark couplings, through boost-invariant ratios of its angular moments about the jet axis, exactly for two-body decays
+in their finite-boost form. Per-jet estimators reach 74--100\% of the precision of an ideal flavour-blind polarimeter at
+generator level (61--95\% in the small VBS samples), and CMS reconstruction (PUPPI, pileup) costs little. The three
+parity-odd (vector-polarization) parameters need the charge flux, which retains only a small part of the parton charge
+asymmetry (precision 5--100 times worse than ideal), and for the $Z$ the up- and down-type contributions nearly cancel
+unless one flavour is tagged. Hence: the diagonal plus parity-even off-diagonal part of $\rho$ is the natural target; the
+full matrix is reachable only where the samples are very large ($t\bar t$, jet$+V$); in diboson events the joint
+diagonal of type $0/T$ and the correlations of the two decay planes are accessible.
+
+\paragraph{What limits the measurement.} (i) Purity: with leptonic or photon tags the boson jets are below 4\% of the
+selected jets even with a mass window; the background modelling then exceeds any useful precision, and a mass-sideband
+interpolation is far from accurate enough. (ii) Sculpting: mass windows and all existing two-prong taggers, the
+mass-decorrelated ones included, remove asymmetric decays, which carry the $\rhoz$ information; the acceptance is
+corrected exactly by the response, but the information is lost, and the steep $\ptV$ dependence of the sculpting makes
+the extraction sensitive to the template kinematics unless the bins are narrow. With the best ParticleNet working point
+the full-simulation $Z(\ell\ell)+V$ reaches $\sigma(\rhoz)\approx\recoSigRhoZeroSBPnetC$ at $300\fbinv$, while the
+alignment $\Re\rho_{+-}$ is much less affected. (iii) Theory of the response: the FSR scale ($\approx0.02$ on $\rhoz$,
+reducible in situ) and, for the azimuthal estimators, the colour reconnection and the hadronisation model (CP5-CR2:
+\systHadRePMCPFiveCRtwo{} on $\Re\rho_{+-}$; Herwig: \systHadRePMHerwig{} on $\Re\rho_{+-}$, \systHadReDHerwig{} on $\Re D$),
+which the jet periphery monitors.
+
+\paragraph{Channels.} Table~\ref{tab:feasibility} summarises the outlook per final state at $300\fbinv$.
+
+\begin{table}[htbp]
+\centering
+\caption{Feasibility per final state at $300\fbinv$ (generator-level rates at LO; full simulation for $Z(\ell\ell)+V$).
+``Signal only'': statistical precision on $\rhoz$ of the boson jets alone (Table~\ref{tab:extreven}); ``with background'':
+Tables~\ref{tab:sel} and~\ref{tab:recosel}.}
+\label{tab:feasibility}
+\small
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Final state & Outlook \\
+\midrule
+$t\bar t$ ($\ell$+jets) & Best channel: $10^6$ $W$ jets, purity 0.3--0.4 with a mass window, statistical precision on
+$\rhoz$ $\approx0.006$ with the background subtracted; systematics-limited (FSR, colour reconnection, template kinematics,
+top-jet modelling). The laboratory $W$ density matrix is predicted from the measured top-decay helicity fractions
+(Appendix~\ref{app:top}), so this is the calibration of the response, and of FSR and hadronisation, in data, and a first
+measurement of the parity-odd part from the charge flux. \\
+jet$+V$ & Large yields above $450\GeV$ but purity 0.2--1.2\% against multijets; needs a decay-angle-decorrelated tagger
+and a data-driven background; the vector polarization $\Delta$ is large here. \\
+$W(\ell\nu)+V$ & Signal-only precision 0.01--0.03 on $\rhoz$, joint decay-plane correlations at $15\sigma$, but purity
+below 4\% against $W$+jets and $t\bar t$; not feasible at $300\fbinv$ with current taggers. \\
+$Z(\ell\ell)+V$ & Signal-only 0.03--0.09; full simulation with ParticleNet $\sigma(\rhoz)\approx0.15$ against
+Drell--Yan; alignment $\approx0.05$. Not competitive at $300\fbinv$; a target for the HL-LHC with a decorrelated tagger. \\
+$\gamma+V$ & Nearly transverse bosons; signal-only 0.02--0.05, purity $\lesssim2\%$ against $\gamma$+jet; as $W(\ell\nu)+V$. \\
+VBS $Z(\ell\ell)+V$, $W(\ell\nu)+V$ & A hundred to a thousand boson jets at LO and purity below 0.5\%; out of reach at $300\fbinv$. \\
+$t\bar t$ (all-jets) & $W$ jets without the $b$ quark: purity below 0.1\% against multijets; a fully merged top-jet
+selection with the $W$ identified inside (Appendix~\ref{app:ttsel}) is the alternative. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Next steps.} (1) A $t\bar t$ ($\ell$+jets) study in full simulation: purity, the in-situ FSR and
+hadronisation constraints, the $b$-quark azimuth reference, and the calibration with the predicted $W$ density matrix.
+(2) The existing taggers are all sculpting; a short feasibility study of a decay-angle-decorrelated tagger. (3) Narrow
+$\ptV$ bins with kinematic reweighting, and unfolding in $\ptV$. (4) The charge-flux estimators at detector level
+(tracking efficiency, charge misassignment), and a $Z\to b\bar b$ flavour-tagged odd measurement. (5) NLO samples for
+the production model.
+
+%=======================================================================================================================
+\appendix
+\section{$W$ bosons from top decays: the laboratory density matrix}
+\label{app:top}
+In the rest frame of an unpolarized top quark, the $W$ density matrix with the quantisation axis $z'$ along the $W$
+direction is diagonal, $\operatorname{diag}(F_R,F_0,F_L)$ in the basis $(+,0,-)$ for $t\to W^+b$, with
+$(F_L,F_R)$ exchanged for $\bar t\to W^-\bar b$. The helicity frame of this note is reached from the laboratory by a pure
+boost; the frame reached through the top rest frame differs from it by a rotation, under which $z'$ is the direction
+opposite to the top in the $W$ rest frame reached from the laboratory. A diagonal matrix about $z'$ equals
+$F_0+\tfrac12(F_+-F_-)\,\hat n\cdot\boldsymbol J+[\tfrac12(F_++F_-)-F_0](\hat n\cdot\boldsymbol J)^2$ with $\hat n=z'$, so the
+laboratory density matrix of the $W$ bosons in a bin is the average of this expression over their $\hat n$, which follow
+from the top and $W$ momenta (\code{make\_top.py}). Table~\ref{tab:top} compares the prediction with the simulation: with
+the simulation's own $F$ (inclusive $F_0=\topFzeroMC$, the LO value $m_t^2/(m_t^2+2m_W^2)$; the per-bin $F_0$ are
+compatible with it, as they must be for an unpolarized top) the largest deviation is \topMaxPull$\sigma$ over $\rhoz$ and
+$\Re D$ of six bins. With the NNLO prediction ($F_0=0.687$, $F_L=0.311$, $F_R=0.0017$~\cite{Czarnecki:2010gb}, as quoted
+in Ref.~\cite{CMS:2020ezf}) or the ATLAS and CMS combination ($F_0=0.693$, $F_L=0.315$~\cite{CMS:2020ezf}), the predicted
+$\rhoz$ for $200<\ptV<300\GeV$ in $\ell$+jets is \topPredMeasRhoZero{}, against \topTruthRhoZero{} $\pm$
+\topTruthRhoZeroErr{} in the LO simulation. The three sets of $F$, whose $F_0$ differ by up to 0.011, change the predicted $\rhoz$ by up to
+0.006 (Table~\ref{tab:top}), so the uncertainty of the combination (0.014 on $F_0$) is of the same order on $\rhoz$; the top
+kinematics, measured in the same events, enter through the rotation. The laboratory-frame
+$W$ density matrix of $t\bar t$ is therefore predicted from published top measurements at the level of 0.01--0.02, which is
+what makes $t\bar t$ the calibration channel.
+
+\begin{table}[htbp]
+\centering
+\caption{Laboratory helicity-frame $\rhoz$ and $\Re D$ of hadronic $W$ bosons in $t\bar t$ ($|\eta_W|<2.4$, generator
+level): simulation, top-rest-frame $F_0$ of the $W^+$ in the bin, and the prediction from $(F_0,F_L,F_R)$ of the
+simulation (inclusive), of the NNLO calculation, and of the ATLAS and CMS combination.}
+\label{tab:top}
+\resizebox{\textwidth}{!}{\input{top_table.tex}}
+\end{table}
+
+\section{The neutrino of $W\to\ell\nu$}
+\label{app:nu}
+The decay angles of a leptonic $W$ need the neutrino longitudinal momentum. The $W$ mass constraint gives two solutions;
+published treatments: the smaller $|p_z|$, with the real part when the solutions are complex (ATLAS
+$WZ$~\cite{ATLAS:2019bsc}); a random choice of the two (ATLAS $W$ angular coefficients, where no real solution exists in
+about 15\% of the events at low $\pt^W$ and up to 60\% at high $\pt^W$, so that the ambiguity is absent for
+those~\cite{ATLAS:2025mlt}); and avoiding $p_z$ altogether with the lepton projection $L_P=\vec p_{\mathrm T}^{\,\ell}\cdot
+\vec p_{\mathrm T}^{\,W}/|\vec p_{\mathrm T}^{\,W}|^2$, which tends to $(1+\cos\theta)/2$ at high $\pt^W$
+(CMS~\cite{CMS:2011kaj,CMS:2021icx}). In $t\bar t$ the top mass constraint with the $b$ jet chooses the solution.
+Table~\ref{tab:nu} compares them for the leptonic $W$ of semileptonic $t\bar t$ with $200<\pt^W<450\GeV$, at generator
+level (the generator neutrino $\vec p_{\mathrm T}$ as missing momentum, the true $b$): the solutions are complex in
+\nuComplexTT{} of the events, the smaller $|p_z|$ is the better one in \nuSmallRightTT, and the statistical precision on
+$\rhoz$ and $\Delta$ of the leptonic $W$ is 2--7\% worse than with the true neutrino for all three methods. At this boost
+the two solutions give similar polar angles, so the ambiguity costs little; the missing-momentum resolution at detector
+level, not included here, will dominate. $L_P$ gives no azimuth; the solutions do.
+
+\begin{table}[htbp]
+\centering
+\caption{Leptonic $W$ in semileptonic $t\bar t$ ($200<\pt^W<450\GeV$, generator level): fraction of events with
+complex solutions, fraction in which the smaller $|p_z|$ is closer to the truth, and the statistical precision on
+$\rhoz$ and $\Delta$ (estimators $P_2(\cos\theta)$ and $\cos\theta$) relative to the true neutrino, for the smaller
+$|p_z|$, the top-mass constraint and $L_P$.}
+\label{tab:nu}
+\input{nu_table.tex}
+\end{table}
+
+\section{Selecting $t\bar t$ for $W$ jets}
+\label{app:ttsel}
+This note selects $W$ jets in $t\bar t$ by requiring them away from both $b$ quarks, which at high top $\pt$ removes the
+fully merged tops. The alternative is to select merged top jets and identify the $W$ inside: top taggers such as the
+HEPTopTagger~\cite{Plehn:2010st} cluster three subjets and require, e.g., $R_{\min}<m_{23}/m_{123}<R_{\max}$
+with $R_{\min,\max}=(0.85,1.15)\,m_W/m_t$ and $0.2<\arctan(m_{13}/m_{12})<1.3$, so that one subjet pair has the $W$ mass;
+the E1C estimators would then be computed from the constituents of that pair about its axis. This keeps the high-$\pt$
+tops of the all-jets channel and makes the $b$-jet contamination of the $W$ jet explicit. For semileptonic $t\bar t$
+the lepton, missing momentum and two $b$ tags give high purity; for all-jets, top tagging of both jets with the mass
+ratios is the standard tool. Which selection keeps the decay angles least sculpted is open; the mass-ratio requirement
+itself cuts on the $W$ decay (a $W$ subjet pair with an asymmetric decay can fail the subjet finding), and must be part of
+the response.
+
+\printbibliography
+
+\end{document}

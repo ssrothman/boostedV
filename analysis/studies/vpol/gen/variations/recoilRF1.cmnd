@@ -1,0 +1,2 @@
+! resonance-final recoil: the b recoils for both colour lines of the first gluon (Pythia 8.160-8.313 default)
+TimeShower:recoilStrategyRF = 1

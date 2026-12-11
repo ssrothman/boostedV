@@ -72,7 +72,7 @@ def main():
     if a.grouping:
         if a.group or a.regions:
             raise SystemExit('--grouping excludes --group and --regions')
-        procs = cmsplot.Registry().group(curves, a.grouping)
+        procs = cmsplot.Registry(plotting.REGISTRY).group(curves, a.grouping)
         curves = {p.label: p.hist for p in procs}
         colors, signals = [p.color for p in procs], {p.label for p in procs if p.signal}
     curves = plotting.group(curves, a.group)

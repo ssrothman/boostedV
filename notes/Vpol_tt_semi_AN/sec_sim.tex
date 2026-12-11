@@ -1,0 +1,291 @@
+%=======================================================================================================================
+\section{Simulation}
+\label{sec:sim}
+
+Everything in this note rests on the simulation: the response of the measurement is computed from it, and the tests of
+the method use it as the ``truth''. This section therefore establishes, test by test, that the simulated samples are
+what they are meant to be: which samples exist and how they are produced (Section~\ref{sec:sim:samples}), how the truth
+is defined (Section~\ref{sec:sim:truth}), how closely the simulated decays have the spin-1 form of
+Section~\ref{sec:formalism:decay} (Section~\ref{sec:sim:decay}), that the polarized samples are exactly polarized
+(Section~\ref{sec:sim:pol}), and how the parent shower and hadronisation treat the decay products
+(Section~\ref{sec:sim:shower}). The full-simulation pilot is described in Section~\ref{sec:sim:full}.
+
+\subsection{Samples}
+\label{sec:sim:samples}
+
+\paragraph{Generator-level samples.} Semileptonic $t\bar t$ events are generated at leading order (LO) with
+MadGraph5\_aMC@NLO~3.6.4~\cite{Alwall:2014hca} at $\sqrt s=13.6\TeV$, with the \code{sm} model (top mass $172.5\GeV$,
+$W$ mass $80.399\GeV$ derived from the electroweak inputs) and the \code{nn23lo1} parton densities. Two production modes
+are used:
+\begin{itemize}
+\item \emph{Decay chains}: the complete process $pp\to t\bar t\to(bq\bar q')(\bar b\ell^-\bar\nu)$ and its charge
+conjugate, with the $W$ decays in the matrix element. This includes all spin correlations exactly at LO and allows
+MadGraph's polarized-boson syntax~\cite{BuarqueFranzosi:2019boy}. Since a requirement on an intermediate resonance of a
+decay chain is not possible, the transverse momentum of the hadronic $W$ is required to exceed $180\GeV$ through a user cut
+on the vector sum of its two decay quarks (\code{dummy\_cuts}; \code{analysis/studies/vpol/gen/make\_lhe.py}); a cut on the
+$W$ momentum does not depend on the decay angles. MadGraph's default cuts do not act on decay products
+(\code{cut\_decays = False}); we checked that the decay quarks have transverse momenta down to $0.1\GeV$ and separations
+down to $\Delta R=0.1$. These are the samples \code{TTsemi\_chain} (unpolarized) and the \emph{4M set}, ten runs of
+$4\times10^5$ events (\code{TTsemi\_tmpl0}--\code{9}, seeds 201--210) showered together as the nominal sample of the
+templates, the pseudo-data and every model variation (each variation showers the same LHE events). The same process
+without the $W$ momentum requirement (\code{TTsemi\_incl0}--\code{9}) covers $\ptW<180\GeV$ for the categories of
+Section~\ref{sec:sel:cat}. Runs of the same process with the same random seed give identical events:
+\code{TTsemi\_tmpl2} repeats the seed of \code{TTsemi\_chain}, so no study uses both as independent samples; runs with
+the same seed but a different process (the polarized samples) share no event, and all other samples have no event in
+common (checked on the hard-process momenta).
+\item \emph{Undecayed tops with MadSpin}~\cite{Artoisenet:2012st}: tops with $\pt>200\GeV$ (or $450\GeV$ for the merged
+regime), decayed with full spin correlations and filtered to one leptonic ($e,\mu$) and one hadronic $W$
+(\code{TTsemi}, \code{TTsemi\_ext1}, \code{TTsemi\_pt450}). They cover the full $W$ momentum range and are used for the
+studies that do not need the polarized syntax.
+\end{itemize}
+Table~\ref{tab:gensamples} lists the samples, their numbers of showered events and their LO cross sections. The
+generator-level yields per $100\fbinv$ of this note are normalised to these LO MadGraph cross sections
+(\code{nn23lo1}; for example \gsXsecIncl$\,$pb for the inclusive decay chain to $e$ or $\mu$ plus jets), not to the NNLO
+$t\bar t$ cross section used for the full simulation (Appendix~\ref{app:xsec}); every generator-level precision per
+$100\fbinv$ scales with the inverse square root of this normalisation.
+
+\begin{table}[htbp]
+\centering
+\caption{Generator-level samples: production mode (decay chain in the matrix element, with MadGraph's polarized syntax
+for the hadronic $W$ where given, or undecayed tops decayed with MadSpin), generation requirement, number of showered events (summed over the
+runs of a row), MadGraph random seeds, and use in this note (\code{make\_gensamples.py}). The 4M set and the inclusive set
+are also showered with the model variations of Section~\ref{sec:syst}, from the same LHE events.}
+\label{tab:gensamples}
+\resizebox{\textwidth}{!}{\input{gensamples_table.tex}}
+\end{table}
+
+Events are showered and hadronised with Pythia~8.317~\cite{Bierlich:2022pfr} with the CP5 tune~\cite{CMS:2019csb}, with
+the final-state-radiation (FSR) and initial-state-radiation (ISR) shower scale variations (factors 2 and 1/2) stored as event weights. Variations of the
+nominal sample use the same events of the Les Houches event (LHE) files: the CP5 eigentune pair ``up'' and ``down''
+(the multiparton-interaction and colour-reconnection parameters of \code{PythiaCP5UpSettings\_cfi} and
+\code{PythiaCP5DownSettings\_cfi} of CMSSW), CP5-CR1 and CP5-CR2 (two colour-reconnection, CR, models), no colour
+reconnection, no multiparton interactions, other random seeds, Herwig~7.3.0 with its default tune (angular-ordered shower,
+cluster hadronisation), the Vincia antenna shower of Pythia (\code{PartonShowers:model = 2} for initial- and
+final-state radiation and resonance decays; multiparton interactions and Lund-string hadronisation as in CP5), and stages
+of the event generation (partons only, final-state shower only, shower and hadronisation).
+\code{analysis/studies/vpol/gen/variations/} holds the settings. Jets are clustered from all visible
+final-state particles with the anti-$k_{\mathrm T}$ algorithm~\cite{Cacciari:2008gp} with $R=0.8$
+(FastJet~\cite{Cacciari:2011ma}); for each jet we store the constituents, the soft-drop
+($\beta=0$, $z_{\mathrm{cut}}=0.1$)~\cite{Larkoski:2014wba} groomed momentum and mass, and the estimators of
+Section~\ref{sec:est}.
+
+\subsection{The truth}
+\label{sec:sim:truth}
+The density matrix to be measured is that of the $W$ produced in the hard process (Section~\ref{sec:method:target}), and
+its truth is computed from the four-momenta of the hard process as written by MadGraph, before the shower and therefore
+before any shower recoil: the $W$, its
+decay fermion, and the tops (\code{analysis/studies/vpol/lheTruth.py}). The shower changes these momenta slightly: in
+Pythia the $W$ absorbs the recoil of gluons radiated by the $b$ quark of its top, and its decay products are moved with it
+by the Lorentz boost that takes the original $W$ momentum onto the new one. The helicity angles computed after the shower
+therefore differ from those of the hard process, by a median $|\Delta\cos\theta|$ of \tdDcosMedianChain{} and with a tail
+to \tdDcosQChain{} (99\% quantile), and the laboratory-frame $\rhoz$ computed after the shower differs from the
+hard-process one by $\tdShiftChain\pm\tdShiftErrChain$ for all hadronic $W$ of the unpolarized sample (for the selected
+$W$ jets in the window, and over the shower recoil options, Appendix~\ref{app:recoil}) (paired events; $\tdShiftLong$ for a
+longitudinal and $\tdShiftTrans$ for a transverse sample, \code{make\_truthdef.py}). Small as it is, this shift is a shower
+effect, and it belongs in the response, not in the truth. The shower-level record is matched to the hard process event by
+event through the masses of the two $W$ bosons, which the recoil (a Lorentz transformation of the boson) does not change
+(\code{lheTruth.match}; \tdMatchChain\% of the events are matched, the others are lost at rounding boundaries of the
+matching of the stored masses). The loss does not depend on the decay: in three samples of the 4M set
+(\truthMatchFrac\% matched) the hard-process $\rhoz$ ($200\leq\ptW<450\GeV$) is \truthRhoZeroMatched{} $\pm$
+\truthRhoZeroErrMatched{} for the matched and \truthRhoZeroUnmatched{} $\pm$ \truthRhoZeroErrUnmatched{} for the unmatched
+events (\code{make\_truth.py}).
+
+The generator-level records of Herwig~7 store the decay products of each boson with their hard-process momenta even
+after the boson has been moved by the shower recoil. They are moved with the boson by the same boost convention as in
+Pythia (\code{gen/vpolhepmc.cc}); the records are required to satisfy $p_W=p_{f}+p_{\bar f}$ for every boson, and they do
+to $3\times10^{-4}\GeV$ (\code{vpolio.ttRecords} refuses records that do not).
+
+\subsection{The decay distribution of the simulation}
+\label{sec:sim:decay}
+Section~\ref{sec:formalism:decay} showed that the decay distribution of a $W$ contains only the nine spherical harmonics
+with $l\leq2$. The test is done on the samples the templates are made of: the 4M-event set, hard-process decay angles
+(\stTruthNplus{} $W^+$ and \stTruthNminus{} $W^-$ in $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$). Figure~\ref{fig:truthangles}
+compares the simulated $\cos\theta$ and $\phi$ distributions of the hadronic $W$ (laboratory helicity frame) with the
+spin-1 density whose eight parameters are the measured moments of the same events ($\chi^2=\stTruthChiCosplus$ and
+$\stTruthChiPhiplus$ for 19 degrees of freedom for the $W^+$, \stTruthChiCosminus{} and \stTruthChiPhiminus{} for the
+$W^-$). The sixteen moments with $l=3$ and $4$, which no spin-1 state can produce, give $\chi^2=\stHigherChiplus$ ($W^+$,
+probability \stHigherProbplus) and \stHigherChiminus{} ($W^-$, probability \stHigherProbminus) for $\stHigherNdfplus$ degrees of
+freedom with their full covariance, \stHigherProbComb{} for the two together (\code{make\_stages.py}). The $W^-$ value
+is not driven by one moment: the largest single pulls are \stHigherMaxPullplus{} ($W^+$) and \stHigherMaxPullminus{}
+($W^-$) standard deviations, spread over moments with $m\geq2$, whereas the weight truncation of
+Section~\ref{sec:sim:pol}, which acts at $|\cos\theta|\to1$, would show mainly in the $m=0$ moments. Taken separately, the ten samples give
+$\chi^2=\srPerSampleChiminus$ for \srPerSampleNdfminus{} ($W^-$, probability \srPerSampleProbminus; $W^+$: \srPerSampleChiplus,
+\srPerSampleProbplus); this sum is the pooled $\chi^2$ plus a between-sample part, which is unremarkable, so the excess is not
+confined to one sample, but the separate sums add no evidence of their own. The independent inclusive decay-chain set,
+with fewer $W$ bosons in the window, does not confirm it: \srInclChiminus{} (probability \srInclProbminus) and
+\srInclChiplus{} (\srInclProbplus). At this precision the decay
+distribution of the templates is consistent with the spin-1 form for the $W^+$ and marginally so for the $W^-$. Its effect
+on the measurement is bounded by removing the sixteen moments from the pseudo-data by reweighting, as spin-1 data would
+lack them, and fitting with the nominal response, which keeps them (\code{make\_spinres.py}): $\rhoz$ moves by $\srShiftRhoZeroplus$ ($W^+$, \srShiftRelplus{} statistical standard deviations per
+$100\fbinv$) and $\srShiftRhoZerominus$ ($W^-$, \srShiftRelminus). The shift is no larger for the $W^-$, so it reflects the
+statistical uncertainty of the measured moments rather than the excess, and it bounds the effect at about a quarter of
+a standard deviation.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/stages_truth_angles.pdf}
+\caption{Decay angles of the fermion of the hadronic $W$ in the laboratory helicity frame ($W^+$: top row, $W^-$: bottom
+row; $200\leq\ptW<450\GeV$, $|\eta_W|<2.4$, hard-process angles of the 4M-event set): simulated events (points, statistical
+errors) and the spin-1 density with the moments of the same events (line); lower pads: ratio.}
+\label{fig:truthangles}
+\end{figure}
+
+\subsection{Polarized samples}
+\label{sec:sim:pol}
+Samples in which the hadronic $W$ is in a pure helicity state test the method in a way the unpolarized sample cannot:
+they have the production kinematics of a polarized $W$, which differ from those of the unpolarized one, and their truth is
+known exactly. MadGraph defines the helicity of a polarized $W$ in the rest frame of the two incoming partons, which at
+LO is the $t\bar t$ rest frame; we call it frame F. A longitudinal sample must have, in frame F, $\rhoz=1$ and all other
+parameters zero (a pure state with $\rho_{00}=1$ forces every other entry to vanish). A transverse sample must have
+$\rhoz=0$ and therefore $\rho_{+0}=\rho_{0-}=0$, i.e.\ $\Re D=\Im D=\Re S=\Im S=0$, while $\Delta$ and $\rho_{+-}$ are not
+fixed by the definition.
+
+\paragraph{Directly generated samples.} Samples generated with MadGraph's polarized syntax (\code{t > w+\{0\} b},
+\code{t > w+\{T\} b}, same process and cut as the unpolarized chain) do not satisfy the definition exactly
+(Table~\ref{tab:purity}, ``direct''). The longitudinal one is compatible with it
+($\rhoz=\psRhoZeroLongDirectplus\pm\psRhoZeroErrLongDirectplus$ for the $W^+$, $\chi^2=\psChiLongDirectplus$ for
+\psNdfLongDirectplus{} constraints), but the transverse one has $\rhoz=\psRhoZeroTransDirectplus\pm
+\psRhoZeroErrTransDirectplus$ ($W^+$) and $\psRhoZeroTransDirectminus\pm\psRhoZeroErrTransDirectminus$ ($W^-$),
+$\chi^2=\psChiTransDirectplus$ and \psChiTransDirectminus{} for \psNdfTransDirectplus{} constraints. We established the
+origin of this as follows.
+\begin{enumerate}
+\item \emph{The analysis is not the cause.} The helicity angles agree to $10^{-12}$ with an independent computation from
+Lorentz invariants, and the effect is present in the hard-process momenta, before any shower.
+\item \emph{The frame is not the cause.} Frame F gives the smallest contamination among the frames tried
+($\rhoz=\mgFrameF\pm\mgFrameErrF$, both charges); the top rest frame and the laboratory give \mgFrameTop{} and
+\mgFrameLab{} (\code{make\_mgtests.py}).
+\item \emph{The matrix element is exact.} We evaluated MadGraph's own polarized matrix elements (standalone output of the
+same process) at fixed production kinematics as a function of the decay angles in frame F, averaged over the azimuth: the
+transverse matrix element has exactly the form $a(1+\cos\theta)^2+b(1-\cos\theta)^2$ and the longitudinal one
+exactly $\sin^2\theta$: the relative admixture of the other form is below \mgMeExactT{} and \mgMeExactL{} at
+\mgMePoints{} points ($u\bar u$ and $gg$ initial states, three production configurations, $W$ masses $78$, $80.4$ and
+$83\GeV$; \code{gen/me\_purity.py}).
+\item \emph{The event generation is the cause.} The same matrix elements evaluated on every event of the unpolarized
+sample give matrix-element (ME) event weights $|M_T|^2/|M|^2$ and $|M_0|^2/|M|^2$ (\code{gen/me\_weights.py}). Their averages,
+\psMeanWT{} and \psMeanWL, equal the ratios of MadGraph's polarized to unpolarized cross sections ($\mgSigmaT/\mgSigmaAll
+=\mgRatioT$ and $\mgSigmaL/\mgSigmaAll=\mgRatioL$, in pb), so the unpolarized sample follows its matrix element in normalisation; and the unpolarized sample
+weighted with them is exactly polarized (Table~\ref{tab:purity}, ``ME weights'': $\rhoz=\psRhoZeroTransMeplus\pm
+\psRhoZeroErrTransMeplus$ for the transverse $W^+$, $\chi^2=\psChiTransMeplus$ and \psChiTransMeminus{} for
+\psNdfTransMeplus{} constraints; $\rhoz=\psRhoZeroLongMeplus\pm\psRhoZeroErrLongMeplus$ for the longitudinal one). Hence
+the unpolarized sample follows its matrix element in the decay angles too, and it is MadGraph's generation of events with
+a polarized decay-chain resonance that departs from its own matrix element (transverse $W^+$: $\rhoz=
+\psRhoZeroTransDirectplus$ instead of 0). The
+contamination is reproduced with another random seed ($\rhoz=\mgVarRep\pm\mgVarErrRep$, $10^5$ events), does not
+disappear with MadGraph's other phase-space integration strategy (\code{sde\_strategy 2}: $\mgVarSde\pm\mgVarErrSde$)
+or with the $W$-momentum threshold at $120\GeV$ ($\mgVarCut\pm\mgVarErrCut$). It
+decreases with the $W$ momentum (Figure~\ref{fig:puritypt}): largest in the lowest bin and compatible with zero in the
+highest, while the matrix-element-weighted sample is compatible with zero in every bin. Neither switching off
+MadGraph's helicity recycling ($\mgVarNohr\pm\mgVarErrNohr$) nor sampling the helicities by Monte Carlo
+($\mgVarNhel\pm\mgVarErrNhel$) removes it.
+\item \emph{The weight truncation of the unweighting is the mechanism.} The $\cos\theta$ distribution of the direct
+transverse sample departs from the pure transverse form $1+\cos^2\theta+a\cos\theta$ ($\chi^2=\mgShapeChiDirect$ for
+\mgShapeNdf{} degrees of freedom) by a deficit at both ends, where the transverse matrix element is largest (pulls
+\mgShapeEndLow{} and \mgShapeEndHigh{} in the end bins). MadGraph's unweighting caps the event weights so that up to 1\% of
+the cross section, in the phase-space points with the largest weights, is not represented (the \code{trunc\_error}
+parameter of the unweighting and the Fortran \code{trunc\_max}, both $10^{-2}$ in MadGraph~3.6.4). The decay angles of a
+decay-chain resonance are sampled without regard to the polarized matrix element, so the largest weights sit at the
+peaks of $|M_T|^2$ and their truncation removes events exactly there. A copy of MadGraph with the truncation set to zero
+(\code{gen/submit\_lhe.py}, samples \code{*\_notrunc}) produces exactly polarized samples: transverse
+$\rhoz=\mgVarNotrunc\pm\mgVarErrNotrunc$ with the pure shape ($\chi^2=\mgShapeChiNotrunc$ for \mgShapeNdf{}), longitudinal
+$\rhoz=\mgLongNotrunc\pm\mgErrLongNotrunc$. The unpolarized chain is not affected within the statistical precision:
+$\rhoz$ in frame F is $\mgChainNotrunc\pm\mgErrChainNotrunc$ without and $\mgChainTrunc\pm\mgErrChainTrunc$ with
+the truncation. The direct transverse sample also differs from the matrix-element-weighted one in $\Delta$
+(Table~\ref{tab:purity}), which is carried by the same $|\cos\theta|\to1$ region; the truncation causes this too: without it
+$\Delta=\mgDeltaNotruncTplus\pm\mgDeltaErrNotruncTplus$ ($W^+$) and $\mgDeltaNotruncTminus\pm\mgDeltaErrNotruncTminus$
+($W^-$), against $\mgDeltaDirectTplus\pm\mgDeltaErrDirectTplus$ and $\mgDeltaDirectTminus\pm\mgDeltaErrDirectTminus$ with
+it, and both move toward the matrix-element-weighted values of Table~\ref{tab:purity}.
+\end{enumerate}
+In this note the polarized samples are the unpolarized sample weighted with the matrix-element ratios; the untruncated
+direct samples confirm them with independent events. The weighted samples are exact by construction, they share the events of the unpolarized sample (which makes the comparisons of
+Section~\ref{sec:method:rwtest} nearly free of statistical noise), and their effective sizes are \psEssLong\% and
+\psEssTrans\% of the unpolarized sample (the weights vary).
+
+\begin{sidewaystable}
+\centering
+\caption{Density matrix in frame F (the $t\bar t$ rest frame) of the hadronic $W$ of the polarized samples, per charge:
+generated directly with MadGraph's polarized syntax, and the unpolarized sample with matrix-element weights. Last column:
+$\chi^2$ of the parameters fixed by the definition against their defined values (longitudinal: all eight; transverse:
+$\rhoz$, $\Re D$, $\Im D$, $\Re S$, $\Im S$). Bold: more than $3\sigma$ from the definition. Hard-process truth,
+\code{make\_polsim.py}.}
+\label{tab:purity}
+\resizebox{\textheight}{!}{\input{polsim_table_purity.tex}}
+\end{sidewaystable}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/polsim_purity_pt.pdf}
+\caption{$\rhoz$ in frame F of the transverse hadronic $W$ against its transverse momentum: generated directly with
+MadGraph's polarized syntax (blue circles) and the unpolarized sample with the weights $|M_T|^2/|M|^2$ (orange squares); both $W$
+charges, hard-process truth; error bars: statistical.}
+\label{fig:puritypt}
+\end{figure}
+
+\subsection{Parton shower, hadronisation and the decay products}
+\label{sec:sim:shower}
+The measurement assumes that the shower, the hadronisation and the detector act on the decay products without knowing
+the $W$ density matrix (Section~\ref{sec:method:linear}). For massless quarks the $V-A$ coupling fixes their helicities,
+so the only information about $\rho$ that they carry is their direction; a shower that tracks spin correlations (as
+Herwig~7 does for the partons it emits) has no further information about $\rho$ to propagate. Pythia~8 passes no spin
+information of the $W$ decay products to its shower. This assumption is tested in
+Section~\ref{sec:method:rwtest}. The effect of the shower and the hadronisation on the observables, stage by stage, is
+the subject of Section~\ref{sec:est:stages}, and the dependence on the shower and hadronisation models of
+Section~\ref{sec:syst}.
+
+\subsection{Full-simulation pilot}
+\label{sec:sim:full}
+The detector-level studies use a pilot production of the 2024 CMS simulation (RunIII2024Summer24, MiniAODv6) processed
+with this project's NANO workflow, about 2\% of the files of the relevant samples:
+$t\bar t$ ($\ell$+jets, dilepton, all-jets) and the $m_{t\bar t}=700$--$1000\GeV$ slice, single top ($tW$ and
+$t$-channel), $W$+jets and Drell--Yan in bins of the boson $\pt$, and $WW$, $WZ$. The production is defined by
+\begin{itemize}
+\item the configuration \code{simulation/configs/Vpol\_tt\_semi\_pilot.yaml};
+\item the manifest \code{simulation/production/samples\_Vpol\_tt\_semi\_pilot.yaml};
+\item the production tag \code{20261202\_vpolttsemi-pilot2}, and \code{20261204\_vpolttsemi-pilot3} for the
+$m_{t\bar t}$ slice and $tW^-$ ($\ell$+jets) (the same input files, split into smaller jobs).
+\end{itemize}
+The $m_{t\bar t}=700$--$1000\GeV$ slice is combined with the inclusive $t\bar t$ ($\ell$+jets) sample in its range of
+the generator $m_{t\bar t}$ (the mass of the two hard-process tops), each sample weighted by its share of the effective
+number of events, and normalised to the inclusive sample's yield in that range after the skim
+(\code{make\_fullsim.stitchSamples}): the range holds \fsStitchFracIn\% of the selected inclusive yield, and the slice's
+cross section from Appendix~\ref{app:xsec} is scaled by $k=\fsStitchK\pm\fsStitchKErr$ to match it.
+Written events have exactly one tight muon or electron (the \code{Wmunu} and \code{Wenu} channels: muon $\pt>27\GeV$,
+electron $\pt>33\GeV$, the single-lepton triggers of 2024, the neutrino momentum from the $W$-mass constraint) and an
+AK8 jet with pileup-per-particle identification (PUPPI) above $180\GeV$. The NANO keeps all constituents of the AK8 jets,
+the ParticleNet and GloParT (global particle transformer) taggers, the AK4 jets (anti-$k_{\mathrm T}$, $R=0.4$) with
+their $b$-tagging scores, and the generator-level $W$ bosons with their decay products. The 2024 calibrations and scale
+factors are applied from the correctionlib files of the CMS physics object groups (POG). The leptons are not dressed
+with photons in the pilot. No simulation exists yet for 2025 and 2026; following the PPD recommendation, the 2024
+samples stand in for 2024--2026~\cite{PPDRun3in2025,PPDRun3in2026}. Per-event records of the candidate jet, the
+leptonic $W$ and the truth are made by \code{analysis/studies/vpol/ttRecoRecords.py}.
+
+\subsection{Generator-level selection}
+\label{sec:sel:gen}
+Most studies of this note are done at generator level, where large samples and model variations are available. Their
+selection mirrors the detector-level one of Section~\ref{sec:sel:det} (\code{ttcommon.genSelection}): one charged lepton (muon $\pt>27\GeV$,
+$|\eta|<2.4$; electron $\pt>33\GeV$, $|\eta|<2.5$ outside the barrel--endcap gap) from the leptonic $W$; the leading
+generator-level AK8 jet among those with $\pt>200\GeV$, $|\eta|<2.4$ and $\Delta R>0.8$ from the lepton; a top-decay $b$ quark with
+$\pt>30\GeV$, $|\eta|<2.5$ outside the jet in place of the $b$ tag (its efficiency is not modelled) and none inside; and the
+soft-drop mass window $65<m_{\mathrm{SD}}<105\GeV$ (\code{ttcommon.WINDOW}). Simple kinematic requirements of this kind are equally well defined at generator level, and
+requirements on the decay angles themselves would be too, but none is used: the response handles the decay-dependent
+selection, and a requirement on the angles would discard information. A candidate is a \emph{$W$ jet} when it is matched to the hadronic $W$ within $\Delta R=0.6$
+with the $b$ quark of the same top outside it ($\Delta R>0.8$), and \emph{contained} when both decay quarks lie within
+$\Delta R=0.8$ of its axis. Table~\ref{tab:gensel} gives its composition: after the mass window
+\gsContainedLeadWin\% of the candidates of semileptonic $t\bar t$ are contained $W$ jets and \gsUncontainedLeadWin\%
+uncontained ones (\code{make\_genselection.py}). This is purer than at detector level (Table~\ref{tab:fscut}), where
+resolution, mistagged $b$ jets and the candidate choice admit more other jets; the generator-level studies therefore
+describe the signal jets, and the backgrounds are treated at detector level. The alternative choice of the candidate (the leading jet without a top-decay $b$ quark
+within $\Delta R=0.8$, the counterpart of the detector-level choice without a $b$-tagged AK4 jet inside) considers only the
+two leading generator-level AK8 jets, which are all that the generator-level records keep, while the detector-level choice
+scans all jets; events in which only a third jet qualifies are missing from it at generator level (their number has not
+been measured).
+
+\begin{table}[htbp]
+\centering
+\caption{Generator-level selection mirroring the detector level, semileptonic $t\bar t$ (\code{TTsemi\_ext1}, top
+$\pt>200\GeV$ at generation): events per $100\fbinv$ and the composition of the candidates, for the two choices of the
+candidate jet, without and with the soft-drop mass window (column ``window''). ``events'': selected events per
+$100\fbinv$; ``contained'', ``uncontained'': candidates matched to the hadronic $W$ with both or not both decay quarks
+inside the jet; ``top jet'': the jet also contains the $b$ quark; ``other'': not matched to the hadronic $W$.}
+\label{tab:gensel}
+\resizebox{\textwidth}{!}{\input{genselection_table.tex}}
+\end{table}

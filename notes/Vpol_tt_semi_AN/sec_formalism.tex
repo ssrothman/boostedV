@@ -1,0 +1,382 @@
+%=======================================================================================================================
+\section{Spin-density matrices of $W$ bosons}
+\label{sec:formalism}
+
+This section collects everything the rest of the note uses about the polarization of a $W$ boson: what the spin-density
+matrix is and which properties it must have (Section~\ref{sec:formalism:rho}), in which coordinate frame it is defined
+(Section~\ref{sec:formalism:frame}), how it determines the angular distribution of the decay products
+(Section~\ref{sec:formalism:decay}), how its eight parameters can be interpreted
+(Section~\ref{sec:formalism:interp}), how the two $W$ bosons of a $t\bar t$ event are described together
+(Section~\ref{sec:formalism:joint}), how the $W^+$ and the $W^-$ are related by CP (Section~\ref{sec:formalism:cp}),
+and which observables of a hadronic decay carry which part of the information (Section~\ref{sec:formalism:flows}).
+Derivations that are standard are sketched; the results that the measurement relies on are derived and were checked
+numerically.
+
+\subsection{The density matrix and its properties}
+\label{sec:formalism:rho}
+A $W$ boson produced in a hard process is in a superposition of its three helicity states $\lambda=+1,0,-1$ (its spin
+projection on its direction of flight). If $\mathcal M_\lambda(\Phi)$ is the amplitude to produce it with helicity
+$\lambda$ together with the rest of the event in a configuration $\Phi$, the state of the $W$ alone, after summing over
+everything that is not observed (the spins and colours of the other particles, and the kinematics within the phase-space
+region considered; collectively $\Phi$), is described by the $3\times3$ spin-density matrix
+\begin{equation}
+\label{eq:rhodef}
+\rho_{\lambda\lambda'} = \frac{\sum_{\Phi} \mathcal M_\lambda(\Phi)\,\mathcal M^*_{\lambda'}(\Phi)}
+{\sum_{\Phi}\sum_{\lambda''}|\mathcal M_{\lambda''}(\Phi)|^2},
+\end{equation}
+where $\sum_\Phi$ stands for the sums and phase-space integrals over the unobserved quantities, and the denominator,
+which also sums over the helicity, normalises the trace to one. Three properties follow from the definition and hold for every
+physical $\rho$:
+\begin{itemize}
+\item it is Hermitian, $\rho_{\lambda'\lambda}=\rho^*_{\lambda\lambda'}$, so it has $3+3\times2=9$ real entries;
+\item it has unit trace, $\sum_\lambda\rho_{\lambda\lambda}=1$, which leaves $8$ real parameters;
+\item it is positive semi-definite (no negative eigenvalues), because $\langle\psi|\rho|\psi\rangle$ is the probability to
+find the $W$ in the state $|\psi\rangle$. This bounds the parameters: for example $|\rho_{\lambda\lambda'}|^2\le
+\rho_{\lambda\lambda}\rho_{\lambda'\lambda'}$.
+\end{itemize}
+The diagonal entries are the probabilities of the three helicities (the helicity fractions). The off-diagonal entries
+are the interferences between the amplitudes of different helicities: they are non-zero only when the production
+creates the $W$ in a coherent superposition of helicities, and their phases record the relative phases of the
+amplitudes. A \emph{pure} state, a single coherent superposition, has $\rho=|\psi\rangle\langle\psi|$, rank one and
+$\operatorname{tr}\rho^2=1$; summing over unobserved quantities produces a \emph{mixed} state with
+$\operatorname{tr}\rho^2<1$; the unpolarized state is $\rho=\mathbf 1/3$, with $\operatorname{tr}\rho^2=1/3$.
+
+\paragraph{Parametrisation.} We write $\rho$ in terms of eight real numbers
+$\xi=(\rhoz,\Re\rho_{+-},\Im\rho_{+-},\Re D,\Im D,\Delta,\Re S,\Im S)$,
+\begin{equation}
+\label{eq:theta}
+\rho=\begin{pmatrix}
+\frac{1-\rhoz+\Delta}{2} & \frac{S+D}{2} & \rho_{+-}\\[2pt]
+\frac{S^*+D^*}{2} & \rhoz & \frac{S-D}{2}\\[2pt]
+\rho_{+-}^* & \frac{S^*-D^*}{2} & \frac{1-\rhoz-\Delta}{2}
+\end{pmatrix}
+\end{equation}
+in the basis $(+,0,-)$, with the complex combinations and the net helicity
+\begin{equation}
+\label{eq:thetadefs}
+D=\rho_{+0}-\rho_{0-},\qquad S=\rho_{+0}+\rho_{0-},\qquad \Delta=\rho_{++}-\rho_{--}.
+\end{equation} The parametrisation is linear and complete: every Hermitian matrix of unit trace has exactly one
+set of $\xi$, and the decay distribution (Section~\ref{sec:formalism:decay}) is linear in $\xi$. The combinations
+$D$ and $S$ are chosen because they separate into the two classes of observables of a hadronic decay
+(Section~\ref{sec:formalism:flows}). Table~\ref{tab:params} lists the parameters with their meaning, discussed in
+Section~\ref{sec:formalism:interp}. Other parametrisations in use are equivalent: the eight Gell-Mann matrices
+$\lambda_i$, $\rho=\tfrac13\mathbf 1+\tfrac12\sum_ia_i\lambda_i$, as in Ref.~\cite{Ashby-Pickering:2022umy}, or the
+spherical-tensor (multipole) decomposition $\rho=\tfrac13\mathbf 1+(\text{rank }1)+(\text{rank }2)$ used in
+Gao et al.~\cite{Gao:2026hoj}; our $\xi$ is a fixed linear transformation of either.
+
+\subsection{The helicity frame}
+\label{sec:formalism:frame}
+Helicity is defined relative to a direction of flight, and the direction of flight depends on the frame in which it is
+measured: a boost that is not along the $W$ momentum changes the direction of the $W$ and rotates its spin axes (a Wigner
+rotation). The density matrix is therefore defined only together with a frame, and its entries change when the frame
+changes; only rotation invariants such as $\operatorname{tr}\rho^2$ do not. We define the \emph{laboratory helicity
+frame} of a $W$ as its rest frame reached by a pure boost from the laboratory, with
+\begin{itemize}
+\item $z$ along the $W$ momentum in the laboratory;
+\item $x$ in the plane of $z$ and the beam axis, perpendicular to $z$, pointing toward the beam direction on the $W$'s
+side ($+z_{\mathrm{lab}}$ for $\eta_W\geq0$, $-z_{\mathrm{lab}}$ for $\eta_W<0$);
+\item $y=z\times x$, normal to the plane of the $W$ and the beam
+\end{itemize}
+(\code{bvana.frames.axisKinematics}, \code{bvana.spin.helicityAnglesP4}). It uses only measured laboratory quantities,
+and its azimuth origin is that of the CMS $WZ$ polarization measurement~\cite{CMS:2021icx}, so the measured $\rho$ can
+be compared directly with any generator or calculation evaluated in the same frame. Because the two proton beams are
+identical, the physics is symmetric under $z_{\mathrm{lab}}\to-z_{\mathrm{lab}}$; with the $x$ axis chosen toward the
+beam on the $W$'s side, this symmetry maps a $W$ at $\eta_W$ onto one at $-\eta_W$ with the same density matrix, so that
+forward and backward $W$ bosons can be combined. At $\eta_W=0$ the two beam directions are equivalent and the elements
+odd under $x\to-x$ ($\Re D$, $\Im D$, $\Re S$, $\Im S$) vanish.
+
+Two other frames appear in this note. MadGraph defines the helicity of a polarized $W$ in the frame set by its
+\code{me\_frame} parameter, by default the rest frame of the two incoming partons~\cite{BuarqueFranzosi:2019boy}
+(App.~A.3 there), which for our decay chains is the $t\bar t$ rest frame (Section~\ref{sec:sim:pol}); and the Standard Model
+prediction for a $W$ from a top decay is simplest in the top rest frame, where $\rho$ is diagonal
+(Appendix~\ref{app:top}). An alternative $x$ axis, along the $b$ quark of the same top, is studied in
+Section~\ref{sec:truthrho}.
+
+\subsection{The decay distribution}
+\label{sec:formalism:decay}
+Let $(\theta,\phi)$ be the polar and azimuthal angles of the decay fermion in the helicity frame. For the $W$ we call
+fermion the particle with positive PDG identifier: the up-type quark or the neutrino in $W^+\to u\bar d,\nu\ell^+$, the
+down-type quark or the charged lepton in $W^-\to d\bar u,\ell^-\bar\nu$. The amplitude for a $W$ of helicity $\lambda$ to
+decay into a fermion pair whose helicities differ by $\sigma=\lambda_f-\lambda_{\bar f}$ along the fermion direction is
+proportional to the Wigner rotation function $D^{1*}_{\lambda\sigma}(\phi,\theta,0)$, by angular-momentum conservation.
+With massless fermions and the $V-A$ coupling of the $W$, the fermion is left-handed and the antifermion right-handed, so
+$\sigma=-1$ only. Squaring the amplitude and summing over the initial state with weights $\rho$ gives the decay
+distribution~\cite{Aguilar-Saavedra:2015yza}
+\begin{equation}
+W(\theta,\phi) = \frac{3}{4\pi}\sum_{\sigma=\pm1}P_\sigma\sum_{\lambda\lambda'}\rho_{\lambda\lambda'}
+D^{1*}_{\lambda\sigma}(\phi,\theta,0)\,D^{1}_{\lambda'\sigma}(\phi,\theta,0),
+\end{equation}
+with $P_{-1}=(1+A_f)/2$, $P_{+1}=(1-A_f)/2$ and the analysing power $A_f=1$ for the $W$. An equivalent operator form,
+with the spin-1 matrices $\boldsymbol J$ and the fermion direction $\hat n$, makes the structure manifest:
+\begin{equation}
+\label{eq:Wop}
+\tfrac{8\pi}{3}W = \operatorname{tr}\left[\rho\,(\hat n\cdot\boldsymbol J)^2\right] - A_f\operatorname{tr}\left[\rho\,\hat n\cdot\boldsymbol J\right].
+\end{equation}
+The first term is even under $\hat n\to-\hat n$ (the exchange of fermion and antifermion), the second odd. Inserting
+Eq.~\eqref{eq:theta} and expanding,
+\begin{multline}
+\label{eq:W}
+\tfrac{8\pi}{3}W = \tfrac12(1+c^2) + \tfrac12\rhoz(1-3c^2) + s^2\left(\Re\rho_{+-}\cos2\phi - \Im\rho_{+-}\sin2\phi\right)\\
++ \sqrt2\,sc\left(\Re D\cos\phi - \Im D\sin\phi\right)
+- A_f\left[\Delta\,c + \sqrt2\,s\left(\Re S\cos\phi - \Im S\sin\phi\right)\right],
+\end{multline}
+with $c=\cos\theta$ and $s=\sin\theta$ (verified numerically against the $D$-function form,
+\code{test\_polar.TestOperatorForm}). Three properties of Eq.~\eqref{eq:W} are used throughout:
+\begin{enumerate}
+\item \emph{Linearity.} $W$ is linear in $\rho$, hence in $\xi$. The mean of \emph{any} function of the decay angles
+over $W$-bosons with density matrix $\rho$ is therefore linear in $\xi$; this is the property on which the extraction
+of Section~\ref{sec:method} rests.
+\item \emph{Completeness with $l\leq2$.} The products of two spin-1 rotation functions contain only spherical harmonics
+with $l\leq2$, so Eq.~\eqref{eq:W} contains the nine harmonics $Y_{lm}$, $l\leq2$, and no others: one constant and eight
+harmonics with one coefficient each, the eight parameters. The moments of the decay angles with $l=3,4$ vanish for any
+$\rho$; Section~\ref{sec:sim:decay} verifies this in the simulation.
+\item \emph{Parity split.} The five parameters in the first line multiply harmonics even under the exchange of fermion
+and antifermion ($\theta\to\pi-\theta$, $\phi\to\phi+\pi$), the three in the second line harmonics odd under it.
+Measuring the odd ones requires telling the fermion from the antifermion.
+\end{enumerate}
+Every parameter can be read off as the mean of one function of the decay angles (the method of moments,
+\code{bvana.spin.extract}): for example $\langle c\rangle=-\tfrac12A_f\Delta$ and $\langle P_2(c)\rangle=\tfrac1{10}(1-3\rhoz)$,
+with $P_2(c)=\tfrac12(3c^2-1)$. This is how the production density matrices of the simulation are computed from the
+generated decay angles.
+
+\begin{table}[htbp]
+\centering
+\caption{The eight real parameters of the $W$ density matrix: definition, expectation value of the spin-1 operators in
+the helicity frame ($J_\pm=J_x\pm iJ_y$, $\{A,B\}=AB+BA$), tensor rank, and the harmonic that measures it in
+Eq.~\eqref{eq:W}.}
+\label{tab:params}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+Parameter & In terms of $\rho$ & Spin operator & Rank & Harmonic & Meaning \\
+\midrule
+$\rhoz$ & $\rho_{00}$ & $1-\langle J_z^2\rangle$ & 2 (and 0) & $1-3\cos^2\theta$ & longitudinal fraction \\
+$\Re\rho_{+-}$ & $\Re\rho_{+-}$ & $\tfrac12\langle J_x^2-J_y^2\rangle$ & 2 & $\sin^2\theta\cos2\phi$ & linear alignment along $x$ vs $y$ \\
+$\Im\rho_{+-}$ & $\Im\rho_{+-}$ & $-\tfrac12\langle\{J_x,J_y\}\rangle$ & 2 & $\sin^2\theta\sin2\phi$ & linear alignment along the diagonals \\
+$\Re D$ & $\Re(\rho_{+0}-\rho_{0-})$ & $\tfrac1{\sqrt2}\langle\{J_z,J_x\}\rangle$ & 2 & $\sin\theta\cos\theta\cos\phi$ & tilt of the alignment axis toward $x$ \\
+$\Im D$ & $\Im(\rho_{+0}-\rho_{0-})$ & $-\tfrac1{\sqrt2}\langle\{J_z,J_y\}\rangle$ & 2 & $\sin\theta\cos\theta\sin\phi$ & tilt toward $y$ \\
+$\Delta$ & $\rho_{++}-\rho_{--}$ & $\langle J_z\rangle$ & 1 & $\cos\theta$ & net helicity \\
+$\Re S$ & $\Re(\rho_{+0}+\rho_{0-})$ & $\tfrac1{\sqrt2}\langle J_x\rangle$ & 1 & $\sin\theta\cos\phi$ & spin component along $x$ \\
+$\Im S$ & $\Im(\rho_{+0}+\rho_{0-})$ & $-\tfrac1{\sqrt2}\langle J_y\rangle$ & 1 & $\sin\theta\sin\phi$ & spin component along $y$ (normal) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Interpretation of the parameters}
+\label{sec:formalism:interp}
+
+\paragraph{Spin orientation: vector and tensor polarization.} A spin-1 state is characterised by two geometric objects.
+The \emph{vector polarization} $\langle\boldsymbol J\rangle$ is the average spin, an arrow with three components: its
+component along the direction of flight is the net helicity $\Delta=\langle J_z\rangle$, and its transverse components
+are $\langle J_x\rangle=\sqrt2\Re S$ and $\langle J_y\rangle=-\sqrt2\Im S$. These are the three odd parameters
+(rank-1 multipoles). A spin-1/2 particle is described completely by such an arrow; a spin-1 particle needs in addition the
+\emph{tensor polarization} (alignment), the symmetric traceless matrix $\langle J_iJ_j+J_jJ_i\rangle/2-\tfrac23\delta_{ij}$,
+which describes how the spin distribution is elongated or flattened along an axis without pointing in either direction
+along it (like the orientation of a rugby ball rather than of an arrow). Its five components are the five even
+parameters (rank-2 multipoles): $\rhoz$ measures the alignment along the direction of flight ($\rhoz>1/3$: spin
+preferentially perpendicular to the flight direction, the longitudinal state), $\Re\rho_{+-}$ and $\Im\rho_{+-}$ the
+alignment within the transverse plane (along $x$ versus $y$, and along the diagonals), and $\Re D$, $\Im D$ a tilt of the
+alignment axis out of the transverse plane toward $x$ or $y$. Because an alignment does not distinguish the two ends of
+its axis, it is measured completely by a decay in which the fermion and the antifermion are not told apart; this is why
+the energy flow of a hadronic decay measures exactly the tensor polarization (Section~\ref{sec:formalism:flows}).
+
+\paragraph{Interference.} In the helicity basis each off-diagonal parameter is an interference between two helicity
+amplitudes: $\rho_{+-}$ between helicities $+1$ and $-1$, $D$ and $S$ between the transverse and the longitudinal
+helicities. They are non-zero only if the production mechanism creates a coherent superposition, and they are sensitive
+to the relative phases of the amplitudes, not only to their sizes. The diagonal parameters ($\rhoz$, $\Delta$, and the
+transverse fraction $1-\rhoz$) are the helicity fractions, the only quantities that measurements of the polar decay
+angle alone (as in the measurements of $W$ helicity fractions in top decays~\cite{CMS:2020ezf,ATLAS:2022rms}) can
+determine.
+
+\paragraph{Symmetries.} Three discrete transformations organise the parameters.
+\begin{itemize}
+\item \emph{Fermion--antifermion exchange} in the decay ($\hat n\to-\hat n$) flips the sign of the odd harmonics: the five
+even parameters are measurable without identifying the fermion, the three odd ones are not.
+\item \emph{Reflection} $y\to-y$ of the frame (the plane of the $W$ and the beam is a plane of the event; the reflection
+through it is parity combined with a rotation) flips the sign of $\Im\rho_{+-}$, $\Im D$ and $\Im S$ relative to the real
+parts. The imaginary parts are therefore the components normal to the production plane; their sign records a
+handedness of the event about that plane.
+\item \emph{Naive time reversal} $T_N$ (reversing all momenta and spins without exchanging initial and final states)
+also changes the sign of exactly the three imaginary parts. A $T_N$-odd observable can be non-zero either because time
+reversal (equivalently, CP) is violated or because the amplitudes have \emph{absorptive phases}: if two helicity
+amplitudes have different complex phases, $\mathcal M_\lambda=|\mathcal M_\lambda|e^{i\delta_\lambda}$, then
+$\Im(\mathcal M_\lambda\mathcal M^*_{\lambda'})\propto\sin(\delta_\lambda-\delta_{\lambda'})$. At tree level, with real
+couplings and stable or narrow intermediate particles, all amplitudes are relatively real, and the imaginary parts
+vanish. Phases arise from loops whose intermediate particles can go on shell (the absorptive part of the amplitude, by
+the optical theorem), from the finite widths of intermediate resonances, or from complex couplings that violate CP.
+For $t\bar t$ production the absorptive parts of the one-loop quantum-chromodynamics (QCD) amplitudes are known to generate a small top
+polarization normal to the production plane~\cite{Bernreuther:2004jv}; the analogous normal components of the $W$
+polarization are expected to be small in the Standard Model. The imaginary parts are measured like the other parameters,
+as null tests and as probes of new phases.
+\end{itemize}
+The relation between the $W^+$ and the $W^-$ under CP is derived in Section~\ref{sec:formalism:cp}.
+
+\paragraph{Quantum-information view.} The $W$ spin is a three-level quantum system (a qutrit), and $\rho$ is its full
+quantum state~\cite{Ashby-Pickering:2022umy}. Its purity $\operatorname{tr}\rho^2$ (between $1/3$ and 1) measures how far
+the production is from a single coherent superposition, and the von Neumann entropy $-\operatorname{tr}\rho\ln\rho$ how
+much information about the $W$ spin is lost to the unobserved rest of the event. Measuring all eight parameters is
+quantum state tomography of the $W$ spin: since the decay distribution Eq.~\eqref{eq:W} contains each parameter
+exactly once, the state is reconstructed from angular averages~\cite{Ashby-Pickering:2022umy}. For two $W$ bosons
+(Section~\ref{sec:formalism:joint}) the joint state can be entangled; a sufficient test of entanglement is a negative
+eigenvalue of the partial transpose of the joint density matrix, since every separable state has a partial transpose
+without negative eigenvalues~\cite{Peres:1996dw}.
+
+\subsection{The two $W$ bosons of a $t\bar t$ event}
+\label{sec:formalism:joint}
+In semileptonic $t\bar t$ events, $t\bar t\to(bW^+)(\bar bW^-)$ with one $W$ decaying to quarks and the other to a
+charged lepton and a neutrino. Each $W$ is analysed in its own laboratory helicity frame. For the leptonic $W$ the
+fermion is the neutrino ($W^+\to\ell^+\nu$) or the charged lepton ($W^-\to\ell^-\bar\nu$), both with $A_f=1$; the charged
+lepton therefore measures all eight parameters of the leptonic $W$, the odd ones included, once the neutrino momentum is
+reconstructed (Appendix~\ref{app:nu}).
+
+\paragraph{Joint density matrix.} The two spins together are a $9\times9$ density matrix $\rho_{12}$: Hermitian with unit
+trace, it has $81-1=80$ real parameters. To write it in the parameters already used for one $W$, note that
+Eq.~\eqref{eq:theta} is linear in the eight parameters $\xi$ of Section~\ref{sec:formalism:rho}: it can be written
+$\rho=B_0+\sum_{a=1}^8\xi_aB_a$ with fixed $3\times3$ matrices, $B_0=\rho(\xi=0)$ (the matrix with all parameters zero)
+and $B_a=\rho(\xi=e_a)-B_0$ (the coefficient matrix of $\xi_a$; for example $B_{\rhoz}=\mathrm{diag}(-\frac12,1,
+-\frac12)$). The nine matrices $B_0,\dots,B_8$ are a basis of the Hermitian $3\times3$ matrices, so their tensor products
+$B_a\otimes B_b$ are a basis of the Hermitian $9\times9$ matrices, and every joint matrix can be expanded in them, as Ref.~\cite{Ashby-Pickering:2022umy} (Eq.~2.7) does with the Gell-Mann
+matrices:
+\begin{equation}
+\label{eq:joint}
+\rho_{12}=\sum_{a,b=0}^{8}\Theta_{ab}\,B_a\otimes B_b,\qquad \Theta_{00}=1,\quad \Theta_{a0}=\xi_a^{\mathrm{had}},\quad
+\Theta_{0b}=\xi_b^{\mathrm{lep}}.
+\end{equation}
+The partial trace over one $W$ gives the density matrix of the other, and it picks out the corresponding row or column:
+the eight $\Theta_{a0}$ are the parameters of the hadronic $W$ and the eight $\Theta_{0b}$ those of the leptonic $W$. The
+remaining 64 $\Theta_{ab}$ ($a,b\geq1$) describe the correlations between the two spins. Measuring the 80 parameters of
+the joint matrix is therefore exactly the same as measuring the $8+8$ parameters of the two single-$W$ matrices and the
+64 correlations; the targets of this note are (a) the eight parameters of the hadronic $W$, (b) the eight of the
+leptonic $W$ and (c) all 80 of the joint matrix, each with its full covariance, (a) and (b) being quoted also separately
+from their own fits. If the two spins were uncorrelated, the joint state would be the product
+$\rho_{12}=\rho^{\mathrm{had}}\otimes\rho^{\mathrm{lep}}=\sum_{ab}\xi^{\mathrm{had}}_a\xi^{\mathrm{lep}}_b\,B_a\otimes B_b$
+(with $\xi_0=1$), i.e.\ $\Theta_{ab}=\Theta_{a0}\Theta_{0b}$. The \emph{connected} correlations
+$\Theta_{ab}-\Theta_{a0}\Theta_{0b}$ therefore vanish for a product state, and non-zero connected correlations are the spin
+correlation of the two $W$ bosons, inherited from the spin correlation of the top quarks and from the top decays.
+
+The joint decay distribution is linear in $\Theta$,
+$W(\Omega_1,\Omega_2)=\sum_{ab}\Theta_{ab}\,w_a(\Omega_1)\,w_b(\Omega_2)$, with $w_a$ the decay distribution of $B_a$.
+The \emph{dual functions} $f_a$ are the functions that project out one parameter: linear combinations of the nine
+harmonics with $l\leq2$ defined by $\int f_a\,w_b\,d\Omega=\delta_{ab}$ ($a,b=0,\dots,8$; $f_0=1$). Because the decay
+distribution of one $W$ is $\sum_b\xi_bw_b$, the mean of $f_a$ over decays is $\langle f_a\rangle=\xi_a$. For $A_f=1$,
+with $c=\cos\theta$, $s=\sin\theta$,
+\begin{equation}
+\label{eq:dual}
+\begin{gathered}
+f_{\rhoz}=2-5c^2,\qquad f_{\Re\rho_{+-}}=\tfrac52s^2\cos2\phi,\qquad f_{\Im\rho_{+-}}=-\tfrac52s^2\sin2\phi,\\
+f_{\Re D}=5\sqrt2\,sc\cos\phi,\qquad f_{\Im D}=-5\sqrt2\,sc\sin\phi,\\
+f_\Delta=-2c,\qquad f_{\Re S}=-\sqrt2\,s\cos\phi,\qquad f_{\Im S}=\sqrt2\,s\sin\phi
+\end{gathered}
+\end{equation}
+(\code{bvana.joint.dualFunctions}). They are, up to normalisation, the Wigner $P$ symbols of
+Ref.~\cite{Ashby-Pickering:2022umy}, where each parameter of one or two decaying spin-1 particles is likewise a sample
+average of $P$ symbols (Eqs.~4.17 and 5.20 there). That reference assumes no selection of the
+decays (its Sec.~8.1); with a selection the averages are biased, which is why this note extracts the parameters with
+a response from the simulation (Section~\ref{sec:method}). The same holds for two decays: $\Theta_{ab}=\langle f_a(\Omega_1)f_b(\Omega_2)\rangle$,
+exactly and for every $\rho_{12}$ (\code{bvana.joint}; unit tests check the duality, the reconstruction of $\rho_{12}$ and of its partial traces,
+the extraction from toy decays of random joint matrices, and the template fit of Section~\ref{sec:method}, each with a
+negative control).
+
+\subsection{The $W^+$ and the $W^-$: one measurement per charge, related by CP}
+\label{sec:formalism:cp}
+The $W^+$ comes from the top and the $W^-$ from the antitop. In the top rest frame the Standard Model $W^+$ has helicity
+fractions $F_0\approx0.7$, $F_-\approx0.3$, $F_+\approx0$~\cite{Czarnecki:2010gb}, and the $W^-$ from the antitop has
+$F_+$ and $F_-$ exchanged. The two density matrices therefore differ, most visibly in the net helicity $\Delta$, which has
+opposite signs. Two consequences follow.
+
+\paragraph{The two charges are measured separately.} The extraction (Section~\ref{sec:method}) reweights simulated decays
+with the production density matrix of the sample. If the two charges were pooled, a change of the odd parameters of the
+pooled matrix would reweight $W^+$ and $W^-$ decays differently and change the charge composition of the sample;
+observables whose mean depends on the $W$ charge, such as the jet charge, would then respond to the odd parameters
+through the composition rather than through the decay, an artefact. The two configurations $W^+_{\mathrm{had}}W^-_{\mathrm{lep}}$
+and $W^-_{\mathrm{had}}W^+_{\mathrm{lep}}$ are told apart by the charge of the lepton and are measured separately.
+
+\paragraph{CP relates the two charges.} CP conjugation turns a $W^+$ into a $W^-$, and the decay antifermion of the
+$W^+$ into the decay fermion of the $W^-$. Combine it with a rotation by $\pi$ about an axis perpendicular to the beams,
+which exchanges the two beams and therefore maps a symmetric collider onto itself. Parity reverses all momenta, the
+rotation reverses the two components perpendicular to its axis, so the combined operation acts on laboratory momenta as
+the reflection $p_y\to-p_y$ (taking $y_{\mathrm{lab}}$ as the rotation axis). Apply it to a $W^+$ event and compute the
+angles of the $W^-$ fermion (the image of the $W^+$ antifermion) in the helicity frame of Section~\ref{sec:formalism:frame}
+of the image $W^-$: the frame axes $z$ and $x$ are reflected with the momenta, while $y=z\times x$, an axial vector, is
+reflected and reversed; and the antifermion direction in the $W$ rest frame is minus the fermion direction. The
+components of the fermion direction therefore map as $(n_x,n_y,n_z)\to(-n_x,n_y,-n_z)$, that is
+\begin{equation}
+\label{eq:cp}
+(\theta,\phi)\;\to\;(\pi-\theta,\;\pi-\phi).
+\end{equation}
+If the dynamics is CP invariant and the initial state is CP symmetric, the $W^-$ decay angles are distributed as the
+images of the $W^+$ decay angles. Applying Eq.~\eqref{eq:cp} to the harmonics of Eq.~\eqref{eq:W}, $\rhoz$,
+$\Re\rho_{+-}$, $\Re D$ and $\Im S$ are the same for the two charges, while $\Im\rho_{+-}$, $\Im D$, $\Delta$ and $\Re S$
+change sign. The proton--proton initial state is CP symmetric for gluon--gluon collisions, which dominate $t\bar t$
+production, but not exactly for quark--antiquark collisions: the CP image of a quark with momentum fraction $x_a$
+annihilating an antiquark with $x_b$ is an antiquark with $x_a$ and a quark with $x_b$, which in the proton has a
+different probability because of the valence quarks. The relation therefore holds up to effects of the order of the
+$q\bar q$ fraction times the resulting asymmetry. Table~\ref{tab:cp} tests it in the simulation with the hard-process
+decay angles of \cpNEvents{} events: the CP-odd combinations (the sums of the parameters predicted to change sign and the
+differences of those predicted equal) are compatible with zero ($\chi^2=\cpChiTwo$ for 8 combinations, largest deviation
+\cpMaxPull$\sigma$). The test is only as sensitive as the uncertainties of Table~\ref{tab:cp}, which are of the size of
+the expected precision of the measurement: it excludes CP-odd combinations larger than a few times these uncertainties,
+not small ones. The parameters predicted to change sign, in contrast, are large ($\Delta=\cpDeltaPlus$ for the $W^+$ and $\cpDeltaMinus$ for the $W^-$).
+The imaginary parts vanish in this leading-order simulation, so for them the test is trivially passed.
+
+The CP relation has three uses. It halves the number of independent parameters in a fit that assumes CP (the two
+charges then measure the same eight numbers, with twice the statistics); the CP-odd combinations (the sums of the
+parameters that flip and the differences of those that do not) are null tests of CP in top production and decay; and the
+comparison of the two charges is a test of the charge-dependent parts of the detector response. The baseline measures
+the two charges separately and reports both the CP-averaged and the CP-odd combinations.
+
+\begin{table}[htbp]
+\centering
+\caption{Test of the CP relation Eq.~\eqref{eq:cp} for the hadronic $W$ ($200\leq\ptW<450\GeV$, $|\eta_W|<2.4$, hard-process
+decay angles of \code{TTsemi\_chain}, laboratory helicity frame; \code{make\_cp.py}): parameters of the $W^+$ and the $W^-$, and the CP-odd
+combination (difference for the parameters predicted equal, sum for those predicted opposite) with its significance.}
+\label{tab:cp}
+\resizebox{\textwidth}{!}{\input{cp_table.tex}}
+\end{table}
+
+\subsection{What the energy flow and the charge flow of a hadronic decay measure}
+\label{sec:formalism:flows}
+A hadronic $W$ decay is observed as a jet. Its constituents carry energy and electric charge, but whether a given
+hadron comes from the quark or from the antiquark is not observable. The information available is therefore organised by
+the two \emph{flows} of the decay~\cite{Gao:2026hoj}: the energy flow (how the energy is distributed over directions in
+the $W$ rest frame) and the charge flow (how the electric charge is distributed).
+
+\paragraph{Energy flow.} For two massless partons the energy flow in the $W$ rest frame is the same in the fermion and
+the antifermion directions, so it is symmetric under $\hat n\to-\hat n$ and measures exactly the even part of
+Eq.~\eqref{eq:W}: the five even parameters, the tensor polarization. In the operator language of Ref.~\cite{Gao:2026hoj}
+(App.~D) the one-point energy flow of a state $\lambda$ along a direction $\hat n$ is
+$\mathcal W^{\mathcal E}(\hat n)=\mathbf 1-a_{\mathcal E}[3(\hat n\cdot\boldsymbol J)^2-2]$, with one number, $a_{\mathcal E}$,
+the analysing power of the energy flow. For two massless fermions our Eq.~\eqref{eq:Wop}, symmetrised and normalised to
+unit average over directions, is $\tfrac32(\hat n\cdot\boldsymbol J)^2$, which is this form with $a_{\mathcal E}=-\tfrac12$:
+the value of a current of free fermions at the lower end of the positivity bound $-\tfrac12\leq a_{\mathcal E}\leq1$, which
+QCD radiation moves toward zero (for the electromagnetic vector current at next-to-leading order,
+$a_{\mathcal E}=-\tfrac12+\tfrac{9C_F}{8}\tfrac{\alpha_s}{\pi}$~\cite{Riembau:2025wjc}). The estimators of
+Section~\ref{sec:est} are lab-frame proxies of the energy flow; their sensitivity after shower and hadronisation, the
+analogue of $|a_{\mathcal E}|$, is part of the response.
+
+\paragraph{Charge flow.} With charges $Q_f$ and $Q_{\bar f'}$ of the two partons, the charge flow of the decay is
+$Q_f\delta(\hat n-\hat n_f)+Q_{\bar f'}\delta(\hat n+\hat n_f)$. It splits into a symmetric and an antisymmetric part,
+\begin{equation}
+\tfrac12(Q_f+Q_{\bar f'})\left[\delta(\hat n-\hat n_f)+\delta(\hat n+\hat n_f)\right]
++\tfrac12(Q_f-Q_{\bar f'})\left[\delta(\hat n-\hat n_f)-\delta(\hat n+\hat n_f)\right].
+\end{equation}
+The antisymmetric part is odd under $\hat n\to-\hat n$ and measures the three odd parameters, the vector polarization,
+with the charge analysing power $\tfrac12(Q_f-Q_{\bar f'})$: $+\tfrac16$ for all hadronic decays of both $W$ charges
+($\tfrac12(\tfrac23-\tfrac13)$ for $W^+\to u\bar d$, $\tfrac12(-\tfrac13+\tfrac23)$ for $W^-\to d\bar u$). The symmetric part
+is the energy-flow pattern weighted by half the $W$ charge, $\pm\tfrac12$; it contains the rank-0 term (the total charge)
+and rank-2 terms, the ``rank-zero and rank-two terms'' that Ref.~\cite{Gao:2026hoj} notes for the charge flux of a $W$.
+They matter in two ways here. First, the mean of a charge-flow observable has a part proportional to the $W$ charge,
+which is the reason the charges must not be pooled (Section~\ref{sec:formalism:cp}). Second, the charge-flow observables
+also respond to the even parameters through the rank-2 term; the extraction fits all eight parameters at once with all
+observables, so this cross-talk is part of the response and costs nothing. For the $Z$ the total charge vanishes and only
+the rank-1 term remains~\cite{Gao:2026hoj}.
+
+The charge flow is not infrared and collinear safe~\cite{Krohn:2012fg}: after hadronisation the charges of the partons
+are carried by the hadrons only statistically, and the charge analysing power is much smaller than $\tfrac16$
+(Section~\ref{sec:est:charge}). Identifying the flavour of the decay quarks (for example the charm quark of
+$W\to c\bar s$) tells the fermion from the antifermion directly and is the other route to the odd parameters.
+
+Gao et al.~\cite{Gao:2026hoj} also express the energy flow in terms of rest-frame structure functions and the frame of the detector pair;
+their rank language and our parameters $\xi$ are related by a fixed linear map (Table~\ref{tab:params}, column
+``Rank''). We use the rank language for interpretation and the parameters $\xi$, in which the decay distribution has
+one parameter per harmonic, for the fit.

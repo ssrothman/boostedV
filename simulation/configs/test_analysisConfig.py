@@ -414,6 +414,24 @@ class BuiltProcess(unittest.TestCase):
         with self.assertRaises(analysisConfig.ConfigError):
             buildProcess(cfg)
 
+    def test_jet_skim(self):
+        cfg = loadDefault()
+        cfg['selection']['jetSkim'] = [{'level': 'reco', 'src': 'slimmedJetsAK8', 'cut': 'pt > 180'},
+                                       {'level': 'gen', 'src': 'slimmedGenJetsAK8', 'cut': 'pt > 170'}]
+        p = buildProcess(cfg, extra=('globalTag=' + TEST_GT, 'lheVptMax=200'))
+        self.assertEqual(list(p.out.SelectEvents.SelectEvents), ['jetSkimPath0', 'jetSkimPath1'])   # OR of the entries
+        self.assertFalse(hasattr(p, 'anySelectedPath'))
+        self.assertTrue(str(p.jetSkimPath1).startswith('lheVptFilter+jetSkim1+anySelectedFilter,'))
+        self.assertEqual((p.jetSkim1.src.value(), p.jetSkim1.cut.value(), p.jetSkim1.filter.value()),
+                         ('slimmedGenJetsAK8', 'pt > 170', True))
+        self.assertNotIn('jetSkim', str(p.Zmumu_reco_AggPath))   # output only
+        data = buildProcess(cfg, isMC=0)
+        self.assertEqual(list(data.out.SelectEvents.SelectEvents), ['jetSkimPath0'])   # gen entries are MC only
+        self.assertEqual(data.jetSkim0.src.value(), 'slimmedJetsAK8')
+        cfg['selection']['jetSkim'] = cfg['selection']['jetSkim'][1:]
+        with self.assertRaises(analysisConfig.ConfigError):
+            buildProcess(cfg, isMC=0)
+
     def test_levels_select_written_events_and_aggregation(self):
         for levels in (['reco'], ['gen'], ['reco', 'gen']):
             cfg = loadDefault()
@@ -508,7 +526,7 @@ class BuiltProcess(unittest.TestCase):
                          (180.0, 'data', 0.46))
         sf = p.ZmumuMuonSFTable
         self.assertEqual(sf.type_(), 'MuonSFProducer')
-        self.assertEqual((sf.src.getModuleLabel(), sf.src.getProductInstanceLabel()), ('ZmumuSel', 'leptons'))
+        self.assertEqual((sf.src.getModuleLabel(), sf.src.getProductInstanceLabel()), ('ZmumuSel', 'leptonPtrs'))
         self.assertEqual(sf.muons.getModuleLabel(), 'correctedMuons')
         self.assertEqual(sf.name.value(), 'ZmumuMuonSF')
         self.assertEqual([(t.name.value(), t.regime.value(), t.trigger.value()) for t in sf.terms],
@@ -677,11 +695,16 @@ class BuiltProcess(unittest.TestCase):
                 for col in c['jets']['collections'].values():
                     self.assertEqual(col['translator']['ptMin'], col['jetCuts']['ptMin'])
 
-    def test_extension_match_radius_follows_dressing(self):
+    def test_extension_and_sf_read_the_selected_object_pointers(self):
         cfg = loadDefault()
-        self.assertEqual(buildProcess(cfg).ZmumuObjectsExtTable.matchDeltaR.value(), 0.1)
-        cfg['selection']['reco']['dressing']['mode'] = 'fsr'
-        self.assertEqual(buildProcess(cfg).ZmumuObjectsExtTable.matchDeltaR.value(), 0.5)
+        for mode in ('none', 'fsr'):
+            cfg['selection']['reco']['dressing']['mode'] = mode
+            p = buildProcess(cfg)
+            for mod, tag in (('ZmumuObjectsExtTable', 'ZmumuSel:leptonPtrs'), ('WmunuObjectsExtTable', 'WmunuSel:leptonPtrs'),
+                             ('GammaJetsObjectsExtTable', 'GammaJetsSel:objectPtrs'),
+                             ('ZmumuMuonSFTable', 'ZmumuSel:leptonPtrs')):
+                m = getattr(p, mod)
+                self.assertEqual((m.src.value(), m.matchDeltaR.value()), (tag, 0.1), (mode, mod))
 
     def test_ak4_jer_gen_ak4_and_gen_boson_tables(self):
         cfg = loadDefault()

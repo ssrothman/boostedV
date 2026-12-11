@@ -1,0 +1,2 @@
+! final-state shower: all final-state partons share the recoil of an emission
+TimeShower:globalRecoil = on

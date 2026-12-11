@@ -1,0 +1,336 @@
+%=======================================================================================================================
+\section{Event selection and backgrounds}
+\label{sec:sel}
+
+The selection must find semileptonic $t\bar t$ events and, in them, the jet of the hadronic $W$. This section defines it
+at detector level with the 2024 full-simulation pilot (Section~\ref{sec:sel:det}; the generator-level selection that
+mirrors it is defined in Section~\ref{sec:sel:gen}), divides the
+events into exclusive resolved, boosted-$W$ and boosted-top categories (Section~\ref{sec:sel:cat}), discusses the jets
+in which the $W$ decay is not fully contained, which require special care (Section~\ref{sec:sel:cont}), and the
+backgrounds (Section~\ref{sec:sel:bkg}). Every requirement that depends on the decay angles (the jet mass, the
+containment, taggers) changes the angular distribution of the selected $W$ bosons; this is not a bias of the
+measurement, because the response of Section~\ref{sec:method} contains the selection, but it is a source of model
+dependence, which is why such requirements are kept as few and as simple as possible. Appendix~\ref{app:ttsel} discusses
+top taggers, whose subjet requirements act on the $W$ decay in the same way.
+
+\paragraph{How selections are compared.} Selections are compared by the statistical precision they give on the density
+matrix per $100\fbinv$: the debiased information of the energy-flow observables (Section~\ref{sec:est}, mainly $\hat P_2$,
+$g_{c\cos\phi}$ and $g_{\cos2\phi}$) with the response of Section~\ref{sec:method}, and ``no inf.'' where the information
+does not exceed its template noise (Section~\ref{sec:method:stat}).
+
+\subsection{Detector-level selection}
+\label{sec:sel:det}
+The selection applied to the pilot (\code{make\_fullsim.py}), cumulatively:
+\begin{enumerate}
+\item \emph{One lepton and the candidate jet}: exactly one muon ($\pt>27\GeV$; cut-based tight identification and tight particle-flow
+isolation~\cite{MUOrecommendations}) or electron ($\pt>33\GeV$; cut-based tight identification, RunIIIWinter22
+V1~\cite{EGMcutid}) firing the single-lepton triggers (muon: \code{HLT\_IsoMu24}, \code{HLT\_Mu50},
+\code{HLT\_CascadeMu100}, \code{HLT\_HighPtTkMu100}; electron: \code{HLT\_Ele30\_WPTight\_Gsf},
+\code{HLT\_Ele115\_CaloIdVT\_GsfTrkIdT}, \code{HLT\_Photon200}), and the leading one among the AK8 PUPPI jets with $\pt>200\GeV$,
+$|\eta|<2.4$, tight identification (\code{AK8PUPPI\_Tight}~\cite{JMEjetid}) and no selected lepton within
+$\Delta R=0.8$.
+\item \emph{$b$ tag}: at least one AK4 jet ($\pt>30\GeV$, $|\eta|<2.5$) outside the AK8 jet with a score of the UParT tagger (unified particle transformer) above the
+2024 medium working point ($0.1272$, BTV correctionlib \code{UParTAK4\_wp\_values}, 2026-10-20), and none inside it.
+\item \emph{Jet mass}: soft-drop mass of the AK8 jet between $65$ and $105\GeV$.
+\item \emph{Top masses} (studied as an option): the hadronic top (AK8 jet plus one of the two most $b$-like AK4 jets) between
+$120$ and $250\GeV$ and the leptonic top (lepton, neutrino and the other $b$ jet) between $110$ and $250\GeV$, with the
+assignment closer to the top mass.
+\item \emph{$W$ tag} (illustrative): GloParT $W$ versus QCD score above 0.5.
+\end{enumerate}
+Table~\ref{tab:fscut} gives the yields per $100\fbinv$ and the composition of the candidate jets of semileptonic $t\bar t$,
+in four categories: \emph{contained $W$ jets} (matched to the hadronic $W$ within $\Delta R=0.6$, both decay quarks
+within $0.8$ of the jet axis, no top-decay $b$ quark within $0.8$), which are the signal; \emph{uncontained $W$ jets} (one
+decay quark outside the jet; Section~\ref{sec:sel:cont}); \emph{top jets} (a top-decay $b$ quark inside); and
+\emph{other} jets. The contained $W$ jets are \fsPurityBase\% of the selected candidates of all normalised processes after
+the first step, \fsPurityB\% after the $b$ tag, \fsPurityM\% after the mass window, \fsPurityTop\% after the top-mass
+requirements and \fsPurityTag\% after the $W$ tag. The remaining background after the mass window is dominated by the other
+jets of $t\bar t$ itself; the single-top and diboson contributions are small. $W$+jets dominates the first selection
+step; the $b$ tag and the mass window reduce it to a few per cent of the selected candidates, as they do Drell--Yan
+(Table~\ref{tab:fscut}). The pilot samples are about 2\% of the nominal ones, so the yields of the
+smaller backgrounds after the full selection rest on few simulated events.
+
+\paragraph{Choice of the candidate jet.} Choosing instead the leading AK8 jet that contains no $b$-tagged AK4 jet raises the
+fraction of $W$ jets among the candidates before the $b$-tag requirement, but after it the two choices are equivalent
+(Table~\ref{tab:fschoice}: \fsSignalM{} against \fsSignalVetoM{} contained $W$ jets after the mass window, at the same
+purity). The leading jet is kept.
+
+\paragraph{Top masses.} The reconstructed top masses separate the contained $W$ jets from the other jets, but at a high cost:
+with the windows above, the purity rises from \fsPurityM\% to \fsPurityTop\% while \fsSignalTop{} of the \fsSignalM{}
+contained $W$ jets remain, and the statistical precision on $\rhoz$ degrades from \fsSigRhoZeroplusMass{} to
+\fsSigRhoZeroplus{} per charge per $100\fbinv$ (detector level). The top masses are therefore used as control variables
+(Section~\ref{sec:sel:bkg}) rather than as a requirement.
+
+\paragraph{Detector-level against generator-level precision.} The detector-level \fsSigRhoZeroplusMass{} (contained $W$
+jets in the window, $W^+$) is larger than the \contSigRhoZeroWindowContainedplus{} of the same jets at generator level
+(Table~\ref{tab:containment}) because of the yield, not the response (\code{make\_detgap.py}, the generator-level
+calculation repeated with one detector-level condition at a time):
+\begin{itemize}
+\item the generator-level number has no event selection (\gapGenYieldplus{} contained $W$ jets per $100\fbinv$); scaled to
+the yield of the same jets after the generator-level selection of Section~\ref{sec:sel:gen} (\gapSelYieldplus, true $\ptW$ in
+$200$--$450\GeV$ and $|\eta_W|<2.4$) it is \gapSelplus;
+\item scaled to the detector-level yield (\gapDetYieldplus) it is \gapYieldplus;
+\item with in addition only as many template events as the pilot provides (\gapDetTemplplus{} instead of
+\gapGenTemplplus) the debiased data term is \gapTemplplus{} (spread over five subsamples \gapTemplSpreadplus), unchanged, and
+the debiased and plain information agree (\gapTemplPlainplus): the data term does not depend on the template count. The
+template term of such a response is a separate cost: \gapTemplTermplus, \gapTemplTermRatioplus{} times the data term, so the
+pilot's \fsSigRhoZeroplusMass{} (a data term) would be dominated by its template statistics; the full production is needed
+for a detector-level precision with templates.
+\end{itemize}
+The remaining step to \fsSigRhoZeroplusMass{}, \gapDetStepplus\% (\gapDetStepminus\% for the $W^-$), is attributed to the
+detector's effect on the observables and to the post-shower truth of the pilot; that attribution is an inference, not a
+decomposition. The yield ratio \gapSelEffplus{} mixes two normalisations: the generator-level yields are
+normalised to MadGraph's LO cross section (Section~\ref{sec:sim:samples}), the pilot to NNLO+NNLL
+(Appendix~\ref{app:xsec}), which for $t\bar t\to e/\mu$+jets is \gapNormK{} times larger. At equal normalisation the pilot
+keeps \gapSelEffNNLOplus{} of the generator-level signal ($W^+$; \gapSelEffNNLOminus{} for the $W^-$; its count also contains
+$\tau\to e/\mu$ decays, which the generator-level samples lack); that this loss comes mostly from the lepton, trigger and
+$b$-tag efficiencies is an inference, not a measured breakdown. For the projections this means: the generator-level
+precisions of this note, normalised to LO, would be \gapNNLOGain{} times smaller at the NNLO cross section, and the
+detector efficiency makes them $1/\sqrt{\gapSelEffNNLOplus}$ times larger again; together, the detector-level precision is
+about \gapEffScaleplus{} times the LO-normalised generator-level one, before backgrounds.
+
+\paragraph{Detector cost of the observables.} For contained $W$ jets the detector changes the observables little: the
+correlation of $\hat P_2$ with the true $P_2(\cos\theta)$ is \fsCorrPTwoBase{} at detector level with one lepton and
+the AK8 jet (\fsCorrPTwoTop{} with the $b$ tag, the window and the top masses; Table~\ref{tab:fscorr}), and the leptonic
+$\cos\theta$ with the reconstructed neutrino correlates with its generator-level value at \fsCorrLepBase. The truth here
+is the generator-level $W$ after the shower and its decay products (the NANO truth records), and the jets are contained:
+both differ from Table~\ref{tab:stagecorr}, which follows all matched jets through the stages.
+
+\begin{table}[htbp]
+\centering
+\caption{Detector-level yields per $100\fbinv$ of the 2024 pilot after the cumulative selection steps , the contained-$W$ purity of the normalised
+processes, and the composition of the candidates of semileptonic $t\bar t$. About 2\% of the nominal samples; weights:
+generator weight, pileup, $\sigma L/\sum w$ (\code{make\_fullsim.py}).}
+\label{tab:fscut}
+\resizebox{\textwidth}{!}{\input{fullsim_table_cutflow.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Contained $W$ jets of semileptonic $t\bar t$ per $100\fbinv$ and purity for the two choices of the candidate
+jet, after the cumulative selection steps (2024 pilot, \code{make\_fullsim.py}).}
+\label{tab:fschoice}
+\input{fullsim_table_choice.tex}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Detector level, contained $W$ jets of semileptonic $t\bar t$ with $200\leq\ptW<450\GeV$: correlation of the E1C
+observables about the reconstructed jet axis (all PUPPI-weighted constituents) with their true harmonics ($P_2(\cos\theta)$,
+$\cos2\phi$ and $\cos\theta\cos\phi$ of the generator-level $W$ after the shower), and of the leptonic-$W$
+$\cos\theta$ with the reconstructed neutrino with its generator-level value.}
+\label{tab:fscorr}
+\input{fullsim_table_corr.tex}
+\end{table}
+
+\subsection{Exclusive categories: resolved, boosted \texorpdfstring{$W$}{W}, boosted top}
+\label{sec:sel:cat}
+The hadronic top decay is seen in three topologies, depending on its boost: three separate jets (resolved), a $W$ jet
+next to a $b$ jet (boosted $W$, the selection above), or one jet with the whole top decay (boosted top,
+Section~\ref{sec:merged}). The categories are made exclusive, so that their information adds, by a priority order. At
+generator level (\code{make\_categories.py}, hard-process truth; events with the lepton requirement of
+Section~\ref{sec:sel:gen}; the leading AK8 jet is required to be at $\Delta R>0.8$ from the lepton, whereas the
+selection of Section~\ref{sec:sel:gen} takes the leading jet among those away from it) the candidates of each category are:
+\begin{itemize}
+\item \emph{boosted top}: an AK8 jet with $\pt>p_{\mathrm T}^{\mathrm{top}}$ and soft-drop mass $140$--$220\GeV$; the $W$
+is the pair of its three exclusive-$k_{\mathrm T}$ subjets with the mass closest to $M_W$, and the observables are taken
+about the pair axis;
+\item \emph{boosted $W$}: an AK8 jet with soft-drop mass $65$--$105\GeV$ and a $b$-tagged AK4 jet at $\Delta R>0.8$;
+\item \emph{resolved}: a $b$-tagged AK4 jet and a pair of other AK4 jets ($\pt>30\GeV$, $|\eta|<2.5$) with mass
+$60$--$100\GeV$, the closest to $M_W$; the two jet axes are the quark directions, and the observables are those of the two
+jets as particles (energies as weights, the finite-boost forms of Section~\ref{sec:est}), the charge flow from their jet
+charges ($\kappa=0.5$).
+\end{itemize}
+$b$ tags are the AK4 jets with a $B$ hadron (efficiency not modelled). All six priority orders and
+$p_{\mathrm T}^{\mathrm{top}}=300$, $400$ and $500\GeV$ are compared by the precision of the summed debiased information
+of the categories (five even parameters, odd fixed), per bin of the true $\ptW$; below $180\GeV$ the inclusive decay-chain
+samples are used, above the $W$-$\pt$-filtered ones (Table~\ref{tab:categories}).
+
+The order hardly matters: in every bin the best of the 18 configurations is within a few per cent of the fixed order
+top $>$ $W$ $>$ resolved with $p_{\mathrm T}^{\mathrm{top}}=400\GeV$ ($\sigma(\rhoz)$ for the $W^+$:
+\catBestRhoZeroBinCplus{} against \catBaseRhoZeroBinCplus{} at $180$--$250\GeV$, \catBestRhoZeroBinDplus{} against
+\catBaseRhoZeroBinDplus{} at $250$--$350\GeV$, \catBestRhoZeroBinFplus{} against \catBaseRhoZeroBinFplus{} above
+$500\GeV$). The best configuration is a minimum over configurations evaluated on the same events, so these small gains
+are upper bounds; the fixed order is the baseline. What matters is the boost: the resolved category carries the
+information below $250\GeV$, the boosted $W$ between $250$ and $500\GeV$, and the boosted top category grows to about
+40\% of the events above $500\GeV$.
+
+\begin{table}[htbp]
+\centering
+\caption{Exclusive categories at generator level, per $W$ charge and bin of the true $\ptW$: the priority order and top
+threshold with the best $\sigma(\rhoz)$, the fraction of the events of the bin in each category, $\sigma(\rhoz)$ and
+$\sigma(\Re D)$ of the best configuration, and $\sigma(\rhoz)$ of the fixed order (top $>$ $W$ $>$ resolved,
+$400\GeV$); per $100\fbinv$, five even parameters, odd fixed; data term only (debiased information, no template
+term): the table compares the categories, the full precision of the resolved category is in Table~\ref{tab:resolved}.}
+\label{tab:categories}
+\resizebox{\textwidth}{!}{\input{categories_table.tex}}
+\end{table}
+
+\paragraph{Boosted-$W$ selection variants.} Table~\ref{tab:catwsel} compares the boosted-$W$ selection with three
+tighter versions (the $W$ category alone, $\ptW\geq200\GeV$). Requiring a second $b$ tag outside the $W$ jet raises the
+fraction of contained $W$ jets from \catWBasePurplus\% to \catWTwoBPurplus\% but keeps less than half of the events, and
+$\sigma(\rhoz)$ grows from \catWBaseRhoZeroplus{} to \catWTwoBRhoZeroplus{} ($W^+$); a veto of AK4 jets at
+$0.8<\Delta R<1.5$ of the $W$ jet raises the containment as much (\catWNoRingPurplus\%) at a smaller cost
+($\sigma(\rhoz)=\catWNoRingRhoZeroplus$); a veto of a third $b$ jet changes nothing. The few points of containment do not
+pay for the loss of precision, and the baseline is kept; the uncontained jets are treated as their own category
+(Section~\ref{sec:sel:cont}).
+
+\begin{table}[htbp]
+\centering
+\caption{Boosted-$W$ selection variants at generator level: events per $100\fbinv$, the fraction of contained $W$
+jets, and $\sigma(\rhoz)$ (five even parameters, odd fixed).}
+\label{tab:catwsel}
+\input{categories_table_wsel.tex}
+\end{table}
+
+\paragraph{Detector level.} The same three categories on the 2024 pilot (\code{make\_reco\_categories.py};
+boosted top: AK8 $\pt>400\GeV$, soft-drop mass $140$--$220\GeV$, GloParT top score $>0.5$, the $W$ is the subjet pair without
+the most $b$-like subjet; boosted $W$: the selection of Section~\ref{sec:sel:det}; resolved: the AK4 pair closest to $M_W$
+in $60$--$100\GeV$ next to a $b$-tagged jet) give the yields, purities and signal precisions of
+Table~\ref{tab:recocat}. The pilot records require an AK8 jet above $200\GeV$, so the resolved category here covers only
+events that also have such a jet, and its yield is a lower bound. The resolved category gives the best signal precision
+(\rcSigResRhoZeroplus{} for $\rhoz$, $W^+$, against \rcSigWRhoZeroplus{} for the boosted $W$), at the lowest purity
+(\rcPurityRes\% against \rcPurityW\%); the boosted-top category is the purest (\rcPurityTop\%) but small.
+
+\begin{table}[htbp]
+\centering
+\caption{Exclusive categories at detector level (2024 pilot, $t\bar t$ $m_{t\bar t}$ slice stitched): events per
+$100\fbinv$ (all samples), purity (correct $W$ candidates among them), simulated signal candidates, and the signal
+precision of $\rhoz$ and $\Re D$ per $100\fbinv$ (five even parameters, odd fixed; no background in the fit).}
+\label{tab:recocat}
+\resizebox{\textwidth}{!}{\input{recocat_table.tex}}
+\end{table}
+
+\subsection{Jets with an uncontained decay}
+\label{sec:sel:cont}
+When the $W$ is not very boosted, or when it decays asymmetrically (the fermion close to the flight direction,
+$|\cos\theta|\to1$), the softer quark can fall outside the jet. Such jets carry little information on the decay angles
+through their constituents, but their \emph{rate} depends strongly on $\cos\theta$ (Figure~\ref{fig:containment}, right):
+uncontained jets come almost entirely from $|\cos\theta|$ near 1. Without a mass window \contUncFracAll\% of the $W$ jets
+are uncontained (\contUncFracLowAll\% at $\ptW<250\GeV$, \contUncFracHighAll\% above $370\GeV$; Figure~\ref{fig:containment},
+left), and a fit of the means of the observables over all $W$ jets draws much of its information on $\rhoz$ from how many
+jets are uncontained. Table~\ref{tab:containment} quantifies this at generator level (\code{make\_containment.py}): the
+precision on $\rhoz$ is \contSigRhoZeroAllAllplus{} per charge per $100\fbinv$ with all $W$ jets but
+\contSigRhoZeroAllContainedplus{} with contained ones only, and a 20\% change in the rate of uncontained jets in the
+pseudo-data, at fixed response, shifts $\rhoz$ by \contBiasRhoZeroAllplus{} statistical standard deviations. That
+rate depends on how far the shower spreads the softer quark's energy, on the jet algorithm and, at detector level, on the
+reconstruction of soft particles, so it is a delicate quantity to take from the simulation. The mass window removes most of
+these jets (\contWindowEffUnc\% of the uncontained and \contWindowEffCont\% of the contained $W$ jets pass), leaving
+\contUncFracWindow\% uncontained among the $W$ jets of this study (\code{TTsemi\_chain}, the jet requirements only;
+among all candidates of the full generator-level selection the fraction is \gsUncontainedLeadWin\%, Table~\ref{tab:gensel}); with the window the precision is \contSigRhoZeroWindowAllplus{} with all $W$ jets and
+\contSigRhoZeroWindowContainedplus{} with contained ones only, and the same 20\% change shifts $\rhoz$ by
+\contBiasRhoZeroWindowplus{} standard deviations.
+
+The measurement therefore uses the mass window, and treats the uncontained $W$ jets that pass it as a separate category,
+like a background whose shape is taken from the simulation and whose rate is constrained in data. For the residual effect
+to stay below half a statistical standard deviation per $100\fbinv$ the rate must be known to about
+\contRateReqWindowplus\% in this configuration. In the configuration of the measurement (the full generator-level
+selection with the lepton, all candidates, the 4M-event set; \code{make\_containment.py}) the uncontained $W$ jets are
+\contMeasUncFracAllWin\% of the candidates in the window (the \gsUncontainedLeadWin\% above is the same selection on
+\code{TTsemi\_ext1}, a different sample: MadSpin with top $\pt>200\GeV$; \contMeasUncFracAllNoWin\% without it); the window keeps
+\contMeasWindowEffUnc\% of them and \contMeasWindowEffCont\% of the contained $W$ jets, against \contWindowEffUnc\% and
+\contWindowEffCont\% for the $W$ jets of the jet-only study (the full selection changes the uncontained population; which
+of its requirements does so is not separated). A 20\% change of their rate shifts $\rhoz$ by
+\contMeasBiasRhoZeroplus{} standard deviations ($W^+$; \contMeasBiasRhoZerominus{} for the $W^-$), so the rate must be known to \contMeasRateReqplus\% per $100\fbinv$ and to
+\contMeasRateReqRunplus\% for the full Run~3 luminosity (the requirement scales with the statistical precision, as
+$1/\sqrt{L}$). It cannot be fitted from the means of the energy-flow observables in the window: a change of the
+rate changes them almost exactly as a change of $\rhoz$ does, and floating it degrades $\sigma(\rhoz)$ from
+\contSigRhoZeroWindowAllplus{} to \contSigFloatWindowplus{} (last column of Table~\ref{tab:containment}). For the $W^-$ the
+information on $\rhoz$ with the rate floating does not exceed the template noise (``no inf.''); the two charges are CP
+mirrors and both lie near that noise level, so the difference is not physics: with the rate floating, $\rhoz$ is
+essentially not measured from the means in the window. The jet masses reduce this degeneracy only partly (below), so the
+rate is to be constrained from outside the window: the shape of the jet-mass distribution below it, where the
+uncontained jets accumulate, together with the top-mass reconstruction.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.48\textwidth]{figures/containment_fraction.pdf}
+\includegraphics[width=0.48\textwidth]{figures/containment_costheta.pdf}
+\caption{Left: fraction of $W$ jets with one decay quark outside the jet against the true $\ptW$, without and with the
+soft-drop mass window (error bars: binomial). Right: true $\cos\theta$ of the fermion for contained and uncontained $W$
+jets (unit area, statistical errors; lower pad: ratio). Generator level, \code{TTsemi\_chain}.}
+\label{fig:containment}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Precision on $\rhoz$ and $\Re D$ per charge per $100\fbinv$ (generator level, even parameters, debiased
+information), with all $W$ jets or contained ones only, without and with the soft-drop mass window; and the shift of the
+fitted $\rhoz$ / $\Re D$, in units of their statistical uncertainty, when the rate of uncontained jets in the pseudo-data is
+scaled by $1.2$ or $0.8$ at fixed response; last column: the precision on $\rhoz$ with the rate of uncontained jets
+floating (\code{make\_containment.py}).}
+\label{tab:containment}
+\resizebox{\textwidth}{!}{\input{containment_table.tex}}
+\end{table}
+
+
+\paragraph{Jet masses as observables.} Adding the groomed and ungroomed jet mass and $M_2\pt^2$ as observables reduces
+the degeneracy of the uncontained rate with $\rhoz$ but does not remove it: with them, $\sigma(\rhoz)$ is
+$\contDegMassFixedplus$ with the rate fixed and $\contDegMassFloatplus$ with it floating ($W^+$; $\contDegMassFixedminus$ and
+$\contDegMassFloatminus$ for the $W^-$; Table~\ref{tab:contmass}), a factor of about three. The rate must therefore be
+constrained from outside the window, and its residual uncertainty enters $\rhoz$ almost one to one.
+
+\begin{table}[htbp]
+\centering
+\caption{Precision of $\rhoz$ per $100\fbinv$ ($W$ jets in the mass window, generator level, debiased information) with
+the rate of the uncontained $W$ jets fixed or floating, for the seven energy-flow observables and with the jet masses
+and $M_2\pt^2$ added.}
+\label{tab:contmass}
+\input{containment_table_mass.tex}
+\end{table}
+
+\subsection{Backgrounds}
+\label{sec:sel:bkg}
+After the mass window the candidates that are not contained $W$ jets are mostly the other jets of $t\bar t$ (jets from the
+$b$ quarks, from radiation, or partial top jets), then uncontained $W$ jets, single top quarks (whose hadronic $W$ is a
+genuine signal-like $W$ of another production mechanism), dibosons, and $W$+jets and Drell--Yan. They enter the
+measurement through their contribution to the observed means, and with them through their own modelling. Two
+approaches are considered:
+\begin{itemize}
+\item \emph{Modelled templates with constraints in data}: each background category (other $t\bar t$ jets, uncontained
+$W$ jets, $W$+jets) gets the observable distributions from the simulation and a normalisation that is fitted
+together with $\rho$, constrained by the shapes of the jet-mass and top-mass distributions, which differ strongly between
+the categories (Section~\ref{sec:sel:det}).
+\item \emph{Single top} contains a real $W$ from a top decay with a density matrix close to that of $t\bar t$; it is
+treated as a background with its own template and normalisation from its measured cross section.
+\end{itemize}
+The first approach is the baseline (Section~\ref{sec:plan}).
+
+\paragraph{What the backgrounds cost and how well they must be known.} Table~\ref{tab:bkgreq} quantifies this on the
+pilot (\code{make\_bkgreq.py}; selection with the window, per hadronic-$W$ charge taken as minus the lepton charge, which
+agrees with the true charge for \bkgChargeAgree\% of the signal; energy-flow observables, even parameters; the signal is the contained $W$ jets with the true $W$ in the measured bin,
+the response from its even events, plain information). Contained $W$ jets of neighbouring bins are a category of their
+own: their jet mass is that of the signal, so the jet-mass fit below cannot separate them, and their normalisation comes
+from measuring the neighbouring bins together. The signal is \bkgPurityplus\% ($W^+$) and \bkgPurityminus\% ($W^-$) of the candidates.
+\begin{itemize}
+\item \emph{Statistical cost.} With the signal alone $\sigma(\rhoz)=\bkgSigSigplus$ per charge per $100\fbinv$; with the
+backgrounds subtracted at known normalisation (the signal mean as the background-subtracted sum over the
+background-subtracted count, with Poisson counts) it is \bkgSigBkgplus{} ($W^+$) and \bkgSigBkgminus{} ($W^-$).
+\item \emph{Normalisations.} A relative error $\epsilon_j$ of category $j$'s normalisation moves the subtracted signal
+mean by $\epsilon_j (B_j/S)(\bar g_S-\bar g_j)$. Per unit $\epsilon$ this is \bkgShiftOthplus{} standard deviations for the
+other jets of $t\bar t$ and \bkgShiftUncplus{} for the uncontained $W$ jets ($W^+$), so that half a standard deviation at
+\lumiTotal$\fbinv$ requires these normalisations to \bkgReqOthplus\% and \bkgReqUncplus\%, and single top, $W$+jets and
+the other $t\bar t$ decays to a few per cent. A mismodelled background mean along $\bar g_S-\bar g_j$ is equivalent to a
+normalisation error; a shift of the other jets' mean of $\hat P_2$ by one per cent of its spread moves $\rhoz$ by
+\bkgMeanShiftOthplus{} standard deviations.
+\item \emph{Constraint from the mass shapes alone.} A Poisson fit of the soft-drop-mass distributions ($30$--$250\GeV$,
+after the $b$ tag, every normalisation free) determines them to \bkgNormErrMinplus--\bkgNormErrMaxplus\% ($W^+$; VV and
+Drell--Yan, with few simulated events, aside; the other jets of $t\bar t$ to
+\bkgNormErrOthplus\%); propagated with its correlations this adds \bkgSigNormplus{} ($W^+$) and \bkgSigNormminus{} ($W^-$),
+for a total of \bkgSigConstrainedplus{} and \bkgSigConstrainedminus{}.
+\end{itemize}
+The backgrounds, the other jets of $t\bar t$ above all, therefore dominate the detector-level precision unless they are
+constrained far better than by the jet-mass shapes: a constraint of their observable means (not only their rates) from
+data, or a purer selection (the $W$ tagger, Section~\ref{sec:sel:det}), is needed. The background templates' MC
+statistics are not included, and the single-top and $W$+jets entries rest on few simulated events.
+
+\begin{table}[htbp]
+\centering
+\caption{Backgrounds at detector level (pilot, selection with the mass window, energy-flow observables, even parameters):
+share of the candidates; shift of $\rhoz$ in standard deviations (backgrounds subtracted, per $100\fbinv$) per unit
+relative change $\epsilon$ of the category's normalisation; the $\epsilon$ that gives half a standard deviation at
+\lumiTotal$\fbinv$; the precision of $\epsilon$ per $100\fbinv$ from a fit of the soft-drop-mass shapes with all
+normalisations free (it scales as $1/\sqrt L$); and
+the shift when the category's mean of $\hat P_2$ moves by 1\% of its spread (\code{make\_bkgreq.py}).}
+\label{tab:bkgreq}
+\resizebox{\textwidth}{!}{\input{bkgreq_table.tex}}
+\end{table}

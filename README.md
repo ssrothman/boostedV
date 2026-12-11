@@ -1,43 +1,50 @@
 # boostedV
 
-Energy correlators of boosted jets recoiling against a Z→ℓℓ boson in CMS Run 3: a CMSSW workflow that writes a custom
-NANO with energy-correlator tables and histograms, a columnar analysis of it, and the analysis note.
+Energy correlators of boosted hadronic bosons in CMS Run 3: earlier studies of jets recoiling against a Z→ℓℓ boson, now
+the spin-density matrix of the hadronic W in semileptonic tt̄. A CMSSW workflow that writes a custom NANO with
+energy-correlator tables and histograms, a columnar analysis of it, generator-level studies, and the analysis notes.
 
 ## Layout
 | Path | Content |
 |---|---|
 | `simulation/` | CMSSW packages (submodules `EECs`, `EECDataFormats`, `JetSetup`, `EventSelection`), cmsRun configs (`configs/`), batch production (`production/`), `generate.py` (regenerates the ZX_careful configs and manifests), `NANO.md`, `JOURNAL.md` |
-| `analysis/` | the columnar analysis `bvana` (`README.md`), studies, plotting scripts, `xsec.yaml`, `SENSITIVITY_JOURNAL.md` |
+| `analysis/` | the columnar analysis `bvana` (`README.md`), studies (`studies/vpol/`: the W-polarization generator production and records), plotting scripts, `xsec.yaml`, `SENSITIVITY_JOURNAL.md` |
 | `notes/` | analysis notes, each with the `make_*.py` scripts that generate its tables, numbers and figures |
-| `literature/` | the HEP literature pipeline: INSPIRE/HEPData tools, prompts, corpus, verified per-paper notes, syntheses |
-| `planning/` | the study plan (`plan.tex`) and the samples table |
+| `literature/` | literature data of the `general-kit:research` skill: corpus, verified per-paper notes, reports, syntheses |
+| `simon-cmsplot/` | submodule: the `cmsplot` plotting package |
+| `tools/` | `check_docs.py` (documentation check, pre-commit) |
+| `planning/` | plans of work in progress (`<topic>_plan.md`, deleted when done), `plan.tex`, the samples table |
+| `reviews/` | review dialogues of changes outside a study (`general-kit:review-dialogue`) |
 | `utilities/` | Python shared by production and analysis (LPC condor helpers) |
 | `archive/` | configs of productions that no longer exist, kept for provenance |
 | `plots/`, `testdata/` | git-ignored: every plot and figure; local MiniAOD copies for development |
 
-The current study, its AN, configurations and journals: CLAUDE.md, *Current study* (the one list of those names).
+The current study, its AN, configurations and journals: CLAUDE.md, *Project roles* (the one list of those names).
 Status and plans: the study's status file, `TODO.md` (our work list), `OPEN_QUESTIONS.md` (questions for
 POGs and decisions).
 
 ## Setup
-`pip install --no-deps -e .` in the mambaforge `dev` env makes `bvana`, `utilities` and `cmsplot` importable; which
-environment each part needs: CLAUDE.md, *Environments*.
+In the mambaforge `dev` env, `pip install --no-deps -e .` makes `bvana` and `utilities` importable and
+`pip install --no-deps -e simon-cmsplot` (a submodule) makes `cmsplot` importable; which environment each part needs:
+CLAUDE.md, *Environments*. Once per clone: `git submodule update --init`, `git config core.hooksPath .githooks` (the
+pre-commit hook runs `tools/check_docs.py`), and `claude plugin install cms-kit@simon-claude-marketplace --scope
+project` and the same for `general-kit` (the EOS FUSE block and the safe-command approvals are plugin hooks: a clone
+without the plugins has neither; check with `claude plugin list`).
 
 ## Tooling
-Procedures live in Claude Code skills (`.claude/skills/<name>/SKILL.md`), readable by people too:
+How to work is in the user-level `~/.claude/CLAUDE.md`; the project facts are in `CLAUDE.md`. Procedures live in
+Claude Code skills, readable by people too. The generic ones come from the plugins `general-kit` and `cms-kit` of
+`simon-claude-marketplace` (listed in CLAUDE.md, *Tooling*); the project skills in `.claude/skills/<name>/SKILL.md` add
+what is specific to boostedV:
 | Skill | For |
 |---|---|
-| `cmssw-dev` | building and testing the CMSSW packages, new configuration parameters, submodule commits |
-| `cms-production` | batch production on CRAB/condor: manifests, submission, failure triage, merging, staging |
-| `cms-datasets` | DAS, rucio, McM, GlobalTags, certification JSONs and luminosity |
-| `bvana-analysis` | running the columnar analysis, normalisation, analysis condor jobs, tests |
-| `cms-plotting` | every plot: mplhep CMS style, process registry, ratio pads, uncertainties; helper package `cmsplot` |
-| `an-writing` | the analysis note: build, generated numbers (`anNumbers.py`), figures, style |
-| `pog-recommendations` | POG recommendations, the local doc mirrors, correction-file versions, POG questions |
-| `literature` | literature searches, extraction and verification, citations |
+| `cmssw-dev` | the CMSSW dev area and packages, configuration parameters, validation recipes, correction pins |
+| `cms-production` | batch production on CRAB/condor with `simulation/production/`: manifests, permissions, job sizes, registry |
+| `bvana-analysis` | running the columnar analysis, normalisation, analysis condor jobs, tests, plotting entry points |
+| `an-writing` | the analysis note: layout, generated numbers (`anNumbers.py`), known-answer runs (`quick.py`) and condor jobs (`submit_an.py`), reviews |
 
-Also in `.claude/`: `settings.json` (the generic `dataviz` skill turned off, read-only command allowlist, hooks) and
-two hooks: `hooks/block_eos_fuse.py` blocks any access to the EOS FUSE mount (EOS is read via xrootd only), and
-`hooks/allow_safe_workflow.py` approves the commands the skills allow without asking (dry runs, status, tests). Sub-agent
-definitions in `.claude/agents/`: `lit-extractor`, `lit-verifier` (literature pipeline) and `reviewer` (adversarial
-review of a change). LaTeX builds use `.vscode/latexmkrc` (intermediates in `.latex-build/`).
+Also in `.claude/`: `settings.json` (the plugins, the generic `dataviz` skill turned off, a read-only command
+allowlist), `safe_commands.json` (commands the general-kit hook approves without asking: dry runs, status, tests) and
+`cms_kit.json` (the cms-kit hook that blocks the EOS FUSE mount; EOS is read via xrootd only). `tools/check_docs.py`
+checks that the documentation matches the repository. LaTeX builds use `.vscode/latexmkrc` (intermediates in
+`.latex-build/`).

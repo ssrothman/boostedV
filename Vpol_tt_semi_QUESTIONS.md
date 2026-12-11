@@ -1,0 +1,123 @@
+# Vpol_tt_semi: questions for the user
+
+Questions that came up during the study. Each says what is done meanwhile, so the study is not blocked. Remove an item
+once it is answered and record the answer in `Vpol_tt_semi_JOURNAL.md`.
+
+## Contents
+- [Open](#open)
+- [Decisions made](#decisions-made)
+
+## Open
+4. **Scale-out of the full simulation** (user 2026-12-05: "run the pilot and then we can discuss"). The pilot (2% of the
+   files) is complete and analysed (AN Section "Full-simulation pilot"; detector-level categories). Proposal and
+   numbers: in the round-4 report. Meanwhile: no further full-simulation production.
+8. **QCD multijet background.** The pilot has no QCD sample: in a 400-event test of QCD PT-470to600 MuEnriched, 1 event
+   passed the skim (lepton or generator lepton, and an AK8 jet above 180 GeV), too few to estimate the contribution after
+   the full selection (isolated tight lepton, b tag, W-mass window). Options: (a) a small QCD MuEnriched/EMEnriched
+   production (pT-binned, the skim keeps ~0.25%) in the scale-out; (b) a data-driven estimate from the non-isolated
+   lepton sideband (the standard for l+jets); (c) both, (a) to validate (b). Meanwhile: not included; the AN says so.
+9. **Cross section of TTtoLNu2Q_Bin-Mtt-700to1000** (`analysis/xsec.yaml`: 73.25 pb, user-given 2026-12-03, NLO from
+   powheg). The stitching (`make_fullsim.stitchSamples`) measures the inclusive (NNLO+NNLL, l+jets) in-window yield to be
+   k = 0.534 of the slice's prediction, i.e. 39.1 pb; 73.25 pb x 0.439 (the l+jets branching fraction) = 32.2 pb would
+   give k = 1.21, a typical NNLO/NLO factor. Is 73.25 pb the all-decay cross section of the slice? Meanwhile: the slice is
+   normalised to the inclusive in-window yield, so the analysis does not depend on the value; the AN cross-section table
+   still lists 73.25 pb.
+
+11. **FSR dependence without the mass window** (round-4 results review, item 5). Combined over the charges, FSR μR×2
+   moves ρ00 by +0.0045 ± 0.0018 (2.5 MC σ) without the window. Test: a sample of the same LHE events showered with the
+   varied scale, rather than reweighted (a new generator production). Meanwhile: the AN quotes the number as suggested,
+   not established.
+12. **Foundation systematics: two open choices** (user 2026-12-08: "Don't settle here. Record the options in the note";
+    "Show for a few values"). The AN's Table `tab:foundation` (`make_foundation.py`) gives every option and the total for
+    each combination:
+    - factorisation test: (A) TTsemi_W0 (truncated, ρ00 in frame F ~3σ below the untruncated sample) pooled with
+      TTsemi_W0_notrunc, 0.0091; (B) TTsemi_W0_notrunc alone, 0.0145 (200-replica MC errors);
+    - assumed data–simulation difference of the laboratory ρ00 for the production-model term: 0.02, 0.05, 0.10.
+    Totals 0.0107 (A, 0.02) to 0.0236 (B, 0.10), i.e. 2.2–4.9σ of the statistics at 310 fb⁻¹ (bias coefficient 0.18
+    from the independent-halves test, spin-1 term included; 2026-12-08).
+13. **Pythia recoil default of the generator-level nominal** (fresh reader, item 22). Our nominal Pythia 8.317 uses
+    `TimeShower:recoilStrategyRF = 0`. CMSSW 14_0 ships Pythia 8.309, whose default `recoilToColoured = on` is option 1, and
+    the CMS settings don't override it. So the 2024 full simulation probably uses option 1. Switching our nominal to option 1
+    shifts ρ00 by +0.016 ± 0.004 (1.6σ per 100 fb⁻¹; AN Appendix "Shower recoil"). Open: confirm the GEN release of the
+    Summer24 samples (McM), and decide whether to re-shower the generator-level nominal with option 1.
+
+- (2026-12-09) **Generation route for the hard-process W results.** The decay-chain samples of MadEvent depart
+  from their own matrix element in the W decay angle (ρ₀₀ off by +0.4% inclusive, −0.6% on the hadronic side with
+  the W pT requirement; apparent ρ₊₊ < 0 at 7σ); truncation, helicity recycling and the b mass are excluded.
+  MadSpin-decayed events lean physical (1.3σ from physical, 3σ from the decay chain, 1.4M decays). Options:
+  (a) keep the decay-chain samples and take every truth from the events themselves, with the artifact stated as a
+  limitation (assumed until answered); (b) generate about 6M MadSpin-decayed events (LHE only, about 1 GB on
+  NFS, which is at 193 of 200 GB) to settle the artifact and the open mode of the witness, and use them for the
+  hard-process results; (c) study MadEvent further (its compiled matrix element against the standalone one).
+- (2026-12-09) **Diagnostic samples of this round** (`TTsemi_incl_notrunc0..4`, `_nohr`, `_mb0`, `_ms0..3`: about
+  2 GB of tars in `vpolgen/condor/lhe/` and records in `scratch_claude/`): delete after the question above is
+  answered? Nothing is deleted without your word.
+
+## Decisions made
+The user's decisions on iteration five (2026-12-09) are in the plan (`planning/Vpol_tt_semi_plan.md`, *Decisions*);
+question 13 (recoil) is answered there: CMS default; question 8 (QCD): a small MC production.
+
+Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), newest last: what, why.
+- 2026-12-09: the process registry lives in `analysis/bvana/processes.yaml` (inside the package, so `bvana.plotting`
+  finds it wherever bvana is installed); `simon-cmsplot` is a submodule at the repository root.
+- 2026-12-09: `quick.py` stamps are per script and cover what the job receives (`quickstamp.SHIPPED`) except the
+  other `make_*.py`, the hand-written sections and the script's own outputs; upstream generated numbers that a script
+  names are covered. Not covered: the record files, and which arguments or mode were run (printed at submission). A
+  subsample mode for slow scripts comes with the records package (iteration five).
+- 2026-12-09: the plans of the closed rounds 3 and 4 and the implemented workflow proposal are deleted from
+  `planning/` (they are in git history; what is kept is in the journal); the code-reuse audit stays as
+  `planning/library_audit.md` until the library work package is done.
+- 2026-12-09: the pre-commit hook checks the working tree, not the staged content (accepted: the check is about the
+  repository's state, and a partial commit is rare here).
+- 2026-12-09: untruncated inclusive LHE samples `TTsemi_incl_notrunc<i>` (400k events each, about 0.4 CPU-h and
+  0.3 GB of NFS each; one pilot, then at most four more) are generated as a diagnostic of WP2, although the plan
+  defers the generator-level budget: the 4M-event inclusive sample has helicity fractions of the W outside the
+  physical region (journal 2026-12-09, iteration five), and only a sample without MadGraph's weight truncation can
+  tell whether the truncation is the cause. No shower, no EOS.
+- 2026-12-09: two more diagnostic LHE samples of the same kind and size, `TTsemi_incl_nohr` (no helicity recycling)
+  and `TTsemi_incl_mb0` (massless b), proposed by the substance review (`reviews/20261209-ww-state-substance.md`,
+  item 3) to locate the cause of the same artifact. No shower, no EOS.
+- 2026-12-09 (the user, "go ahead with the MadSpin samples"): four diagnostic samples `TTsemi_incl_ms<i>` (400k
+  events each, tt production decayed by MadSpin, no cuts) to test whether the artifact comes from the decay chain
+  of MadEvent; neither of the two samples above removed it. No shower, no EOS.
+- 2026-12-09 (the user, "go ahead with vibegraph"): the SMEFT work uses vibegraph with the SMEFTsim
+  `topU3l_MwScheme` model it ships, instead of MadGraph reweighting with dim6top. Since it only weights events it
+  generates, WP6 gets its own sample (route change, mine).
+- 2026-12-09 (the user, "go ahead with the 1M jobs on condor, and the madgraph build. And go ahead and clean up
+  scratch"): the vibegraph sample is produced on condor; a MadGraph standalone build of the same chain with the
+  SMEFTsim UFO is allowed for the per-event comparison (done, journal 2026-12-09); the vibegraph build directories
+  were deleted (the binary and the clone are kept). The diagnostic LHE samples of the question above are not
+  covered by this and are untouched.
+- 2026-12-10 (the user, "Lets take a CPU ceiling of 100 hours, but if vibegraph is reliable we should run
+  production with that"): the SMEFT production has a ceiling of 100 CPU-hours and uses vibegraph. At the measured
+  0.35 CPU s per event with all 86 hypotheses in exact mode this is 940k events (47 jobs of 20k), not 1M (mine).
+- 2026-12-10 (the user, "sounds good", to my proposal on reusing earlier samples): the round-4 records are reused
+  for the one-point, charge-flow and two-subjet (`decl2`) estimators and their model variations; only the pair
+  correlators are produced anew, by re-showering `TTsemi_tmpl0` (400k events, about 12 CPU-hours per shower
+  setting) from the existing LHE chunks, keeping only the `pairs` records where the old events are reproduced; the
+  4M-event samples wait for the benchmark. The new declustering code is reconciled with `decl2` on the pilot.
+- 2026-12-10 (the user): large amounts of data are stored on EOS only by default; the scratch copy of round-4
+  records was deleted on their word.
+- 2026-12-10 (the user): the comparison between the strategies (one-point, two subjets, declustering, pair
+  correlators) is maintained for now; "go for reshowers, production, etc as needed" for it. My reading: the pair
+  records of the variations are produced without asking each time, on the 400k-event sample first and at the
+  4M-event scale only where the 400k result cannot decide; EOS quota (96.8% used) is checked before each.
+- 2026-12-10 (the user): the nine runaway `make_intervals` pieces of the note-script rerun are removed, and "we
+  will assume for now that they would have reproduced the same results". Open with it: why these full-grid pieces
+  ran ten times slower than on 2026-12-06 (not investigated). Also on the user's word: the NFS duplicates of EOS
+  records deleted, the other large records moved to the group EOS area.
+- 2026-12-10 (the user): a memory and CPU optimization pass over the analysis code; and "running the analysis"
+  separated from "dumping numbers/plots into the AN" as discrete steps of the workflow. Planned as WP0b of the plan
+  (my design: result files on EOS written by the analysis step, the note scripts reduced to formatting them).
+- 2026-12-10: the constrained fit of `bvana.intervals` uses a barrier method in the natural parameters instead of
+  SLSQP over Cholesky parameters (SLSQP kept as `fitSLSQP` for values without a strictly physical point and as the
+  cross-check). Reason: SLSQP stops short of the minimum on the boundary (up to 0.05 in χ² in a hard toy) and holds
+  fixed values within 1e-4 only; the barrier method is exact in the constraint and 45 to 100 times faster.
+- 2026-12-10: torch (CPU build) installed in the dev environment at the user's request; the hand-written gradient
+  stays in the library for SLSQP (torch reproduces it; it is slower for nine parameters).
+- 2026-12-11: two-step note scripts (WP0b): result files are `result_<name>.json` on EOS
+  (`/store/user/srothman/vpolresults`, `anResults.py`), written by every successful `submit_an.py` job of the
+  script, the last one replacing the earlier; the report step prints the file's `meta` (samples, job, code
+  version). Reason: one place per result, as for the records. To be reconsidered if a test job ever replaces a
+  full result unnoticed (then: a results directory per tag).
+

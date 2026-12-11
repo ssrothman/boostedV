@@ -1,0 +1,58 @@
+\section{The fully merged regime}
+\label{sec:merged}
+Above a top $\pt$ of about $450\GeV$ the $b$ quark joins the $W$ decay products in one AK8 jet. In the sample with top
+$\pt>450\GeV$, \mergedFracAll\% of the hadronic tops with $|\eta_W|<2.4$ give a fully merged jet and only
+\mergedFracResolved\% a boosted $W$ jet with the $b$ outside (Figure~\ref{fig:mergedfrac}). In a merged jet the $W$ is a
+pair of its three exclusive $k_{\mathrm T}$ subjets: chosen by the pair mass closest to $M_W$ the pair is right in
+\mergedMassPurityplus\% of the jets, with an ideal subjet $b$ tag in \mergedBtagPurityplus\%. The E1C estimators are then
+computed from the constituents of the two subjets about their summed axis (\code{make\_merged\_an.py}); $\hat P_2$ correlates with
+the truth at \mergedMassCorrPTwoplus{} (mass choice) and \mergedBtagCorrPTwoplus{} (ideal $b$ tag), against
+\mergedResolvedCorrPTwoplus{} for boosted $W$ jets.
+
+Table~\ref{tab:merged} gives the statistical precision per $100\fbinv$ of the even parameters (energy-flow observables,
+odd parameters fixed; the ``true angles'' rows use the five even harmonics of the true decay angles, also with the odd
+parameters fixed).
+\begin{itemize}
+\item \emph{The merged selection itself costs information per event:} requiring both $W$ quarks inside the top jet
+favours symmetric decays. With the true angles, $\sigma(\rhoz)=\mergedMergedTrueSigRhoZeroplus$ for the merged jets
+against \mergedResolvedTrueSigRhoZeroplus{} for the boosted $W$ jets, which are about three times fewer.
+\item \emph{The E1C observables of the chosen subjet pair} reach $\sigma(\rhoz)=\mergedMassSigRhoZeroplus$ with the mass
+choice and \mergedBtagSigRhoZeroplus{} with an ideal subjet $b$ tag, against \mergedMergedTrueSigRhoZeroplus{} with the true
+angles. The wrong pairings of the mass choice dilute the information but do not remove it.
+\item \emph{Boosted $W$ jets} in this sample give $\sigma(\rhoz)=\mergedResolvedSigRhoZeroplus$.
+\item \emph{Per event} ($\sigma\sqrt N$, with $N$ the number of simulated jets of the row) the merged jets are less
+informative than the boosted-$W$ ones: \mergedMassSigSqrtNplus{} with the mass choice and \mergedMergedTrueSigSqrtNplus{} with
+the true angles, against \mergedResolvedSigSqrtNplus{} and \mergedResolvedTrueSigSqrtNplus{} for the boosted $W$ jets.
+\end{itemize}
+The merged regime therefore extends the reach to high $\ptW$, where the boosted $W$ jets disappear, at a lower
+precision per event.
+
+\paragraph{Detector level.} In the 2024 pilot (the $m_{t\bar t}$ slice stitched with the inclusive sample,
+Section~\ref{sec:sim:full}) the merged regime is the boosted-top category of Section~\ref{sec:sel:cat}: an AK8 jet with
+$\pt>400\GeV$, soft-drop mass $140$--$220\GeV$ and a GloParT top score above $0.5$, the $W$ being the pair of its three
+exclusive-$k_{\mathrm T}$ subjets without the most $b$-like one (the $b$-likeness of a subjet is the largest UParT score
+of the AK4 jets within $\Delta R=0.4$ of it; the mass choice when no subjet has one). This pair is right in \rcTopPairBtag\% of the $t\bar t$ candidates, against \rcTopPairMass\% for the pair with the mass closest to
+$M_W$: at detector level the $b$ tag is the better choice, as the ideal tag is at generator level. The category has
+\rcYieldTop{} events per $100\fbinv$ with a purity of \rcPurityTop\%, and gives $\sigma(\rhoz)=\rcSigTopRhoZeroplus$ for the
+$W^+$ and \rcSigTopRhoZerominus{} for the $W^-$ (signal only, Table~\ref{tab:recocat}): a small addition to the boosted-$W$
+and resolved categories in the $\ptW$ range of the pilot, which grows with $\ptW$ (Table~\ref{tab:categories}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/merged_fraction.pdf}
+\caption{Fraction of hadronic tops (top $\pt>450\GeV$ sample, $|\eta_W|<2.4$, generator level) with a fully merged top jet
+or a boosted $W$ jet (the $b$ outside) against the top $\pt$ (error bars: binomial).}
+\label{fig:mergedfrac}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Merged and boosted (the $b$ outside) hadronic $W$ in $t\bar t$ with top $\pt>450\GeV$ (generator level, $|\eta_W|<2.4$): number of
+simulated jets, purity of the $W$ subjet pair, correlation of $\hat P_2$ with the truth, and statistical precision per
+$100\fbinv$ (debiased information): even parameters from the seven energy-flow observables with the odd ones fixed
+(``--'': not fitted); ``true angles'': the five even harmonics of the true decay angles of the same selected events, odd parameters
+fixed.}
+\label{tab:merged}
+\input{merged_table.tex}
+\end{table}
+
