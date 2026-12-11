@@ -9,7 +9,7 @@ which writes the stamp checked here); the arguments of that run are printed next
 The record files <sample>_*.npz and _meta.json of the listed samples (symlinks resolved; samples without records on
 NFS are taken from EOSDIR as they are, e.g. submit_templates.py --eos productions) and, with --reco, the
 detector-level records RECO/<tag>/<sample>/nano_*.npz (as reco/<tag>/..., VPOL_RECO in the job) are staged to EOSDIR with xrdcp
-(skipped when EOS has a file of the same size that is not older); the job receives the code (quickstamp.SHIPPED), copies the records from EOS with the grid proxy, runs the script with
+(skipped when EOS has a file of the same size that is not older; an .npz on EOS is never replaced: a local one of another size is an error); the job receives the code (quickstamp.SHIPPED), copies the records from EOS with the grid proxy, runs the script with
 VPOL_RECORDS and AN_FIGURES pointing into the job directory, and returns the *.tex, diag_*.npz and result_* files the
 script wrote (newer than the job start) and the figures in condor/an/<script>_<submission time>/out.tar; when the script
 exits 0, its result_* files (anResults) are also copied to anResults.EOSDIR, with VPOL_CODE_VERSION (the git commit,
@@ -150,7 +150,16 @@ def main():
             continue
         src = os.path.realpath(f)
         size, mtime = have.get(r, (None, 0))
-        if size != os.path.getsize(src) or os.path.getmtime(src) > mtime:
+        local = os.path.getsize(src)
+        # EOS is the primary copy of the records: staging never replaces one (an interrupted download once left an
+        # empty local file that did)
+        if src.endswith('.npz') and local == 0:
+            print('submit_an: empty local record %s ignored (the job reads the EOS copy)' % src)
+            continue
+        if src.endswith('.npz') and size is not None and size != local:
+            raise SystemExit('submit_an: local record %s (%d bytes) differs from the EOS copy (%s bytes); remove the '
+                             'local file, or the EOS copy to stage the local one' % (src, local, size))
+        if size != local or os.path.getmtime(src) > mtime:
             subprocess.run(['xrdcp', '-f', '-s', src, EOS + os.path.join(EOSDIR, r)], check=True)
     staged += sum(os.path.getsize(os.path.realpath(f)) for f in rel.values() if f is not None)
     diskKB = max(40000000 if a.reco else 20000000, 3 * staged // 1024)     # the records with room for the outputs

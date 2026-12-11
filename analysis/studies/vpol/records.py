@@ -9,8 +9,9 @@ from the first of the xrootd directories EOS_DIRS (env VPOL_EOS, comma-separated
 with fsspec-xrootd, only the columns asked for, or without that package copied with xrdcp and deleted after reading.
 The large records are kept on EOS only.
 Subsample mode (env VPOL_QUICK set and not '0', as in quick.py): every record with an `event` column keeps only the
-events with event % QUICK_STRIDE == 0, so that the record kinds of one sample stay joinable, and its weights are scaled
-by QUICK_STRIDE so that yields stay those of the full sample; LHE records (no event number) are read whole.
+events of quickKeep (about 1 in QUICK_STRIDE, by a hash of the event number), so that the record kinds of one sample
+stay joinable, and its weights are scaled by QUICK_STRIDE so that yields stay those of the full sample (up to the
+binomial fluctuation of the kept fraction); LHE records (no event number) are read whole.
 Column selection (setColumns, memory): the loaders then read only the declared columns of the kinds in KIND_PREFIX.
 """
 import fnmatch
@@ -53,6 +54,16 @@ def quickStride():
     return QUICK_STRIDE if os.environ.get('VPOL_QUICK', '0') not in ('', '0') else 1
 
 
+def quickKeep(event, s):
+    """Rows of the events kept in the subsample mode with stride s: about 1/s of the events, chosen by a hash of the
+    event number (the splitmix64 finalizer) so that the subsample is independent of the event-number residues by which
+    the scripts split samples (event % 2, event % N): a residue class event % s == 0 would empty those splits."""
+    z = np.asarray(event).astype(np.uint64)
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xbf58476d1ce4e5b9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94d049bb133111eb)
+    return (z ^ (z >> np.uint64(31))) % np.uint64(s) == 0
+
+
 _FETCHED = set()
 
 
@@ -79,10 +90,14 @@ def fetch(name):
     fsspec-xrootd)."""
     p = os.path.join(RECORDS, name)
     if not os.path.exists(p) and shutil.which('xrdcp'):
+        part = '%s.part%d' % (p, os.getpid())      # an interrupted copy must not leave a file under the record's name
         for u in EOS_DIRS:
-            if subprocess.run(['xrdcp', '-s', u + '/' + name, p], check=False).returncode == 0:
+            if subprocess.run(['xrdcp', '-s', '-f', u + '/' + name, part], check=False).returncode == 0:
+                os.replace(part, p)
                 _FETCHED.add(p)
                 break
+        if os.path.exists(part):
+            os.remove(part)
     return p
 
 
@@ -140,7 +155,7 @@ def readNpz(name, columns=None):
         release(p)
     s = quickStride()
     if s > 1 and 'event' in d:
-        k = d['event'] % s == 0
+        k = quickKeep(d['event'], s)
         d = {key: x[k] for key, x in d.items()}
     return d
 

@@ -1052,4 +1052,28 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   line was only parsed by a dry run. Recipe for the next scripts: keep the reference outputs first; `compute()`
   returns raw values with the same call order and random streams, `report()` has every format and figure;
   `--compute` for the analysis step; module-level names other scripts import stay; quick and full `cmp`.
+- **Quick mode: subsample by a hash of the event number** (2026-12-11; sub-agent, diff read by the lead). The
+  quick runs of make_methods (ZeroDivisionError) and make_polsim (fitTheta not converging) failed because the
+  subsample kept `event % 10 == 0` while the scripts split samples by an event-number residue (`event % 20`
+  pseudo-experiments: 18 of 20 empty; LHE-row parity: all kept rows even). `records.quickKeep` keeps about 1 in
+  10 by a splitmix64 hash; `tests.test_records.test_quick_splits` (each class of `event % 2` and `% 20` keeps a
+  tenth within 4σ) fails with the old rule; an empty split in the two scripts is now a ValueError naming it.
+  Full size is untouched by construction; make_polsim at full size is byte-identical to the committed files.
+  Every quick stamp is invalidated by the change.
+- **Quadratic moments of make_methods are rank-deficient** (found by the same full-size check; open). The 47
+  quadratic-moment observables have 4 exact linear dependencies (Qdip × sD = sQdip × D over the cos and sin
+  components), so their covariance has condition number 1e17 and its inverse is rounding noise: the
+  responses before and after the density-basis change differ by 1e-15, the other three methods are bit-identical,
+  and the quadratic-moment pool biases move by up to 4.6σ (Im ρ₊₋ of W⁻: +3.41 → −1.19 in units of σ). The
+  committed quadratic-moment closure and replica numbers are therefore not reproducible (the σ table is). Fix
+  to do: a set of 43 independent products, then regenerate and reread the text on that method.
+- **An EOS record overwritten by an empty file, and restored** (2026-12-11 06:08 to 06:26). A local run of a
+  sub-agent with `VPOL_RECORDS` on the shared NFS directory was killed during `records.fetch`, which left an
+  empty `TTsemi_tmpl9_r4_MPIoff_jets.npz` there; `submit_an.py` then staged it over the 134 MB EOS copy (it
+  replaced any EOS file of another size). Restored from the eight group archives on EOS with
+  `submit_templates.py --merge-local` in scratch: the tt record merged the same way equals the intact EOS one
+  array by array, the jets rows (391421) match the intact variants record; uploaded (133708094 bytes, adler32
+  e3b4fdcc). Fixes: `submit_an.py` never replaces an `.npz` on EOS (empty local file skipped with a warning, another
+  size is an error); `records.fetch` copies to a temporary name and renames. The empty NFS file is left for the
+  user to remove. Rule for sub-agents from now on: a private `VPOL_RECORDS` for local runs.
 

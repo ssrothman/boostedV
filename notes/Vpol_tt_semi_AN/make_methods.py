@@ -282,6 +282,8 @@ def main():
             sub, nFail = [], 0
             for i in range(NPSEUDO):
                 ki = part == i
+                if not ki.any():
+                    raise ValueError('closure (3): subsample %d of %d of the pool is empty' % (i, NPSEUDO))
                 target = t0.copy()
                 target[:5] += rng.uniform(-0.05, 0.05, 5)
                 rw = polar.decayDensity(p['thetaStar'][ki], p['phiStar'][ki], polar.thetaToParams(target),

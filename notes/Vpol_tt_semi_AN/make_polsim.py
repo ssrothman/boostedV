@@ -383,6 +383,9 @@ def splitTest(numbers, ch, G, th, ph, pt, li, wJet, wME, thL, phL, kW, ptW, rng)
             p, pw = (pt >= a) & (pt < b), (ptW >= a) & (ptW < b)
             r0 = spin.extract(thL[pw & kW & tE], phL[pw & kW & tE], 1.0, bt[pw & kW & tE])[0]
             T, D = p & tJ, p & dJ
+            if not (T.any() and D.any()):
+                raise ValueError('splitTest: %d template and %d pseudo-data W jets in pT [%g, %g)'
+                                 % (T.sum(), D.sum(), a, b))
             resp = polar.responseMatrix(G[:, T], th[T], ph[T], np.ones(T.sum()), r0, wJet[T] * bt[li[T]])
             gbar, cov = polar.meanAndCov(G[:, D], wJet[D] * (wME * bd)[li[D]])
             ests.append(polar.fitTheta(gbar, cov, resp, polar.THETA)[0])

@@ -54,16 +54,34 @@ class Synthetic(unittest.TestCase):
         np.testing.assert_array_equal(d['w'], 200.0)
 
     def test_quick_subsample(self):
-        # every QUICK_STRIDE-th event, weights scaled so that the yield is the full one (exactly, events 0..NEV-1)
+        # about one event in QUICK_STRIDE, the same events in every record kind (joinable), both jets of a kept event,
+        # weights scaled so that the yield is the full one within the binomial error of the kept fraction
         with self.quick():
             d = records.load('S', 'jets')
             t = records.loadTT('S')
             lhe = records.loadLHE('S')
         s = records.QUICK_STRIDE
-        self.assertTrue(np.all(d['event'] % s == 0))
-        self.assertEqual(len(t['event']), self.NEV // s)
-        self.assertAlmostEqual(d['w'].sum(), 2 * self.NEV * 200.0, places=6)
+        n, p = self.NEV, 1 / s
+        self.assertLess(abs(len(t['event']) - n * p), 4 * np.sqrt(n * p * (1 - p)))
+        np.testing.assert_array_equal(np.unique(d['event']), t['event'])
+        self.assertEqual(len(d['event']), 2 * len(t['event']))
+        full = 2 * self.NEV * 200.0
+        self.assertLess(abs(d['w'].sum() - full), 4 * full * np.sqrt((1 - p) / (n * p)))
         self.assertEqual(len(lhe['lheIndex']), 7)          # LHE records are read whole
+
+    def test_quick_splits(self):
+        # the subsample is independent of the event-number residues that scripts split on (event % 2, event % 20):
+        # every class keeps 1/QUICK_STRIDE of its events within 4 binomial sigma (a residue class event % 10 == 0 would
+        # keep none of the odd events and none of 18 of the 20 classes)
+        with self.quick():
+            t = records.loadTT('S')
+        p = 1 / records.QUICK_STRIDE
+        ev = np.arange(self.NEV)
+        for m in (2, 20):
+            for r in range(m):
+                n = np.sum(ev % m == r)
+                kept = np.sum(t['event'] % m == r)
+                self.assertLess(abs(kept - n * p), 4 * np.sqrt(n * p * (1 - p)), 'event %% %d == %d' % (m, r))
 
     def test_join(self):
         # every jet gets the x of its own event: y - tt_x is the jet offset 0.5 * jetIdx exactly
@@ -91,7 +109,8 @@ class Synthetic(unittest.TestCase):
             k = j['jetIdx'] == 0
             est[mode] = (np.average(j['tt_x'][k], weights=j['w'][k]), k.sum())
         (mF, nF), (mQ, nQ) = est['full'], est['quick']
-        self.assertEqual(nQ, nF // records.QUICK_STRIDE)
+        p = 1 / records.QUICK_STRIDE
+        self.assertLess(abs(nQ - nF * p), 4 * np.sqrt(nF * p * (1 - p)))
         self.assertLess(abs(mQ - mF), 3 * np.sqrt(1 / nQ - 1 / nF))
         self.assertLess(abs(mQ - self.MU), 3 / np.sqrt(nQ))
 
