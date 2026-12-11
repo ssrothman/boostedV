@@ -233,19 +233,24 @@ def responseMatrix(g, theta, phi, pMinus, rGen, weights=None):
     in the top rest frame, rho_++ = 0) the weights have a divergent variance, which bootstrap replicas underestimate.
     A non-positive density is an error."""
     w = np.ones(len(theta)) if weights is None else np.asarray(weights, dtype=float)
+    return _responseOfBasis(g, _densityBasis(theta, phi, pMinus, rGen), w)
+
+
+def _densityBasis(theta, phi, pMinus, rGen):
+    """(9, n) per-event density ratios W_r / W_rGen for r = the THETA origin and the origin plus each THETA unit
+    step: what responseMatrix needs of the angles, independent of the event weights."""
     W0 = decayDensity(theta, phi, rGen, pMinus)
     if not np.all(W0 > 0):          # also catches nan
         raise ValueError('responseMatrix: the density of rGen is not positive for %d of %d events'
                          % (np.sum(~(W0 > 0)), len(W0)))
     r0, T = affineTheta()
+    return np.array([decayDensity(theta, phi, r, pMinus) / W0 for r in [r0] + [r0 + T[:, i] for i in range(8)]])
 
-    def sums(r):
-        rw = w * decayDensity(theta, phi, r, pMinus) / W0
-        return rw.sum(), (g * rw).sum(axis=1)
 
-    N0, G0 = sums(r0)
-    NG = [sums(r0 + T[:, i]) for i in range(8)]
-    return Response(G0 / N0, np.stack([(G - G0) / N0 for _, G in NG], axis=1), np.array([(N - N0) / N0 for N, _ in NG]))
+def _responseOfBasis(g, basis, w):
+    N = basis @ w
+    G = (g * w) @ basis.T
+    return Response(G[:, 0] / N[0], (G[:, 1:] - G[:, :1]) / N[0], (N[1:] - N[0]) / N[0])
 
 
 def meanAndCov(g, weights=None):
@@ -305,7 +310,8 @@ def responseReplicas(g, theta, phi, pMinus, rGen, weights=None, nboot=20, rng=No
     simulated sample."""
     rng = np.random.default_rng() if rng is None else rng
     w = np.ones(len(theta)) if weights is None else np.asarray(weights, dtype=float)
-    return [responseMatrix(g, theta, phi, pMinus, rGen, w * rng.poisson(1.0, len(w))) for _ in range(nboot)]
+    basis = _densityBasis(theta, phi, pMinus, rGen)
+    return [_responseOfBasis(g, basis, w * rng.poisson(1.0, len(w))) for _ in range(nboot)]
 
 
 def debiasedInformation(resp, replicas, t, cov, free):

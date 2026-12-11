@@ -1033,4 +1033,11 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   the CPU time per stage, which showed it; a job much slower than its siblings is resubmitted with
   `condor_qedit ... Requirements '(Machine != "<node>")'`. The stage lines also show that building the responses
   and their replicas takes 520 of the 570 s of a piece: the next target of the CPU pass (WP0b item 3).
+- **Response replicas from one density basis** (WP0b item 3, 2026-12-11). `polar.responseMatrix` needs of the
+  angles only the nine per-event density ratios (THETA origin and unit steps over the generated density);
+  `responseReplicas` now computes them once (`_densityBasis`) and each replica is two matrix products
+  (`_responseOfBasis`), instead of nine density evaluations per replica. Same random stream. 400k events, 12
+  estimators, 10 replicas: 1.4 s (was 11.8 s), results equal to 1.4e-15; `tests.test_polar`, `test_intervals`,
+  `test_jointDebiased` pass (45 tests). Real piece (W⁻, All, Δ = 0.42, 200 toys): responses and replicas 22 s (was
+  520 s), job 1.6 CPU-min (was 9.6); observed q, toy q and σ equal to the piece of the table within 3.4e-11.
 
