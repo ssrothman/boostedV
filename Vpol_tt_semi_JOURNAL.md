@@ -1343,4 +1343,22 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   points**: vibegraph cannot write the per-event polynomial; the quadratic truncation needs 1 092 hypotheses
   (about 1.3 s per event, extrapolated): not cheap, so by the user's rule the 86 hypotheses stay. With them a
   two-coefficient point off the stored diagonals is wrong by up to 1.5–2% per event.
+- **Powheg hvq without decays, decayed by MadSpin: pilot** (2026-12-11; sub-agent, 21.0 of 40 CPU-hours;
+  `planning/shower_production/powheg_madspin_pilot.md`). On 1.65M unfiltered events (3.3M W): ρ_wrong − LO =
+  −0.00026 ± 0.00041, 6.4σ from the +0.00243 of hvq's own decays, so MadSpin removes that defect; ρ₀₀ − LO =
+  −0.00051 ± 0.00075 (does not separate the two). **Open surprises**: ρ_wrong on shell −0.00115 ± 0.00043 against
+  off shell +0.00170 ± 0.00066 (3.6σ; absent for MadSpin on MadGraph LO; present at low pT(tt̄)); tt̄ spin
+  correlations 4–6σ stronger than with hvq's own decays (D −0.2332 ± 0.0013 against −0.2235 ± 0.0012), predicted
+  to agree; 16-parameter χ² 29.0/16 (p 0.024), shared with own decays. Causes not identified. The chain: fake
+  MadGraph banner, production b relabelled and restored, **the restored b put back on its mass** (final
+  3-momenta kept, incoming partons recomputed; Pythia's momentum warnings 13 and 10 per 10k before, 2 and 0
+  after, 0 and 1 undecayed; planted defect seen), Pythia's POWHEG veto unchanged on decayed events. **Pre-filter
+  on the undecayed pT(t_had)**: at 130 GeV 7.7×10⁻⁶ of the boosted weight is lost and 38% of the events are
+  decayed (140 GeV: 3.9×10⁻⁵; 150 GeV: 4.2×10⁻⁴; MadSpin's reshuffling moves pT(t) by 3.5 GeV rms, up to
+  80 GeV). **MadSpin cost**: the tenfold job-to-job spread is its max-weight estimate from a random probe; a
+  larger probe does not stabilise it and `set max_weight` crashes in 3.6.4; reusing one saved `ms_dir` with
+  its stored max weights doubled gives 13.6 trials per event on every seed with 2.2×10⁻⁴ of events above the
+  maximum (unscaled: 5.8×10⁻⁴), decay observables unchanged within the coarse 0.005 the test resolves. Cost
+  as run 219 ms per passing event unfiltered, 74 ms filtered at 140 GeV; expected 35–60 ms with the fix and
+  the 130 GeV filter (not run). Not verified: `tbarlep` with the fixed weight, the helicity after the shower.
 

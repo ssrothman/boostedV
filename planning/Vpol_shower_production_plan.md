@@ -117,7 +117,7 @@ Weights, at no extra sample:
 | Herwig: Plain reconnection with the CH3 parameters; reconnection off | R | Herwig colour reconnection (Baryonic is the default) |
 | Herwig shower with Lund string hadronisation (TheP8I, tune of arXiv:2509.02348) | R | separates shower from hadronisation; needs the tune mapping verified (pilot 5.4) |
 | Herwig: `HardEmission None`; `General` kinematics reconstruction; the CMS-like card (CH3 MPI parameters and PDF, Plain reconnection at the CH3 probability, Q² scheme, α_s 0.118) with its up and down variations | R | 5 samples. The CMS-like card is a hybrid on 7.3 (CH3 was tuned with the 7.1 hadronisation) and could instead be the tier-1 Herwig (decision 5) |
-| Powheg hvq without decays, decayed by MadSpin, with the POWHEG veto | P | NLO production; its pilot is running (`shower_production/powheg_madspin_pilot.md`). A cut on the undecayed pT of the hadronically decaying top (about 140–150 GeV, the pilot measures the safe value) before MadSpin cuts its cost by about three; the production b is put back on its mass after MadSpin |
+| Powheg hvq without decays, decayed by MadSpin, with the POWHEG veto | P | NLO production (`shower_production/powheg_madspin_pilot.md`): the W helicity follows LO (ρ_wrong −0.00026 ± 0.00041 on 3.3M W). Before it is run: two unexplained effects to settle (ρ_wrong on shell against off shell, 3.6σ; spin correlations 4–6σ stronger than hvq's own decays). Chain: pre-filter at 130 GeV on the undecayed pT of the hadronically decaying top (7.7×10⁻⁶ of the boosted weight lost), one saved MadSpin directory per decay mode with doubled max weights, the production b put back on its mass, lines swapped W-first; [E] 35–60 ms per passing event |
 | Pythia hadronisation parameters: Lund a, b and `StringPT:sigma`; strangeness, diquark and baryon rates; charm fragmentation (`rFactC`) | R | [E] 6 samples (an up and a down point per group, values from the tune uncertainties, fixed in the tier-2 design); the main gap for a charge-flow observable in published practice |
 | Herwig cluster hadronisation: ClMax, ClPow, PSplit and strangeness; `ClSmrLight`/`ClDirLight`; charm clusters | R | [E] 3 samples |
 
@@ -320,7 +320,7 @@ and PDF4LHC21 as further weight sets. Open:
    to four times what the user was told when deciding, which would add about 1 100 CPU-hours to the nominal
    and make the three dedicated EFT samples 2 200–3 000 CPU-hours; a converged generation grid is being
    measured first.
-2. **NLO production**: a tier-2 sample or more, after the Powheg-with-MadSpin pilot.
+2. **NLO production**: a tier-2 sample or more; the pilot is done, with two open effects to settle first (3.2).
 3. **Storage**: the group EOS area for these files.
 5. **Herwig tune**: the 7.3.0 default tune in tier 1 with the CMS-like CH3 card in tier 2 (proposed), or the
    CMS-like card as the tier-1 Herwig (replies to the follow-ups in the review file).
