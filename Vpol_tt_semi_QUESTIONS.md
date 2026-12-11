@@ -120,4 +120,16 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   script, the last one replacing the earlier; the report step prints the file's `meta` (samples, job, code
   version). Reason: one place per result, as for the records. To be reconsidered if a test job ever replaces a
   full result unnoticed (then: a results directory per tag).
+- (user, 2026-12-11) **Generation route**: MadSpin if it is reliable (production to about 6M semileptonic
+  events and the reliability test started the same day); the MadEvent artifact is looked into only as far as it
+  is easy (bounded diagnostic, 6 CPU-hours).
+- (user, 2026-12-11) **Estimator benchmark**: "no set stable at 0.01" at 400k events is accepted for now; the 4M
+  scale-out comes later.
+- (user, 2026-12-11) **Clean-up approved and done**: the empty NFS record `TTsemi_tmpl9_r4_MPIoff_jets.npz`, the
+  seven decay-chain diagnostic LHE archives (`TTsemi_incl_notrunc0..4`, `_nohr`, `_mb0`; 1.0 GB) and the
+  intermediate pair-record group archives in `vpolgen/templates/` (`TTsemi_tmpl0_r5_pairs`,
+  `_r5_recoilRF1_pairs`, `_r5pilot`; 1.4 GB; the merged records are on EOS). Kept: the four MadSpin archives
+  `TTsemi_incl_ms0..3` (part of the MadSpin sample).
+- (user, 2026-12-11) **Merge**: approved; pull request 1 (`study/vpol-step5` into `main`, a fast-forward) is open
+  for the user to merge (the session's rules do not let it merge itself).
 
