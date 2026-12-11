@@ -221,4 +221,12 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   the choice cannot be made without them; report to come in `planning/shower_production/vibegraph_checks.md`.
   Also answered: flow-aware weights cannot populate a colour flow absent in the SM (they would serve C_tG only);
   Pythia's matrix-element corrections stay on for EFT studies.
+- (user, 2026-12-11) No further decay-angle check of vibegraph ("we are safe to assume it does not reappear":
+  its ±0.0008 already excludes an artifact of MadEvent's size); the PDF/scale-weight and CP-odd checks "are
+  important". **"Lets skip the flow weights for now. If the vibegraph validations come back clean we should update
+  the nominal plan to use vibegraph for everything and include the dedicated EFT samples in the 4M T1 run."**
+  Pending the two validations (`planning/shower_production/vibegraph_checks.md`). My reading of "the dedicated
+  EFT samples", to be confirmed with the plan update: three samples generated at C_tG = 1, at one colour-singlet
+  four-quark point (cQj11 = 1) and at C_tW = 1, nominal shower only, boosted sample only, the nominal being their
+  SM reference.
 

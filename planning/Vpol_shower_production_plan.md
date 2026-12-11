@@ -293,6 +293,10 @@ resolved category; hadronisation reruns in tier 2; ISR off and MPI off in tier 3
 and PDF4LHC21 as further weight sets. Open:
 1. **Approval of this plan**, after the user's review of this file and the pending pieces (the
    Powheg-with-MadSpin pilot; the last number of `answers_hardprocess.md` §5).
+   Conditional (user, 2026-12-11): if the two vibegraph validations running now (PDF and scale weights, the
+   CP-odd null test; `shower_production/vibegraph_checks.md`) come back clean, vibegraph replaces MadGraph with
+   MadSpin as the hard process of everything, and dedicated EFT samples (generated at non-SM points, nominal
+   shower) join the 4M tier-1 run; sections 3.1, 4.2 and 6 are then rewritten.
 2. **NLO production**: a tier-2 sample or more, after the Powheg-with-MadSpin pilot.
 3. **Storage**: the group EOS area for these files.
 5. **Herwig tune**: the 7.3.0 default tune in tier 1 with the CMS-like CH3 card in tier 2 (proposed), or the
