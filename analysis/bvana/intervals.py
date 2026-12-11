@@ -200,8 +200,9 @@ class Model:
         log det rho is minimised by damped Gauss-Newton steps for mu decreasing by factors of ten to MU_END max(1,
         chi2), from a strictly physical point (interiorPoint). The fixed values hold exactly. Without an acceptance
         term the problem is convex and the result is the minimum within 3 mu; with one (a ratio model) it is a
-        local minimum reached along the central path. `starts` are not needed and ignored. If the fixed values leave no strictly physical point (a value at the
-        end of its range), or with `thorough`, fitSLSQP is used (with `thorough`, the lower of the two)."""
+        local minimum reached along the central path. `starts` are not needed and ignored. If the fixed values leave
+        no strictly physical point (a value at the end of its range), fitSLSQP is used; with `thorough`, or when the
+        barrier steps did not converge, the lower of the two."""
         fixed = fixed or {}
         free = [i for i, p in enumerate(polar.THETA) if p not in fixed]
         t0 = np.array([fixed.get(p, 0.0) for p in polar.THETA])
@@ -252,7 +253,7 @@ class Model:
             mu = max(mu / 10, end)
         STATS['barrierNotConverged'] += not ok
         best = (t, self.chi2(t, gbar))
-        if thorough:
+        if thorough or not ok:
             try:
                 other = self.fitSLSQP(gbar, fixed, starts, True)
                 best = min(best, other, key=lambda f: f[1])
