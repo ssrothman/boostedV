@@ -1124,4 +1124,21 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   (`\methCtrlFinite`, `\methCtrlMinRatio`). All closure and replica numbers are unchanged. (ii) `make_spinres`
   reads `precEvenRhoZero` in the report step (output identical). (iii) `anResults._read` raises
   FileNotFoundError when xrdcp fails, so that a missing result is skipped on the path without fsspec-xrootd.
+- **MadEvent decay-angle artifact: bounded diagnostic, cause not found** (2026-12-11; sub-agent, 4.9 CPU-hours of
+  the 6 allowed; MadGraph 3.6.4, all tests with a massless b so that the physical ρ₊₊ is 0; files in
+  `scratch_claude/medbg/`). (1) The generation code `matrix1_orig.f` has the same HELAS calls, colour algebra
+  and helicity sum as the standalone one; the helicity filter drops only exactly-zero amplitudes (code reading).
+  (2) The artifact is in the weighted events before unweighting: 2.56M weighted events of four runs give ρ₊₊ =
+  −0.0028 ± 0.0003, the unweighted events of the same runs −0.0024 ± 0.0004: unweighting and the combination of
+  channels are excluded; the single-diagram qq̄ subprocess has it too (−0.0040 ± 0.0009), which excludes the
+  multichannel weights. (3) Forcing exactly four refine iterations per job (so that the kept iteration does not
+  depend on its own outcome) does not remove it: −0.0045 ± 0.0005, more negative than the default by 2.9σ.
+  Inference, not shown: the weights are not exactly integrand over sampling density in `dsample.f` (grid
+  dependence); its test is more points per iteration or a gridpack from one fixed grid, about 1 CPU-hour per
+  configuration. (4) Top decays at rest (4M each of two processes) are off in the other direction: ρ₊₊ =
+  +0.0010 ± 0.0002, ⟨P₂⟩ 0.5% too small: a different pattern, not the tt artifact. (5) No matching report in
+  the release notes to 3.8.1. Found on the way, not the cause: in 3.6.4 `combine_runs.copy_events` gives every
+  event of a split channel the same weight (fixed upstream in 3.6.7); it moves ρ₊₊ by +0.0005. Routes that give
+  physical decays: MadSpin (under test at 6M), redrawing the W polar angle from the matrix element, or
+  reweighting it.
 
