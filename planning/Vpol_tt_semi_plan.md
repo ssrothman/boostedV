@@ -403,6 +403,11 @@ per-jet quantity whose mean is linear in ρ after reweighting by the true decay 
   (constituents, `cInSD` and `cSub2` are stored): pilot on one sample first.
 
 ### WP3c The nominal shower: the CMS recoil default (user, 2026-12-11)
+**Superseded the same day**: "Lets change the default to be recoil-to-top." The nominal stays `recoilStrategyRF = 0`
+with `weightRF = 1` (today's `_r4` records); the CMS setting (option 1) is the variation "CMS recoil default"
+(shift +0.016 ± 0.004 in ρ₀₀) and recoil-to-W (`weightRF = 0`) a second one, both in the shower production
+(`planning/Vpol_shower_production_plan.md`). Nothing below is to be carried out; kept until the iteration closes.
+
 "Fix the nominal to be the CMS default everywhere, but keep the other option as a systematic variation."
 - *definition*: the generator-level nominal is Pythia 8.317 with `TimeShower:recoilStrategyRF = 1` (the b quark
   as recoiler for both colour lines of the first gluon of t → bWg: the default of Pythia 8.160–8.313 and so of

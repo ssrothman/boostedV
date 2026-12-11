@@ -169,4 +169,10 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   - Powheg: a quick pilot (does it run, are the outputs physical, costs and cuts, importance of NLO);
   - resolved category: at least a nominal sample, and a cost estimate of the full tier 1 on it;
   - vibegraph: reports for its authors if the duplicated events or the Herwig cross section are bugs.
+- (user, 2026-12-11, afternoon) **"Lets change the default to be recoil-to-top."** The generator-level nominal is
+  Pythia's `recoilStrategyRF = 0` with `weightRF = 1` (the 8.317 default, our nominal before this morning), as the
+  Pythia authors are reported to recommend (ATLAS note, second-hand); the CMS setting (`recoilStrategyRF = 1`, the
+  b as recoiler, Pythia 8.309 default) becomes the variation that measures the consistency with the full
+  simulation, and recoil-to-W (`weightRF = 0`) a second variation. This replaces the decision of this morning
+  (WP3c of the plan). Consequence: the existing `_r4` records are the nominal again; no note number changes.
 
