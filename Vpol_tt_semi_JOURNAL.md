@@ -927,4 +927,31 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   of the two shifts, 0.036, has no uncertainty yet (the sets share events; the bootstrap replicas give it, next
   step), and CP5CR2 and recoilRF1 show no such difference. If it holds at the 400k size with that uncertainty
   near 0.02, this is the case for the 4M scale (Herwig only).
+- **Differences of the shifts between estimator sets** (2026-12-10). `shiftWithError` now draws the bootstrap
+  counts per event of the whole records, so that every set sees the same replicas, and returns them;
+  `pairBenchmark.py` gives the shift of each set minus that of the nominal one-point set with the spread of the
+  replica differences (`scratch_claude/bench/r5_var4.json`). ρ₀₀:
+
+  | estimator set minus one-point nominal | Herwig | recoilRF1 | CP5CR2 |
+  |---|---|---|---|
+  | one-point, finite-boost form | +0.171 ± 0.004 | +0.017 ± 0.003 | −0.080 ± 0.003 |
+  | one-point, charged only | −0.003 ± 0.006 | +0.004 ± 0.006 | +0.001 ± 0.006 |
+  | two subjets as axes | −0.004 ± 0.007 | −0.012 ± 0.007 | +0.025 ± 0.006 (+4.4σ) |
+  | declustering, pair frame | −0.002 ± 0.008 | −0.028 ± 0.007 (−3.9σ) | +0.034 ± 0.008 (+4.6σ) |
+  | declustering, soft-drop constituents | +0.001 ± 0.007 | −0.029 ± 0.007 (−4.4σ) | +0.030 ± 0.007 (+4.5σ) |
+  | pair moments n = 1 | +0.006 ± 0.015 | −0.081 ± 0.014 (−5.9σ) | +0.051 ± 0.018 (+2.9σ) |
+  | E2C n = 1 spectrum + alignment | −0.036 ± 0.010 (−3.7σ) | −0.037 ± 0.008 (−4.6σ) | +0.040 ± 0.008 (+5.0σ) |
+  | E2C n = 1 charged, spectrum + alignment | +0.042 ± 0.017 (+2.4σ) | +0.005 ± 0.015 | +0.037 ± 0.015 (+2.4σ) |
+  | E2C n = 0.5 spectrum + alignment | −0.148 ± 0.020 | +0.004 ± 0.013 | +0.049 ± 0.016 (+3.0σ) |
+  | E2C n = 2 spectrum + alignment | −0.064 ± 0.027 (−2.4σ) | −0.004 ± 0.022 | +0.039 ± 0.020 |
+  | one-point nominal + E2C n = 1 spectrum | −0.007 ± 0.002 (−2.9σ) | −0.015 ± 0.003 (−4.7σ) | +0.014 ± 0.003 (+4.3σ) |
+
+  Reading (inference, pending the control below): the sets respond differently to the model variations, with
+  differences resolved at 0.007 to 0.010. The n = 1 all-particle spectrum with the alignment differs from the
+  one-point set under all three (−0.036, −0.037, +0.040), in each case toward a smaller shift (absolute shifts
+  +0.010, −0.018, +0.009 against +0.046, +0.020, −0.031). The declustering sets follow the one-point set under
+  Herwig and the spectrum under the two Pythia variations. The uncertainty of a difference has no control on a
+  sample without a physics change for the pair sets yet (for the one-point against the two-subjet set the reseed
+  gives +0.014 with σ near 0.007): pair records of the reseed sample submitted (`r5_reseed_pairs`, 8 jobs, seeds
+  of `TTsemi_tmpl0_r4_reseed`, 0.35 GB; user quota 96.9%).
 
