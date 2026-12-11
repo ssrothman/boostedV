@@ -1093,4 +1093,13 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   e3b4fdcc). Fixes: `submit_an.py` never replaces an `.npz` on EOS (empty local file skipped with a warning, another
   size is an error); `records.fetch` copies to a temporary name and renames. The empty NFS file is left for the
   user to remove. Rule for sub-agents from now on: a private `VPOL_RECORDS` for local runs.
+- **make_estimators, make_syst, make_recoil in two steps** (2026-12-11; sub-agent, verified by the lead). Each
+  has `--compute` (condor; `result_estimators.json`, `result_syst.json` or `result_syst_nowindow.json`,
+  `result_recoil.json` on EOS) and the report step without arguments. Quick mode: `.tex` byte-identical to the
+  one-step scripts for make_estimators, make_recoil and make_syst --nowindow (same code tree, condor). Full
+  size (jobs `make_estimators_20261211_060755` 1.07 CPU-h, `make_syst_20261211_060800` 0.97 and `_060803`
+  1.23, `make_recoil_20261211_060806` 0.95), report from the EOS results in scratch: every `.tex` byte-identical
+  to the committed one, except `numbers_syst.tex`, which is identical to the output of the last one-step job
+  (`make_syst_20261210_112928`): the committed file lacked the 39 `\syst*RhoZeroComb{,Err,Sig}` macros (no value
+  of an existing macro changes, the text uses none of the new ones); it is replaced.
 
