@@ -966,4 +966,36 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   alignment (3.7, 4.6, 5.0σ, opposite in sign to the one-point shift each time) and for the declustering sets
   under the Pythia variations (3.9 to 4.6σ) stay above 3σ with the uncertainty inflated by 15%; those quoted at
   2.4 to 3.0σ do not count as established.
+- **Vincia pair records and shifts** (2026-12-10). Chunks 29 and 36 hang in the pair-record production with the
+  round-4 seeds (twice, 2 h CPU against 47 to 75 min); merged without them (38 groups,
+  `TTsemi_tmpl0_r4_vincia1_pairs.npz` on EOS). The round-4 jet records have these chunks, so `pairBenchmark.py`
+  now leaves out jets without pair records (4413 of 88890) for every set of the variation. 72991 W jets
+  (`scratch_claude/bench/r5_vincia.json`). ρ₀₀:
+
+  | estimator set | shift | minus one-point nominal |
+  |---|---|---|
+  | one-point, jet axis (nominal) | −0.014 ± 0.016 | |
+  | one-point, charged only | −0.033 ± 0.018 | −0.019 ± 0.005 (−3.6σ) |
+  | two subjets as axes | +0.022 ± 0.017 | +0.037 ± 0.007 (+5.3σ) |
+  | declustering, pair frame | +0.051 ± 0.017 (+3.0σ) | +0.065 ± 0.009 (+7.5σ) |
+  | declustering, soft-drop constituents | +0.052 ± 0.016 (+3.2σ) | +0.066 ± 0.008 (+8.5σ) |
+  | pair moments n = 1 | +0.593 ± 0.020 | +0.608 ± 0.016 |
+  | E2C n = 1 spectrum + alignment | +0.026 ± 0.016 (+1.6σ) | +0.040 ± 0.008 (+5.2σ) |
+  | E2C n = 1 charged, spectrum + alignment | +0.075 ± 0.022 (+3.3σ) | +0.089 ± 0.017 |
+  | E2C n = 0.5 spectrum + alignment | +0.087 ± 0.020 (+4.5σ) | +0.102 ± 0.015 |
+  | E2C n = 2 spectrum + alignment | −0.234 ± 0.039 (−6.0σ) | −0.219 ± 0.037 |
+  | one-point nominal + E2C n = 1 spectrum | +0.002 ± 0.016 | +0.017 ± 0.003 (+5.1σ) |
+
+  The pair moments (+0.59, charged +1.05) were checked for a defect in the records: the mean columns of the
+  Vincia pair records are within a few per cent of the nominal ones (S1 0.2318 against 0.2270, S2 0.1071 against
+  0.1049, first spectrum bin 0.092 against 0.083), so the estimator 2 S1²/S2 moves by 2% and the shift is its
+  weak dependence on ρ₀₀ against a real change of the separation spectrum (inference from the means; not a
+  defect of the production).
+  Summary over the four variations (Herwig, recoilRF1, CP5CR2, Vincia), ρ₀₀ shift of the candidate sets:
+  one-point nominal +0.046, +0.020, −0.031, −0.014; declustering (pair frame) +0.044, −0.008, +0.004, +0.051;
+  n = 1 spectrum with alignment +0.010, −0.018, +0.009, +0.026 (σ 0.011 to 0.019 each). The n = 1 all-particle
+  spectrum with the alignment has the smallest largest shift (0.026 against 0.046 and 0.051); n = 0.5, n = 2,
+  charged-only spectra and the pair moments are not stable (0.09 to 0.6 under Vincia or Herwig). No set is
+  stable under all four at the 0.01 level, and the 400k samples decide this ranking only where the differences
+  exceed 3σ (reseed entry above).
 
