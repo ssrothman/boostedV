@@ -1141,4 +1141,134 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   event of a split channel the same weight (fixed upstream in 3.6.7); it moves ρ₊₊ by +0.0005. Routes that give
   physical decays: MadSpin (under test at 6M), redrawing the W polar angle from the matrix element, or
   reweighting it.
+- **WP3a benchmark corrected: LHE pairing, 200 replicas, like-for-like precision** (2026-12-11; sub-agent
+  wp3a-fixes; replies in `reviews/20261211-wp3a-benchmark.md`). This entry replaces several earlier tables and
+  readings:
+  - from "WP3a benchmark, first result": the precision table and its "within about 3%";
+  - "Uncertainty of the variation shifts", "Herwig pair records and shifts" and "Differences of the shifts between
+    estimator sets";
+  - from "Reseed control of the pair sets": "right to about 15%" and the decisions taken after a 15% inflation;
+  - from the summary of "Vincia pair records and shifts": "smallest largest shift" and "no set is stable under all
+    four at the 0.01 level".
+
+  The user's decision of 2026-12-11 that accepts "no set stable at 0.01" (questions file) rests on that summary.
+  Causes:
+  - The paired bootstrap paired the samples by `event`. That column names the same LHE event in the nominal and in
+    reseed, recoilRF1 and CP5CR2 (8 groups of 50k), but not in Herwig and Vincia (40 groups of 10k, permuted LHE
+    record). Of the 4371 Herwig candidate rows that share an event number with the nominal, 1188 were the same LHE
+    event (Vincia: 1370 of 5009). Their σ was therefore that of independent samples.
+  - 50 replicas (σ known to 10%), and tables from three code versions.
+  - The spectrum-only sets were fitted with an unconstrained Im ρ₊₋, and two spectrum-only rows were labelled as
+    spectrum + alignment.
+
+  Code changes:
+  - `records.shiftWithError(..., ids, nIds)` pairs the samples by LHE id. It refuses ids whose rows differ in θ* or
+    φ* (`records.checkPairing`, 1e-6 rad): the mapped ids of all five variations pass, the event numbers of Herwig
+    and Vincia are refused. With `nIds`, every set and every variation shares the counts of each LHE event.
+  - `pairBenchmark.py` maps the ids with `lheMap` and fits the spectra alone for ρ₀₀ alone. Its precision ratios
+    are taken against the one-point set fitted for the same free parameters. It prints the stability summary
+    (`worstShifts`) and the pull statistics of the null control (`pullControl`); `--combine` merges runs of one
+    variation each.
+  - Tests: `tests/test_shiftError.py` (3 tests, 10 s). They were seen to fail on pairing by event, on a removed
+    guard, on an LHE map shifted by one event, with `nIds` ignored, with independent counts, and with σ scaled by
+    1.15 or by 0.85 (replies to items 1 and 3).
+
+  Runs: from `analysis/studies/vpol` with `PYTHONPATH=$PWD/../..:$PWD`, records read from EOS, `VPOL_RECORDS`
+  private. `pairBenchmark.py TTsemi_tmpl0_r4 --variations TTsemi_tmpl0_r4_<v> --nboot 200 --out bench/r6_<v>.json`
+  for v = Herwig, recoilRF1, CP5CR2 and vincia1 (the reseed with `--controls`), each in 190–210 s and 2.1–2.3 GB.
+  Then `--combine` of the five into `scratch_claude/bench/r6_all.json` (log `r6_all.log`, tables `r6_tables.md`).
+
+  Prediction, written before reading: the central values do not change; σ stays the same within the replica
+  noise for reseed, recoilRF1 and CP5CR2, and is 10–35% smaller for Herwig and Vincia. Result: the central values
+  are equal to 1e-12. The median of σ(ρ₀₀) new/old is 0.96, 1.01, 1.14, 0.85 and 0.78 (reseed, recoilRF1, CP5CR2,
+  Herwig, Vincia). The rise for CP5CR2 was not predicted. Its cause is the 50 replicas of `r5_var4`, which came out
+  low: the one-point σ is 0.0096 there, 0.0115 in `r5_var3` (other replicas) and 0.0116 now.
+
+  Precision on the nominal sample (79007 W jets): σ(ρ₀₀) per 100 fb⁻¹, and its ratio to the one-point set fitted
+  for the same parameters. The reference σ is 0.00604 with 5 free parameters, and 0.00582 with 3 free or with ρ₀₀
+  alone.
+  | estimator set (free) | σ(ρ₀₀) | ratio |
+  |---|---|---|
+  | declustering, pair frame (5) | 0.00611 | 1.01 |
+  | two subjets as axes (5) | 0.00622 | 1.03 |
+  | one-point, charged only (5) | 0.00652 | 1.08 |
+  | E2C n = 1 spectrum + alignment (3) | 0.00608 | 1.045 |
+  | E2C n = 1 spectrum (1) | 0.00608 | 1.045 |
+  | pair moments n = 1 (3) | 0.00721 | 1.24 |
+  | E2C n = 1 charged, spectrum + alignment (3) | 0.00800 | 1.37 |
+  | E2C n = 0.5 spectrum + alignment (3) | 0.00816 | 1.40 |
+  | E2C n = 2 spectrum + alignment (3) | 0.00930 | 1.60 |
+  | one-point nominal + declustering (5) | 0.00592 | 0.98 |
+
+  Reading: at n = 1, the spectrum, the declustering and the two-subjet sets are 1 to 5% less precise for ρ₀₀ than
+  the one-point set fitted for the same parameters. At n = 1 the alignment adds nothing to ρ₀₀.
+
+  Shift of ρ₀₀: the fit of the variation minus that of the nominal, both with the nominal response, with σ from the
+  LHE-paired bootstrap. In brackets: the number of fitted parameters. Last column: (|shift| − 0.01)/σ for Herwig,
+  recoilRF1, CP5CR2 and Vincia, in that order.
+  | estimator set (free) | reseed | Herwig | recoilRF1 | CP5CR2 | Vincia | excess over 0.01 |
+  |---|---|---|---|---|---|---|
+  | one-point, jet axis (5) | +0.007 ± 0.011 | +0.046 ± 0.012 | +0.020 ± 0.013 | −0.031 ± 0.012 | −0.014 ± 0.012 | 2.9, 0.8, 1.8, 0.4 |
+  | one-point, finite-boost form (5) | +0.007 ± 0.012 | +0.216 ± 0.013 | +0.036 ± 0.013 | −0.111 ± 0.012 | −0.020 ± 0.012 | 15.5, 2.0, 8.4, 0.8 |
+  | one-point, charged only (5) | +0.010 ± 0.013 | +0.042 ± 0.014 | +0.024 ± 0.014 | −0.030 ± 0.013 | −0.033 ± 0.014 | 2.4, 0.9, 1.5, 1.7 |
+  | two subjets as axes (5) | +0.020 ± 0.012 | +0.042 ± 0.013 | +0.008 ± 0.012 | −0.006 ± 0.012 | +0.022 ± 0.013 | 2.4, −0.2, −0.4, 1.0 |
+  | declustering, pair frame (5) | +0.018 ± 0.012 | +0.044 ± 0.013 | −0.008 ± 0.012 | +0.004 ± 0.012 | +0.051 ± 0.013 | 2.6, −0.1, −0.6, 3.3 |
+  | declustering, soft-drop constituents (5) | +0.016 ± 0.011 | +0.046 ± 0.013 | −0.009 ± 0.012 | −0.001 ± 0.011 | +0.052 ± 0.012 | 2.8, −0.1, −0.8, 3.4 |
+  | pair moments n = 1 (3) | +0.033 ± 0.014 | +0.052 ± 0.016 | −0.062 ± 0.014 | +0.020 ± 0.015 | +0.593 ± 0.018 | 2.7, 3.7, 0.7, 32 |
+  | E2C n = 1 spectrum (1) | +0.016 ± 0.012 | +0.009 ± 0.013 | −0.017 ± 0.012 | +0.008 ± 0.011 | +0.026 ± 0.012 | −0.1, 0.6, −0.2, 1.3 |
+  | E2C n = 1 spectrum + alignment (3) | +0.017 ± 0.012 | +0.010 ± 0.013 | −0.018 ± 0.012 | +0.009 ± 0.011 | +0.026 ± 0.012 | −0.0, 0.6, −0.1, 1.3 |
+  | E2C n = 1 charged, spectrum + alignment (3) | +0.019 ± 0.018 | +0.087 ± 0.018 | +0.025 ± 0.017 | +0.006 ± 0.017 | +0.075 ± 0.018 | 4.3, 0.8, −0.2, 3.6 |
+  | E2C n = 0.5 spectrum + alignment (3) | +0.001 ± 0.018 | −0.102 ± 0.017 | +0.024 ± 0.017 | +0.018 ± 0.018 | +0.087 ± 0.018 | 5.4, 0.8, 0.4, 4.2 |
+  | E2C n = 2 spectrum + alignment (3) | +0.055 ± 0.021 | −0.018 ± 0.025 | +0.016 ± 0.022 | +0.008 ± 0.021 | −0.234 ± 0.039 | 0.3, 0.3, −0.1, 5.7 |
+  | one-point nominal + E2C n = 1 spectrum (5) | +0.012 ± 0.011 | +0.039 ± 0.012 | +0.004 ± 0.012 | −0.017 ± 0.011 | +0.002 ± 0.012 | 2.4, −0.5, 0.7, −0.6 |
+  | one-point nominal + declustering (5) | +0.012 ± 0.011 | +0.045 ± 0.012 | +0.007 ± 0.012 | −0.015 ± 0.011 | +0.014 ± 0.012 | 2.9, −0.3, 0.5, 0.3 |
+
+  The other sets (the charged n = 0.5 and n = 2 spectra, the charged pair moments, the spectrum-only twin of each
+  row) are in `r6_tables.md`. Every spectrum-only shift agrees with that of its spectrum + alignment twin within
+  0.006.
+
+  Differences to the one-point set, ρ₀₀ (the sets share events, so σ is the spread of the replica differences):
+  | estimator set minus one-point | reseed | Herwig | recoilRF1 | CP5CR2 | Vincia |
+  |---|---|---|---|---|---|
+  | two subjets as axes | +0.014 ± 0.007 | −0.004 ± 0.008 | −0.012 ± 0.007 | +0.025 ± 0.007 | +0.037 ± 0.006 |
+  | declustering, pair frame | +0.012 ± 0.006 | −0.002 ± 0.007 | −0.028 ± 0.006 | +0.034 ± 0.007 | +0.065 ± 0.006 |
+  | E2C n = 1 spectrum + alignment | +0.010 ± 0.008 | −0.036 ± 0.008 | −0.037 ± 0.007 | +0.040 ± 0.007 | +0.040 ± 0.007 |
+  | one-point, charged only | +0.003 ± 0.006 | −0.003 ± 0.006 | +0.004 ± 0.006 | +0.001 ± 0.006 | −0.019 ± 0.006 |
+  | one-point nominal + E2C n = 1 spectrum | +0.005 ± 0.002 | −0.007 ± 0.003 | −0.015 ± 0.003 | +0.013 ± 0.003 | +0.016 ± 0.003 |
+
+  Null control (reseed):
+  - 70 pulls of all fitted parameters, rms 1.06. The correlation of the pulls over the replicas gives a null range
+    of [0.73, 1.21] (68%) and [0.57, 1.52] (95%), and 7.6 effective independent values.
+  - The largest pull is 3.08 (Re ρ₊₋ of the n = 2 spectrum + alignment); a largest pull at least that large has
+    probability 0.06 under the null.
+  - The 65 differences to the one-point set have rms 1.14, largest 2.9.
+  - If the true σ were 1.15, 1.3 or 1.5 times the quoted one, an rms at or below 1.06 would have probability 0.45,
+    0.28 and 0.13. This control therefore excludes only gross errors; the calibration of σ to about ±10% rests on
+    the unit test (σ/spread 0.94 to 1.07 over 150 pseudo-experiments).
+
+  The pulls of the variations have rms 3.21 (Herwig, 20 of 70 above 3), 1.28 (recoilRF1, 1), 1.60 (CP5CR2, 2) and
+  5.31 (Vincia, 12).
+
+  Conclusions for ρ₀₀ from the 400k samples:
+  - **Not stable at 0.01** (shift beyond 0.01 by more than 3σ): the finite-boost one-point form (Herwig, CP5CR2),
+    the pair moments (recoilRF1, Vincia), the charged n = 1 spectra (Herwig, Vincia), the n = 0.5 spectra (Herwig,
+    Vincia), the n = 2 all-particle spectra (Vincia) and, just (3.3σ and 3.4σ), the declustering sets under Vincia.
+  - **Not established**: for the one-point nominal set the excess over 0.01 is 2.9σ (Herwig), below 3σ. The other
+    one-point forms, the two-subjet set and the combined sets reach at most 2.9σ.
+  - **Compatible with stability**: the n = 1 all-particle spectrum, with or without the alignment, is compatible
+    with |shift| ≤ 0.01 under all four variations (largest excess 1.3σ, Vincia). It is not shown to be stable,
+    since a shift is resolved only to 0.011–0.013.
+  - **Ranking not established.** The n = 1 spectrum has the smallest largest shift of all sets (0.026, Vincia).
+    The largest shift is greater by 0.020 ± 0.011 (1.8σ) for the one-point nominal set (0.046, Herwig), by
+    0.025 ± 0.010 for the declustering set and by 0.016 ± 0.013 for the two-subjet set. The two n = 1 spectrum sets
+    have the smallest largest shift in 68% of the replicas. No ranking difference reaches 3σ, so none is claimed.
+    The bootstrap bias of this minimum over sets of a maximum over variations is +0.003. Inference: small against
+    σ, though its sign is not reliable from a bootstrap of a non-smooth statistic.
+  - **Resolved**: the n = 1 spectrum and the one-point set respond differently to every variation (differences of
+    4.7σ to 5.7σ). The spectrum's shift is closer to zero under Herwig and CP5CR2, further from zero under Vincia,
+    and of about the same size under recoilRF1. The declustering sets follow the one-point set under Herwig and
+    differ from it under the Pythia variations and Vincia (4.5σ to 11.6σ).
+
+  For the user: "no set stable at 0.01" is not supported for the n = 1 spectrum. Deciding its stability, and the
+  ranking, needs larger samples: the 4M scale-out, which waits for the shower production plan.
 

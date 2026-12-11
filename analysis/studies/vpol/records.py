@@ -455,14 +455,36 @@ def fitShift(d, k, g, w, wResp, r, dv=None, kv=None, gv=None, free=polar.EVEN):
     return polar.fitFixed(gbar, cov, resp, free, polar.paramsToTheta(r))[0]
 
 
-def shiftWithError(d, k, g, r, dv, kv, gv, free=polar.EVEN, nboot=50, rng=None):
+PAIR_TOL = 1e-6      # rad: rows paired as one LHE event must agree in their hard-process angles to this
+
+
+def checkPairing(ids, theta, phi, tol=PAIR_TOL):
+    """Raises ValueError unless all rows with the same LHE id have the same hard-process decay angles (theta, phi
+    within tol), i.e. unless the ids name the LHE events."""
+    _, first, inv = np.unique(ids, return_index=True, return_inverse=True)
+    dphi = np.angle(np.exp(1j * (phi - phi[first][inv])))
+    bad = (np.abs(theta - theta[first][inv]) > tol) | (np.abs(dphi) > tol)
+    if bad.any():
+        raise ValueError('%d of %d rows share an LHE id with a row of other hard-process angles' % (bad.sum(),
+                                                                                                    len(bad)))
+
+
+def shiftWithError(d, k, g, r, dv, kv, gv, free=polar.EVEN, nboot=50, rng=None, ids=None, nIds=None):
     """Shift of the parameters `free` fitted to the estimator means of a variation (rows kv of dv, estimators gv
     (K, kv.sum())) with respect to the nominal (rows k of d, estimators g (K, k.sum())), both with the response of
     the nominal rows (as fitShift), and its statistical uncertainty: (shift, sigma, replicas (nboot, len(free))).
-    sigma is the spread over Poisson bootstrap replicas in which an LHE event (column 'event', common to a sample and
-    the variations showered from its events) has the same count in both samples, so that what the two share cancels
-    as in the shift. The response is common to both fits and not resampled."""
+    sigma is the spread over Poisson bootstrap replicas in which an LHE event has the same count in both samples, so
+    that what the two share cancels as in the shift. The response is common to both fits and not resampled.
+    ids: (ids of all rows of d, of all rows of dv) naming the LHE event, the same id for the same event in both
+    (default the columns 'lheRow', which pair only when both samples have the same LHE record in the same order; else
+    map them with lheMap); checkPairing on thetaStar, phiStar refuses ids that do not name the same events.
+    nIds: with integer ids in [0, nIds), the count of an event is drawn for its id value, so that calls with the same
+    rng seed and nIds share the counts of every event (across variations too); default: one count per distinct id
+    of the two samples."""
     rng = np.random.default_rng(0) if rng is None else rng
+    idn, idv = (d['lheRow'], dv['lheRow']) if ids is None else ids
+    checkPairing(np.concatenate([idn, idv]), np.concatenate([d['thetaStar'], dv['thetaStar']]),
+                 np.concatenate([d['phiStar'], dv['phiStar']]))
     resp = polar.responseMatrix(g, d['thetaStar'][k], d['phiStar'][k], np.ones(k.sum()), r, d['w'][k])
     t0 = polar.paramsToTheta(r)
 
@@ -473,10 +495,13 @@ def shiftWithError(d, k, g, r, dv, kv, gv, free=polar.EVEN, nboot=50, rng=None):
     central = fit(gv, wv) - fit(g, wn)
     # counts per event of the whole records, not of the selected rows: the same rng gives every estimator set the
     # same replicas, so that the replicas of two sets can be subtracted
-    ids, inv = np.unique(np.concatenate([d['event'], dv['event']]), return_inverse=True)
-    en, ev = inv[:len(d['event'])][k], inv[len(d['event']):][kv]
+    if nIds is None:
+        u, inv = np.unique(np.concatenate([idn, idv]), return_inverse=True)
+        n, en, ev = len(u), inv[:len(idn)][k], inv[len(idn):][kv]
+    else:
+        n, en, ev = nIds, np.asarray(idn)[k], np.asarray(idv)[kv]
     reps = []
     for _ in range(nboot):
-        c = rng.poisson(1.0, len(ids))
+        c = rng.poisson(1.0, n)
         reps.append(fit(gv, wv * c[ev]) - fit(g, wn * c[en]))
     return central, np.std(reps, axis=0, ddof=1), np.array(reps)
