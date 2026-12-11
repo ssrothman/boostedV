@@ -8,7 +8,8 @@ and others: the response contains them, the pseudo-data have the same compositio
 Methods (all with the response of bvana.polar from the TEMPLATES reweighted with the hard-process decay angles, reference
 = the production rho; all eight parameters free when charge observables are used, else the odd ones fixed):
   'linear moments': the seven energy-flow (E3d) and five charge-flow (kappa = 0.5) E1C observables;
-  'quadratic moments': the same and the products of each charge-flow with each energy-flow observable;
+  'quadratic moments': the same and the products of each charge-flow with each energy-flow observable (without the
+  four sQdip x D products, which equal Qdip x sD);
   'binned (energy flow)': indicators of NBIN_P2 quantile bins of P2 hat x NBIN_Q2 bins of the azimuth of Q2 x NBIN_D bins
       of the azimuth of D (one bin left out); the moments of bin indicators have the expected precision of a Poisson
       likelihood of the bin counts with templates linear in rho;
@@ -89,7 +90,11 @@ def linear(d):
 
 def quadratic(g):
     e, q = g[:7], g[7:12]
-    return np.concatenate([g, (q[:, None] * e[None]).reshape(-1, g.shape[1])])
+    # sQdip x D equals Qdip x sD event by event (the same factor sqrt(M1^2/M2) on either side): with both, the covariance of
+    # the observables is singular
+    keep = np.ones((5, 7), dtype=bool)
+    keep[3:, 5:] = False
+    return np.concatenate([g, (q[:, None] * e[None])[keep]])
 
 
 def features(d):
@@ -203,6 +208,7 @@ def main():
         for m in METHODS:
             fn, free = obs[m]
             gT = fn(t)
+            rng = np.random.default_rng([5, sgn + 1, METHODS.index(m)])   # a change of one method leaves the others
             # even parameters with the odd ones fixed for every method (one configuration for both charges); the odd
             # parameters from the fit with all free, shown with their charge-permuted control
             s, resp, reps = precision(gT, t, r0, polar.EVEN, rng)

@@ -15,7 +15,8 @@ and others, so that the response describes the composition of the selected sampl
 \begin{enumerate}
 \item \emph{Linear moments}: the means of the seven energy-flow and five charge-flow E1C observables
 (Section~\ref{sec:est}).
-\item \emph{Quadratic moments}: in addition, the products of each charge-flow with each energy-flow observable. The idea is
+\item \emph{Quadratic moments}: in addition, the products of each charge-flow with each energy-flow observable (31
+independent products, 43 observables). The idea is
 that the charge information depends on the configuration of the decay (in an asymmetric decay the charge of the harder
 quark dominates), so weighting the charge flow by the energy flow could use it better. The fit stays linear in $\rho$,
 because the mean of any function of the jet is (Section~\ref{sec:method:linear}).
@@ -144,42 +145,44 @@ amount up to $\pm0.05$, and fitted with the template response. The pulls must ha
 (linear), $\methPullAllMeanQuadraticMoments$ (quadratic), $\methPullAllMeanBinnedEnergyFlow$ (binned) and
 $\methPullAllMeanLearnedObservables$ (learned), each $\pm\methPullAllMeanErrLinearMoments$, and the widths
 $\methPullAllWidthLinearMoments$, $\methPullAllWidthQuadraticMoments$, $\methPullAllWidthBinnedEnergyFlow$ and
-$\methPullAllWidthLearnedObservables$ (Table~\ref{tab:methclosure}, Figure~\ref{fig:methpulls}). Per parameter, a few means
-are two to three and a half of their uncertainties from zero (the largest, \methPullMaxMeanLinearMomentsminus{} for the
-linear moments of the $W^-$). With their covariance (the five parameters of a method share the pseudo-experiments, the
+$\methPullAllWidthLearnedObservables$ (Table~\ref{tab:methclosure}, Figure~\ref{fig:methpulls}). Per parameter, the
+largest mean of each method and charge is between \methPullMaxMeanLinearMomentsminus{} and
+\methPullMaxMeanBinnedEnergyFlowminus{} (the linear moments and the binned fit of the $W^-$), each
+$\pm\methAllFreePullErrplus$. With their covariance (the five parameters of a method share the pseudo-experiments, the
 methods draw their own) the 40 means give $\chi^2=\methPullMeanChi$ for \methPullMeanNdf{} degrees of freedom (probability
-\methPullMeanProb), a marginal excess, and an independent set does not reproduce the largest (below); any bias of the fit procedure is below a tenth of its own uncertainty. Its source is tested with an independent set of 2000 pseudo-experiments (linear moments),
+\methPullMeanProb; $\methSwapPullMeanChi$ and \methSwapPullMeanProb{} with the two halves exchanged): the means are
+compatible with zero, and any bias of the fit procedure is below a tenth of its own uncertainty. The bias expected from
+the nonlinearity of the ratio model is measured with an independent set of 2000 pseudo-experiments (linear moments),
 each fitted at the data yield and, with the same draw halved, at four times the yield: in the linear regime the two pulls
 are equal, so their difference isolates the bias from the nonlinearity of the ratio model. A curvature bias grows as
 $\sigma^2$, so in units of $\sigma$ it halves at four times the yield and the difference is half the bias at the data
 yield. For $\rhoz$ the difference is $\methFourYieldDiffRhoZeroplus\pm\methFourYieldDiffErrRhoZeroplus$ ($W^+$) and
 $\methFourYieldDiffRhoZerominus\pm\methFourYieldDiffErrRhoZerominus$ ($W^-$) in units of $\sigma$, so the curvature bias at
 the data yield is $\methFourYieldCurvRhoZeroplus$ and $\methFourYieldCurvRhoZerominus$: measurable with paired draws, but a
-few thousandths of $\sigma$, so the curvature of the ratio model does not cause the means above. In this
+few thousandths of $\sigma$, far below what the means above can resolve. In this
 independent set the mean pull of $\rhoz$ at the data yield is $\methFourYieldNomMeanRhoZeroplus$ ($W^+$) and
-$\methFourYieldNomMeanRhoZerominus$ ($W^-$), each $\pm\methAllFreePullErrplus$: the $W^-$ value above is not reproduced, and
-is consistent with a fluctuation among the 40 means.
+$\methFourYieldNomMeanRhoZerominus$ ($W^-$), each $\pm\methAllFreePullErrplus$.
 The same pseudo-experiments fitted with all eight parameters free (linear moments) give pulls with means between
 $\methAllFreePullMeanRhoZeroplus$ and $\methAllFreePullMeanReSminus$ ($\pm\methAllFreePullErrplus$) and widths between
 \methAllFreePullWidthRePMplus{} and \methAllFreePullWidthRhoZerominus{} for every parameter, $\Re S$ and $\Im S$ included:
 the fit that gives the odd-parameter results closes as well.
 \item \emph{Is the replica spread the same at the pseudo-data as at the pool?} The same pseudo-experiments fitted with template replicas and
-the total uncertainty, with the odd parameters fixed as in the measurement (Table~\ref{tab:methreplica}) give pull widths between \methToyTMinWidthLinearMomentsplus{} and \methToyTMaxWidthLearnedObservablesplus{} for every
-parameter of the linear moments, the binned fit and the learned observables. For the quadratic moments of the $W^-$ they are
-between \methToyTMinWidthQuadraticMomentsminus{} and \methToyTMaxWidthQuadraticMomentsminus: the template term,
-the spread of the replica fits of the pool, is far larger than the scatter of the pseudo-experiments' replica fits, so
-the total uncertainty is overestimated. With the two halves exchanged (test 3) the same
-widths are between \methSwapToyTMinWidthQuadraticMomentsminus{} and \methSwapToyTMaxWidthQuadraticMomentsminus. Their
-denominator contains the template uncertainty of the pool fit, and the exchange swaps both the templates and the pool,
-so the instability depends on which half plays which role. Its cause is a few replica fits of the pool far from the
-others: for the quadratic moments of the $W^-$, \methReplicaOutliersQuadraticMomentsminus{} of the 30 lie more than five
-robust standard deviations (1.4826 times the median absolute deviation) from the median, and the standard deviation of
-the replica fits is \methReplicaStdOverRobustQuadraticMomentsminus{} times their robust spread (\methReplicaStdOverRobustLinearMomentsminus{}
-for the linear moments, none of whose replica fits is an outlier). That these outliers are second minima of the
-ratio-model fit with 47 observables is an inference; a robust estimate of the template term, or fits started from
-several points, would remove the inflation.
-With all eight parameters free (linear moments) the same test gives pull widths between \methAllFreeReplicaWidthImSminus{} and \methAllFreeReplicaWidthImSplus{} for
-$\Re S$ and $\Im S$ and down to \methAllFreeReplicaWidthRhoZerominus{} for $\rhoz$ and $\Delta$, with means within about
+the total uncertainty, with the odd parameters fixed as in the measurement (Table~\ref{tab:methreplica}) give pull widths
+compatible with one for every parameter and method: between \methToyTMinWidthLinearMomentsplus{} and
+\methToyTMaxWidthLinearMomentsplus{} for the linear moments of the $W^+$, and between
+\methToyTMinWidthQuadraticMomentsminus{} and \methToyTMaxWidthQuadraticMomentsminus{} for the quadratic moments of the
+$W^-$ (\methSwapToyTMinWidthQuadraticMomentsminus{} to \methSwapToyTMaxWidthQuadraticMomentsminus{} with the two halves
+exchanged, test 3). The replica fits of the pool, whose spread is the template term, have no outliers: for the
+quadratic moments of the $W^-$, \methReplicaOutliersQuadraticMomentsminus{} of the 30 lie more than five robust
+standard deviations (1.4826 times the median absolute deviation) from the median, and the standard deviation of the
+replica fits is \methReplicaStdOverRobustQuadraticMomentsminus{} times their robust spread
+(\methReplicaStdOverRobustLinearMomentsminus{} for the linear moments). The quadratic moments leave out the four
+products of the scaled charge dipole with the energy dipole, which equal event by event the products of the charge
+dipole with the scaled energy dipole: with them the covariance of the observables is singular and the fit is decided
+by rounding, which in an earlier version of this test gave replica fits far from the others and an overestimated
+template term.
+With all eight parameters free (linear moments) the same test gives pull widths between \methAllFreeReplicaWidthReSminus{} and \methAllFreeReplicaWidthReSplus{} for
+$\Re S$ and $\Im S$ and down to \methAllFreeReplicaWidthDeltaminus{} for $\rhoz$ and $\Delta$, with means within about
 two tenths (whose uncertainty is $\methAllFreeReplicaMeanErrRhoZeroplus$, from the 30 shared replicas). The
 denominator of these pulls is the spread of the same replicas that the fits use, so the width is one by construction
 whenever that spread is the same at the pool and at the pseudo-data: the test checks that consistency, not the size of
@@ -198,8 +201,7 @@ density matrix, is fitted with the template response; its deviation from the tru
 $\sigma$ per $100\fbinv$ with its uncertainty from the pool and template statistics (Table~\ref{tab:methclosure},
 ``pool bias''). The deviations reach about two of their uncertainties for some parameters (for the linear moments
 $\methPoolBiasLinearMomentsRhoZeroplus\pm\methPoolBiasErrLinearMomentsRhoZeroplus$ for $\rhoz$ of the $W^+$). Exchanging
-the template half and the pool reverses the sign of each deviation and leaves its size nearly unchanged, for every method but the unstable
-quadratic moments of the $W^-$ (for the same parameter
+the template half and the pool reverses the sign of each deviation and leaves its size nearly unchanged, for every method (for the same parameter
 $\methSwapPoolBiasLinearMomentsRhoZeroplus$): the deviations are the statistical difference between the two halves, not a
 bias of the method. At the
 generated density matrix the two orders are opposite to first order by construction, so this test checks the
@@ -212,8 +214,7 @@ $W^+$ are all negative, by a fraction of a standard deviation, because the subsa
 pool, whose difference (test 3) moves them together.
 \end{enumerate}
 Tests 3 and 4 fit the even parameters with the odd ones fixed; the fit with all eight parameters free is tested in
-tests 1 and 2. The linear moments, the binned fit and the learned observables close in all four tests; the quadratic moments of the
-$W^-$ have a template term that is unstable in one of the two orders and are not considered further.
+tests 1 and 2. All four methods close in all four tests.
 
 \begin{table}[htbp]
 \centering
@@ -230,7 +231,7 @@ the pulls of the 20 subsamples of the pool over all five parameters.}
 \emph{Why the fit is not the linear solution.} The linearised form
 of Eq.~\eqref{eq:response}, $\bar g_k(1+\sum_j\varepsilon_j\xi_j)=c_k+\sum_jR_{kj}\xi_j$, has the measured means multiplying the
 acceptance term: their noise enters the design matrix and biases its solution by an amount that grows with the number of
-observables, which this closure test detects for the binned fit (119 observables) and the quadratic moments (47) when
+observables, which this closure test detects for the binned fit (119 observables) and the quadratic moments (43) when
 the linear solution is used. The fit is therefore the least-squares fit of the ratio model itself (Gauss--Newton from the
 linearised solution), unbiased in a toy test with 119 observables (\code{tests/test\_polar.py}), and the closure above is
 with it.

@@ -1065,8 +1065,25 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   components), so their covariance has condition number 1e17 and its inverse is rounding noise: the
   responses before and after the density-basis change differ by 1e-15, the other three methods are bit-identical,
   and the quadratic-moment pool biases move by up to 4.6σ (Im ρ₊₋ of W⁻: +3.41 → −1.19 in units of σ). The
-  committed quadratic-moment closure and replica numbers are therefore not reproducible (the σ table is). Fix
-  to do: a set of 43 independent products, then regenerate and reread the text on that method.
+  committed quadratic-moment closure and replica numbers are therefore not reproducible (the σ table is).
+  **Fixed** (2026-12-11): `make_methods.quadratic` leaves out the four sQdip × D products (43 observables), and
+  every method and charge draws from its own random stream (before, one stream for all, so that the 43 instead
+  of 47 normal numbers per toy moved the toys of every later method). Full-size jobs
+  `make_methods_20261211_065807` and `_065810` (`--swap`). Changes of the generated numbers, all explained by
+  these two changes: (i) quadratic moments of the W⁻: pull widths with replicas 0.28–0.68 → 0.97–1.01 (swap
+  0.98–1.02), pool-bias errors 1.8–4.8 → 1.1–1.2, replica outliers 3 → 0, std over robust spread 2.4 → 1.1; the
+  "second minima" inference of the note was wrong, the cause was the singular covariance; the note now says that
+  all four methods close and the item is dropped from the open points; (ii) every toy-based number of every
+  method (pull means and widths, pool-bias errors, replica-pull means) moves within its noise because of the
+  new streams; the central pool biases, the precisions σ and the control counts are unchanged (odd σ of the
+  quadratic moments by up to 3%); (iii) χ² of the 40 template-fit pull means 56/40 (p = 0.05, "marginal excess"
+  in the note) → 44/40 (p = 0.30), swap 34/40 (0.74): the excess was a fluctuation of the old stream, and the
+  sentences about it are rewritten; (iv) `numbers_methods_swap.tex` was stale (213 macros of 12-09) and is
+  replaced (336 macros).
+  Watched, not explained: over four independent 43-observable runs the 40 replica-pull means have rms 0.146,
+  0.124, 0.128, 0.118, against the quoted error of a mean of 0.10–0.13 (pooled ratio about 1.1); the largest
+  entries (0.39 ± 0.10 and 0.33 ± 0.11 in the first run) do not recur at the same place with another stream, so
+  there is no bias of one entry, but the error from 30 per-replica means may be 10% low.
 - **An EOS record overwritten by an empty file, and restored** (2026-12-11 06:08 to 06:26). A local run of a
   sub-agent with `VPOL_RECORDS` on the shared NFS directory was killed during `records.fetch`, which left an
   empty `TTsemi_tmpl9_r4_MPIoff_jets.npz` there; `submit_an.py` then staged it over the 134 MB EOS copy (it
