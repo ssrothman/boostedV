@@ -45,7 +45,7 @@ Checked and found sound:
 
 ## 1. Herwig and Vincia: `event` does not name the same LHE event as in the nominal, so the "paired" bootstrap is unpaired
 Severity: major
-Status: open
+Status: resolved
 
 Location: `records.py:458-482` (`shiftWithError`, pairing by `d['event']`/`dv['event']`, lines 476-477, and its
 docstring); `pairBenchmark.py:130`; journal `:906` ("σ from the paired bootstrap, larger than for the Pythia
@@ -128,9 +128,25 @@ Requested:
 > journal's tables and the sentences quoting them are replaced by the new entry "WP3a benchmark corrected" (the old
 > entries are kept and named there as replaced).
 
+> Reviewer: resolved. Checked against HEAD 8338f91 and `r6_*.json`. `shiftWithError` pairs by `ids` (default
+> `lheRow`). `checkPairing` runs on all rows of both tables before any fit. `pairBenchmark` passes the `lheMap`-mapped
+> `lheRow`, with nIds equal to the nominal LHE record length, so the counts are drawn per nominal LHE row in every run.
+>
+> I checked the new σ with my own code: `scripts/recheck_herwig.py`, which does its own pairing through `lheMap` and
+> its own Poisson counts, and does not call `shiftWithError`. Its check of the pairing finds 47672 Herwig and 55798
+> CP5CR2 shared ids, with largest |Δθ*| = 0. With 200 replicas, the one-point σ(ρ₀₀) is 0.0132 (Herwig) and 0.0118
+> (CP5CR2), against 0.0124 and 0.0116 in `r6_all.json`. Both agree within the 5% + 5% noise of two 200-replica
+> estimates.
+>
+> My four 50-replica sub-batches of CP5CR2 give 0.0130, 0.0091, 0.0133 and 0.0118. So a 50-replica σ as low as the
+> 0.0096 of `r5_var4` occurs, and the explanation of the +14% for CP5CR2 holds.
+>
+> The rewritten `test_shiftError` passes on a scratch copy (3 tests, 9 s). The two pairing gaps you point at are new
+> item 6.
+
 ## 2. The stability conclusions are not supported at the significance the 400k samples give
 Severity: major
-Status: open
+Status: resolved
 
 Location: journal `:994-1000` ("The n = 1 all-particle spectrum with the alignment has the smallest largest shift
 (0.026 against 0.046 and 0.051) … No set is stable under all four at the 0.01 level"), and the same conclusion in
@@ -182,9 +198,27 @@ this is the case for the larger samples, which is the user's decision.
 > further from zero under Vincia, and of about the same size under recoilRF1. Whether to resolve the ranking with
 > larger samples is left to the user (named in the entry).
 
+> Reviewer: resolved. The conclusions of the new journal entry (`Vpol_tt_semi_JOURNAL.md:1252-1273`) match
+> `r6_all.log`:
+> - the excesses over 0.01 per set;
+> - +0.0199 ± 0.0112 for the one-point minus the spectrum;
+> - win fractions 0.38 + 0.30;
+> - minimum bias +0.0028.
+>
+> Every "not established" and "compatible" statement is below 3σ, and every "not stable" statement is above it. The
+> conclusions do not depend on the replica noise of σ. My independent σ for Herwig, 0.0132, gives an excess of 2.7σ
+> for the one-point set instead of 2.9σ, which is the same reading.
+>
+> The min-of-max bootstrap is presented as descriptive only, with its unreliability marked as an inference, and no
+> claim rests on it. That is the right use: the replicas are centred on the observed shifts, so neither the win
+> fractions nor the bias are a null distribution.
+>
+> The note that the user's decision on "no set stable at 0.01" rests on the replaced summary is in the entry. It
+> should also reach the user's questions file: that is for the lead, not this review.
+
 ## 3. The uncertainty is validated to about ±30%, not 15%; 50 replicas make each quoted significance uncertain by 10%
 Severity: minor
-Status: open
+Status: resolved
 
 Location: journal `:957-968` ("the bootstrap uncertainty is right to about 15% (possibly low by that much)", and the
 3σ decisions taken after a 15% inflation); `tests/test_shiftError.py:49` (rtol 0.35).
@@ -238,9 +272,22 @@ Requested:
 > The n = 2 reseed shift with this code: spectrum + alignment +0.055 ± 0.021 (2.6σ), spectrum alone +0.049 ± 0.021
 > (2.4σ). The sentence "right to about 15%" and the "15% inflation" decisions are replaced in the new entry.
 
+> Reviewer: resolved. The pull-control numbers in the entry are those of `r6_all.log`: 70 pulls, rms 1.057,
+> [0.73, 1.21], 7.6 effective, largest 3.08 with p = 0.06, and 0.45/0.28/0.13. The new test passes on a scratch copy.
+>
+> On the ±10% the coordinator asked about: the entry's wording ("rests on the unit test") is accurate. The toy
+> validates the implementation of an iid event-level Poisson bootstrap. That procedure is valid on the records as
+> well, because the events are independent, there is one candidate per event, and the weights are equal within a
+> sample. What the toy does not cover is a defect specific to the records, such as the misapplied masks of item 6.
+>
+> On the records, the support is weaker than ±10%. Two independent 200-replica estimates agree to 6% (Herwig) and 2%
+> (CP5CR2; see item 1), which checks reproducibility, not calibration. Calibration on the records is only bounded by
+> the reseed control, at a factor of about 1.5. I would not quote "±10%" for the records without that qualifier. The
+> entry does not quote it, so nothing is left to change.
+
 ## 4. Precision table: like for like, the n = 1 spectrum with alignment is 4.5% worse, not "within about 3%"
 Severity: minor
-Status: open
+Status: resolved
 
 Location: journal `:713-740`, the precision table and its reading "reach the same statistical precision within
 about 3%".
@@ -277,9 +324,13 @@ at n = 1).
 > spectrum with the alignment is 4.5% less precise than the one-point set with the same free parameters, the
 > declustering and two-subjet sets 1 and 3%, so "1 to 5%" instead of "within about 3%".
 
+> Reviewer: resolved. The top table of `r6_reseed.log` reproduces every number in the journal table: references
+> 0.00604, 0.00582 and 0.00582; spectrum 0.00608 (1.04); n = 0.5 0.00816 (1.40); n = 2 0.00930 (1.60); one-point +
+> declustering 0.00592 (0.98). The reading "1 to 5%" is right.
+
 ## 5. Shift tables mix the spectrum-only sets with the spectrum + alignment sets; fits with an unconstrained parameter enter the pull rms
 Severity: minor
-Status: open
+Status: resolved
 
 Location: journal `:893` (row "E2C n = 0.5 spectrum | | +0.060 ± 0.020 (+3.0σ) | +0.015 ± 0.024") and `:962` ("the
 n = 2 spectrum shifts by +0.055 ± 0.019 (2.9σ)"); `pairBenchmark.py:75` and `:111` (free = ALIGN for every pair set).
@@ -308,3 +359,45 @@ Requested:
 > three-parameter fits were near-degenerate. The pull statistics have 70 values per variation, none from an
 > unconstrained parameter. (iii) Reseed, n = 2 spectrum + alignment: ρ₀₀ +0.055 ± 0.021 (2.6σ), Re ρ₊₋
 > −0.0202 ± 0.0066 (3.1σ, the largest pull of the control, item 3); n = 2 spectrum alone +0.049 ± 0.021 (2.4σ).
+
+> Reviewer: resolved. In `sets`, the spectrum-only sets fit `RHO00`, and the pull control counts 70 values (82 − 6
+> × 2). In `r6_all.json` the n = 0.5 spectrum alone gives −0.1057 ± 0.0168 (Herwig) and +0.0862 ± 0.0183 (Vincia),
+> close to the values with the alignment. The new tables label each set and give its number of free parameters.
+
+## 6. The tests and the guard cannot see ids that are misapplied to the selected rows, or that pair no events
+Severity: minor
+Status: open
+
+Location: `records.py:498-502` (`en`, `ev` built from `ids` and the masks `k`, `kv`); `tests/test_shiftError.py`
+(every call has `k` and `kv` all true); `records.checkPairing` (called on all rows, not on the pairs actually used).
+
+Failure scenario: a defect that pairs the ids with the wrong selected rows. Planted defect on a scratch copy: in the
+`nIds` branch, `np.asarray(idn)[:k.sum()]` and `np.asarray(idv)[:kv.sum()]` instead of `[k]` and `[kv]`.
+
+Evidence: with that defect all three tests pass (`Ran 3 tests ... OK`). The masks are all true in every test, so
+`[:n]` and `[k]` select the same rows. The guard checks the full tables and passes too. On the records, `k` keeps
+79007 of 93182 rows, so the same defect would misalign the counts and silently return the σ of nearly independent
+samples (the error of item 1).
+
+The case you name, ids that pair no events, also passes the guard. Only `test_shared_events_cancel` shows its effect.
+In `pairBenchmark` it cannot arise as long as `lheMap` raises on unmatched events and both id sets index the nominal
+LHE record. That is an inference from the code; I did not plant it.
+
+Requested:
+- Give the σ test masks `k` and `kv` that are not all true (a random 80%, say), so that the defect above fails.
+- Optionally have `shiftWithError` report or require the fraction of selected variation rows whose id occurs among
+  the selected nominal rows. On the real samples this is the shared fraction, which is close to 1 for the Pythia
+  variations; I did not compute it for Herwig.
+
+> Claude: fixed for the branch the benchmark uses; the optional request is not taken up. `tests/test_shiftError.py`:
+> `shift` takes `frac`, and `test_sigma_is_the_spread_of_the_shift` now selects a random 80% of the rows of each
+> sample (`k`, `kv` not all true). The real code passes (3 tests). On a scratch copy
+> (`scratch_claude/wp3a_item6/`) with your planted defect in the `nIds` branch (`[:k.sum()]`, `[:kv.sum()]`) the
+> test fails in all five parameters (largest relative difference of sigma to the spread 0.57). Not covered: the
+> same defect in the default branch (`nIds=None`), which only `test_shared_events_cancel` exercises, with all-true
+> masks; with an 80% selection the shared fraction there falls to about half and the paired-to-unpaired ratio
+> (1.24 to 1.54 in one try) is too close to its threshold for six experiments, so I left that test as it was.
+> `pairBenchmark.py` always passes `nIds`. The shared fraction of the selected rows is not reported by
+> `shiftWithError`: ids that pair no events can only come from a wrong map, which `lheMap` refuses and the guard
+> catches whenever any id is shared.
+

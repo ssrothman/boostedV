@@ -40,9 +40,11 @@ def samples(rng, nvar=1):
     return out[0][0], out[0][1], out[1:]
 
 
-def shift(d, g, dv, gv, ids, rng, **kw):
-    return rec.shiftWithError(d, np.ones(len(d['w']), bool), g, R0, dv, np.ones(len(dv['w']), bool), gv, ids=ids,
-                              rng=rng, **kw)
+def shift(d, g, dv, gv, ids, rng, frac=1.0, **kw):
+    # frac < 1 selects a part of the rows of each sample: ids applied to other rows than the selected ones do not pair
+    sel = np.random.default_rng(len(d['w']) + len(dv['w']))
+    k, kv = sel.random(len(d['w'])) < frac, sel.random(len(dv['w'])) < frac
+    return rec.shiftWithError(d, k, g[:, k], R0, dv, kv, gv[:, kv], ids=ids, rng=rng, **kw)
 
 
 class ShiftError(unittest.TestCase):
@@ -54,7 +56,7 @@ class ShiftError(unittest.TestCase):
             d, g, var = samples(rng, nvar=2)
             seed = int(rng.integers(1 << 30))
             r = [shift(d, g, dv, gv, (d['lheRow'], perm[dv['lheRow']]), np.random.default_rng(seed), nboot=40,
-                       nIds=N) for dv, gv, perm in var]
+                       nIds=N, frac=0.8) for dv, gv, perm in var]
             shifts.append(r[0][0])
             sig.append(r[0][1])
             diff.append(r[0][0] - r[1][0])

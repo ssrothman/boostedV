@@ -145,4 +145,10 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   the re-showers of plan WP3c (option-1 nominal for the samples that lack it) and the 4M scale-out of WP3a wait
   for this production; no shower production is submitted before the review. The plan will be
   `planning/Vpol_shower_production_plan.md`, its inputs `planning/shower_production/`.
+- (2026-12-11, correction to the basis of the user's decision "accept no set stable at 0.01") The substance review
+  of the benchmark (`reviews/20261211-wp3a-benchmark.md`) found the summary that decision rested on unsupported:
+  with the bootstrap paired by LHE event, the n = 1 spectrum with alignment is compatible with |shift| <= 0.01
+  under all four variations (largest excess 1.3 sigma), neither shown stable nor unstable at 400k events; no
+  ranking of the sets is established. Told to the user on 2026-12-11; the scale-out that decides it comes with
+  the shower production.
 
