@@ -175,4 +175,15 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   b as recoiler, Pythia 8.309 default) becomes the variation that measures the consistency with the full
   simulation, and recoil-to-W (`weightRF = 0`) a second variation. This replaces the decision of this morning
   (WP3c of the plan). Consequence: the existing `_r4` records are the nominal again; no note number changes.
+- (Claude, 2026-12-11) **Shower production plan restructured after the user's review** (fourth version; replies
+  inline in `planning/Vpol_shower_production_plan-human.md`). Decided by me, open to the user's correction, since
+  the review left the tier-1 list blank: tier 1 is 15 samples (Pythia nominal, reseed, recoil to b, recoil to W,
+  FSR ×½ and ×2 runs, CR1, CR2, early resonance decays, Monash; Vincia with its tune; Herwig nominal, dipole,
+  Plain reconnection with CH3 parameters, and Lund hadronisation after Herwig if its tune mapping is verified);
+  "0.01" is read as σ(shift) ≤ 0.0035, i.e. 12M passing events per row, reached in two steps (4M, then 12M);
+  hard process MadGraph LO + MadSpin with NNPDF3.1 NNLO and systematics weights, EFT weights by the standalone
+  matrix element on the same events (vibegraph not needed as generator); demoted rows to tier 3 as the review
+  says. Reason: the studies of `planning/shower_production/answers_*.md` and `powheg_pilot.md`.
+- (user, 2026-12-11) **"Lets test undecayed powheg + madspin"**: pilot launched (40 CPU-hours allowed), report to
+  come in `planning/shower_production/powheg_madspin_pilot.md`.
 
