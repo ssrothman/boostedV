@@ -1,8 +1,9 @@
 # Plan: one production of the shower variations (Vpol_tt_semi)
 
 Status: **fourth version, restructured after the user's review** (`Vpol_shower_production_plan-human.md`, replies
-inline there), with the tier-1 list as the user then fixed it (2026-12-11: CP5 up and down in, Vincia, Monash, the
-Herwig reconnection sample and Lund-after-Herwig to tier 2). Nothing is submitted before the user approves it.
+inline there), with the user's later decisions of 2026-12-11 (section 7). Design check of this version:
+`reviews/20261211-shower-production-plan-v4.md` (closed; the later decisions changed 3.1, 4.3, the format check
+of 4.5 and section 6). Nothing is submitted before the user approves it.
 Inputs: the catalogues `shower_production/pythia_vincia.md`, `herwig_others.md`, `published_practice.md`,
 `design_inputs.md`, and the studies the review asked for: `answers_pythia.md`, `answers_herwig.md`,
 `answers_hardprocess.md`, `powheg_pilot.md`. Numbers are from those files; [E] marks an estimate.
@@ -52,7 +53,7 @@ the nominal's settings including its weight controls, the stored content.
   decay-only pass.
 - **Weights**: with CMS's controls (oversampling 10, threshold factor 20) the FSR weights have N_eff/N of 0.66 (×½)
   and 0.90 (×2). They are a different variation from an explicit run (emissions below 2.4 GeV are not varied, and a
-  compensation term is on), so the explicit runs stay. Hadronisation weights work at ±1–3%, not at ±10%. PDF
+  compensation term is on); explicit runs are a tier-2 item that needs more thought (3.2). Hadronisation weights work at ±1–3%, not at ±10%. PDF
   variations come from MadGraph's systematics weights at generation, not from the shower.
 - **Pre-hadronisation partons** stored with the right selection reproduce a hadronisation-off run (193 of 200
   events identical): no separate sample.
@@ -66,17 +67,16 @@ the nominal's settings including its weight controls, the stored content.
 parton level. Tier **1**: the minimal set, proposed for production. Tier **2**: the expanded set, run after tier 1
 is read. Tier **3**: not run unless tiers 1 and 2 call for a spot check.
 
-### 3.1 Tier 1 (13 samples; list fixed by the user)
+### 3.1 Tier 1 (11 samples; list fixed by the user)
 | # | Sample | How | Why |
 |---|---|---|---|
 | P0 | Pythia 8.317, CP5, recoil-to-top: the nominal | — | carries all weights and the pre-hadronisation partons |
 | P1 | reseed | R | null control of the paired errors |
 | P2 | recoil to b (the CMS default) | R | consistency with the full simulation; measured +0.016 |
 | P3 | recoil to W (`weightRF = 0`) | R | the variation the Pythia authors suggest against recoil-to-top |
-| P4, P5 | FSR μ_R ×½, ×2 as explicit runs | R | vary the emissions below the weights' threshold too. Not symmetric: for CP5 the ×½ run also raises the shower cutoff from 0.535 to 1.07 GeV (emissions between are removed, not varied); the ×2 run keeps it |
-| P6, P7 | CR1 (QCD-inspired), CR2 (gluon move) | R | colour reconnection; CR2 measured −0.031 ± 0.012 at 400k |
-| P8 | early resonance decays on | R | the only setting in which reconnection touches the W decay products |
-| P9, P10 | CP5 up, down | R | the CMS underlying-event variation of the tune (MPI and reconnection range) |
+| P4, P5 | CR1 (QCD-inspired), CR2 (gluon move) | R | colour reconnection; CR2 measured −0.031 ± 0.012 at 400k |
+| P6 | early resonance decays on | R | the only setting in which reconnection touches the W decay products |
+| P7, P8 | CP5 up, down | R | the CMS underlying-event variation of the tune (MPI and reconnection range) |
 | H0 | Herwig 7.3.0, angular-ordered shower, default tune | R | alternative shower and cluster hadronisation |
 | H1 | Herwig dipole shower with its tune (`Dipole_AutoTunes_gss`) | R | second Herwig shower (its tune is a hybrid: 7.2 dipole tune on 7.3 clusters) |
 
@@ -84,10 +84,10 @@ Weights, at no extra sample:
 - in P0: FSR μ_R global (×½, ×1/√2, ×√2, ×2) and per branching (g→gg, q→qg, g→qq̄, x→xg) with the non-singular
   terms, ISR μ_R and non-singular terms (the 44 CMS groups); hadronisation weights at ±1–3% (stored; the flavour
   weights are biased with popcorn on and are flagged so);
-- in the LHE: the 7-point μ_R, μ_F scales and the PDF members (section 4.2); the 86 EFT hypotheses;
+- in the LHE: the 7-point μ_R, μ_F scales and the PDF members of three sets (section 4.2); the 86 EFT hypotheses;
 - in H0: Herwig's shower-scale weights if the reader passes pilot 5.3.
 
-### 3.2 Tier 2 (the expanded set, [E] 27 samples)
+### 3.2 Tier 2 (the expanded set, [E] 29 samples)
 | Sample | How | Note |
 |---|---|---|
 | early resonance decays with CR1, with CR2 | R | −0.6 and −1.3 charged particles in the W cone with the default and the gluon-move model |
@@ -95,6 +95,7 @@ Weights, at no extra sample:
 | Monash | R | alternative tune (FSR α_s, PDF, MPI, reconnection range; same hadronisation as CP5) |
 | Vincia with its default tune | R | alternative shower model |
 | matrix-element correction off in the W decay only | R | one diagnostic; the full on/off matrix is dropped |
+| FSR as explicit runs, [E] 2 samples: form to be decided before they run | R | deferred from tier 1 by the user. Thought needed first: μ_R ×½ also raises the shower cutoff from 0.535 to 1.07 GeV, so the pair is not symmetric; the two published cases with explicit FSR samples use α_s^FSR points 0.115/0.142 (ATLAS, 2502.18216) or μ_R ×√2 (ATLAS, 2511.23091), and the second retunes the b fragmentation at each point |
 | FSR α_s at the value jet data prefer (0.14) | R | overlaps FSR ×½; kept as the data-driven point |
 | g→qq̄ kernel option 1 | R | the one documented alternative (charge flow) |
 | Vincia with CP5 hadronisation | R | separates Vincia's shower from its tune |
@@ -111,7 +112,7 @@ Every entry of the catalogues and of the third version of this plan that is not 
 main ones, with the reason:
 
 From the review: ISR off and MPI off (cheap, and they cannot be emulated from stored labels, but the review
-doubts their use; decision 9); `phiPolAsym`; spin correlations in the Herwig shower; CP1–CP4; weights on MPI showers; Herwig evolution schemes; MPI and ISR settings beyond the ISR scale
+doubts their use); `phiPolAsym`; spin correlations in the Herwig shower; CP1–CP4; weights on MPI showers; Herwig evolution schemes; MPI and ISR settings beyond the ISR scale
 weights; ISR dampening (±0.1 charged particles); Monash and Vincia variations.
 From the studies: the shower cutoff (not coherent without a retune; Pythia and Herwig); FSR start scale in decays
 (no setting moves it); `recoilRFUseParents` (no effect); `forceResonance` (−0.13 ± 0.22); global recoil; toy
@@ -143,19 +144,23 @@ programs (on hold).
   180 GeV before the shower (27% of the events with pT(t) > 150 GeV pass).
 - **PDF**: generated with NNPDF3.1 NNLO (LHAPDF 325300, the CMS Run 3 set), with its 100 Hessian members and the
   two α_s members, and the 7-point scale variations, as MadGraph systematics weights (`use_syst`; they survive
-  MadSpin to 10⁻⁸). The existing LHE (NNPDF2.3 LO, no weights) is not reused.
+  MadSpin to 10⁻⁸). Also as weights (user, 2026-12-11): the NNPDF4.0 NNLO Hessian set with α_s members (331600)
+  and `PDF4LHC21_40_pdfas`, both in the CMS weight list; about 1 kB per LHE event and 3 ms per generated event
+  each [E]. The existing LHE (NNPDF2.3 LO, no weights) is not reused.
 - **EFT weights**: the 86 hypotheses by the standalone matrix element of the tt̄ decay chain (production and
   both decays; the zero-width argument holds because every diagram has both top propagators), on every
   event of the nominal's LHE (0.29 s per event; top width set to zero in the standalone, without which the ratios
   are off by up to 1.2×10⁻³). Limits of weights on showered SM events, stated with every EFT result: the rate
   carries a width factor for the operators in the decay (correctable per hypothesis) and the Breit–Wigner line
   shape of the top stays SM; the colour flow stays SM
-  (C_tG, and the colour-singlet four-quark operators in about 1% of the events at c = 1); the shower's
+  (C_tG: about 1% of the gg events get another flow at c = 1, a 4σ difference in the forward and backward bins
+  between a sample generated there and reweighted SM events; the colour-singlet four-quark operators: [E] about
+  1% of all events at c = 1); the shower's
   matrix-element corrections stay SM (order α_s of the operator's effect, not measured). Route A has no
   electroweak tt̄ production (0.07% of the rate, 0.1% boosted): the linear terms of the singlet four-quark
   operators are then evaluated on QCD-sampled events.
 - **Resolved category** (user, 2026-12-11: the full tier 1): a second LHE sample without the pT(t) cut and without
-  the W filter, otherwise the same settings, showered with the same 13 tier-1 cards and carrying the same
+  the W filter, otherwise the same settings, showered with the same 11 tier-1 cards and carrying the same
   weights (section 6).
 
 ### 4.3 Outputs
@@ -172,21 +177,28 @@ Per event, written by the C++ generator program, one file per job, on EOS (group
   pass and read back by every program, never counted: Herwig drops about one event in 2000 and reads the next),
   all weights with names, a momentum-conservation
   flag; per file: schema and code versions, settings file and hash, seed, LHE chunk.
-Herwig and Vincia through the same writer. Precision: float32 (11.8 kB per event; +3.4 kB for the partons of the
-nominal); quantised as in MiniAOD (4.5 kB) is the fallback (decision 4).
+Herwig and Vincia through the same writer. Precision (user, 2026-12-11: quantised): the particles are packed as
+in MiniAOD (pT relative 4.9×10⁻⁴, η step 1.8×10⁻⁴, φ step 9.6×10⁻⁵; 4.5 kB per event against 11.8 kB in
+float32). Kept in float32, since they are small: both truth levels, the weights, and the partons of the nominal
+(+3.4 kB per event there). The momentum-conservation flag is computed by the generator program before the
+packing. What the packing gives up, for good: checks at the 10⁻⁵ level on the particles (collinear-safety
+tests of a new estimator, correlators at angles below about 10⁻³).
 
 ### 4.4 Prediction
 - CMS recoil default minus nominal: +0.016 ± 0.004 in ρ₀₀. CR2: about −0.03. Herwig and the estimator
   dependence as in the corrected benchmark (journal, WP3a).
-- Charged particles within ΔR 0.8 of the W (nominal 22.5): FSR ×½ +1.26, early resonance decays −0.6.
+- Charged particles within ΔR 0.8 of the W (nominal 22.5): FSR ×½ weight +0.80, early resonance decays −0.6.
 - Unknown, to be measured: recoil to W in ρ₀₀, early resonance decays in ρ₀₀, CP5 up and down on the new nominal,
   the Herwig dipole shower with its tune.
 
 ### 4.5 Validation (each seen to fail on its planted defect before the production)
-- **Format.** Records made from the stored particles of 10k nominal events against today's records: columns agree
-  within 10⁻⁵ relative (absolute floor 10⁻⁶ of the column's scale); jets with a discrete difference are counted
-  against an independent float32 emulation. Planted defects: float16 momenta, a dropped particle class, an event
-  id offset by one.
+- **Format.** (a) Writer and reader: records made from the stored particles of 10k nominal events equal, within
+  10⁻⁶ relative, records made from the generator's double-precision particles packed in memory by an
+  independent implementation of the same packing. (b) Cost of the packing: the same records against today's
+  unpacked ones, column by column, with the jets that differ discretely (soft-drop membership, subjet labels,
+  the pT threshold) counted; the shift of every ρ parameter from the packing is quoted and must be below
+  0.001. Planted defects: an 8-bit mantissa (must fail b), a dropped particle class, an event id offset by
+  one.
 - **Pairing and truth.** `records.checkPairing` on every sample, with the hard-process angles read from each
   sample's own generator record. Planted defects: an id offset; a dropped event in the middle of a chunk. The
   after-shower truth, per program: the W equals the sum of its final decay products, the top equals its b, its W
@@ -234,7 +246,7 @@ Local runs or a few condor jobs each. The writer and format get a design check b
    weights) at 1M: ρ against LO with `singleW.py`, weight checks of 4.5, line order, CPU and size per event.
 2. **Format.** The known-answer test of 4.5; one pilot job per generator, read back in the coffea container.
 3. **Weights.** The nominal's weight groups listed and matched to names; N_eff/N per group on 400k; Herwig's
-   shower-scale weights against an explicit run (do they cover the t and W decay showers).
+   shower-scale weights against a small explicit run (do they cover the t and W decay showers).
 4. **Cards that have not run as they will** (before tier 2; none is in tier 1). Vincia with its default tune;
    Herwig Plain reconnection with CH3 parameters; the TheP8I tune mapping (unverified: `CRmode 1`, `CRlambdaForm` at its
    default, the paper's μ² mapped to `InvRadius`, the evolution scheme, which the paper does not state, and the
@@ -249,38 +261,34 @@ Local runs or a few condor jobs each. The writer and format get a design check b
 ## 6. Budget [E]
 Per event: Pythia 25 ms (nominal with weights 50, CR tunes 55), Vincia 335, Herwig 290–600 (dipole 1100), records
 25, EFT weights 290, LHE 40 plus the weights.
-| Item | Samples | CPU-hours | EOS, float32 (quantised) |
+| Item | Samples | CPU-hours | EOS, quantised |
 |---|---|---|---|
 | pilots | — | 150 | 20 GB scratch |
-| LHE, 4M passing, with weights; EFT weights | 1 | 80 + 320 | 10 GB |
-| tier 1, step 1 (4M): 11 Pythia, 2 Herwig | 13 | 400 + 1 550–1 900 | 0.63 TB (0.24 TB) |
-| records of step 1 | 13 | 360 | 0.14 TB |
-| boosted step 1, pilots included | | 2 900–3 200 | 0.8 TB (0.4 TB) |
-| resolved category, tier 1 at 4M inclusive (no pT(t) cut, no W filter), LHE, EFT weights and records included | 13 | 2 700–3 100 | 0.8 TB (0.4 TB) |
-| **step 1 total: both samples** | 26 | **5 600–6 300** | **1.6 TB (0.8 TB)** |
-| step 2, if to 12M: 8M more, per sample (boosted or resolved) | 13 | 5 400–6 100 | 1.5 TB (0.75 TB) |
-| tier 2 at 12M, boosted: 14 Pythia, 2 Vincia, 10 Herwig, 1 Powheg (with [E] 400–600 for the MadSpin decays of about 150M events; the running pilot measures it) | 27 | 16 000–27 000 | 4.8 TB (2.4 TB) |
-| further PDF weight sets (NNPDF4.0, PDF4LHC21), both samples | — | [E] 25 | [E] 20 GB |
+| LHE, 4M passing, with weights (three PDF sets); EFT weights | 1 | 90 + 320 | 20 GB |
+| tier 1, step 1 (4M): 9 Pythia, 2 Herwig | 11 | 340 + 1 550–1 900 | 0.21 TB |
+| records of step 1 | 11 | 310 | 0.12 TB |
+| boosted step 1, pilots included | | 2 800–3 100 | 0.35 TB |
+| resolved category, tier 1 at 4M inclusive (no pT(t) cut, no W filter), LHE, EFT weights and records included | 11 | 2 600–3 000 | 0.35 TB |
+| **step 1 total: both samples** | 22 | **5 400–6 100** | **0.7 TB** |
+| step 2, if to 12M: 8M more, per sample (boosted or resolved) | 11 | 5 200–5 900 | 0.7 TB |
+| tier 2 at 12M, boosted: 16 Pythia, 2 Vincia, 10 Herwig, 1 Powheg (with [E] 400–600 for the MadSpin decays of about 150M events; the running pilot measures it) | 29 | 16 500–27 500 | 2.5 TB |
 
-Herwig is about 60% of the tier-1 CPU (the dipole shower alone 1 200 CPU-hours per 4M). The error scale of the resolved category is not known (no estimator has been
-benchmarked there), so its event counts are placeholders equal to the boosted ones.
+Herwig is about 60% of the tier-1 CPU (the dipole shower alone 1 200 CPU-hours per 4M). The error scale of the
+resolved category is not known (no estimator has been benchmarked there), so its event counts are placeholders
+equal to the boosted ones. In float32 the particle files would be 2.6 times larger (step 1: 1.3 TB).
 Storage: the user EOS area is at 97.5% (50 GB free); the group area (`lpcpfnano`) had 13 TB free of 350. Step 1
-in float32 takes 1.6 TB of it. `eosquota` is checked before each step.
+takes 0.7 TB of it. `eosquota` is checked before each step.
 
 ## 7. Decisions that are the user's
-Settled by the user (2026-12-11): the tier-1 list (3.1); the hard process (MadGraph LO with MadSpin decays); 4M
-first, then scale up as the studies on it say; the full tier 1 on the resolved category; hadronisation reruns
-in tier 2; ISR off and MPI off in tier 3. Open:
-1. **FSR runs**: whether the explicit FSR runs (P4,
-   P5) stay next to the FSR weights, given that the ×½ run also raises the shower cutoff (3.1).
+Settled by the user (2026-12-11): the tier-1 list (3.1; explicit FSR runs deferred to tier 2); the hard process
+(MadGraph LO with MadSpin decays); 4M first, then scale up as the studies on it say; the full tier 1 on the
+resolved category; hadronisation reruns in tier 2; ISR off and MPI off in tier 3; quantised particles; NNPDF4.0
+and PDF4LHC21 as further weight sets. Open:
+1. **Approval of this plan**, after the user's review of this file and the pending pieces (the
+   Powheg-with-MadSpin pilot; the last number of `answers_hardprocess.md` §5).
 2. **NLO production**: a tier-2 sample or more, after the Powheg-with-MadSpin pilot.
-3. **PDF**: NNPDF3.1 NNLO (325300, the CMS Run 3 set) as the generation PDF with its members as weights; and
-   whether NNPDF4.0 (331100) and PDF4LHC21, which CMS also carries, are stored as further weight sets (about 1 kB
-   per LHE event each).
-4. **Content and precision**: float32 full events (1.6 TB for step 1) or quantised (0.8 TB);
-   partons in the nominal only.
-5. **Storage**: the group EOS area for these files.
-6. **Herwig bug**: whether to contact the Herwig authors; the note for the user is
+3. **Storage**: the group EOS area for these files.
+4. **Herwig bug**: whether to contact the Herwig authors; the note for the user is
    `shower_production/herwig_bug_note.md` (nothing has been sent).
 
 ## 8. Order of work

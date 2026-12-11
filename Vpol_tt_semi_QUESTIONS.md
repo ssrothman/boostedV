@@ -199,4 +199,12 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   nothing sent); (9) the Powheg pilot records on EOS may be deleted ("Sure go ahead and clean up"; done only
   after the Powheg-with-MadSpin pilot, which reads them, has reported). Still open with the user: the FSR runs
   in tier 1, the extra PDF weight sets, float32 or quantised.
+- (user, 2026-12-11) **"Does any of the published results use explicit FSR variations? If not we can defer those to
+  T2 (with a note that some more thought will be needed before we actually run them). Lets prefer to quantize the
+  outputs. Lets definitely include the extra PDF sets."** Answer on FSR: most results use the weights (CMS, ATLAS
+  Lund plane); two ATLAS results use explicit samples, neither in our ×½/×2 form (α_s^FSR 0.115/0.142 in
+  2502.18216; μ_R ×√2 with the b fragmentation retuned per point in 2511.23091). Decided by me on that basis,
+  open to the user's correction: the explicit FSR runs go to tier 2 with the note (the condition "if not" is not
+  literally met). Tier 1 is 11 samples. Particles quantised as in MiniAOD, truth, weights and the nominal's
+  partons in float32. NNPDF4.0 (331600) and PDF4LHC21 stored as weight sets.
 
