@@ -162,7 +162,8 @@ programs (on hold).
   (C_tG: about 1% of the gg events get another flow at c = 1, a 4σ difference in the forward and backward bins
   between a sample generated there and reweighted SM events; the colour-singlet four-quark operators: [E] about
   1% of all events at c = 1); the shower's
-  matrix-element corrections stay SM (order α_s of the operator's effect, not measured). Route A has no
+  matrix-element corrections stay SM (order α_s of the operator's effect, not measured; this holds for a sample
+  generated at a non-SM point too). Route A has no
   electroweak tt̄ production (0.07% of the rate, 0.1% boosted): the linear terms of the singlet four-quark
   operators are then evaluated on QCD-sampled events.
 - **Resolved category** (user, 2026-12-11: the full tier 1): a second LHE sample without the pT(t) cut and without
