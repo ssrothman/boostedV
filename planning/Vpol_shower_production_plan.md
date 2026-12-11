@@ -43,12 +43,19 @@ the nominal's settings including its weight controls, the stored content.
   wrong-helicity population. NLO production moves the kinematic-truth ρ₀₀ of the boosted W by −0.0026 ± 0.0004
   (up to half of it possibly from the different mass inputs): below the target at the hard-process level. The
   effect of the Powheg emission on the showered W jet is not judged. Per-event k-factors from Powheg for MadGraph events are not possible.
-- **Higher-order corrections to the decay are of the size of the target and in none of our hard processes**:
-  NNLO QCD moves F₀ from about 0.698 to 0.687 (quoted in arXiv:1005.5382 from Czarnecki, Körner and Piclum;
-  the original is being read). MadSpin, vibegraph and Powheg hvq all decay at tree level; the shower adds the
-  gluon emission of t → bWg. How much of the shift the showered events carry is being measured
-  (`shower_production/helicity_after_shower.md`, to come); it bears on what is called the truth, not on the
-  list of variations.
+- **Higher-order corrections to the decay are of the size of the target, in none of our hard processes, and not
+  supplied by the showers** (`shower_production/helicity_after_shower.md`). QCD lowers ρ₀₀ from 0.6978 by 0.0075
+  at NLO and 0.0023 more at NNLO (Czarnecki, Körner, Piclum, arXiv:1005.2625, m_t = 172.8 GeV); the leading
+  electroweak corrections add about −0.0016. Measured on the same events before and after the shower (leptonic
+  W): Pythia −0.0007 to −0.0010 (± 0.00005 on 4M; MadSpin events −0.00082 ± 0.00016), Herwig 7.3.0 angular-ordered
+  −0.00032 ± 0.00015, Herwig dipole −0.0087 ± 0.0002 (nearly independent of the radiation in the decay: the
+  dipole shower's reshuffling, mechanism not investigated). The simulated truth is therefore LO, about 0.010 above
+  the best prediction; whether to move it with a per-event weight in cos θ* is decision 6.
+- **The converter of the Herwig events read the wrong copies**: `vpolhepmc` took the W decay products and the top's
+  b and W at their hard-process momenta. Fixed (`movedPair`); the existing angular-ordered Herwig records
+  (`_r4_Herwig`, `_r4_herwigGeneral`, `_r4_herwigMaximum`) have wrong shower-level decay products, decay angles,
+  truth lepton (and with it the AK4 lepton removal and the selection); the dipole, Pythia and Vincia records are
+  read correctly. The production regenerates all Herwig samples with the fixed converter.
 - **EFT weights on shared LHE events work**: the MadGraph standalone of the SMEFTsim process reproduces vibegraph's
   exact weights to 6×10⁻⁸ and costs 0.29 s per event for the 86 hypotheses. vibegraph is not needed as the
   generator. Its duplicates and the doubled Herwig cross section are not bugs.
@@ -210,7 +217,11 @@ tests of a new estimator, correlators at angles below about 10⁻³).
   sample's own generator record. Planted defects: an id offset; a dropped event in the middle of a chunk. The
   after-shower truth, per program: the W equals the sum of its final decay products, the top equals its b, its W
   and the radiation of the decay, and with the shower off it equals the hard-process truth. Planted defect: the
-  first copy taken instead of the last.
+  first copy taken instead of the last. The W sum alone passed on the faulty Herwig converter, so in addition:
+  in events without hard radiation in the decay (m_bX < 5.5 GeV) cos θ* after the shower equals the
+  hard-process value to 10⁻⁵ (the old converter: up to 0.65), and the truth lepton is compared with the
+  final-state lepton. The Herwig dipole record fails "top = b + W + radiation" by 0.55 GeV by itself; its
+  tolerance is set in the pilot.
 - **Line order.** Every LHE file W-first; Herwig momentum flag 0 in the pilot. Planted defect: a b-first file
   (must be flagged at 1.6%).
 - **Lost events.** Events skipped or flagged in any sample are dropped from that sample and the nominal together,
@@ -304,6 +315,8 @@ and PDF4LHC21 as further weight sets. Open:
 3. **Storage**: the group EOS area for these files.
 5. **Herwig tune**: the 7.3.0 default tune in tier 1 with the CMS-like CH3 card in tier 2 (proposed), or the
    CMS-like card as the tier-1 Herwig (replies to the follow-ups in the review file).
+6. **Higher-order decay corrections**: leave the truth at LO and quote the known shift, or weight the events in
+   cos θ* to the NNLO fractions (a weight, so it can be stored and decided later; proposed: store it).
 4. **Herwig bug**: whether to contact the Herwig authors; the note for the user is
    `shower_production/herwig_bug_note.md` (nothing has been sent).
 

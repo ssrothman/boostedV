@@ -1302,4 +1302,26 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   decays. Every new LHE source is checked for its line order before Herwig. Not reported upstream (the user's
   decision). Open: the agent's reseed null test gave per-chunk pulls of rms 1.9 for its paired errors on the
   one-point moment; to be checked against `records.shiftWithError` (whose reseed control gave 1.06).
+- **Higher-order corrections to the W helicity fractions, and what the showers carry** (2026-12-11; sub-agent,
+  11.0 CPU-hours; `planning/shower_production/helicity_after_shower.md`, script `studies/vpol/showerHelicity.py`).
+  Literature (opened; claims index `top-decay-wtb`): ρ₀₀ 0.6978 at LO, −0.0075 at NLO, −0.0023 more at NNLO
+  (arXiv:1005.2625), about −0.0016 electroweak (our arithmetic on hep-ph/0209185). Measured, leptonic W, same
+  events after minus before the shower: Pythia CP5 −0.00095 ± 0.00005 (tmpl 4M), −0.00071 ± 0.00005 (incl 4M;
+  the 3.4σ difference is the phase space), −0.00082 ± 0.00016 (MadSpin 299k); Herwig 7.3.0 angular-ordered
+  −0.00032 ± 0.00015 (158k); Herwig dipole −0.0087 ± 0.0002 (3.4M, flat in the radiation of the decay,
+  mechanism not investigated). Pythia's shift comes from the 6% of events with m_bX ≥ 40 GeV and follows the
+  kinematic map (MEC off, recoil to b, Vincia within 0.0002; global recoil −0.0041). Checks: FSR in resonances
+  off gives |Δc| 10⁻⁷, first W copy gives 0. So no shower supplies the higher-order shift, and our truth is LO.
+  Open: MEC off minus nominal +0.00016 ± 0.00007 (2.3σ), not investigated.
+- **Bug in `vpolhepmc` (Herwig converter), fixed in the source** (2026-12-11, same note §6). It read the W decay
+  products and the top's b and W at the vertex where Herwig keeps their hard-process momenta; Herwig's moved
+  copies are the next same-id copies (`movedPair`, with a sum check and the old boost as fallback). On the r4
+  angular-ordered records the lepton differs in 84% of events (median 1.1 GeV), top − (b + W) is 32–35 GeV, and
+  ρ₀₀ after minus before the shower is −0.0208 instead of −0.00032. Affected: `TTsemi_tmpl0..9_r4_Herwig`,
+  `_r4_herwigGeneral`, `_r4_herwigMaximum` (shower-level decay products and angles, the truth lepton and with it
+  the AK4 lepton removal and `Event.lep`, `dRb`, `contained`); not the dipole, Pythia or Vincia records, nor AK8
+  jets and particles. **This supersedes "Herwig truth fixed" above**; the Herwig rows of the recoil table are
+  wrong and every angular-ordered Herwig shift in the note is suspect through the selection (lepton cut flips in
+  2%, b acceptance in 3.5–7.5% of 200 events) until regenerated. Records not regenerated (970–2 000 CPU-hours of
+  Herwig; the user's decision, or the tier-1 production with the fixed converter).
 

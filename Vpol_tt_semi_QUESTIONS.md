@@ -235,4 +235,9 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   (cross terms of all 23 coefficients), and at what CPU and size, is being established in
   `planning/shower_production/vibegraph_checks.md`. "Cheap" is not quantified by the user: I will state the
   measured cost with the plan update and apply it only if it is a small fraction of the step-1 budget.
+- **Open (2026-12-11), Herwig converter bug**: the existing angular-ordered Herwig records are wrong at shower
+  level (journal). Regenerate them now (970–2 000 CPU-hours; 320–670 for the nominal alone), or let the tier-1
+  production replace them and mark the Herwig numbers of the note as suspect until then (proposed)?
+- **Open (2026-12-11), higher-order decay corrections**: truth stays LO with the −0.010 shift quoted, or a stored
+  per-event weight in cos θ* to the NNLO fractions (proposed: store the weight, decide its use later)?
 

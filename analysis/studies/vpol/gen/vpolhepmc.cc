@@ -1,8 +1,10 @@
 // Converts HepMC2-ASCII events (e.g. Herwig 7 showering an LHE file) into the Vpol generator-level ntuple
-// (vpolntuple.h): truth W/Z (last copy, with its two decay products moved with it: followMother) and tops, and the jets of all visible final-state
+// (vpolntuple.h): truth W/Z (last copy, with its two decay products as Herwig moved them: movedPair) and tops (with
+// the moved b and W), and the jets of all visible final-state
 // particles with their subjet labels, every visible final-state particle, the weakly decaying B hadrons and the AK4 jets
 // (as vpolgen). Hard photons and other hard partons are not identified (kind 2 and 4 are absent).
 // Environment: LCG_109 view (build.sh). Usage: vpolhepmc <in.hepmc> <out.root> <sigma_pb>
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -36,9 +38,28 @@ bool hasSelfChild(const HepMC3::ConstGenParticlePtr &p) {
   return false;
 }
 
-// Herwig writes a boson's decay products with their hard-process momenta, also after shower recoil has moved the boson;
-// they are moved with it by the single boost that takes their sum onto the boson, the convention of Pythia
-// (RotBstMatrix::bst(p_hard, p_recoiled) for resonance decay products) and of Herwig's own final state.
+// Herwig writes a resonance's decay products with their hard-process momenta at its end vertex and the momenta it
+// actually uses (moved with the recoiled resonance) on their next copy of the same id. movedPair sets pa, pb to those
+// copies and returns true when both exist and sum to the mother (else a later copy may be a showered one).
+bool movedPair(const vpol::P4 &mother, const HepMC3::ConstGenParticlePtr &a, const HepMC3::ConstGenParticlePtr &b,
+               vpol::P4 &pa, vpol::P4 &pb) {
+  auto next = [](const HepMC3::ConstGenParticlePtr &p) {
+    HepMC3::ConstGenParticlePtr c1;
+    int n = 0;
+    if (p->end_vertex())
+      for (const auto &c : p->end_vertex()->particles_out())
+        if (c->pid() == p->pid()) c1 = c, ++n;
+    return n == 1 ? c1 : HepMC3::ConstGenParticlePtr();
+  };
+  auto ma = next(a), mb = next(b);
+  if (!ma || !mb) return false;
+  pa = p4(ma), pb = p4(mb);
+  double d = std::max({std::abs(pa.px + pb.px - mother.px), std::abs(pa.py + pb.py - mother.py),
+                       std::abs(pa.pz + pb.pz - mother.pz), std::abs(pa.e + pb.e - mother.e)});
+  return d < 1e-4 * mother.e;
+}
+
+// Fallback without moved copies: the single boost that takes the pair's sum onto the boson.
 void followMother(const vpol::P4 &mother, vpol::P4 &a, vpol::P4 &b) {
   Pythia8::Vec4 va(a.px, a.py, a.pz, a.e), vb(b.px, b.py, b.pz, b.e), m(mother.px, mother.py, mother.pz, mother.e);
   Pythia8::RotBstMatrix M;
@@ -61,7 +82,10 @@ void fillTruth(const HepMC3::GenEvent &ev, vpol::Truth &t) {
         if (std::abs(k->pid()) == 5) b = k;
         if (std::abs(k->pid()) == 24) w = k;
       }
-      if (b && w)
+      vpol::P4 pb, pw;
+      if (b && w && movedPair(p4(p), b, w, pb, pw))
+        t.add(p->pid(), 3, p4(p), b->pid(), pb, w->pid(), pw);
+      else if (b && w)
         t.add(p->pid(), 3, p4(p), b->pid(), p4(b), w->pid(), p4(w));
       else
         t.add(p->pid(), 3, p4(p), 0, {}, 0, {});
@@ -70,8 +94,11 @@ void fillTruth(const HepMC3::GenEvent &ev, vpol::Truth &t) {
     if (kids.size() != 2 || kids[0]->pid() * kids[1]->pid() >= 0) continue;
     const auto &f = kids[0]->pid() > 0 ? kids[0] : kids[1];
     const auto &fb = kids[0]->pid() > 0 ? kids[1] : kids[0];
-    vpol::P4 pf = p4(f), pfb = p4(fb);
-    followMother(p4(p), pf, pfb);
+    vpol::P4 pf, pfb;
+    if (!movedPair(p4(p), f, fb, pf, pfb)) {
+      pf = p4(f), pfb = p4(fb);
+      followMother(p4(p), pf, pfb);
+    }
     t.add(p->pid(), isQuark(f->pid()) ? 0 : 1, p4(p), f->pid(), pf, fb->pid(), pfb);
   }
 }
