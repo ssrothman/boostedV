@@ -869,4 +869,36 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   (at q = 3843) at the far points, where SLSQP stopped short. The job is now dominated by the record loading
   (14.8 CPU-min in total against 22.3, 5.5 GB). Herwig pair records: group 1 removed at 2 h CPU (typical 41
   min) and resubmitted.
+- **Uncertainty of the variation shifts** (2026-12-10; `records.shiftWithError`, used by `pairBenchmark.py`).
+  Definition: the spread of the shift over 50 Poisson bootstrap replicas in which an LHE event has the same count
+  in the nominal and in the variation (they are showered from the same events), the response not resampled.
+  Test (`tests/test_shiftError.py`): the quoted σ against the spread of the shift over 40 pseudo-experiments, and
+  a larger σ when the pairing is destroyed; fails with the nominal not resampled and with independent counts.
+  Control on the records: the reseed variation (same physics; one-point and two-subjet sets, 20 fitted
+  parameters) has pulls of rms 0.81, none above 3. First version drew one count per event number (they run to
+  7e7 for 294k events) and did not finish in 55 minutes; now dense indices. Shifts of ρ₀₀ with σ (400k samples,
+  `scratch_claude/bench/r5_var3.json`; this replaces the table of the entry above, same central values):
+
+  | estimator set | reseed | recoilRF1 | CP5CR2 |
+  |---|---|---|---|
+  | one-point, jet axis (nominal) | +0.007 ± 0.012 | +0.020 ± 0.014 | −0.031 ± 0.012 (−2.7σ) |
+  | one-point, finite-boost form | +0.007 ± 0.013 | +0.036 ± 0.015 (+2.4σ) | −0.111 ± 0.012 (−9.4σ) |
+  | one-point, charged only | +0.010 ± 0.014 | +0.024 ± 0.015 | −0.030 ± 0.014 (−2.1σ) |
+  | two subjets as axes | +0.021 ± 0.012 | +0.008 ± 0.012 | −0.006 ± 0.013 |
+  | declustering, pair frame | | −0.008 ± 0.012 | +0.004 ± 0.013 |
+  | declustering, soft-drop constituents | | −0.009 ± 0.011 | −0.001 ± 0.013 |
+  | pair moments n = 1 | | −0.062 ± 0.014 (−4.4σ) | +0.020 ± 0.015 |
+  | E2C n = 1 spectrum + alignment | | −0.018 ± 0.013 | +0.009 ± 0.011 |
+  | E2C n = 1 charged, spectrum + alignment | | +0.025 ± 0.020 | +0.006 ± 0.018 |
+  | E2C n = 0.5 spectrum | | +0.060 ± 0.020 (+3.0σ) | +0.015 ± 0.024 |
+  | E2C n = 2 spectrum + alignment | | +0.016 ± 0.024 | +0.008 ± 0.024 |
+  | one-point nominal + E2C n = 1 spectrum | | +0.004 ± 0.013 | −0.017 ± 0.011 |
+
+  Over all sets and parameters the pulls have rms 1.27 (recoilRF1, 82 values, 2 above 3) and 1.66 (CP5CR2, 82
+  values, 3 above 3). Reading: the declustering sets and the n = 1 spectrum with the alignment show no shift
+  beyond 1.4σ (resolution 0.011 to 0.013) under either variation; the pair moments move under the recoil
+  variation; the one-point forms move under colour reconnection, the finite-boost form by 0.11 and the nominal
+  one by 0.031 (2.7σ: a deviation, not agreement; the 4M table of the note has the nominal one at the same size).
+  Herwig and Vincia pair records are needed before a conclusion; the 400k samples resolve shifts of 0.03, so the
+  4M scale is not needed for the shifts seen so far.
 
