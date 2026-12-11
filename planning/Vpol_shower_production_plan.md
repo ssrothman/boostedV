@@ -1,6 +1,6 @@
 # Plan: one production of all shower variations (Vpol_tt_semi)
 
-Status: **proposal for the user's review** (requested 2026-12-11), second version after the design check
+Status: **proposal for the user's review** (requested 2026-12-11), third version after two rounds of the design check
 `reviews/20261211-shower-production-plan.md`. Nothing is submitted before the user approves it.
 Inputs, each with its sources: `shower_production/pythia_vincia.md` (108 entries; rows cited as A1…K4),
 `shower_production/herwig_others.md` (about 85), `shower_production/published_practice.md` (30 sources),
@@ -188,25 +188,31 @@ the `tmpl` samples), so that every showered event counts in the boosted analysis
 argument does not hold. Route B costs [E] 560 CPU-hours per 4M passing events and 3 400 for 24M, about a tenth of
 the production (Herwig dominates). What it buys: exact EFT weights on the events every variation shares, so that
 any shower variation can be studied at any EFT point. What it costs in physics: electroweak production is in the
-sample, colour flow, top width and the shower's matrix-element corrections stay SM under the weights (conditions
-(a)–(e) of `design_inputs.md` §4.2; they affect the four-quark and electroweak-production operators most, not the
-Wtb-vertex operators), and its decay angles are verified ten times less precisely than MadSpin's will be. The
+sample, and colour flow, top width and the shower's matrix-element corrections stay SM under the weights
+(conditions (a)–(e) of `design_inputs.md` §4.2). Of these, the SM colour flow affects the colour-octet and
+four-quark operators; the SM top width and the SM vertex in Pythia's correction of t → bWg affect the Wtb-vertex
+operators (C_tW on the first emission in the decay, the radiation nearest the W jet). Its decay angles are verified
+3–4 times less precisely in σ than MadSpin's will be at 6M (ρ₀₀ ± 0.0014 against about ± 0.0005 per charge). The
 alternative of reweighting route A's events with MadGraph's reweight module is **unsupported**: nothing in the
 inputs measures it, its CPU is unknown, and whether it reweights the MadSpin decays (where the Wtb operators act)
 is not established. It is kept only as a pilot (5.6) with checks that can fail.
 
-Recommendation: decide between A and B after pilots 5.1 and 5.6. B if vibegraph can be run QCD-only (or the
-electroweak part is shown negligible for ρ), its decay angles hold at the 6M-equivalent precision, and the
-duplicates are understood; otherwise A, with a dedicated vibegraph sample showered with the nominal and the largest
-variations for the EFT studies. C is the user's call (decision 2): it is the only route that matches the full
-simulation's hard process, and the only one with unknown feasibility.
+Recommendation: decide between A and B after pilots 5.1 and 5.6. Route B keeps electroweak production: dropping
+it with coupling orders on the process (`QCD=2 QED=0`) silently removes C_tG and the four-quark operators from the
+weights. B if the electroweak part is shown negligible for ρ and the W-jet observables at the SM point (or removed
+from the SM amplitudes only, with the check of pilot 5.1 that the operators survive), its decay angles hold at the
+6M-equivalent precision, and the duplicates are understood; otherwise A, with a dedicated vibegraph sample showered with the nominal and the largest
+variations for the EFT studies (budgeted in section 6). C is the user's call (decision 2): it is the only route
+that matches the full simulation's hard process, and the only one with unknown feasibility; with 7.3% of its
+events passing the W cut it needs about 55M LHE events for stage 1 and 330M with stage 2.
 
 The resolved category needs events below the W cut: a second, inclusive LHE sample. Which variations are showered
 on it is decision 7.
 
 ### 4.3 Outputs
 Per event, written by the C++ generator program, one file per job, on EOS (group area):
-- all final-state particles (momentum, PDG id), and per particle the index of its string or cluster and of the
+- all final-state particles (momentum, PDG id, production vertex, flags for a b-hadron, c-hadron or τ ancestor),
+  and per particle the index of its string or cluster and of the
   parton system behind it (W, b, top radiation, ISR, MPI): labels come from the partons, not invented per hadron
   (an OR over a string gives "ISR" to 75% of the particles);
 - partons just before hadronisation with colours, and the junction list;
@@ -234,9 +240,11 @@ observable that needs the shower history beyond partons and string indices.
 
 ### 4.5 Validation (each seen to fail on its planted defect before the production)
 - **Format.** Records made from the stored float32 particles of 10k nominal events against today's records
-  (double-precision particles): continuous columns agree to 10⁻⁵ relative; the fraction of jets with a discrete
-  difference (soft-drop membership, subjet labels, the pT threshold) is below a bound derived from the float32
-  step in the pilot and stated before the comparison. Planted defects: float16 momenta (must exceed both bounds),
+  (double-precision particles): jets with a discrete difference (soft-drop membership, subjet labels, the pT threshold) are counted and
+  left out of the continuous comparison; for the others each column agrees within 10⁻⁵ relative or an absolute
+  floor of 10⁻⁶ of the column's scale (angles, signed moments near zero). The allowed fraction of discrete
+  differences comes from an independent emulation, fixed before the comparison: today's double-precision
+  particles rounded to float32 inside `vpolgen` and run through the present record code. Planted defects: float16 momenta (must exceed both bounds),
   a dropped particle class, an event id offset by one.
 - **Pairing.** `records.checkPairing` on every variation, with the angles of each sample read from its own
   generator record (never joined through the LHE id, or the guard compares a record with itself). Planted defect:
@@ -247,8 +255,10 @@ observable that needs the shower history beyond partons and string indices.
 - **Weights.** The stored weights have CMS's definition (compensation term on, branchings below the threshold not
   varied); the explicit ×½ and ×2 runs are separate variations with their own definition and are not expected to
   agree with them. The machinery is tested in a matched pilot (5.3): weights with the compensation term off and
-  the threshold at its minimum against the explicit run, tolerance half the target δ, on a sample large enough
-  to resolve it; a weight with N_eff/N below 0.1 is declared unusable whatever the comparison says. Planted
+  the threshold at its minimum against the explicit run, at 4M events, on the high-statistics distributions the
+  variation moves most (W-jet mass, constituent multiplicity, bins of the one-point energy flow), in units of
+  their MC error (χ² probability above 1%); at this size ρ₀₀ itself closes only to about 0.012, which is stated
+  with the result; a weight with N_eff/N below 0.1 is declared unusable whatever the comparison says. Planted
   defect: the weight of another group.
 - **Null.** The reseed sample, by LHE chunk: the pulls of the per-chunk shifts (40 chunks per 400k) have width 1
   within its uncertainty. Planted defect: an unpaired bootstrap.
@@ -260,20 +270,28 @@ observable that needs the shower history beyond partons and string indices.
 reader in `analysis/studies/vpol/` (library, tested), a per-event time limit in the generator programs (four chunks
 hung deterministically in past productions), the Herwig weight reader.
 
-### 4.7 Stages and the pruning rule
-Event counts are events passing the hard-process W cut. Target δ: the size of ρ₀₀ shift to be bounded (decision 5;
+### 4.7 Stages, and what each can claim
+Event counts are events passing the hard-process W cut. Target δ: the size of a ρ₀₀ shift to be bounded (decision 5;
 0.005 below is an example, against a statistical precision of 0.006–0.009 per 100 fb⁻¹).
 - **Stage 1**: the nominal and every tier-1 variation at 4M (σ 0.004 Pythia, [E] 0.006 Herwig and Vincia). It
-  ranks; it does not clear anything: at 4M no variation can be shown to be below 0.005, and a true shift of 0.008
-  would pass a 3σ test only 16% of the time.
-- **Stage 2**: to 24M (σ 0.0016 Pythia, [E] 0.0025 Herwig and Vincia, i.e. bounds of about 0.005 and 0.0075).
-  Extended: the standard set whatever stage 1 shows (FSR, the three recoil options, CR1, CR2, early resonance
-  decays, CP5 up/down, hadronisation parameters, the Herwig reference, Vincia), and every other variation whose
-  stage-1 upper bound |shift| + 2σ exceeds 2δ. A variation not extended is reported with its stage-1 value and
-  bound, and enters no quadrature sum: only variations at stage-2 size enter a systematic total.
-- Stage-2 shifts are quoted from the stage-2 events alone (20M), so that the selection on stage-1 events does not
-  bias them.
-- **Stage 3**, if the measurement needs it: selected variations beyond 24M.
+  ranks; it clears nothing at δ = 0.005: no variation can be shown to be below 0.005 at 4M, and a true shift of
+  0.008 would pass a 3σ test only 16% of the time. A variation left at stage 1 is bounded at about 0.012 (Pythia)
+  or 0.018 (Herwig, Vincia) and no better.
+- **Stage 2**: a fixed envelope, extended by 20M events each: a core set named in advance (FSR ×½ and ×2 as
+  explicit runs, FSR α_s 0.14, recoil to top and to W, CR1, CR2, early resonance decays, CP5 up and down, reseed;
+  Vincia with its tune; the Herwig reference, the Herwig 7.3 default and the dipole shower) plus the two Pythia
+  rows that rank highest in |shift| at stage 1. Stage-2 shifts are quoted from the 20M stage-2 events alone
+  (σ 0.0018 Pythia, [E] 0.0027 Herwig and Vincia: bounds of about 0.0054 and 0.008), so that the ranking on
+  stage-1 events does not bias them.
+- Only variations at stage-2 size enter a systematic total. Next to that total the note quotes, for the variations
+  left at stage 1, each value with its bound and the quadrature sum of their σ ([E] about 0.024 for 36 Pythia rows
+  and 0.03 for 27 Herwig and Vincia rows): what is not controlled is shown, not dropped.
+- **Why not "extend everything that is not cleared"**: under the rule |shift| + 2σ > 2δ with δ = 0.005, every
+  Herwig and Vincia row and about two thirds of the Pythia rows are extended whatever their true shift, and stage 2
+  costs [E] 66 000–111 000 CPU-hours and 20 TB (float32). That is the price of bounding every listed variation at
+  0.01; it is offered in decision 5, not proposed. Pilot 5.8 measures whether Herwig-against-Herwig shifts (same
+  program) have a smaller σ than Herwig against Pythia, which would cheapen the Herwig rows.
+- **Stage 3**, if the measurement needs it: further rows extended in order of their stage-1 rank.
 Extensions add files; no file of an earlier stage is rewritten.
 
 ## 5. Pilot programme before any production job
@@ -283,7 +301,9 @@ the writer is written.
    and more than 3σ from the MadEvent value −0.0020 (σ ≈ 0.0002 at 6M); anything else is "not established" and
    route A is not chosen on it. The production configuration itself (semileptonic-only decays, pT(t) cut, W filter)
    is checked against the LO ρ at 1M before use. Helicities in the LHE (for the Vincia helicity shower).
-   vibegraph: QCD-only running, duplicates, decay angles at higher precision. Powheg hvq gridpack: does it run,
+   vibegraph: duplicates; decay angles at higher precision; ρ and the W-jet kinematics with and without the SM
+   electroweak production; if a QCD-only SM is used, C_tG and one four-quark operator must still move σ and m_tt̄
+   as the known formulas say (planted defect: the plain `QCD=2 QED=0` process must fail this). Powheg hvq gridpack: does it run,
    time per event, decay angles (if the user wants route C considered).
 2. **Herwig.** The 10k momentum-conservation test on 7.3.0p1 *and* 7.2.3p2: flagged fraction, and W-jet mass and
    energy flow of flagged against unflagged events. Stable-particle fix verified. The 7.2.3p2 chain (LCG_106, ROOT
@@ -292,9 +312,10 @@ the writer is written.
 3. **Weights.** The matched closure of 4.5 for Pythia FSR; hadronisation weights with the documented diagnostics;
    whether cNS weights act on matrix-element-corrected emissions; CPU of each family; whether Herwig's "Hard"
    weights cover the t and W decay showers (explicit run against weight).
-4. **Nominal.** Pythia 8.309 with the CMS card against our 8.317 nominal on the same 4M LHE events (60 CPU-hours),
-   with `listChanged()` of both; rule: if any ρ parameter differs by more than δ at 3σ, the nominal is revisited
-   with the user before production. `recoilToColoured` is a no-op in 8.317 (two seeded runs); the three recoil
+4. **Nominal.** Pythia 8.309 with the CMS card against our 8.317 nominal on the same 24M LHE events (new
+   `tmpl`-like LHE; about 350 CPU-hours in all), with `listChanged()` of both; rule: if |Δ| + 2σ exceeds δ for any
+   ρ parameter (σ ≈ 0.0016), the nominal is revisited with the user before production. At 4M the version could be
+   cleared only to about 0.012. `recoilToColoured` is a no-op in 8.317 (two seeded runs); the three recoil
    options differ as documented.
 5. **Physics checks that decide rows.** Whether Pythia's W → q q′ g correction uses the W polarisation (polarised
    W samples, corrections on and off); cards that have never run (early resonance decays with CR1/CR2, TheP8I,
@@ -306,24 +327,28 @@ the writer is written.
 7. **Format.** The known-answer test of 4.5; re-hadronisation of 1k stored nominal events with the same settings
    against the original hadron level; the time limit; one pilot job per generator whose output is read back.
 8. **Error scale on the new LHE.** Nominal and reseed at 400k on the production LHE: the shift uncertainty per
-   event against the 0.004-at-4M assumption, before the event counts are fixed.
+   event against the 0.004-at-4M assumption, before the event counts are fixed; and the same for a Herwig variation against the
+   Herwig reference (item 4.7).
 
 ## 6. Budget [E]
-Per event: Pythia 25 ms (nominal with weights 50), CR tunes 45–60, Vincia 335, Herwig 290–600, records 25.
+Per event: Pythia 25 ms (nominal with weights 50; weights on MPI showers 245), CR tunes 45–60, Vincia 335, Herwig
+290–600, records 25. Tier-1 samples before pruning: 48 Pythia, 5 Vincia, 30 Herwig (the rows of 3.6 give 28–33).
 | Stage | Samples | CPU-hours | EOS, float32 (quantised) |
 |---|---|---|---|
-| pilots (incl. the 8.309 comparison) | — | 250 | 50 GB scratch |
+| pilots (incl. the 24M version comparison and the 4M weight closure) | — | 700 | 0.1 TB scratch |
 | LHE for stage 1: route A 15M semileptonic / route B 4.8M | 1 | 50 / 560 | 20 GB |
-| stage 1 at 4M: 48 Pythia, 5 Vincia, 26 Herwig | 79 | 1 600 + 1 900 + 8 300–17 400 | 4.7 TB (1.9 TB) |
-| records of stage 1 | 79 | 2 200 | 0.9 TB |
+| stage 1 at 4M: 48 Pythia, 5 Vincia, 30 Herwig | 83 | 1 850 + 1 900 + 9 700–20 000 | 5.0 TB (2.0 TB) |
+| records of stage 1 | 83 | 2 300 | 0.9 TB |
 | LHE for stage 2 (20M more): A 75M / B 24M | 1 | 210 / 2 800 | 100 GB |
 | stage 2: nominal + 12 Pythia, 1 Vincia, 3 Herwig, 20M each | 17 | 2 100 + 1 900 + 4 800–10 000 | 5.1 TB (2.0 TB) |
 | records of stage 2 | 17 | 2 400 | 0.9 TB |
-Totals: stage 1 about 14 000–23 000 CPU-hours and 5.6 TB (2.8 TB quantised); with stage 2 about 25 000–42 000
-CPU-hours and 11.7 TB (5.8 TB quantised). Herwig is 60–75% of the stage-1 CPU: each Herwig row dropped saves
-320–670 CPU-hours. The inclusive sample for the resolved category is not in the table (decision 7).
+| only with route A: vibegraph sample of 4M for the EFT studies, nominal + 5 Pythia variations | 6 | 560 + 170 | 0.4 TB |
+Totals: stage 1 about 16 000–26 000 CPU-hours and 5.9 TB (2.9 TB quantised); with stage 2 about 27 000–43 000
+CPU-hours and 12 TB (5.9 TB quantised). Herwig is 60–75% of the stage-1 CPU: each Herwig row dropped saves
+320–670 CPU-hours. Not in the table: the inclusive sample for the resolved category (decision 7), and the
+"extend everything" option of 4.7 (66 000–111 000 CPU-hours, 20 TB).
 Storage: the user EOS area has 60 GB free; the group area (`lpcpfnano`) has 13 TB free of 350 (96.2% used).
-Float32 for both stages does not fit responsibly; float32 for stage 1 alone would take the group area to 97.8%.
+Float32 for both stages does not fit responsibly; float32 for stage 1 alone would take the group area to 97.9%.
 
 ## 7. Decisions that are the user's
 1. **Pruning** of section 3: which tier-1 rows to drop, which tier-2 or tier-3 rows to promote.
@@ -335,9 +360,11 @@ Float32 for both stages does not fit responsibly; float32 for stage 1 alone woul
 4. **Nominal details and content**: Pythia 8.317 with CMS settings (recommended; 8.309 has no recoil-to-top);
    weights with oversampling 10 and without weights on MPI showers; float32 full events with partons (15 kB)
    or quantised (6 kB).
-5. **The target δ and the pruning rule** of 4.7 (which variations are extended, what is quoted for the others).
-6. **Scale, storage and CPU**: stage 1 at 4M for every tier-1 row, then stage 2; the group EOS area for 2.8–5.6 TB
-   (stage 1) and up to 5.8 TB quantised with stage 2; 14 000–23 000 CPU-hours for stage 1.
+5. **The target δ and what stage 2 covers** (4.7): the fixed envelope proposed (a named core set bounded at about
+   0.005–0.008, everything else shown with a bound of 0.012–0.018), or every listed variation bounded at 0.01
+   (66 000–111 000 CPU-hours, 20 TB), or something between by pruning the list first.
+6. **Scale, storage and CPU**: stage 1 at 4M for every tier-1 row, then stage 2; the group EOS area for 2.9–5.9 TB
+   (stage 1) and up to 5.9 TB quantised with stage 2; 16 000–26 000 CPU-hours for stage 1.
 7. **Resolved category**: which variations (if any) are also showered on an inclusive sample.
 8. **Herwig**: the reference version (7.2.3p2 with the CMS card, recommended) and how many internal variations
    to afford.
