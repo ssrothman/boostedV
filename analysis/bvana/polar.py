@@ -228,9 +228,15 @@ def responseMatrix(g, theta, phi, pMinus, rGen, weights=None):
     rGen: spin params (9,) of the decay distribution the selected events were generated with, i.e. the production rho
     before any selection that depends on the decay (not the apparent rho of the selected events). Each event is
     reweighted by W_rho(Omega)/W_rGen(Omega): exact for the conditional mean of g and for the selection probability
-    given the decay angles, as simulated (production kinematics given the angles are taken from the simulation)."""
+    given the decay angles, as simulated (production kinematics given the angles are taken from the simulation).
+    rGen must be a physical state whose density is bounded away from zero over the events: where it vanishes (the W
+    in the top rest frame, rho_++ = 0) the weights have a divergent variance, which bootstrap replicas underestimate.
+    A non-positive density is an error."""
     w = np.ones(len(theta)) if weights is None else np.asarray(weights, dtype=float)
     W0 = decayDensity(theta, phi, rGen, pMinus)
+    if len(W0) and np.min(W0) <= 0:
+        raise ValueError('responseMatrix: the density of rGen is not positive for %d of %d events'
+                         % (np.sum(W0 <= 0), len(W0)))
     r0, T = affineTheta()
 
     def sums(r):

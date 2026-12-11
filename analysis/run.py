@@ -84,6 +84,8 @@ def main():
     ap.add_argument('--condor-name', help='condor: work/<name> (default: the output file name)')
     ap.add_argument('--dryrun', action='store_true', help='condor: prepare the jobs, submit nothing')
     args = ap.parse_args()
+    if args.lumi is not None and not args.tag:
+        ap.error('--lumi needs --tag: the normalisation uses the cross sections and sums of weights of a production')
     cfg = config.load(args.config)
     if args.backend == 'condor':
         if args.export:

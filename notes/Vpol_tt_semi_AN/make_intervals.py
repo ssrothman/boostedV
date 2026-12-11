@@ -89,7 +89,8 @@ def frequentist(S, poi, nToys, rng, points=None, values=None):
             toyQ.append(np.full(nToys, np.nan))
             continue
         toyQ.append(intervals.profileToys(model, S['toyModels'], tv, poi, v, nToys, rng, S['cData'], fixed))
-        print('%s grid %d/%d: %.1f s for %d toys' % (poi, i + 1, len(grid), time.time() - start, nToys), flush=True)
+        print('%s grid %d/%d: %.1f s for %d toys; fits %s' % (poi, i + 1, len(grid), time.time() - start, nToys,
+                                                               dict(intervals.STATS)), flush=True)
     done = range(len(grid)) if points is None else points
     return {'grid': grid, 'qObs': qObs, 'toyQ': np.array(toyQ), 'points': np.array(sorted(done), dtype=int)}
 

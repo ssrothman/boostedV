@@ -71,6 +71,8 @@ class HistDef:
             raise HistError('histogram %s: granularity must be event, jet, lepton, eec:<observable> or ceec:<name>' % name)
         self.axes, self.vars = [], []
         for a in spec['axes']:
+            if set(a) - {'var', 'bins', 'name'}:
+                raise HistError('histogram %s: unknown axis keys %s' % (name, sorted(set(a) - {'var', 'bins', 'name'})))
             e = Expr(a['var'], variables)
             self._compatible(e, 'axis')
             b = a['bins']

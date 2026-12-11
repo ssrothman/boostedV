@@ -109,4 +109,9 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
 - 2026-12-10 (the user): a memory and CPU optimization pass over the analysis code; and "running the analysis"
   separated from "dumping numbers/plots into the AN" as discrete steps of the workflow. Planned as WP0b of the plan
   (my design: result files on EOS written by the analysis step, the note scripts reduced to formatting them).
-
+- 2026-12-10: the constrained fit of `bvana.intervals` uses a barrier method in the natural parameters instead of
+  SLSQP over Cholesky parameters (SLSQP kept as `fitSLSQP` for values without a strictly physical point and as the
+  cross-check). Reason: SLSQP stops short of the minimum on the boundary (up to 0.05 in χ² in a hard toy) and holds
+  fixed values within 1e-4 only; the barrier method is exact in the constraint and 45 to 100 times faster.
+- 2026-12-10: torch (CPU build) installed in the dev environment at the user's request; the hand-written gradient
+  stays in the library for SLSQP (torch reproduces it; it is slower for nine parameters).

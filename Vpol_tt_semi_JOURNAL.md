@@ -801,4 +801,59 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   reweighting: for the 91592 matched W jets of `TTsemi_tmpl0_r4` the density at the production ρ is positive
   everywhere (minimum 0.049 pooled, 0.018 per charge, against medians of 0.09), so the note's numbers are not
   affected; the top-frame use planned for WP2 and WP3 (ρ₊₊ ≈ 0) is where it matters.
+- **Constrained fit of the intervals: barrier method** (2026-12-10, WP0b step 1 continued; item 1 of the physics
+  review). The analytic gradient did not cure SLSQP: 99 of 211 runs still ended at the iteration limit, and
+  against the best of five settings 3 of 45 pinned fits were more than 1e-3 above the minimum (worst 0.046; with
+  2000 iterations or restarts 0.013; trust-constr far worse). Cause: the Cholesky parametrisation is singular on
+  the boundary of the physical region, where these fits end. `Model.fit` now minimises χ² − μ log det ρ in the
+  free parameters, in which ρ is affine, by damped Gauss-Newton steps for μ decreasing to 1e-10 max(1, χ²), from
+  a strictly physical point (`interiorPoint`); convex without an acceptance term (no starts, no agreement
+  heuristic), a local minimum along the central path with one. SLSQP is kept as `fitSLSQP` (fixed values without
+  a strictly physical point, `thorough`, and the independent method of the tests). On 150 pinned fits (six ratio
+  models, a from 0 to 0.2): 1.8 s against 81 s (SLSQP) and 179 s (all starts), none unconverged; at the value
+  SLSQP ended at, χ² never above SLSQP's by more than 2.0e-10 max(1, χ²). SLSQP holds a fixed value within 1e-4
+  only, which is worth up to 1e-3 in χ² either way at the nominal value (traced case: Re D 5e-6 off, χ² slope
+  190). `profileQ` no longer clips: q is relative to the lowest χ² found; `intervals.STATS` counts unconverged
+  fits and is printed by `make_intervals`. Tests: `test_intervals` (17), `test_intervalsRatio` (7); planted
+  defects seen to fail: μ stopped at 1e-2, the sign of the barrier gradient, the fixed value dropped from ρ. Two
+  pieces of `make_intervals` (W⁻, All, Δ: grid point 8, reference 101.9 s for 200 toys; and the full grid) were
+  submitted with the new code for the comparison with the outputs of today (`skip-quick`: validated as above).
+- **Review of the library: replies and fixes** (2026-12-10). Every item of both review files has a reply; fixes:
+  `joint.templates` and `polar.responseMatrix` raise on a non-positive generator density (on the note's samples
+  the joint density has its minimum at 0.15 of the median, none ≤ 0 in 158202 events of two of the ten samples;
+  the single-W numbers are in the entry above); `run.py` refuses `--lumi` without `--tag`; `settledjet.choose`
+  masks the boson match with `GenHadV_found`; unknown keys of a histogram axis are an error; docstring of
+  `spin.helicityAnglesP4` on its frame convention. Six new test files with known answers (31 tests, 12 s),
+  written by a separate agent, each test seen to fail on a planted defect: `test_lheTruth`,
+  `test_recordsSelection`, `test_pairRecords`, `test_helicityFrame`, `test_intervalsRatio`, `test_jointDebiased`.
+  Open for the top-frame work (WP2, WP3): the response reweighting is not usable with a reference state on the
+  boundary (ρ₊₊ = 0; weights of divergent variance): the method card of that work package chooses between
+  response columns from the basis densities without importance weights and a denominator mixed with an isotropic
+  part. The samples contain no τ decays of the leptonic W (daughters 11 to 14 only in `TTsemi_tmpl0_r4`), which
+  `genSelection` would treat as electrons.
+- **Torch in the dev environment** (2026-12-10, asked by the user): torch 2.15.0, CPU build (pip, index
+  download.pytorch.org/whl/cpu), in mambaforge `dev`; the coffea container has 2.14.1.
+- **Pair records of the variations** (2026-12-10). Nominal (`TTsemi_tmpl0_r4_pairs.npz`, adler32 verified) and
+  CP5CR2 (`TTsemi_tmpl0_r4_CP5CR2_pairs.npz`) merged and on EOS next to the recoil variation; Herwig 39 of 40
+  groups; Vincia pilot group row-aligned with round 4 (9507 rows, 75 CPU-min, 1.3 GB, 8 MB), groups 1 to 39
+  submitted (about 49 CPU-h, 0.3 GB). First shifts of ρ₀₀ against the nominal from the 400k samples
+  (`pairBenchmark.py TTsemi_tmpl0_r4 --variations ...`, output `scratch_claude/bench/r5_var2.json`; no MC
+  uncertainty on the pair estimators yet, 0.013 on the one-point ones, so only shifts above about 0.03 are
+  resolved):
+
+  | estimator set | recoilRF1 | CP5CR2 |
+  |---|---|---|
+  | one-point, jet axis (nominal) | +0.020 | −0.031 |
+  | one-point, finite-boost form | +0.036 | −0.111 |
+  | two subjets as axes | +0.008 | −0.006 |
+  | declustering, pair frame | −0.008 | +0.004 |
+  | pair moments n = 1 | −0.062 | +0.020 |
+  | E2C n = 1 spectrum + alignment | −0.018 | +0.009 |
+  | E2C n = 1 charged, spectrum + alignment | +0.025 | +0.006 |
+  | E2C n = 2 spectrum + alignment | +0.016 | +0.008 |
+  | one-point nominal + E2C n = 1 spectrum | +0.004 | −0.017 |
+
+  Reading, to be confirmed once the shifts have uncertainties: the resolved shifts are those of the pair moments
+  under the recoil variation and of the one-point forms under colour reconnection (the finite-boost form most);
+  the spectrum with the alignment and the declustering sets stay below 0.03 in both.
 

@@ -54,6 +54,17 @@ Remedy (suggestion): in `templates`, raise (or return the count) when `wGen <= 0
 the generator Theta onto the physical region before using it as a density. `polar.responseMatrix` (other reviewer's
 half) divides by `decayDensity(..., rGen)` in the same way.
 
+> Claude: Fixed, and checked on the real samples; the item stays minor. `joint.templates` now raises ValueError when
+> `wGen <= 0` at any event (`joint.py`, with the requirement in the docstring), and `polar.responseMatrix` does the
+> same for the density of `rGen` (item 3 of the physics review). On the note's inputs the density is far from zero:
+> make_precision (c) on two of its ten samples (`TTsemi_tmpl0_r4`, `TTsemi_tmpl1_r4`, `productionJointHP` of the
+> first, 79555 W+ and 78647 W- events): minimum of wGen 0.00112 and 0.00117 against medians of 0.00728 and 0.00723
+> (ratio 0.15 and 0.16), none <= 0, none below median/20 (scratch `wgen_joint.py` of the session). The single-W
+> density of `responseMatrix` on the 91592 matched W jets of `TTsemi_tmpl0_r4`: minimum 0.049 pooled and 0.018 per
+> charge against medians of 0.090 and 0.095, none <= 0. The full ten-sample jobs now stop with the error if any
+> event is non-positive. I did not project the generator Theta onto the physical region: a silent projection would
+> change the density the events are declared to have been generated with.
+
 ## 2. `run.py --lumi` is silently ignored with `--files` and `--fileset`, yet the output records the luminosity
 Severity: minor
 Status: open
@@ -70,6 +81,10 @@ Evidence: on the scratch copy, `run.fileset(Namespace(files=['S=x.root'], lumi=1
 `{'S': {'files': {'x.root': 'Events'}, 'metadata': {'sample': 'S'}}}`, with no `lumiScale`.
 
 Remedy: refuse `--lumi` without `--tag` (argparse error), or record `lumi = None` in that case.
+
+> Claude: Fixed. `run.py` refuses `--lumi` without `--tag` (argparse error naming the reason), so an output can no
+> longer record a luminosity it was not normalised to; with `--files`/`--fileset` the output records `lumi = None`
+> as before and `rescale.py` normalises it.
 
 ## 3. Boson-jet truth match accepts a jet near (η, φ) = (0, 0) when there is no hadronic boson (`GenHadV_found` false)
 Severity: minor
@@ -92,6 +107,11 @@ Evidence: `js.matchJets({valid, eta [[0.3, 1.5]], phi [[0.2, 2.5]]}, all-zero V,
 Impact: limited. `bkgScan.py:54` uses `isBoson` only on signal samples, where `found` is almost always true, and
 `e2cPlots.py` groups backgrounds by sample. ZX_careful only, frozen study. Fix if the module is reused: `bjFound &=
 V['found']` in `settledjet.choose` (or in `matchJets` when V carries `found`).
+
+> Claude: Fixed in `settledjet.choose`: `found` and `nearAny` of `matchJets` are masked with `GenHadV_found`, so an event
+> without a hadronic boson cannot get `isBoson`. `matchJets` itself is unchanged (`jetSelectionStudy.py` masks with
+> `found` already). `tests.test_jetstudy` passes (10 tests). The frozen ZX_careful outputs are not regenerated; as
+> you say the affected column is used on signal samples only.
 
 ## 4. `joint.debiasedInformation` and `joint.ratioTemplateReplicas` have no known-answer test
 Severity: minor
@@ -116,9 +136,20 @@ of the decay angles (`obs` paired at random with the decays) give a debiased inf
 `precisionFromInformation` returns inf; the same observables correctly paired give finite values that agree with
 `projectedCov` at a large template sample.
 
+> Claude: Fixed: new `analysis/tests/test_jointDebiased.py` (6 tests, 4 s), written by a separate agent and run by me on
+> the current tree. Known answers: replicas identical to the nominal give J^T C^-1 J computed independently in the
+> test (rtol 1e-10); injected Gaussian noise of known width gives the analytic removed term diag(s^2) tr(C^-1)/D^2
+> within 5 sigma, also with the noise on a fixed column (which moves the means); `ratioTemplateReplicas` on six
+> one-hot events gives per-event Poisson counts of mean 1 and variance 1, uncorrelated; uninformative observables
+> give a debiased diagonal compatible with zero on average while the plain information is not. Planted defects seen
+> to fail: the Poisson factor on wGen; weights dropped; one count shared by all events; wrong `free`; the replica
+> Jacobian at the replica's own fit (caught by the fixed-column test only); the removed term times 2 and times 1/2;
+> the nominal Jacobian at the wrong Theta. Your suggested assertion "inf with uninformative observables" is not used:
+> per sample 3 of 8 gave a finite value, as an unbiased subtraction does by chance, so the test asserts the mean.
+
 ## 5. Unknown keys of a histogram axis spec are silently ignored
 Severity: nit
-Status: open
+Status: resolved
 
 Location: `analysis/bvana/histograms.py:73-81`. Every other level rejects unknown keys: top level, region, histogram,
 table, ceec, binning.
@@ -128,6 +159,9 @@ name `jets_pt`, and `plot.py --project jetPt` then fails far from the cause.
 
 Evidence: `HistDef('h', {'granularity': 'jet', 'axes': [{'var': 'jets.pt', 'bins': {...}, 'nmae': 'jetPt', 'lable':
 'x'}]}, {}, {})` is accepted, with axis name `jets_pt`.
+
+> Claude: Fixed (nit, closed): `HistDef` raises HistError on axis keys other than `var`, `bins`, `name`
+> (`histograms.py`); the nine axis entries of `analysis/configs/*.yaml` use only these.
 
 ## Coverage: checked and found sound
 - `joint.py`:

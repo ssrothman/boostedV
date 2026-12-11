@@ -97,5 +97,7 @@ def choose(a, channel, variant):
     Z = dict(pt=first(a[channel + 'Boson_pt']), phi=first(a[channel + 'Boson_phi']))
     V = bosonOf(a)
     bj, bf, bn = js.matchJets(J, V, js.MATCHES[variant['match']])
+    has = V['found'] > 0        # without a hadronic boson the GenHadV columns are zero, not a direction
+    bf, bn = bf & has, bn & has
     r = js.selectVariant(J, A4, L, Z, V, variant, bj, bf, bn)
     return r['selected'], r['chosen'], r['selBoson']

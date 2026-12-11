@@ -75,11 +75,15 @@ class TestGradient(unittest.TestCase):
         m = intervals.Model(resp, 0.01 ** 2 * np.eye(12))
         gbar = resp.mean(t0) + 0.01 * rng.normal(size=12)
         for poi, v in (('rho_00', 0.2), ('Delta', -0.6), ('Re_D', 0.3)):
-            c2 = m.fit(gbar, {poi: v})[1]
+            c2 = m.fitSLSQP(gbar, {poi: v})[1]
             m.analytic = False
-            ref = m.fit(gbar, {poi: v}, thorough=True)[1]
+            ref = m.fitSLSQP(gbar, {poi: v}, thorough=True)[1]
             m.analytic = True
             self.assertLess(abs(c2 - ref), 2e-3 + 1e-4 * ref)
+            # the barrier method is at least as low as either, and not lower than SLSQP's known shortfall allows
+            c2b = m.fit(gbar, {poi: v})[1]
+            self.assertLess(c2b, min(c2, ref) + 1e-6 * (1 + ref))
+            self.assertGreater(c2b, min(c2, ref) - 0.05)
 
 
 class TestConstrainedFit(unittest.TestCase):
@@ -129,7 +133,7 @@ class TestConstrainedFit(unittest.TestCase):
         with mock.patch.object(intervals.polar, 'fitTheta', side_effect=RuntimeError), \
                 mock.patch.object(intervals.optimize, 'minimize', side_effect=minimize), \
                 mock.patch.object(intervals, 'feasibleStart', side_effect=feasible):
-            t, _ = m.fit(g, {'Delta': -0.3})
+            t, _ = m.fitSLSQP(g, {'Delta': -0.3})
         self.assertAlmostEqual(t[polar.THETA.index('Delta')], -0.3, places=4)
         self.assertTrue(intervals.isPhysical(t, tol=1e-7))
 
@@ -150,7 +154,7 @@ class TestConstrainedFit(unittest.TestCase):
         # one of those a random search found to fail without them
         rng = np.random.default_rng(1)
         t0 = np.array([0.57, -0.01, 0.0, 0.08, 0.0, -0.26, 0.03, 0.0])
-        for trial in range(5):
+        for trial in range(5):         # the fifth draw of this stream is the case
             R = rng.normal(size=(12, 8))
             R[:, 5] *= rng.choice([0.02, 0.05, 0.1])
             R[:, 6:] *= 0.1

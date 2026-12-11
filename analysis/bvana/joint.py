@@ -78,8 +78,12 @@ def templates(obs, w1, w2, wGen, weights=None):
     reweighted to Theta is sum_ab Theta_ab T[k, a, b]. obs (K, n): observables (e.g. estimators, or bin indicators for
     binned templates), w1, w2: basis densities at the true angles, wGen: the density the events were generated with
     (generatorDensity at the generated Theta). Exact as long as the events' decay angles were drawn from wGen for all
-    production configurations (a rho independent of the production kinematics); see the AN on the reweighting."""
+    production configurations (a rho independent of the production kinematics); see the AN on the reweighting.
+    wGen must be positive and bounded away from zero (a Theta estimated near the boundary of the physical region
+    gives a density that crosses zero); a non-positive value is an error."""
     w = np.ones(obs.shape[1]) if weights is None else np.asarray(weights, dtype=float)
+    if len(wGen) and np.min(wGen) <= 0:
+        raise ValueError('templates: wGen is not positive for %d of %d events' % (np.sum(np.asarray(wGen) <= 0), len(wGen)))
     return np.einsum('kn,an,bn->kab', obs * (w / wGen), w1, w2)
 
 

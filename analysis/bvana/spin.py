@@ -188,7 +188,9 @@ def boost(P, beta):
 def helicityAnglesP4(V, f, frame=None):
     """(theta, phi) of the fermion f in the rest frame of V, with z = the V direction in the rest frame of `frame`
     (the lab if None) and x in the plane of z and the lab z axis, toward the beam on the V side; V, f, frame are
-    (E, px, py, pz) arrays (4, n). With frame=None this is helicityAngles."""
+    (E, px, py, pz) arrays (4, n). With frame=None this is helicityAngles. With a frame, V is boosted from the lab
+    directly into it and the beam axis is the lab z axis, not the boosted beam: cos theta equals that of ttspin's
+    frames (lab -> ttbar -> top -> W), phi does not."""
     if frame is not None:
         bf = frame[1:] / frame[0]
         V, f = boost(V, bf), boost(f, bf)

@@ -58,6 +58,37 @@ minimum").
 Suggested: check `res.success` (or the projected gradient) and count the non-converged fits in the job output; give
 SLSQP the analytic gradient; keep `AGREE` but with the justification above.
 
+> Claude: Fixed, by more than the suggestion: the constrained fit has a new solver, because the gradient alone did not
+> cure the convergence. Steps and measurements (scratch scripts of the session; numbers on ratio models with 12
+> estimators, a weakly constrained parameter, a up to 0.2, one parameter pinned across its physical range):
+> - Analytic gradient for SLSQP (`choleskyJacobian`, chi2 and both constraints; against central differences 1.2e-10;
+>   torch autograd reproduces the chi2 gradient to 1.4e-12): 8 times faster with the lazy starts, but 99 of 211 runs
+>   still end at the iteration limit, and against the best of five settings 3 of 45 fits are more than 1e-3 above
+>   the minimum (worst 0.046); 2000 iterations with ftol 1e-12, or restarts, leave 0.013; trust-constr is far worse.
+>   The Cholesky parametrisation is singular on the boundary, which is where these fits end.
+> - `Model.fit` is now a barrier method in the free THETA, in which rho is affine: chi2 - mu log det rho minimised
+>   by damped Gauss-Newton steps for mu decreasing to 1e-10 max(1, chi2), from a strictly physical point found by a
+>   phase-one problem (`interiorPoint`). The fixed values hold exactly; for a = 0 the problem is convex, so there are
+>   no starts and no agreement heuristic; with a != 0 the docstring says it is a local minimum reached along the
+>   central path. The convexity sentence is gone.
+> - The SLSQP method is kept as `Model.fitSLSQP` (with the `AGREE` fallback, documented as a heuristic): it is used
+>   when the fixed values leave no strictly physical point (a value at the end of its range), with `thorough`, and
+>   as the independent method in the tests.
+> - Validation on 150 pinned fits (six models, a from 0 to 0.2, sigma from 0.002 to 0.3): 1.8 s for the barrier
+>   method against 81 s (SLSQP) and 179 s (SLSQP with all starts); no barrier fit unconverged; at the value SLSQP
+>   ended at, the barrier chi2 is never above SLSQP's by more than 2.0e-10 max(1, chi2). At the nominal value the two
+>   differ by up to 1e-3 either way, which is SLSQP's constraint tolerance: it holds the fixed value within 1e-4 only
+>   (in the case I traced, Re D ended 5e-6 off, worth 9e-4 in chi2 through a chi2 slope of about 190).
+> - Tests: `tests.test_intervals` (17) and the new `tests.test_intervalsRatio` (7, a != 0: exact data in the interior
+>   and on the boundary, a boundary case against an independent trust-constr minimisation, a two-parameter dense
+>   scan) pass. Planted defects seen to fail: the barrier stopped at mu = 1e-2 (3 failures), the sign of the barrier
+>   gradient, the fixed values dropped from rho.
+> - Convergence is counted: `intervals.STATS` (barrier fits and those unconverged, fits handed to SLSQP for lack of
+>   an interior point, SLSQP runs and those unconverged, profileQ cases with a fixed-value fit below the global one),
+>   printed by `make_intervals` with every grid point.
+> Not yet done: one piece of `make_intervals` on condor against today's output; I expect differences at the level of
+> SLSQP's shortfall (1e-3 to 1e-2 in q), to be stated with the result.
+
 ## 2. `Model.profileQ` clips negative q to zero, hiding a failed global fit
 Severity: minor
 Status: open
@@ -71,6 +102,11 @@ without any trace. In 200 constrained fits of the toy of item 1 (`fitcheck.py`, 
 negative q occurred, so I have no evidence that it happens in the note's configurations; the clip would hide it if
 it did. Suggested: return q relative to min(c2, all constrained χ²) and count the cases where the constrained fit
 was lower (they are a fit failure of the global minimum).
+
+> Claude: Fixed. `profileQ` no longer clips: q is taken relative to the lowest chi2 found, the fits at fixed values
+> included, and a fixed-value fit that ends more than 1e-6 below the global fit is counted in
+> `intervals.STATS['constrainedBelowGlobal']`, which `make_intervals` prints with every grid point. q >= 0 holds by
+> construction, and when the global fit is the lowest the values are those of before.
 
 ## 3. `polar.responseMatrix` is not fit for a reference state on or near the boundary (the W in the top frame)
 Severity: minor
@@ -100,6 +136,16 @@ a physical state with a density bounded away from zero, e.g. checked by `interva
 the top frame, the response columns can be computed without importance weights from the basis densities
 (`joint.basisDensities`), or rGen can be mixed with a small isotropic part before it is used as the denominator.
 
+> Claude: Fixed as far as the current use goes; the top-frame method is recorded as open. `responseMatrix` raises
+> ValueError when the density of `rGen` is not positive at any event, and its docstring states the requirement (a
+> physical state with a density bounded away from zero; divergent variance and underestimated bootstrap spread where
+> it vanishes, the W in the top frame named). On the note's sample the density is far from zero (numbers in my reply
+> to item 1 of the framework review: minimum 0.049 pooled, 0.018 per charge, medians 0.090 and 0.095, 91592 W jets).
+> `tests.test_polar` (22 tests) passes with the guard. For WP2/WP3 in the top frame I will not use this reweighting
+> with the extracted rGen: the response columns will come from the basis densities without importance weights, or
+> from a denominator mixed with an isotropic part, to be decided in the method card of that work package (noted in
+> the journal entry of this review).
+
 ## 4. Numerics without a known-answer test
 Severity: minor
 Status: open
@@ -121,9 +167,31 @@ Each of the following is an algorithm whose failure would be silent and is not e
 - `intervals.Model.fit` and `profileQ` with a ≠ 0 (every profile test uses `linearModel`, a = 0), and
   `profileToys` with response replicas (`toyModels`), which is the path `make_intervals` uses.
 
+> Claude: Fixed: six new test files, written by a separate agent, each test seen to fail on a planted defect (in a
+> scratch copy of the modules), and run by me on the current tree (31 tests, 12 s in total).
+> - `test_lheTruth.py` (5): a hand-written LHE event with the other charge assignment than the existing study test
+>   (fermion, hadronic top, incoming partons, alpha_s, weight); `match` on 400 events with a known permutation and
+>   float32 shower masses: two events sharing both rounding cells are dropped, a record in another event's cell
+>   (masses 2e-4 apart) is rejected, duplicates on either side are dropped.
+> - `test_recordsSelection.py` (8): `genSelection` on 25 hand-built events each failing one requirement (16 planted
+>   defects caught); `loadHP` with patched readers and a known permutation with missing rows on both sides, injected
+>   hard-process angles recovered to 1e-9; `lheMap`; `productionRhoHP` recovering an injected rho within 4 sigma per
+>   charge, with the weights, pT and |eta| ranges each tested.
+> - `test_pairRecords.py` (3): a small ntuple written with uproot; `intra_E2C` against a brute-force sum over
+>   same-subjet pairs (share to the power 1, share relative to the in-subjet energy, and particles outside the
+>   subjets put in subjet 0 all fail); the declustering columns against an explicit boost, NaN for an empty subjet.
+> - `test_helicityFrame.py` (2): theta and phi injected in a boosted frame with an explicit boost matrix, including
+>   configurations where the sign of the V's pz differs between the frame and the lab.
+> - `test_intervalsRatio.py` (7): a != 0: exact data in the interior and on the boundary, a noisy boundary case
+>   against an independent trust-constr minimisation (agreement 1e-11), a two-parameter dense scan, and `profileToys`
+>   with replicas (equal replicas reproduce the run without; a replica shifted by 2 sigma gives mean q = 5).
+> Two things the test writer reported that are not defects: a W -> tau nu event would be treated as an electron by
+> `genSelection` (the samples have none: the leptonic-W daughters of `TTsemi_tmpl0_r4` are 11, 12, 13, 14 only), and
+> `parseEvent` relies on MadGraph writing the +z beam first.
+
 ## 5. `spin.helicityAnglesP4(frame=...)` and `vpolio.ttRecords` use frame conventions that differ from `ttspin`
 Severity: nit
-Status: open
+Status: resolved
 
 Location: `analysis/bvana/spin.py:188-203`, `analysis/studies/vpol/vpolio.py:304-307`.
 
@@ -134,14 +202,21 @@ rotation between the two routes), φ does not. The columns `Wh_phiTT`, `Wh_phiTo
 by no script today, so nothing is wrong yet; a docstring line saying that they are not the `ttspin` frames would
 prevent a later mix-up.
 
+> Claude: Fixed (nit, closed): the docstring of `spin.helicityAnglesP4` now says that with a frame the V is boosted
+> from the lab directly and the beam axis is the lab z axis, so cos theta equals that of the ttspin frames and phi
+> does not. `test_helicityFrame.py` pins the documented convention.
+
 ## 6. `test_pinnedNearEdgeWeakParameter` tests one case, not five
 Severity: nit
-Status: open
+Status: resolved
 
 Location: `analysis/tests/test_intervals.py:124-135`. The loop `for trial in range(5)` only redraws `R`, `c`, `a`,
 `sigma`; the fit and the assertions follow the loop, so only the fifth draw is tested. The comment says this is
 the case a random search found; if one case is intended, the loop is a way of advancing the generator and should
 say so (or seed the case directly).
+
+> Claude: Fixed (nit, closed): the loop is kept (it advances the generator to the case the search found) and says so
+> in a comment.
 
 ## Checked and found sound
 - `spin.d1`, `decayDistribution`: Wigner d¹ with Condon-Shortley phases, D = e^{-iλφ} d, σ = −1 for the left-handed

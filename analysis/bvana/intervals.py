@@ -13,6 +13,8 @@ response is estimated from a finite simulated sample.
   response replicas so that the template noise enters the critical values (neymanInterval, profileToys).
 - Bayesian: Metropolis sampling of exp(-chi2/2) times a flat prior on the physical region (posteriorSample).
 """
+import collections
+
 import numpy as np
 from scipy import optimize
 
@@ -102,14 +104,86 @@ def templateCovariance(g, theta, phi, pMinus, rGen, t, weights=None):
     return (d * wt ** 2) @ d.T / sw ** 2
 
 
-AGREE = 1e-6     # chi2 difference below which two starts of Model.fit count as the same minimum
+AGREE = 1e-6     # chi2 difference below which two starts of Model.fitSLSQP count as the same minimum
+MU_END = 1e-10   # last barrier weight of Model.fit relative to max(1, chi2): chi2 is within 3 times it of the minimum
+# fit diagnostics of the process, for the job output: 'barrier' fits and 'slsqp' runs, of each the 'notConverged'
+# ones (barrierNotConverged, notConverged), 'noInterior' (fits handed to SLSQP because the fixed values leave no
+# strictly physical point), and 'constrainedBelowGlobal' (profileQ: a fit with the poi fixed ended below the global)
+STATS = collections.Counter()
+# rho is affine in THETA: rho(t) = _M0 + sum_i t_i _B[i]
+_M0 = rhoOfTheta(np.zeros(8))
+_B = np.array([rhoOfTheta(e) - _M0 for e in np.eye(8)])
+
+
+def _logdet(M, D):
+    """-log det M with its gradient and Hessian along the Hermitian directions D (k, 3, 3); None unless M > 0."""
+    try:
+        L = np.linalg.cholesky(M)
+    except np.linalg.LinAlgError:
+        return None
+    P = np.linalg.inv(M) @ D
+    return (-2 * np.sum(np.log(np.diag(L).real)), -np.trace(P, axis1=1, axis2=2).real,
+            np.einsum('iab,jba->ij', P, P).real)
+
+
+def _newton(value, x, maxIter, done):
+    """Damped Newton minimisation: value(x) -> (F, gradient, Hessian) or None outside the domain. Stops when
+    done(x, decrement) or after maxIter steps; returns (x, converged)."""
+    cur = value(x)
+    for _ in range(maxIter):
+        F, g, H = cur
+        try:
+            d = -np.linalg.solve(H + 1e-14 * np.trace(H) / len(g) * np.eye(len(g)), g)
+        except np.linalg.LinAlgError:
+            return x, False
+        dec = -g @ d
+        if done(x, dec):
+            return x, True
+        alpha = 1.0
+        while alpha > 1e-12:
+            new = value(x + alpha * d)
+            if new is not None and new[0] <= F - 1e-4 * alpha * dec:
+                break
+            alpha /= 2
+        else:
+            return x, dec < 1e-8
+        x, cur = x + alpha * d, new
+    return x, False
+
+
+def interiorPoint(t, free):
+    """A strictly physical point (rho > 0) reached from t by moving the THETA indices `free` only: (t, margin) with
+    margin the smallest eigenvalue, or None if the smallest eigenvalue cannot be made positive (above 1e-9).
+    Phase one of the barrier method: minimise s subject to rho + s > 0."""
+    D = np.concatenate([_B[free], np.eye(3)[None]])
+    x = np.append(np.asarray(t, dtype=float)[free], 1.0 - min(minEigenvalue(t), 0.0))
+    base = _M0 + np.tensordot(np.delete(t, free), np.delete(_B, free, axis=0), axes=1)
+
+    def at(x):
+        out = np.array(t, dtype=float)
+        out[free] = x[:-1]
+        return out
+
+    for tau in 10.0 ** np.arange(0, 11):
+        def value(x):
+            r = _logdet(base + np.tensordot(x[:-1], _B[free], axes=1) + x[-1] * np.eye(3), D)
+            if r is None:
+                return None
+            g = r[1].copy()
+            g[-1] += tau
+            return tau * x[-1] + r[0], g, r[2]
+        x, _ = _newton(value, x, 60, lambda x, dec: dec < 1e-6)
+        if x[-1] < -1e-3 or (tau >= 1e4 and x[-1] < -3 / tau):
+            break
+    margin = minEigenvalue(at(x))
+    return (at(x), margin) if margin > 1e-9 else None
 
 
 class Model:
     """chi2 of estimator means against a response (polar.Response) with covariance cov, and its minimisation in the
     physical region."""
 
-    analytic = True     # analytic gradients in the constrained fit (False: finite differences, for comparison)
+    analytic = True     # analytic gradients in fitSLSQP (False: finite differences, for comparison)
 
     def __init__(self, resp, cov):
         self.resp, self.Ci = resp, np.linalg.inv(cov)
@@ -121,7 +195,76 @@ class Model:
 
     def fit(self, gbar, fixed=None, starts=(), thorough=False):
         """Minimum of chi2 over physical t with fixed {THETA name: value}: (t (8,), chi2). The unconstrained
-        Gauss-Newton solution (polar.fitTheta) is used when physical; otherwise SLSQP over Cholesky parameters with the
+        Gauss-Newton solution (polar.fitTheta) is used when physical. Otherwise the minimum lies on the boundary of
+        the physical region and is found by a barrier method in the free THETA, in which rho is affine: chi2 - mu
+        log det rho is minimised by damped Gauss-Newton steps for mu decreasing by factors of ten to MU_END max(1,
+        chi2), from a strictly physical point (interiorPoint). The fixed values hold exactly. Without an acceptance
+        term the problem is convex and the result is the minimum within 3 mu; with one (a ratio model) it is a
+        local minimum reached along the central path. `starts` are not needed and ignored. If the fixed values leave no strictly physical point (a value at the
+        end of its range), or with `thorough`, fitSLSQP is used (with `thorough`, the lower of the two)."""
+        fixed = fixed or {}
+        free = [i for i, p in enumerate(polar.THETA) if p not in fixed]
+        t0 = np.array([fixed.get(p, 0.0) for p in polar.THETA])
+        try:
+            vals, _ = polar.fitTheta(gbar, self.cov, self.resp, [polar.THETA[i] for i in free], fixed)
+            tu = t0.copy()
+            tu[free] = vals
+            if isPhysical(tu):
+                return tu, self.chi2(tu, gbar)
+        except (RuntimeError, np.linalg.LinAlgError):
+            pass
+        start = interiorPoint(t0, free)
+        if start is None:
+            STATS['noInterior'] += 1
+            return self.fitSLSQP(gbar, fixed, starts, thorough)
+        t = start[0]
+        Bf = _B[free]
+        base = _M0 + np.tensordot(np.delete(t0, free), np.delete(_B, free, axis=0), axes=1)
+        STATS['barrier'] += 1
+        # a step may shrink the smallest eigenvalue by at most a factor 20: a full step from far away would otherwise
+        # land on the boundary, where the barrier Hessian leaves no way back
+        mu, ok, floor = max(1.0, self.chi2(t, gbar)), True, [0.0]
+
+        def done(x, dec):
+            floor[0] = 0.05 * np.linalg.eigvalsh(base + np.tensordot(x, Bf, axes=1))[0]
+            return dec < 1e-3 * mu
+
+        while True:
+            def value(x):
+                tt = t.copy()
+                tt[free] = x
+                M = base + np.tensordot(x, Bf, axes=1)
+                if 1 + self.resp.a @ tt <= 0 or np.linalg.eigvalsh(M)[0] < floor[0]:
+                    return None
+                r = _logdet(M, Bf)
+                if r is None:
+                    return None
+                res = gbar - self.resp.mean(tt)
+                J = self.resp.jacobian(tt)[:, free]
+                CJ = self.Ci @ J
+                return res @ self.Ci @ res + mu * r[0], -2 * CJ.T @ res + mu * r[1], 2 * J.T @ CJ + mu * r[2]
+            floor[0] = 0.0
+            x, ok = _newton(value, t[free], 100, done)
+            t[free] = x
+            end = MU_END * max(1.0, self.chi2(t, gbar))
+            if mu <= end:
+                break
+            mu = max(mu / 10, end)
+        STATS['barrierNotConverged'] += not ok
+        best = (t, self.chi2(t, gbar))
+        if thorough:
+            try:
+                other = self.fitSLSQP(gbar, fixed, starts, True)
+                best = min(best, other, key=lambda f: f[1])
+            except RuntimeError:
+                pass
+        return best
+
+    def fitSLSQP(self, gbar, fixed=None, starts=(), thorough=False):
+        """The same minimum by SLSQP over Cholesky parameters (rho = L L^H / tr), an independent method kept for the
+        fixed values without a strictly physical point and as a cross-check: slower, and on the boundary, where the
+        parametrisation is singular, often short of the minimum by 1e-3 to 1e-2 in chi2. The unconstrained
+        Gauss-Newton solution (polar.fitTheta) is used when physical; otherwise SLSQP with the
         trace and the fixed values as equality constraints, from several starts: the projected unconstrained solution,
         the unpolarised matrix and `starts`; with one fixed parameter, starts on the constraint (feasibleStart) are
         added when fewer than two of the former end on the constraint at the same chi2 (within AGREE), or always if
@@ -161,6 +304,8 @@ class Model:
                                         constraints=cons if self.analytic else [{k: c[k] for k in ('type', 'fun')}
                                                                                 for c in cons],
                                         options={'maxiter': 500, 'ftol': 1e-10})
+                STATS['slsqp'] += 1
+                STATS['notConverged'] += not res.success
                 t = thetaOfCholesky(res.x)
                 if not (idx and np.max(np.abs(t[idx] - target)) > 1e-4):
                     found.append((t, self.chi2(t, gbar)))
@@ -176,12 +321,13 @@ class Model:
         if found:
             best = found[0]
         if best[0] is None:
-            raise RuntimeError('Model.fit: no physical solution with %s' % fixed)
+            raise RuntimeError('Model.fitSLSQP: no physical solution with %s' % fixed)
         return best
 
     def profileQ(self, gbar, poi, values, fixed=None):
         """q(v) = min chi2 (poi = v) - min chi2, both physical and with the parameters in `fixed` held, for each v in
-        values; and the global best fit t."""
+        values; and the global best fit t. The minimum is the lowest chi2 found, the fits at fixed values included
+        (one of them below the global fit is a failure of that fit, counted in STATS)."""
         fixed = fixed or {}
         tBest, c2 = self.fit(gbar, fixed)
         q = np.full(len(values), np.nan)
@@ -190,7 +336,10 @@ class Model:
                 q[k] = self.fit(gbar, dict(fixed, **{poi: v}), starts=[tBest])[1] - c2
             except RuntimeError:            # no converged physical fit at this value: left untested (nan)
                 pass
-        return np.maximum(q, 0.0), tBest
+        low = np.nanmin(q) if np.isfinite(q).any() else 0.0
+        if low < -AGREE:
+            STATS['constrainedBelowGlobal'] += 1
+        return q - min(low, 0.0), tBest
 
 
 def _hermitianBasis():
