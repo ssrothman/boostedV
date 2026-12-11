@@ -215,4 +215,10 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   a filter before MadSpin (a top-pT cut, being measured); "Can we use the CH3 tune for Herwig instead of the
   nominal one?" (possible as a hybrid on 7.3; the user's call, plan decision 5); EFT reweighting (understanding
   confirmed).
+- (user, 2026-12-11) "Can we just use vibegraph for everything -> the nominal sample is already the same": the
+  hard-process choice is reopened. Decided by me: the three vibegraph checks (decay angles at 3M inclusive
+  events, PDF and scale weights against LHAPDF, the CP-odd null test) run now as a pilot of 70 CPU-hours, since
+  the choice cannot be made without them; report to come in `planning/shower_production/vibegraph_checks.md`.
+  Also answered: flow-aware weights cannot populate a colour flow absent in the SM (they would serve C_tG only);
+  Pythia's matrix-element corrections stay on for EFT studies.
 
