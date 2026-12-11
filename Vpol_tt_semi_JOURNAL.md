@@ -1040,4 +1040,16 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   estimators, 10 replicas: 1.4 s (was 11.8 s), results equal to 1.4e-15; `tests.test_polar`, `test_intervals`,
   `test_jointDebiased` pass (45 tests). Real piece (W⁻, All, Δ = 0.42, 200 toys): responses and replicas 22 s (was
   520 s), job 1.6 CPU-min (was 9.6); observed q, toy q and σ equal to the piece of the table within 3.4e-11.
+- **Analysis and report as two steps: make_precision** (WP0b, 2026-12-11; sub-agent, diff read and the report
+  step rerun by the lead). `make_precision.py --compute <samples>` (condor) writes the unrounded numbers to
+  `result_precision.json` (`anResults.writeResult`; in `out.tar` and copied to EOS by the job, with the samples,
+  the job and the code version in `meta`); `make_precision.py` without arguments reads it (`VPOL_RESULTS=<dir>` or
+  EOS) and writes the four `.tex` files and the figures in 3 s. `quick.py` runs both steps. Checks: quick-mode
+  `.tex` and figures byte-identical to the one-step script; full size (job `make_precision_20261211_050030`,
+  0.40 CPU-h, 2.1 GB; was 1.16 CPU-h before the replica change) plus the report from EOS byte-identical to the
+  four committed `.tex`; `make_intervals --combine` and a quick fc piece unchanged. Open: the report step still
+  imports `records` and `bvana` (make_intervals takes its helpers from this module); the non-lazy job environment
+  line was only parsed by a dry run. Recipe for the next scripts: keep the reference outputs first; `compute()`
+  returns raw values with the same call order and random streams, `report()` has every format and figure;
+  `--compute` for the analysis step; module-level names other scripts import stay; quick and full `cmp`.
 

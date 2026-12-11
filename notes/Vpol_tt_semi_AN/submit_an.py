@@ -10,8 +10,10 @@ The record files <sample>_*.npz and _meta.json of the listed samples (symlinks r
 NFS are taken from EOSDIR as they are, e.g. submit_templates.py --eos productions) and, with --reco, the
 detector-level records RECO/<tag>/<sample>/nano_*.npz (as reco/<tag>/..., VPOL_RECO in the job) are staged to EOSDIR with xrdcp
 (skipped when EOS has a file of the same size that is not older); the job receives the code (quickstamp.SHIPPED), copies the records from EOS with the grid proxy, runs the script with
-VPOL_RECORDS and AN_FIGURES pointing into the job directory, and returns the *.tex files the script wrote (newer than
-the job start) and the figures in condor/an/<script>_<submission time>/out.tar. Unpack with
+VPOL_RECORDS and AN_FIGURES pointing into the job directory, and returns the *.tex, diag_*.npz and result_* files the
+script wrote (newer than the job start) and the figures in condor/an/<script>_<submission time>/out.tar; when the script
+exits 0, its result_* files (anResults) are also copied to anResults.EOSDIR, with VPOL_CODE_VERSION (the git commit,
++dirty if a shipped file differs from it) and VPOL_JOB (the job directory name) in their meta. Unpack with
     tar -xf out.tar -C <tmp>; cp <tmp>/*.tex <this directory>; cp <tmp>/figures/* <anPaths.FIGURES>
 (only the script's outputs are in the archive, so no source is overwritten).
 With --lazy only the _meta.json files are copied at the start; the job sets VPOL_EOS, and the loaders of vpolcommon
@@ -32,6 +34,7 @@ sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, 'analysis'))
 from condor import IMAGE  # noqa: E402
 from utilities.condor import condorSubmit, proxyPath  # noqa: E402
+import anResults  # noqa: E402
 import quickstamp  # noqa: E402
 
 RECORDS = '/uscms_data/d3/srothman/vpolgen/records'
@@ -57,12 +60,28 @@ touch .start
 # out.tar is written even when the script fails: without it condor holds the job instead of ending it with the error.
 status=0
 python3 "$@" || status=$?
-find . -maxdepth 1 \( -name '*.tex' -o -name 'diag_*.npz' \) -newer .start -exec cp {} ../../out/ \;
+find . -maxdepth 1 \( -name '*.tex' -o -name 'diag_*.npz' -o -name 'result_*.json' -o -name 'result_*.npz' \) \
+    -newer .start -exec cp {} ../../out/ \;
 cd ../..
 cp -r figures out/
 tar -cf out.tar -C out .
+if [ $status = 0 ]; then
+    for f in out/result_*; do
+        if [ -e "$f" ]; then xrdcp -f -s "$f" %s%s/$(basename "$f") || status=$?; fi
+    done
+fi
 exit $status
-''' % (EOS, EOSDIR, EOS, EOSDIR, ':'.join('$PWD/' + p for p in quickstamp.PYTHONPATH), quickstamp.AN)
+''' % (EOS, EOSDIR, EOS, EOSDIR, ':'.join('$PWD/' + p for p in quickstamp.PYTHONPATH), quickstamp.AN,
+       anResults.EOS, anResults.EOSDIR)
+
+
+def codeVersion():
+    """The git commit of the repository, with +dirty if a shipped file differs from it (or is untracked)."""
+    git = ['git', '--no-optional-locks']
+    head = subprocess.run(git + ['rev-parse', 'HEAD'], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(git + ['status', '--porcelain', '--'] + list(quickstamp.SHIPPED), cwd=REPO,
+                           capture_output=True, text=True).stdout.strip()
+    return (head or 'unknown') + ('+dirty' if dirty else '')
 
 
 def main():
@@ -116,6 +135,7 @@ def main():
     for tag in a.reco:
         for f in glob.glob(os.path.join(RECO, tag, '*', 'nano_*.npz')):
             rel[os.path.relpath(f, os.path.dirname(RECO))] = f
+    subprocess.run(['xrdfs', EOS, 'mkdir', '-p', anResults.EOSDIR], check=True)
     have = {}
     for d in sorted({os.path.dirname(r) for r in rel}):
         subprocess.run(['xrdfs', EOS, 'mkdir', '-p', os.path.join(EOSDIR, d)], check=True)
@@ -149,7 +169,8 @@ def main():
             'arguments = records.txt %s %s' % (os.path.basename(a.script), ' '.join(a.args)),
             '+ApptainerImage = "%s"' % IMAGE, 'transfer_input_files = %s, %s' % (code, listFile),
             'x509userproxy = %s' % proxyPath(6),
-            'environment = "LAZY=%s"' % ('1' if a.lazy else ''),
+            'environment = "LAZY=%s VPOL_CODE_VERSION=%s VPOL_JOB=%s"' % ('1' if a.lazy else '', codeVersion(),
+                                                                          os.path.basename(logs)),
             'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT', 'transfer_output_files = out.tar',
             'transfer_output_remaps = "out.tar = %s/out.tar"' % logs,
             'request_memory = %d' % a.memory, 'request_cpus = 1', 'request_disk = %d' % diskKB,

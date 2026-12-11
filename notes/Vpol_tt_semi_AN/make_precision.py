@@ -14,21 +14,29 @@ the detector-level one (ttcommon.genSelection: leading candidate jet, soft-drop 
     the hadronic and leptonic observables of different events paired (the leptonic rows permuted).
 Every precision is from the debiased Fisher information (bvana.polar.debiasedInformation, bvana.joint.
 debiasedInformation; 30 Poisson replicas of the templates): unconstrained directions are reported as such. Covariance of
-the means: per-jet covariance over the expected yield per ttcommon.LUMI. Templates: the samples of TEMPLATES (yields:
-each sample's sigma L / N, divided by the number of samples).
+the means: per-jet covariance over the expected yield per ttcommon.LUMI. Templates: the samples given (yields: each
+sample's sigma L / N, divided by the number of samples).
 All precisions are the total of the debiased data term and the template term (the spread of the fits of the expected
 means with the template replicas), in quadrature.
 
-Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this directory>).
-Inputs: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz for the samples of TEMPLATES.
-Outputs: precision_table_single.tex, precision_table_joint.tex, numbers_precision.tex.
+Two steps:
+    python3 make_precision.py --compute [samples...]   analysis: records and fits (condor with submit_an.py; quick.py)
+    python3 make_precision.py                          report: tables, macros and figures from the result (seconds)
+Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this
+directory>); the report reads no records and fits nothing.
+Inputs: analysis: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz of the samples (default TTsemi_chain) and
+numbers_lumi.tex; report: result_precision.json (anResults.readResult: env VPOL_RESULTS, else EOS).
+Outputs: analysis: result_precision.json (anResults.writeResult; contents in compute()); report:
+precision_table_single.tex, precision_table_joint.tex, precision_table_bins.tex, numbers_precision.tex and the figures
+precision_joint_<plus|minus> in anPaths.FIGURES.
 """
+import argparse
 import os
-import sys
 
 import numpy as np
 
 import anNumbers
+import anResults
 import records as rec
 import ttcommon as tc
 from bvana import joint, polar, spin
@@ -36,12 +44,18 @@ from bvana import joint, polar, spin
 RUN3 = float(anNumbers.readNumbers(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'numbers_lumi.tex'))
              ['lumiTotal'])   # fb^-1: the full Run 3 luminosity of the projection
 
-TEMPLATES = sys.argv[1:] or ['TTsemi_chain']
+TEMPLATES = ['TTsemi_chain']       # the samples load() reads (set by compute() and by make_intervals)
 # record columns read here besides the loaders' own (records.setColumns)
 COLUMNS = ['V_id'] + ['E3d__' + e for e in rec.EVEN_EST] + ['Qk0.5__' + e for e in polar.CHARGE_ESTIMATORS]
 NBOOT = 30
 NAMES = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\\Im D$', '$\\Delta$', '$\\Re S$',
          '$\\Im S$']
+# rows of the single-W table: result key, label
+SINGLE = [('Even', 'E1C energy flow (odd fixed)'), ('All', 'E1C energy + charge flow'),
+          ('Perm', '\\quad control: charge flow permuted'), ('IdealEven', 'ideal, quark not known (even harmonics)'),
+          ('IdealAll', 'ideal, quark known (all harmonics)'), ('Lep', 'leptonic $W$, smaller $|p_z^\\nu|$'),
+          ('LepTop', 'leptonic $W$, top-mass choice of $p_z^\\nu$'),
+          ('LepBest', 'leptonic $W$, solution closer to the truth'), ('LepIdeal', 'leptonic $W$, ideal (true $\\nu$)')]
 
 
 def load():
@@ -70,31 +84,27 @@ BIN_PT = [200, 250, 300, 360, 450]      # the binning of the response studies (m
 BIN_ETA = [0.0, 0.8, 1.6, 2.4]
 
 
-def perBin(rows, numbers, ch, sgn, E, d, k, rng):
-    """sigma(rho_00), sigma(Re D) (total, and the template term) of the energy-flow fit (even parameters, odd fixed) per
-    bin of the hard-process W pT (all |eta| < 2.4) and of |eta| (all 200-450 GeV), each with its own production rho."""
+def perBin(sgn, E, d, k, rng):
+    """single() of the energy-flow fit (even parameters, odd fixed) per bin of the hard-process W pT (all |eta| < 2.4)
+    and of |eta| (all 200-450 GeV), each with its own production rho: per bin kind, lo, hi, yield, sigma, templ."""
     pt, aeta = d['hp_Wh_pt'], np.abs(d['hp_Wh_eta'])
     bins = [('pt', lo, hi, (pt >= lo) & (pt < hi), (lo, hi), (0.0, 2.4)) for lo, hi in zip(BIN_PT[:-1], BIN_PT[1:])]
     bins += [('eta', lo, hi, (aeta >= lo) & (aeta < hi), tuple(tc.PT_RANGE), (lo, hi))
              for lo, hi in zip(BIN_ETA[:-1], BIN_ETA[1:])]
-    iRD = polar.EVEN.index('Re_D')
+    out = []
     for kind, lo, hi, sel, ptR, etaR in bins:
         kb = k & sel
         r0 = tc.productionRhoHP(TEMPLATES[0], sgn, ptRange=ptR, etaRange=etaR)
         s, sT = single(E[:, kb], d['thetaStar'][kb], d['phiStar'][kb], d['w'][kb], r0, polar.EVEN, rng)
-        lab = ('$%d$--$%d\\GeV$' % (lo, hi)) if kind == 'pt' else ('$%.1f$--$%.1f$' % (lo, hi))
-        rows.append('%s & %s & %s & %.0f & $%.4f$ ($%.4f$) & $%.4f$ ($%.4f$) \\\\' % (
-            '$W^%s$' % '+-'[sgn < 0] if (kind, lo) == ('pt', BIN_PT[0]) else '',
-            '$\\ptW$' if kind == 'pt' else '$|\\eta_W|$', lab, d['w'][kb].sum(), s[0], sT[0], s[iRD], sT[iRD]))
-        tag = '%s%s%s' % ('Pt' if kind == 'pt' else 'Eta', 'ABCD'[bins.index((kind, lo, hi, sel, ptR, etaR)) % 4], ch)
-        numbers['precBin%sRhoZero' % tag] = '%.4f' % s[0]
-        numbers['precBin%sReD' % tag] = '%.4f' % s[iRD]
+        out.append({'kind': kind, 'lo': lo, 'hi': hi, 'yield': d['w'][kb].sum(), 'sigma': s, 'templ': sT})
+    return out
 
 
-def templateCheck(numbers, ch, g, th, ph, w, sample, r0, free, rng, tag='', pars=('rho_00', 'Re_D')):
+def templateCheck(g, th, ph, w, sample, r0, free, rng):
     """The bootstrap template term against independent template sets: the expected means of the full response (data
     covariance) fitted with the response of each single sample; the spread of these fits is the template term of a
-    one-sample response, compared with the rms over the samples of its bootstrap estimate (spread of the replica fits)."""
+    one-sample response, compared with the rms over the samples of its bootstrap estimate (spread of the replica fits).
+    The parameters, the spread, the rms, and the number of samples whose fit converged."""
     t0 = polar.paramsToTheta(r0)
     resp = polar.responseMatrix(g, th, ph, np.ones(len(th)), r0, w)
     cov = covOfMeans(g, w)
@@ -115,19 +125,14 @@ def templateCheck(numbers, ch, g, th, ph, w, sample, r0, free, rng, tag='', pars
         boot.append(np.nanstd([fitOrNan(r) for r in reps], axis=0, ddof=1))
     n = int(np.sum(np.all(np.isfinite(fits), axis=1)))
     spread, rms = np.nanstd(fits, axis=0, ddof=1), np.sqrt(np.nanmean(np.square(boot), axis=0))
-    key = {'rho_00': 'RhoZero', 'Re_D': 'ReD', 'Re_S': 'ReS', 'Im_S': 'ImS', 'Delta': 'Delta'}
-    for p in pars:
-        j = free.index(p)
-        numbers['precTemplCheck%s%sRatio%s' % (tag, key[p], ch)] = '%.2f' % (spread[j] / rms[j])
-    numbers['precTemplCheck%sN%s' % (tag, ch)] = '%d' % n
-    # a standard deviation from n values scatters by about 1/sqrt(2(n-1))
-    numbers['precTemplCheckRatioErr'] = '%.2f' % (1 / np.sqrt(2 * (n - 1)))
+    return {'free': list(free), 'spread': spread, 'rms': rms, 'n': n}
 
 
-def jointHalves(numbers, ch, obs, w1, w2, wGen, w, half, sgn, sData, rng):
+def jointHalves(obs, w1, w2, wGen, w, half, sgn, sData, rng):
     """Closure of the joint fit with independent events: the response from the first half of the samples, the means of
     the second half fitted (the entries with information free), pulls against the second half's own truth with the fit
-    and the template uncertainty (spread of the fits with the first half's replicas)."""
+    and the template uncertainty (spread of the fits with the first half's replicas). Mean, width and number of the
+    pulls; {'failed': True} if the fit fails."""
     free = joint.freeIndex()
     con = free[np.isfinite(sData)]
     A, B = half == 0, half == 1
@@ -140,8 +145,7 @@ def jointHalves(numbers, ch, obs, w1, w2, wGen, w, half, sgn, sData, rng):
     try:
         T, C = joint.fitRatio(gbar, cov, G, Nn, free=con, start=thA)
     except (RuntimeError, np.linalg.LinAlgError):
-        numbers['precJointHalfMean' + ch] = numbers['precJointHalfWidth' + ch] = 'failed'
-        return
+        return {'failed': True}
     alt = []
     for g, n in reps:
         try:
@@ -153,15 +157,14 @@ def jointHalves(numbers, ch, obs, w1, w2, wGen, w, half, sgn, sData, rng):
     sT = np.std(alt, axis=0, ddof=1)
     # the pulls are correlated (common fit and templates), so only their mean and width are quoted
     pull = (T.ravel()[con] - thB.ravel()[con]) / np.sqrt(np.diag(C) + sT ** 2)
-    numbers['precJointHalfMean' + ch], numbers['precJointHalfWidth' + ch] = '%+.2f' % pull.mean(), '%.2f' % pull.std(ddof=1)
-    numbers['precJointHalfN' + ch] = '%d' % len(pull)
+    return {'mean': pull.mean(), 'width': pull.std(ddof=1), 'n': len(pull)}
 
 
-def jointClosure(numbers, ch, G, Nn, reps, Theta, cov, sData, sTempl, rng, n=300):
+def jointClosure(G, Nn, reps, Theta, cov, sData, sTempl, rng, n=300):
     """Closure of the joint fit (the constrained entries free, the others fixed at Theta), as tests 1 and 2 of
     make_methods.py: pseudo-experiments drawn about the template prediction with the data covariance, fitted with the
     template response (pulls with the fit sigma) and with a template replica (pulls with the fit and template sigma).
-    Mean and width of all pulls of the free entries."""
+    Mean and width of all pulls of the free entries, and the number of pseudo-experiments."""
     free = joint.freeIndex()
     con = free[np.isfinite(sData)]
     mu = joint.ratioMean(G, Nn, Theta)
@@ -180,13 +183,11 @@ def jointClosure(numbers, ch, G, Nn, reps, Theta, cov, sData, sTempl, rng, n=300
         p1.append((T1.ravel()[con] - Theta.ravel()[con]) / np.sqrt(np.diag(C1)))
         p2.append((T2.ravel()[con] - Theta.ravel()[con]) / np.sqrt(np.diag(C2) + tT ** 2))
     p1, p2 = np.concatenate(p1), np.concatenate(p2)
-    numbers['precJointClosMean' + ch], numbers['precJointClosWidth' + ch] = '%+.2f' % p1.mean(), '%.2f' % p1.std(ddof=1)
-    numbers['precJointClosRepMean' + ch] = '%+.2f' % p2.mean()
-    numbers['precJointClosRepWidth' + ch] = '%.2f' % p2.std(ddof=1)
-    numbers['precJointClosN' + ch] = '%d' % (len(p1) // len(con))
+    return {'mean': p1.mean(), 'width': p1.std(ddof=1), 'repMean': p2.mean(), 'repWidth': p2.std(ddof=1),
+            'n': len(p1) // len(con)}
 
 
-def jointFigure(conn, cor, cor310, ch):
+def jointFigure(conn, cor, cor310, ch, run3):
     """The 64 connected correlations of the simulation with their expected uncertainty per 100 fb^-1 and for the full
     Run 3 luminosity (entries without information not drawn)."""
     import matplotlib.pyplot as plt
@@ -199,7 +200,7 @@ def jointFigure(conn, cor, cor310, ch):
     ok = np.isfinite(cor.ravel())
     ax.errorbar(x[ok] - 0.15, conn.ravel()[ok], yerr=cor.ravel()[ok], fmt='o', ms=4, label=r'uncertainty per 100 fb$^{-1}$')
     ax.errorbar(x[ok] + 0.15, conn.ravel()[ok], yerr=cor310.ravel()[ok], fmt='s', ms=4,
-                label=r'uncertainty for %.0f fb$^{-1}$' % RUN3)
+                label=r'uncertainty for %.0f fb$^{-1}$' % run3)
     ax.set_xlabel(r'correlation index $8(a-1)+(b-1)$ (hadronic $a$, leptonic $b$)')
     ax.set_ylabel(r'connected correlation $\Theta_{ab}-\Theta_{a0}\Theta_{0b}$')
     cmsplot.label(ax)
@@ -252,12 +253,30 @@ def harm(th, ph, even=True):
     return np.array(h if even else h + [c, s * np.cos(ph), s * np.sin(ph)])
 
 
-def main():
+def compute(samples):
+    """The result, unrounded. Per W charge (charges: plus, minus):
+    yield, nTempl: expected events per LUMI, template jets;
+    single: per key of SINGLE, sigma and templ (the total and its template term) over polar.EVEN (Even, IdealEven) or
+      polar.THETA (inf: unconstrained);
+    templateCheck (with more than two samples): Even and All, the output of templateCheck();
+    bins: the output of perBin() (over polar.EVEN);
+    connected: the 8x8 connected correlations of the generated joint matrix;
+    joint: E (E1C observables) and Ctrl (events paired at random): sigma, the 9x9 total sigma of the joint matrix (nan
+      at 0, 0; inf where unconstrained), templFail (replica fits that failed); E also sigmaRun3 (the same for lumiRun3:
+      data term scaled, template term not), the data terms of the eight leptonic entries Theta_0b lepFree (all
+      entries free), lepFix (the 64 correlations fixed), lepOnly (only those eight free) and lepObs (the joint fit of
+      the leptonic observables alone), closure (jointClosure()), halves (jointHalves()).
+    Top level: nTempl (all template jets), lumiRun3, meta (samples, selection, nboot, quick stride)."""
+    global TEMPLATES
+    TEMPLATES = samples
     rng = np.random.default_rng(11)
-    numbers, rows, jrows, oddAll, binRows = {}, [], [], [], []
     rec.setColumns(COLUMNS)
     d = load()
-    numbers['precNTempl'] = '%d' % len(d['w'])
+    R = {'meta': {'script': os.path.basename(__file__), 'samples': list(samples), 'nboot': NBOOT,
+                  'quickStride': rec.quickStride(),
+                  'selection': {'hadWPt': tc.PT_RANGE, 'hadWAbsEta': 2.4, 'softDropWindow': tc.WINDOW,
+                                'lumi': tc.LUMI}},
+         'nTempl': len(d['w']), 'lumiRun3': RUN3, 'charges': {}}
     E = rec.cols(d, 'E3d', rec.EVEN_EST, slice(None))
     Q = rec.cols(d, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))
     thl, phl = tc.leptonicAngles(d, 'small')
@@ -269,65 +288,41 @@ def main():
         th, ph, w = d['thetaStar'][k], d['phiStar'][k], d['w'][k]
         dk = {key: x[k] for key, x in d.items()}
         r0 = tc.productionRhoHP(TEMPLATES[0], sgn)
-        numbers['precYield' + ch] = '%.0f' % w.sum()
-        numbers['precNTempl' + ch] = '%d' % k.sum()
-        numbers['precTemplRatio' + ch] = '%.1f' % (k.sum() / w.sum())
+        C = R['charges'][ch] = {'yield': w.sum(), 'nTempl': k.sum()}
         Qp = Q[:, k][:, rng.permutation(k.sum())]
         res = {
-            'E1C energy flow (odd fixed)': single(E[:, k], th, ph, w, r0, polar.EVEN, rng),
-            'E1C energy + charge flow': evenOdd(np.vstack([E[:, k], Q[:, k]]), th, ph, w, r0, rng),
-            '\\quad control: charge flow permuted': evenOdd(np.vstack([E[:, k], Qp]), th, ph, w, r0, rng),
-            'ideal, quark not known (even harmonics)': single(harm(th, ph), th, ph, w, r0, polar.EVEN, rng),
-            'ideal, quark known (all harmonics)': single(harm(th, ph, False), th, ph, w, r0, polar.THETA, rng)}
+            'Even': single(E[:, k], th, ph, w, r0, polar.EVEN, rng),
+            'All': evenOdd(np.vstack([E[:, k], Q[:, k]]), th, ph, w, r0, rng),
+            'Perm': evenOdd(np.vstack([E[:, k], Qp]), th, ph, w, r0, rng),
+            'IdealEven': single(harm(th, ph), th, ph, w, r0, polar.EVEN, rng),
+            'IdealAll': single(harm(th, ph, False), th, ph, w, r0, polar.THETA, rng)}
         # leptonic W: response by reweighting its own (hard-process) decay angles
         thL, phL = d['hp_Wl_theta'][k], d['hp_Wl_phi'][k]
         r0l = tc.productionRhoLepHP(TEMPLATES[0], sgn)     # before the lepton requirements, which depend on its decay
-        res['leptonic $W$, smaller $|p_z^\\nu|$'] = single(tc.dual(thl[k], phl[k])[1:], thL, phL, w, r0l, polar.THETA,
-                                                           rng)
+        res['Lep'] = single(tc.dual(thl[k], phl[k])[1:], thL, phL, w, r0l, polar.THETA, rng)
         thT, phT = tc.leptonicAngles(dk, 'top')
         okT = np.isfinite(thT) & np.isfinite(phT)
-        res['leptonic $W$, top-mass choice of $p_z^\\nu$'] = single(tc.dual(thT[okT], phT[okT])[1:], thL[okT], phL[okT],
-                                                                      w[okT], r0l, polar.THETA, rng)
+        res['LepTop'] = single(tc.dual(thT[okT], phT[okT])[1:], thL[okT], phL[okT], w[okT], r0l, polar.THETA, rng)
         thC, phC = closerAngles(dk)
-        res['leptonic $W$, solution closer to the truth'] = single(tc.dual(thC, phC)[1:], thL, phL, w, r0l, polar.THETA,
-                                                                   rng)
-        res['leptonic $W$, ideal (true $\\nu$)'] = single(tc.dual(thL, phL)[1:], thL, phL, w, r0l, polar.THETA, rng)
+        res['LepBest'] = single(tc.dual(thC, phC)[1:], thL, phL, w, r0l, polar.THETA, rng)
+        res['LepIdeal'] = single(tc.dual(thL, phL)[1:], thL, phL, w, r0l, polar.THETA, rng)
+        C['single'] = {name: {'sigma': s, 'templ': t} for name, (s, t) in res.items()}
         if len(TEMPLATES) > 2:
-            templateCheck(numbers, ch, E[:, k], th, ph, w, d['sample'][k], r0, polar.EVEN,
-                          np.random.default_rng([29, sgn + 1]))     # own stream: the other results keep theirs
-            templateCheck(numbers, ch, np.vstack([E[:, k], Q[:, k]]), th, ph, w, d['sample'][k], r0,
-                          list(polar.THETA), np.random.default_rng([31, sgn + 1]), 'All',
-                          ('rho_00', 'Re_D', 'Re_S', 'Im_S'))
-        perBin(binRows, numbers, ch, sgn, E, d, k, np.random.default_rng([37, sgn + 1]))   # own stream
-        tl = res['leptonic $W$, smaller $|p_z^\\nu|$']
-        numbers['precLepDataRhoZero' + ch] = '%.4f' % np.sqrt(tl[0][0] ** 2 - tl[1][0] ** 2)
-        templ = {name: v[1] for name, v in res.items()}
-        res = {name: v[0] for name, v in res.items()}
-        numbers['precTemplFracRhoZero' + ch] = '%.0f' % (100 * (templ['E1C energy flow (odd fixed)'][0] /
-                                                                res['E1C energy flow (odd fixed)'][0]) ** 2)
-        for name, s in res.items():
-            cells = ['$%.4f$' % x if np.isfinite(x) else 'no inf.' for x in s]
-            cells += [''] * (8 - len(cells))
-            rows.append('%s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if name.startswith('E1C energy flow') else '',
-                                               name, ' & '.join(cells)))
-        tag = {'E1C energy flow (odd fixed)': 'Even', 'E1C energy + charge flow': 'All',
-               '\\quad control: charge flow permuted': 'Perm', 'ideal, quark not known (even harmonics)': 'IdealEven',
-               'ideal, quark known (all harmonics)': 'IdealAll', 'leptonic $W$, smaller $|p_z^\\nu|$': 'Lep',
-               'leptonic $W$, top-mass choice of $p_z^\\nu$': 'LepTop', 'leptonic $W$, solution closer to the truth': 'LepBest',
-               'leptonic $W$, ideal (true $\\nu$)': 'LepIdeal'}
-        oddAll += [x for x in res['E1C energy + charge flow'][5:] if np.isfinite(x)]
-        for name, s in res.items():
-            for a, pn in ((0, 'RhoZero'), (1, 'RePM'), (2, 'ImPM'), (3, 'ReD'), (4, 'ImD'), (5, 'Delta'), (6, 'ReS')):
-                if a < len(s):
-                    numbers['prec%s%s%s' % (tag[name], pn, ch)] = '%.4f' % s[a] if np.isfinite(s[a]) else '--'
-        rows.append('\\addlinespace')
+            C['templateCheck'] = {      # own streams: the other results keep theirs
+                'Even': templateCheck(E[:, k], th, ph, w, d['sample'][k], r0, polar.EVEN,
+                                      np.random.default_rng([29, sgn + 1])),
+                'All': templateCheck(np.vstack([E[:, k], Q[:, k]]), th, ph, w, d['sample'][k], r0, list(polar.THETA),
+                                     np.random.default_rng([31, sgn + 1]))}
+        C['bins'] = perBin(sgn, E, d, k, np.random.default_rng([37, sgn + 1]))   # own stream
         # (c) joint matrix
         lhe = tc.productionJointHP(TEMPLATES[0], sgn)
         w1, w2 = joint.basisDensities(th, ph, 1.0), joint.basisDensities(thL, phL, 1.0)
         wGen = joint.generatorDensity(w1, w2, lhe)
         hadObs = np.vstack([E[:, k], Q[:, k], np.ones(k.sum())])
         lepObs = np.vstack([tc.dual(thl[k], phl[k])[1:], np.ones(k.sum())])
-        for jname, lo in (('E1C', lepObs), ('control: events paired at random', lepObs[:, rng.permutation(k.sum())])):
+        C['connected'] = lhe[1:, 1:] - np.outer(lhe[1:, 0], lhe[0, 1:])
+        C['joint'] = {}
+        for key, lo in (('E', lepObs), ('Ctrl', lepObs[:, rng.permutation(k.sum())])):
             obs = (hadObs[:, None, :] * lo[None, :, :]).reshape(-1, k.sum())[:-1]
             G, Nn = joint.ratioTemplates(obs, w1, w2, wGen, w)
             reps = joint.ratioTemplateReplicas(obs, w1, w2, wGen, w, nboot=NBOOT, rng=rng)
@@ -335,53 +330,122 @@ def main():
             info = joint.debiasedInformation(G, Nn, reps, lhe, cov)
             sData = polar.precisionFromInformation(info).reshape(-1)
             sTempl, nFail = jointTemplateTerm(G, Nn, reps, lhe, cov, sData)
-            s = np.hypot(sData, sTempl)
             full = np.full(81, np.nan)
-            full[joint.freeIndex()] = s
-            S = full.reshape(9, 9)
-            conn = lhe[1:, 1:] - np.outer(lhe[1:, 0], lhe[0, 1:])
-            had, lep, cor = S[1:, 0], S[0, 1:], S[1:, 1:]
-            nSig = int(np.sum(np.abs(conn) > 3 * cor))
-            key = 'E' if jname == 'E1C' else 'Ctrl'
-            numbers['precJoint%sNSig%s' % (key, ch)] = '%d' % nSig
-            numbers['precJoint%sTemplFail%s' % (key, ch)] = '%d' % nFail
-            numbers['precJoint%sCorMedian%s' % (key, ch)] = '%.3f' % np.nanmedian(np.where(np.isfinite(cor), cor, np.nan))
-            numbers['precJoint%sNUnc%s' % (key, ch)] = '%d' % int(np.sum(~np.isfinite(cor)))
+            full[joint.freeIndex()] = np.hypot(sData, sTempl)
+            J = C['joint'][key] = {'sigma': full.reshape(9, 9), 'templFail': nFail}
             if key == 'E':
                 # the single-W entries (Theta_0j leptonic, Theta_i0 hadronic) with the 64 correlations fixed: positions
                 # in the free list (Theta.ravel() index - 1)
                 oneW = np.array(list(range(8)) + [9 * i - 1 for i in range(1, 9)])
                 sub = polar.Information(np.asarray(info)[np.ix_(oneW, oneW)], info.noise[np.ix_(oneW, oneW)])
-                sFix = polar.precisionFromInformation(sub)
+                J['lepFix'] = polar.precisionFromInformation(sub)[:8]
+                J['lepFree'] = sData[:8]
                 # only the eight leptonic entries free (the hadronic single-W entries fixed as well)
                 lepW = np.arange(8)
-                sLep = polar.precisionFromInformation(polar.Information(np.asarray(info)[np.ix_(lepW, lepW)],
-                                                                        info.noise[np.ix_(lepW, lepW)]))
+                J['lepOnly'] = polar.precisionFromInformation(polar.Information(np.asarray(info)[np.ix_(lepW, lepW)],
+                                                                                info.noise[np.ix_(lepW, lepW)]))
                 # the joint machinery with the leptonic observables alone must reproduce the single-W data term
                 obsL = lepObs[:-1]
                 GL, NL = joint.ratioTemplates(obsL, w1, w2, wGen, w)
                 repsL = joint.ratioTemplateReplicas(obsL, w1, w2, wGen, w, nboot=NBOOT, rng=np.random.default_rng([79, sgn + 1]))
                 infoL = joint.debiasedInformation(GL, NL, repsL, lhe, covOfMeans(obsL, w))
-                sLepObs = polar.precisionFromInformation(polar.Information(np.asarray(infoL)[np.ix_(lepW, lepW)],
-                                                                           infoL.noise[np.ix_(lepW, lepW)]))
-                numbers['precJointLepObsRhoZero' + ch] = '%.4f' % sLepObs[0] if np.isfinite(sLepObs[0]) else '--'
-                for nm, j in (('RhoZero', 0), ('ReD', 3)):
-                    numbers['precJointLepOnly%s%s' % (nm, ch)] = '%.4f' % sLep[j] if np.isfinite(sLep[j]) else '--'
-                    numbers['precJointLepFix%s%s' % (nm, ch)] = '%.4f' % sFix[j] if np.isfinite(sFix[j]) else '--'
-                    numbers['precJointLepFree%s%s' % (nm, ch)] = '%.4f' % sData[j] if np.isfinite(sData[j]) else '--'
+                J['lepObs'] = polar.precisionFromInformation(polar.Information(np.asarray(infoL)[np.ix_(lepW, lepW)],
+                                                                               infoL.noise[np.ix_(lepW, lepW)]))
                 # the full Run 3 luminosity: the data term shrinks as 1/sqrt(L), the template term does not
-                s310 = np.hypot(sData / np.sqrt(RUN3 / tc.LUMI), sTempl)
                 f310 = np.full(81, np.nan)
-                f310[joint.freeIndex()] = s310
-                cor310 = f310.reshape(9, 9)[1:, 1:]
+                f310[joint.freeIndex()] = np.hypot(sData / np.sqrt(RUN3 / tc.LUMI), sTempl)
+                J['sigmaRun3'] = f310.reshape(9, 9)
+                J['closure'] = jointClosure(G, Nn, reps, lhe, cov, sData, sTempl, np.random.default_rng([71, sgn + 1]))
+                J['halves'] = jointHalves(obs, w1, w2, wGen, w, d['half'][k], sgn, sData,
+                                          np.random.default_rng([73, sgn + 1]))
+    return R
+
+
+def fmt(x, form='%.4f', missing='--'):
+    return form % x if np.isfinite(x) else missing
+
+
+def report(R):
+    """The tables, macros and figures from the result of compute()."""
+    numbers, rows, jrows, oddAll, binRows = {}, [], [], [], []
+    numbers['precNTempl'] = '%d' % R['nTempl']
+    iRD = polar.EVEN.index('Re_D')
+    for sgn, ch in ((1, 'plus'), (-1, 'minus')):
+        C = R['charges'][ch]
+        res = {name: np.asarray(C['single'][name]['sigma'], float) for name, _ in SINGLE}
+        templ = {name: np.asarray(C['single'][name]['templ'], float) for name, _ in SINGLE}
+        numbers['precYield' + ch] = '%.0f' % C['yield']
+        numbers['precNTempl' + ch] = '%d' % C['nTempl']
+        numbers['precTemplRatio' + ch] = '%.1f' % (C['nTempl'] / C['yield'])
+        key = {'rho_00': 'RhoZero', 'Re_D': 'ReD', 'Re_S': 'ReS', 'Im_S': 'ImS', 'Delta': 'Delta'}
+        for conf, tag, pars in (('Even', '', ('rho_00', 'Re_D')), ('All', 'All', ('rho_00', 'Re_D', 'Re_S', 'Im_S'))):
+            if 'templateCheck' not in C:
+                break
+            T = C['templateCheck'][conf]
+            for p in pars:
+                j = T['free'].index(p)
+                numbers['precTemplCheck%s%sRatio%s' % (tag, key[p], ch)] = '%.2f' % (T['spread'][j] / T['rms'][j])
+            numbers['precTemplCheck%sN%s' % (tag, ch)] = '%d' % T['n']
+            # a standard deviation from n values scatters by about 1/sqrt(2(n-1))
+            numbers['precTemplCheckRatioErr'] = '%.2f' % (1 / np.sqrt(2 * (T['n'] - 1)))
+        for i, b in enumerate(C['bins']):
+            s, sT, lo, hi = b['sigma'], b['templ'], b['lo'], b['hi']
+            lab = ('$%d$--$%d\\GeV$' % (lo, hi)) if b['kind'] == 'pt' else ('$%.1f$--$%.1f$' % (lo, hi))
+            binRows.append('%s & %s & %s & %.0f & $%.4f$ ($%.4f$) & $%.4f$ ($%.4f$) \\\\' % (
+                '$W^%s$' % '+-'[sgn < 0] if i == 0 else '', '$\\ptW$' if b['kind'] == 'pt' else '$|\\eta_W|$', lab,
+                b['yield'], s[0], sT[0], s[iRD], sT[iRD]))
+            tag = '%s%s%s' % ('Pt' if b['kind'] == 'pt' else 'Eta', 'ABCD'[i % 4], ch)
+            numbers['precBin%sRhoZero' % tag] = '%.4f' % s[0]
+            numbers['precBin%sReD' % tag] = '%.4f' % s[iRD]
+        numbers['precLepDataRhoZero' + ch] = '%.4f' % np.sqrt(res['Lep'][0] ** 2 - templ['Lep'][0] ** 2)
+        numbers['precTemplFracRhoZero' + ch] = '%.0f' % (100 * (templ['Even'][0] / res['Even'][0]) ** 2)
+        for name, label in SINGLE:
+            cells = [fmt(x, '$%.4f$', 'no inf.') for x in res[name]]
+            cells += [''] * (8 - len(cells))
+            rows.append('%s & %s & %s \\\\' % ('$W^%s$' % '+-'[sgn < 0] if name == 'Even' else '', label,
+                                               ' & '.join(cells)))
+        oddAll += [x for x in res['All'][5:] if np.isfinite(x)]
+        for name, s in res.items():
+            for a, pn in ((0, 'RhoZero'), (1, 'RePM'), (2, 'ImPM'), (3, 'ReD'), (4, 'ImD'), (5, 'Delta'), (6, 'ReS')):
+                if a < len(s):
+                    numbers['prec%s%s%s' % (name, pn, ch)] = fmt(s[a])
+        rows.append('\\addlinespace')
+        conn = np.asarray(C['connected'], float)
+        for key, jname in (('E', 'E1C'), ('Ctrl', 'control: events paired at random')):
+            J = C['joint'][key]
+            S = np.asarray(J['sigma'], float)
+            had, lep, cor = S[1:, 0], S[0, 1:], S[1:, 1:]
+            nSig = int(np.sum(np.abs(conn) > 3 * cor))
+            numbers['precJoint%sNSig%s' % (key, ch)] = '%d' % nSig
+            numbers['precJoint%sTemplFail%s' % (key, ch)] = '%d' % J['templFail']
+            numbers['precJoint%sCorMedian%s' % (key, ch)] = '%.3f' % np.nanmedian(np.where(np.isfinite(cor), cor, np.nan))
+            numbers['precJoint%sNUnc%s' % (key, ch)] = '%d' % int(np.sum(~np.isfinite(cor)))
+            if key == 'E':
+                numbers['precJointLepObsRhoZero' + ch] = fmt(J['lepObs'][0])
+                for nm, j in (('RhoZero', 0), ('ReD', 3)):
+                    numbers['precJointLepOnly%s%s' % (nm, ch)] = fmt(J['lepOnly'][j])
+                    numbers['precJointLepFix%s%s' % (nm, ch)] = fmt(J['lepFix'][j])
+                    numbers['precJointLepFree%s%s' % (nm, ch)] = fmt(J['lepFree'][j])
+                cor310 = np.asarray(J['sigmaRun3'], float)[1:, 1:]
                 numbers['precJointENSigRun' + ch] = '%d' % int(np.sum(np.abs(conn) > 3 * cor310))
-                jointClosure(numbers, ch, G, Nn, reps, lhe, cov, sData, sTempl, np.random.default_rng([71, sgn + 1]))
-                jointHalves(numbers, ch, obs, w1, w2, wGen, w, d['half'][k], sgn, sData, np.random.default_rng([73, sgn + 1]))
+                c = J['closure']
+                numbers['precJointClosMean' + ch], numbers['precJointClosWidth' + ch] = (
+                    '%+.2f' % c['mean'], '%.2f' % c['width'])
+                numbers['precJointClosRepMean' + ch] = '%+.2f' % c['repMean']
+                numbers['precJointClosRepWidth' + ch] = '%.2f' % c['repWidth']
+                numbers['precJointClosN' + ch] = '%d' % c['n']
+                h = J['halves']
+                if h.get('failed'):
+                    numbers['precJointHalfMean' + ch] = numbers['precJointHalfWidth' + ch] = 'failed'
+                else:
+                    numbers['precJointHalfMean' + ch], numbers['precJointHalfWidth' + ch] = (
+                        '%+.2f' % h['mean'], '%.2f' % h['width'])
+                    numbers['precJointHalfN' + ch] = '%d' % h['n']
                 unc = [(a, b) for a in range(8) for b in range(8) if not np.isfinite(cor[a, b])]
                 numbers['precJointUncList' + ch] = ', '.join('(%s, %s)' % (NAMES[a], NAMES[b]) for a, b in unc)
-                jointFigure(conn, cor, cor310, ch)
+                jointFigure(conn, cor, cor310, ch, R['lumiRun3'])
             jrows.append('%s & %s & %s & %s & %s & %d & %d \\\\' % (
-                '$W^%s_{\\mathrm{had}}$' % '+-'[sgn < 0] if jname == 'E1C' else '', jname,
+                '$W^%s_{\\mathrm{had}}$' % '+-'[sgn < 0] if key == 'E' else '', jname,
                 fmtRange(had[:5]), fmtRange(lep), fmtRange(cor), int(np.sum(~np.isfinite(cor))), nSig))
     if oddAll:
         numbers['precOddMin'], numbers['precOddMax'] = '%.2f' % min(oddAll), '%.2f' % max(oddAll)
@@ -415,6 +479,19 @@ def fmtRange(x):
     x = np.ravel(x)
     x = x[np.isfinite(x)]
     return '--' if not len(x) else '%.3f--%.3f' % (x.min(), x.max())
+
+
+def main():
+    ap = argparse.ArgumentParser(description='analysis step with --compute, else the report step')
+    ap.add_argument('--compute', nargs='*', metavar='SAMPLE',
+                    help='fit the records of these samples (default %s) and write result_precision.json' % TEMPLATES[0])
+    a = ap.parse_args()
+    if a.compute is not None:
+        print('wrote ' + anResults.writeResult('precision', compute(a.compute or TEMPLATES)))
+        return
+    R = anResults.readResult('precision')
+    print('read %s: %s' % (anResults.location('result_precision.json'), R['meta']))
+    report(R)
 
 
 if __name__ == '__main__':

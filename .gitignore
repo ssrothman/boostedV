@@ -28,6 +28,10 @@
 # Literature cache: downloaded papers, abstracts and HEPData (general-kit research tools)
 literature/.cache/
 
+# Result files of a local analysis step of an AN script (anResults.py; the published ones are on EOS)
+notes/*/result_*.json
+notes/*/result_*.npz
+
 # Local DAS query cache from planning/make_samples_table.py
 planning/das_cache.json
 *.pyc

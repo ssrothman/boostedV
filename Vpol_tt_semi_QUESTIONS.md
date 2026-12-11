@@ -115,3 +115,9 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   fixed values within 1e-4 only; the barrier method is exact in the constraint and 45 to 100 times faster.
 - 2026-12-10: torch (CPU build) installed in the dev environment at the user's request; the hand-written gradient
   stays in the library for SLSQP (torch reproduces it; it is slower for nine parameters).
+- 2026-12-11: two-step note scripts (WP0b): result files are `result_<name>.json` on EOS
+  (`/store/user/srothman/vpolresults`, `anResults.py`), written by every successful `submit_an.py` job of the
+  script, the last one replacing the earlier; the report step prints the file's `meta` (samples, job, code
+  version). Reason: one place per result, as for the records. To be reconsidered if a test job ever replaces a
+  full result unnoticed (then: a results directory per tag).
+

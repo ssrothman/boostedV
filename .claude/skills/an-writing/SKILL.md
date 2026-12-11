@@ -30,7 +30,8 @@ into it, rewritten or dropped, and generated files and scripts that no longer fe
 
 ## Known-answer runs
 `python3 quick.py make_X.py [--args ...]` runs a script to the end as its condor job would (a scratch copy of what the
-job receives, the coffea image) and lists the `.tex` files it wrote; read them against the method card's prediction.
+job receives, the coffea image) and lists the files it wrote; read them against the method card's prediction. A run
+with `--compute` (the analysis step of a two-step script, below) is followed by the report step on its result.
 It stamps the code state (the script, what it imports, its inputs in the repository, the libraries), and
 `submit_an.py` refuses a script without a current stamp (`--skip-quick "<reason>"` overrides and is recorded in the
 job directory) and prints the arguments of the quick run next to the submitted ones: a mode that the quick run did
@@ -52,12 +53,17 @@ python3 submit_an.py make_X.py --samples S1 S2 ... [--reco TAG ...] [--memory MB
   `--lazy` (each `.npz` copied from EOS when read and deleted after it, so the disk holds one sample at a time).
 - The job ships `analysis/bvana`, `analysis/studies/vpol`, `simon-cmsplot/src/cmsplot` and `<AN>` as they are at
   submission.
+- Two-step scripts (`make_precision.py` so far): the job runs the analysis step (`--args --compute <samples>`), which
+  writes the unrounded numbers to `result_<name>.json` (`anResults.py`); the job returns it in `out.tar` and copies it
+  to EOS (`anResults.EOSDIR`). The report step (`python3 make_X.py`, no arguments; `VPOL_RESULTS=<dir>` reads a local
+  result instead of EOS) writes the `.tex` and figures locally in seconds, so wording, rounding and style changes need
+  no job.
 - Macro names are checked only when `numbers_<step>.tex` is written, at the end of the job: map tags with digits
   to letters (`vincia1` → `Vincia`, `CP5CR2` → `CPFiveCRtwo`) before a multi-hour job.
 - Long scans go one point per job (e.g. `make_intervals.py --points I`, merged by `--combine`): a fit that has to
   search harder near the physical boundary made one Δ scan need 1.6 h per grid point.
-- Outputs: `/uscms_data/d3/srothman/vpolgen/condor/an/<script>_<time>/out.tar` holds only the `.tex` and `diag_*.npz`
-  files the script wrote, and its figures. Unpack it into a temporary directory, then copy the `.tex` files to `<AN>`
+- Outputs: `/uscms_data/d3/srothman/vpolgen/condor/an/<script>_<time>/out.tar` holds only the `.tex`, `diag_*.npz` and
+  `result_*` files the script wrote, and its figures. Unpack it into a temporary directory, then copy the `.tex` files to `<AN>`
   and the figures to `<figures>`. First check the job's exit code (`return value` in `condor.log`). A failed script
   still returns `out.tar`, with partial outputs that are not copied, and its traceback is in `job.err`.
 

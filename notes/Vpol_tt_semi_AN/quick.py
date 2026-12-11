@@ -6,9 +6,11 @@ submit_an.py accepts the script.
 Environment: system python3 on an LPC interactive node (apptainer). Usage:
     python3 quick.py make_X.py [--limit SECONDS] [--no-container] [--args <script arguments>]
 The script runs with VPOL_QUICK=1 (scripts and loaders may use it to read a subsample), VPOL_RECORDS and VPOL_RECO as
-they are set (default: the NFS records) and AN_FIGURES in the scratch directory; --no-container uses the calling
-interpreter instead of the image. Outputs: the .tex and diag_*.npz files the script wrote, listed with their scratch
-paths, to be read against the prediction of the method card; a stamp in quickstamp.STAMPS, with the arguments of the
+they are set (default: the NFS records), AN_FIGURES in the scratch directory and VPOL_RESULTS in its copy of the AN
+directory; --no-container uses the calling interpreter instead of the image. A script run with --compute (the analysis
+step of a script with two steps) is followed by its report step (the script without arguments) on the result just
+written. Outputs: the .tex, diag_*.npz and result_* files the script wrote, listed with their scratch paths, to be read
+against the prediction of the method card; a stamp in quickstamp.STAMPS, with the arguments of the
 run, when the script exits 0 within the limit and no source changed during the run. A script that cannot finish within
 the limit is not ready for a quick run: give it a subsample mode or reduced arguments, or submit with
 `submit_an.py --skip-quick "<reason>"`.
@@ -50,6 +52,7 @@ def main():
     an = os.path.join(work, quickstamp.AN)
     env = dict(os.environ, VPOL_QUICK='1', AN_FIGURES=os.path.join(work, 'figures'),
                VPOL_RECORDS=os.environ.get('VPOL_RECORDS', RECORDS), VPOL_RECO=os.environ.get('VPOL_RECO', RECO),
+               VPOL_RESULTS=an,
                PYTHONPATH=os.pathsep.join(os.path.join(work, p) for p in quickstamp.PYTHONPATH))
     os.makedirs(env['AN_FIGURES'])
     cmd = [sys.executable] if a.no_container else ['apptainer', 'exec', '-B', '/uscms_data', '-B', '/cvmfs', IMAGE,
@@ -57,18 +60,20 @@ def main():
     start = time.time()
     try:
         status = subprocess.run(cmd + [name] + a.args, cwd=an, env=env, timeout=a.limit).returncode
+        if status == 0 and '--compute' in a.args:
+            status = subprocess.run(cmd + [name], cwd=an, env=env, timeout=a.limit).returncode
     except subprocess.TimeoutExpired:
         raise SystemExit('quick run exceeded %d s: no stamp written (%s)' % (a.limit, work))
     seconds = time.time() - start
-    outputs = sorted(f for f in glob.glob(os.path.join(an, '*.tex')) + glob.glob(os.path.join(an, 'diag_*.npz'))
-                     if os.path.getmtime(f) >= start - 1)
+    outputs = sorted(f for x in ('*.tex', 'diag_*.npz', 'result_*.json', 'result_*.npz')
+                     for f in glob.glob(os.path.join(an, x)) if os.path.getmtime(f) >= start - 1)
     print('exit %d after %.0f s; outputs:' % (status, seconds))
     for f in outputs:
         print('  ' + f)
     if status:
         raise SystemExit('quick run failed: no stamp written')
     if not outputs:
-        raise SystemExit('quick run wrote no .tex or diag_*.npz: no stamp written')
+        raise SystemExit('quick run wrote no .tex, diag_*.npz or result_*: no stamp written')
     if quickstamp.codeHash(name) != code:
         raise SystemExit('a source of %s changed during the run: no stamp written, run again' % name)
     quickstamp.write(name, code, a.args, round(seconds), outputs)
