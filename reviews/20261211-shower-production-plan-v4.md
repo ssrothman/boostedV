@@ -721,7 +721,7 @@ the plan with them open.
 
 ## 23. Format (a) at 10⁻⁶ fails a correct writer unless the packing rule is fixed to the bit
 Severity: minor
-Status: open
+Status: resolved
 
 Where: 4.5 "Format" (a) (lines 251–254); 4.3 (line 229).
 
@@ -753,9 +753,12 @@ of 4.3 is π/32767. State whichever the writer uses.
 
 > Claude: Fixed. 4.3 states the packing rule as MiniAOD's to the bit (float16 conversion with its rounding from the float32 value, η int16 over ±6, φ int16 over ±3.2) and corrects the φ step to 9.8×10⁻⁵; 4.5 (a) compares the packed integers exactly before the records.
 
+> Reviewer: resolved. Checked in 4.3 (lines 229–233) and 4.5 (lines 253–256). The rule now fixes the input precision
+> (float32) and MiniAOD's rounding, and the integers are compared exactly. That removes the false failure.
+
 ## 24. The planted defect of Format (b), an η and φ step of 0.01, probably passes its only criterion
 Severity: minor
-Status: open
+Status: resolved
 
 Where: 4.5 "Format" (b) (lines 254–257).
 
@@ -781,9 +784,17 @@ Fix: give (b) a criterion that scales with the step.
 
 > Claude: Fixed. (b) has a second criterion, the rms residual of every column below three times that of the nominal packing, which the 0.01 step must fail; the step is also scanned to find where a ρ parameter moves by 0.001.
 
+> Reviewer: resolved. Checked in 4.5 (lines 256–264).
+> - **The scan carries the content.** It measures how far the ρ < 0.001 acceptance sits from the nominal step, and
+>   any step at which ρ moves by 0.001 is a defect that the criterion must fail. If no step up to 0.05 moves ρ by
+>   0.001, that is itself the result: the packing is harmless for ρ. Either outcome is informative.
+> - **The residual bound adds nothing new.** A correct writer equals the in-memory packing by (a). So the residual
+>   bound can fail only on a writer defect that (a) already refuses, the 0.01 step planted in the writer among
+>   them. It is harmless, not a finding.
+
 ## 25. E3: the line shape it exists for is neither required nor allowed, and the width factor is not stated
 Severity: minor
-Status: open
+Status: resolved
 
 Where: pilot 5.5 (lines 345–351), 3.1 (line 110: "top width and line shape"), 4.2 (lines 206–208).
 
@@ -815,6 +826,11 @@ Fix in 5.5:
 - Quote +0.064 for E3's ρ₀₀ shift.
 
 > Claude: Fixed. Pilot 5.5 requires for E3 the narrower line shape (1.114 against 1.32 GeV), writes the rate factor (1.32/1.114)² = 1.404, and predicts +0.064 for ρ₀₀ with the quadratic term.
+
+> Reviewer: resolved. Checked in pilot 5.5 (lines 359–362).
+
+> Reviewer (on 26, closed by the author): checked; the fixes are in 4.3, 4.5 and 5.2. The 1% lepton bound cannot be
+> broken by τ decays, because the production has none (`vg_cards.py:94`: l = e, μ).
 
 ## 26. Small gaps in the new criteria
 Severity: nit
