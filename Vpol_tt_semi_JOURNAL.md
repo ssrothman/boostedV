@@ -12,6 +12,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-09 Iteration five: workflow upgrade](#2026-12-09-iteration-five-workflow-upgrade)
 - [2026-12-09 Iteration five: plan, literature, W pair at the hard process](#2026-12-09-iteration-five-plan-literature-w-pair-at-the-hard-process)
 - [2026-12-09 W pair: substance review, all null controls, generator diagnostics](#2026-12-09-w-pair-substance-review-all-null-controls-generator-diagnostics)
+- [2026-12-11 Powheg hvq own decays: cause of the disagreement with LO](#2026-12-11-powheg-hvq-own-decays-cause-of-the-disagreement-with-lo)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -1385,4 +1386,23 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   the NLO production events, origin not identified. The fixed max weight held over 2.42M events (2.7×10⁻⁴ above
   the maximum, 13.5–13.65 trials per event, both decay modes). The own-decay records on EOS
   (`/store/user/srothman/powheg_pilot/`, 2.4 GB) are deleted, as authorised by the user.
+
+## 2026-12-11 Powheg hvq own decays: cause of the disagreement with LO
+Report: `planning/shower_production/powheg_decay_cause.md` (with a draft note to the Powheg authors, not sent);
+design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4 CPU-h in 17 jobs.
+- **Cause**: the hit-and-miss bound in hvq's `ttdec.f`, hard-coded at 8. Configurations whose ratio exceeds it
+  (1.26% of events, 7.6% of the exact decay weight) are accepted with probability 1, so the decay angles of both
+  tops come from the flat proposal. 63% of the clipped weight sits on a second top resonance in the tt̄g decay
+  amplitudes (gluon radiated in the decay); the tail reaches about 10⁴, so no fixed bound is safe (64 still clips
+  4%).
+- **Test**: hvq r3987 rebuilt with the bound read from the card and 16 extra trials per event, allowing an exact
+  reweighting to any bound. Without the clip ρ_wrong − LO goes from +0.00253 ± 0.00033 to +0.00026 ± 0.00045
+  (2M events), every category to zero. The build at bound 8 reproduces the CMS binary; a planted bound of 2 is
+  seen at +0.0095 ± 0.0008 and removed by the reweighting.
+- **Size at the hard process**: wrong-helicity fraction +0.0024; own decays 4.7% less spin-correlated than
+  MadSpin (D +0.0111 ± 0.0010).
+- **Open**: the on-shell D residual (+0.0067 ± 0.0015 with the CMS records, +0.0096 ± 0.0022 without the bound),
+  independent of the bound and of the same sign in gg, qg and q̄g (test: hvq's decayed amplitudes against a
+  standalone on the same momenta); excess scatter of D between the six instrumented files (χ² about 19 for 5,
+  test: D in 50k blocks); whether hvq's line shape without the bound is physical.
 
