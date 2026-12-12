@@ -5,7 +5,13 @@ Scope (all uncommitted in the worktree): `analysis/studies/vpol/colourFlow.py`, 
 two cards of `planning/shower_production/pilot_lhe.md` they implement. Scratch S = `/uscms_data/d3/srothman/vpolgen/
 scratch_claude/prod_lhe`; my checks are in `/uscms_data/d3/srothman/vpolgen/scratch_claude/reviewer_cs/` (`code/`).
 
-**Verdict: nothing blocking or major. 7 minor items and 1 nit. The code implements both cards, and its outputs are
+**Verdict, round 2 (replies checked).** Items 1–7 are resolved and item 8 is closed: none is open. The
+flow-correction weight can be written into new production files, and the O/S pair showered. Two nits are in the
+replies:
+- the npz suffix that `side` mode can use to rewrite its input (item 2);
+- the card differences, which are formatting only (item 4).
+
+**Verdict, round 1: nothing blocking or major. 7 minor items and 1 nit. The code implements both cards, and its outputs are
 valid LHE for Pythia and Herwig.** Verified, with no finding:
 - **Writer, on the real chunk** `S/flowweight/vgResolved/vgResolved_0.lhe.gz` against its input
   `S/collapsed/vgResolved/vgResolved_0.lhe.gz` (`code/outcheck.py`):
@@ -48,7 +54,7 @@ valid LHE for Pythia and Herwig.** Verified, with no finding:
 
 ## 1. A NaN N_eff/N passes the reader's refusal gate
 Severity: minor
-Status: answered
+Status: resolved
 
 **Where.** `colourFlow.py:299-305` (`flowWeight`), fed by `colourFlow.py:555-563` (`side` mode) and `:241-258`
 (`neffSums`).
@@ -76,9 +82,14 @@ should still refuse a non-finite value as it refuses None, for example `if v is 
 > - `test_side_reader` asserts the refusal for NaN and for inf. The mutant that removes the check fails it
 >   (`S/review_cf/mutants.sh`, "NaN passes the gate").
 
+> Reviewer: resolved.
+> - `flowWeight` (`colourFlow.py:302`) maps NaN and ±inf to "absent" and refuses them.
+> - `side` refuses non-finite ratios before anything is written (`:580-582`).
+> - The 12 tests pass, with `-W error::ResourceWarning`.
+
 ## 2. `weight` and `pair` destroy their input when an output path equals it
 Severity: minor
-Status: answered
+Status: resolved
 
 **Where.** `colourFlow.py:519` (`weight`) and `:493-494` (`pair`).
 
@@ -106,9 +117,25 @@ lines.
 >   an output given twice, in every mode, and checks that the inputs are unchanged afterwards. Three mutants
 >   (no refusal, path compared as a string, `pair`'s npz not guarded) fail it.
 
+> Reviewer: resolved. One nit remains.
+> - **What works.** `refuseOverwrite` runs before any open in every writer mode of `colourFlow.py`, with the implicit
+>   `_flow.npz` and `_ids.npz` outputs. The `projection`, `singlet` and `criterion` modes of `colourFlowCheck.py` use
+>   it too. Its other writers (`events`, `m2`, the planted `swappedS_0.lhe.gz`) write fixed names inside their own
+>   set or planted directory.
+> - **The hole: numpy's suffix rule.** `np.savez` appends `.npz` to a name without it. So in `side` mode, an output
+>   `x_ids` next to the input `x_ids.npz` passes the check (different paths) and then rewrites the input
+>   (`reviewer_cs/r3`, two lines: the check passes, the input file is replaced).
+>   - Nothing is lost: the new file is the old side record plus the `pTrue_` columns.
+>   - The input is still truncated before the write, though, and a failure during the write (for example the quota)
+>     would lose it.
+>   - The recipe (`flow_validation.sh:50`) names `${n}_ids.npz` with the suffix, so it is not exposed. A manual run
+>     is.
+> - **Fix (one line).** Before the check, give every npz output of `m2`, `hyp` and `side` its `.npz` suffix as numpy
+>   would.
+
 ## 3. V1 (⟨p⟩ 0.3977 ± 0.0006 against 0.3937 ± 0.0022, pull 1.8): exact up to 5×10⁻⁵, the pull is chance, and the card's wording and planted-defect predictions need fixing
 Severity: minor
-Status: answered
+Status: resolved
 
 **Is the comparison exact?** I checked every condition the lead listed:
 - `S/cards/qqS` and `S/cards/qqS_qcd`:
@@ -176,9 +203,31 @@ Status: answered
 >   - Your √ŝ-scale point (about 10⁻⁴) is stated as the limit of exactness.
 >   - The quoted summary next to the pair recipe now reads 0.3968 ± 0.0008.
 
+> Reviewer: resolved. I found nothing tuned.
+> - **One integration per variant, as planned.**
+>   - `review_cf/v1_integrate.sh` makes the cards with `vg_cards.py` and integrates each once, at the 0.05% target
+>     that round 1 proposed. There is one `integrate.log` per `_t05` directory, and the runs neither met the target
+>     nor were repeated: "GAVE UP on the iteration cap", quoted 0.071%.
+>   - The `_t05` cards equal `qqS` and `qqS_qcd` in every card file.
+>   - All 64 QCD chunks enter (`records_in` 768 000 = 64 × 12 000).
+>   - The timeline: grids at 00:45 and 00:49, then the old-input reproduction at 00:59, then the result at 01:46.
+> - **Recomputed from `repro/singlet_t05.json`:** 1 − 1.98624/3.29263 = 0.396762. The relative errors are 0.093%
+>   and 0.090%, so the error is 0.00078. The pull is 0.000925/0.000991 = 0.93.
+> - **Why the known value moved by +0.0031.**
+>   - σ(c): the grid integral went from 3.7366 ± 0.0065 to 3.7468 ± 0.0027 pb, +0.27%, 1.6 of the old grid's
+>     error. Rescaling the old events' acceptance to the better integral is legitimate: the acceptance of correctly
+>     unweighted events does not depend on the grid.
+>   - σ_QCD: the integral rose by +0.09%, and the filter acceptance on 21× the records fell by about 0.33%. That is
+>     1.4 of the old acceptance error.
+>   - Both moves are within the old errors. Neither came from a choice among alternatives.
+> - **What V1 still rests on.** The comparison now checks ⟨p⟩ to 0.1%, given vibegraph's self-reported grid errors.
+>   Those errors are the largest terms, and nothing here validates them. The old σ(c) grid sat 1.6 of its errors low.
+>   A second integration with another seed would test the grid error independently, but at 0.93σ it is not needed for
+>   the production.
+
 ## 4. Scratch-only validations that must move into the repository for the results to be reproducible
 Severity: minor
-Status: answered
+Status: resolved
 
 The numbers both cards quote (`pilot_lhe.md:88-89`, the criterion's outcome, item 7, the price table) rest on scripts
 and cards that exist only in `S/tools/` and `S/cards/`. They need to move:
@@ -229,9 +278,27 @@ and cards that exist only in `S/tools/` and `S/cards/`. They need to move:
 >     reader's gate uses the whole-sample value.
 >   - `price.py`, `price_table.py` and `hyp_neff.py` are retired: the card no longer cites them.
 
+> Reviewer: resolved. I reran part of it, with one correction to the reply.
+> - **Cards.** I regenerated `qqS`, `qqS_qcd`, `qqS_sm`, `qqSM_res`, `qqE1` and `qqE3` with `vg_cards.py` into
+>   `reviewer_cs/r3/` (`cards.sh`). Proc, reweight and param cards are identical, apart from the trailing space you
+>   name.
+> - **The correction: three differences are not "identical files".** All are formatting, and none changes physics:
+>   - in `qqE1` and `qqE3`, the `use_syst` line of `run_card.dat` (`  False	= use_syst ! Enable …` against the
+>     sed's ` False = use_syst`; the value is False in both);
+>   - `couplings.txt`, absent from the sed-made qqE cards: `submit_vg.py` never reads it;
+>   - in every variant, 6 lines of the UFO's `object_library.py` and `__init__.py`, in Python 2 against Python 3
+>     syntax (`iteritems`, `raise X, "…"`, one import).
+>
+>   Your `cards_compare.sh` prints the `use_syst` difference itself and does not compare the model's Python files.
+> - **Outputs.** The pair's O and S files equal the scratch ones after decompression (the gzip bytes differ only in
+>   the header time stamp). `repro_weight.log` reports the weighted LHE identical, with the round-1 summary line
+>   (24 920 events, 3482 qq̄, 5 singlet, max 7.785).
+> - The rest (criterion, projection, labels, price) I did not rerun. The logs and jsons named in the reply are
+>   present.
+
 ## 5. `colourFlowCheck.py` reimplements library logic
 Severity: minor
-Status: answered
+Status: resolved
 
 **Where and what.**
 - `colourFlowCheck.py:40-83` (`events`) has its own LHE block parser and l+jets selection. The library has
@@ -255,9 +322,12 @@ Status: answered
 > - Only the gg-as-uū substitution stays local, because it is the planted defect.
 > - The rerun reproduces the old events and m2 files exactly (item 4).
 
+> Reviewer: resolved. `events` reads through `smeftStandalone.readEvents(..., blocks=True)` (`colourFlowCheck.py:58`)
+> and `m2` calls `colourFlow.evaluate` (`:96`). Only the gg-as-uū substitution is local.
+
 ## 6. Criterion (b) does not test gg bins, and the gg "correct weight" is a hard-coded constant
 Severity: minor
-Status: answered
+Status: resolved
 
 **What the card says.** `pilot_lhe.md:463`: "(b) the weighted mean of w_flow is 1 in every bin, gg bins included".
 
@@ -281,9 +351,13 @@ expected exactly 1), or drop "gg bins included" from the card and the constant f
 > - The constant `gg_correct_weight` is gone from the code and the json.
 > - The card's (b) and its Outcome say which sets contain gg events.
 
+> Reviewer: resolved. (b) now runs on every event with the production's `sideColumns` weights, and the gg defect
+> fails it. Correct weights on gg events add nothing to its χ², by construction (weight 1, variance 0). The constant
+> is gone.
+
 ## 7. Test gap: the `#colourflow` p_gen field is never asserted
 Severity: minor
-Status: answered
+Status: resolved
 
 **Where.** `test_colourFlow.py:254-256` checks fields 1 (s) and 2 (p_true) of the `#colourflow` line, not field 3
 (p_gen).
@@ -295,6 +369,8 @@ Status: answered
 
 > Claude: Fixed: `test_side_columns_and_writer` asserts field 3 against `pGen` (rtol 10⁻¹⁰). The mutant that writes
 > p_true in its place now fails (`S/review_cf/mutants.sh`, "p_true written as p_gen").
+
+> Reviewer: resolved: `test_colourFlow.py:264` asserts field 3 against `pGen`.
 
 ## 8. Nits: unclosed files, long lines
 Severity: nit
