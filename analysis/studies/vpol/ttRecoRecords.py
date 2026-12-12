@@ -250,7 +250,8 @@ def top3Rows(rows, cons, n):
         inW = (label == i[o]) | (label == j[o])
         th, ph = polar.labCoordinates(wpt[o], weta[o], wphi[o], c['px'], c['py'], c['pz'])
         E = np.where(W[:, 0] > 0, W[:, 0], 1.0)
-        g = make_variants.estimators(c, m, inW, c['e'], th, ph, mOverE=mW / E, beta=np.linalg.norm(W[:, 1:], axis=1) / E)
+        g = make_variants.estimators(c, m, inW, c['e'], th, ph, mOverE=polar.massOverE(make_merged.mass2(W), E),
+                                     beta=np.linalg.norm(W[:, 1:], axis=1) / E)
         gq = make_variants.estimators(c, m, inW, c['e'], th, ph, charge=c['q'], kappa=0.5)
         for k in make_variants.EVEN + make_variants.EXACT:
             put('%s__%s' % (name, k), g[k])

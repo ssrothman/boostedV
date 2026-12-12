@@ -46,8 +46,12 @@ def subjets3(c, rows):
     return P, label
 
 
+def mass2(P):
+    return P[..., 0] ** 2 - P[..., 1] ** 2 - P[..., 2] ** 2 - P[..., 3] ** 2
+
+
 def mass(P):
-    return np.sqrt(np.clip(P[..., 0] ** 2 - P[..., 1] ** 2 - P[..., 2] ** 2 - P[..., 3] ** 2, 0, None))
+    return np.sqrt(np.clip(mass2(P), 0, None))
 
 
 def etaPhi(P):
@@ -109,7 +113,8 @@ def main():
         o = c['owner']
         th, ph = polar.labCoordinates(wpt[o], weta[o], wphi[o], c['px'], c['py'], c['pz'])
         Pw = np.linalg.norm(W[:, 1:], axis=1)
-        g = make_variants.estimators(c, n, inW, c['e'], th, ph, mOverE=mass(W) / W[:, 0], beta=Pw / W[:, 0])
+        g = make_variants.estimators(c, n, inW, c['e'], th, ph, mOverE=polar.massOverE(mass2(W), W[:, 0]),
+                                     beta=Pw / W[:, 0])
         gq = make_variants.estimators(c, n, inW, c['e'], th, ph, charge=c['q'], kappa=0.5)
         for k in make_variants.EVEN + make_variants.EXACT:
             out['%s__%s' % (name, k)] = g[k].astype(np.float32)

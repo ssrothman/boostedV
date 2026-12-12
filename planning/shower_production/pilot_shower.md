@@ -554,7 +554,8 @@ done
   chunks 582–810 MB (P1, P5, P4), 340 (H0, 1000 events), 438 (H1). Disk: 3 GB requested, at most 0.35 GB used.
 - Merge: one job per sample, about 1 h for 995 tars [I: 2 min for 34 tars of h40H0], disk request 1.3 × the tars
   (about 19 GB), memory 2000 MB (99–158 MB used). The tars stay on EOS (a deletion is the user's); of a chunk with
-  remade records (`.r<N>.tar`) the merge reads the highest N only.
+  remade records (`.r<N>.tar`) the merge reads the highest N only and lists what it read in the merged meta
+  (`sourceTars`, `supersededTars`).
 - Seeds: distinct within a card, different between two cards on the same chunk; t1H0r differs from t1H0 by 50.
   Logs: `scratch_claude/prod_shower/condor/<name>/` (small; the outputs go to EOS only).
 
@@ -608,13 +609,23 @@ recomputed by `make_variants.variants` from the float32 constituents as √max(E
 −0.031 GeV² for m² = 0.011, the muon's own e² − p² from its float32 (e, pT, η) being −0.042 GeV² instead of +0.011
 (a rounding of about 10⁻⁷ E²; S `moe_cause.py`). The same construction gives the decl2 forms (`eventRecords.ak8Variants`) and the W
 candidates of `top3` (`mergedVariants`, a pair of subjets). Fix: `bvana.polar.massOverE(m², E)` returns NaN where m²
-< 10⁻⁵ E² (m/E < 3.2 × 10⁻³), used at the three places. NaN, not the jet's own double-precision mass: the finite-boost
+< 10⁻⁵ E² (m/E < 3.2 × 10⁻³), used at the three places and at the two outside the shower chain with the same W-pair
+construction, `make_merged.py` and `ttRecoRecords.top3Rows` (review item 3). NaN, not the jet's own double-precision mass: the finite-boost
 forms divide by (m/E)², and a jet without a resolved mass (one massless particle, a lepton or photon jet) has no boost
 to define them; computing m/E more exactly would turn −inf into large finite noise for such jets, and the W-candidate
 pairs have no stored mass. Above the cut the stored m/E agrees with the jet mass to 0.4% on every records file below;
 the cut and the jet mass classify every row alike. Known-answer test `tests/test_massOverE.py`: a boosted W → qq̄
-from float32 constituents gives m/E to 10⁻³ and P2x = P₂(cos θ*) to 10⁻³; the muon jet (rounding larger than m²,
+from float32 constituents (E up to 11 TeV) gives m/E to 10⁻³ and P2x = P₂(cos θ*) to 2 × 10⁻³ (a cut of 10⁻⁴ E²
+already fails it); the muon jet (rounding larger than m²,
 asserted) and a one-photon jet give NaN, the E-weighted forms stay finite; it fails on the old line (jet_mOverE 0).
+Through `ak8Variants` and `mergedVariants` (ntuple readers mocked): decl2 P2x of a W → qq̄ jet and the `bTruth` W
+pair of a W + b jet equal P₂(cos θ*) to 10⁻³, and the muon jet's decl2 and `top3` forms are NaN; reverting either
+site fails it (S `mut_sites.sh`). The two outside sites are bit-identical above the cut by construction (the same
+√max(m², 0)/E; neither has a test); `ttRecoRecords` reads the NANO constituents at full float precision
+(`precision: -1` of the RecoJet table in `Vpol_tt_semi_pilot.yaml`), so the float32 rounding behind the cut is the
+same. In the full-simulation records (pilot2 and pilot3, with and without b veto; 8.26M `top3` rows, old code) no
+row has an infinite P2x and about 52 W pairs fall below the cut (m/E estimated from the pair mass and pT with the jet
+η; none the correct pair; S `reco_top3_scan.py`): they become NaN when those records are next made.
 
 Rows below the cut: in the nine pilots 3 jets (P4 the muon jet, P7 a 0.5-MeV photon jet whose old m/E was 94 times
 the true one, P8 a 1.7-GeV jet) and 5 W candidates of `top3` (pair masses 0.07–0.39 GeV); within a factor 10 of the
@@ -627,8 +638,10 @@ bit for bit) are bit-identical to the jobs' tars in every column of every kind e
 unchanged; P1, P3, P4, P7, P8 differ only in the P2x and sDx columns of the rows above (S `rec_diff.py`,
 `rec_diff_rows.py`). Their remade records are on EOS as `t1P<k>_0_0_records.r1.tar` (k = 1, 3, 4, 7, 8; read back
 byte-identical), next to the job's tars, which are kept; `submit_shower.py --merge` takes the highest `.r<N>` of a
-chunk instead of its job tar (checked on a mocked listing, S `merge_select.py`). Nothing on EOS was overwritten or
-deleted.
+chunk instead of its job tar (`selectTars`, known-answer test `tests/test_submitShower.py`, which fails on a lexical
+revision order, on the lowest revision, on an unanchored name and without the chunk filter, S `mut_select.sh`) and
+writes the merged tars' names to the merged meta (`sourceTars`, `supersededTars`; the superseded ones are also
+printed in the merge log). Nothing on EOS was overwritten or deleted.
 
 **P8 soft-event tail: reseed test.** Prediction, written before the jobs ran: the other eight samples have 27 of
 14 950 soft sides above 10⁻⁴ (0.18%), so a reseeded P8 on chunk 0 and P8 on chunks 1–4 should give about 0.2%,
@@ -636,9 +649,14 @@ i.e. about 3–4 of about 1850 soft sides per chunk (Poisson 95% range 0–8); a
 (about 12 per chunk) on every chunk. Jobs `p8r` (`--seed-offset 50`, chunks 0–4, no records) under the pilot
 directory, 0.2 CPU-h. Result: 0/1802, 4/1741, 3/1878, 2/1831, 0/1796 (chunks 0–4; q99 ≤ 1.0 × 10⁻⁵; ids 0
 mismatches, 0 lost): 9 of 9048 (0.10%) against 16 expected at 0.18% and 59 under a P8 effect. The P8 effect is
-excluded; t1P8's 12 was a fluctuation of the seed (chunk 0 with another seed: 0), and all P8 together give 21 of
-10 905 (0.19%), the rate of the other samples. [I: the reseed sum is 1.8σ below 0.18%, P(≤ 9) = 0.04; consistent
-with the pooled rate of all 48 of 25 855.]
+excluded, and so are the events of chunk 0 (reseeded: 0). What remains is a fluctuation of a tail count at its
+threshold, at a probability that is small: at the rate of the other eight (μ = 3.35 for 1857 sides) P(≥ 12) = 2.0 ×
+10⁻⁴ for one sample and 1.8 × 10⁻³ for any of nine (2.9σ); at the pooled rate including the reseeds (μ = 2.79),
+3.2 × 10⁻⁴ for any of nine (3.4σ). Nothing else was found in t1P8 (review `20261212-moe-fix.md` item 4: one job
+seed, no restart, 12 distinct events, 5 hadronic and 7 leptonic sides, |Δcos θ*| 1.0–3.1 × 10⁻⁴, just above the
+threshold). All P8 together give 21 of 10 905 (0.19%); the reseed sum is 1.8σ below 0.18% (P(≤ 9) = 0.04).
+**Prediction for step 2**, checked at its read: the fraction of soft sides above 10⁻⁴ in the 4M P8 sample equals
+the pooled 0.18% of the other samples within its Poisson error (about 3.3k of 1.8M soft sides, ± 1.7%).
 
 ## Batch use and files
 

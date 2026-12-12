@@ -354,22 +354,34 @@ def submit(a):
     print('%s: %d jobs%s; logs in %s' % (a.name, len(jobs(a)), ' (dry run)' if a.dry_run else '', logs))
 
 
-def mergeJob(dest, kind, name, out, sigma, recordsEos, chunks=None):
-    """In the condor merge job: the records tars <name>_<C>_<p>_<kind>.tar of EOS dir `dest` (only `chunks` if given;
-    of a (C, p) with remade records <name>_<C>_<p>_<kind>.r<N>.tar the highest N instead) copied and unpacked one at a
-    time, merged by submit_templates.mergeDir (consuming the groups) into records/<out>, sigma_pb set to `sigma`, and
-    every file copied to EOS dir `recordsEos`; refuses to overwrite merged records."""
-    from submit_templates import mergeDir
-    pattern = re.compile(r'%s_(\d+)_(\d+)_%s(?:\.r(\d+))?\.tar$' % (re.escape(name), re.escape(kind)))
-    names = subprocess.run(['xrdfs', EOS, 'ls', dest], check=True, capture_output=True, text=True).stdout.split()
-    best = {}
+def selectTars(names, name, kind, chunks=None):
+    """The records tars to merge among the paths `names`: per (C, p) the job's <name>_<C>_<p>_<kind>.tar or, when the
+    records were remade, the highest-N <name>_<C>_<p>_<kind>.r<N>.tar (only chunks C in `chunks` if given). Returns
+    (selected, superseded), both sorted by (C, p); superseded lists the other tars of a selected (C, p)."""
+    pattern = re.compile(r'(?:^|/)%s_(\d+)_(\d+)_%s(?:\.r(\d+))?\.tar$' % (re.escape(name), re.escape(kind)))
+    found = {}
     for n in names:
         m = pattern.search(n)
         if m and (chunks is None or int(m.group(1)) in chunks):
-            key, rev = (int(m.group(1)), int(m.group(2))), int(m.group(3) or 0)
-            if key not in best or rev > best[key][0]:
-                best[key] = (rev, n)
-    tars = [best[k][1] for k in sorted(best)]
+            found.setdefault((int(m.group(1)), int(m.group(2))), []).append((int(m.group(3) or 0), n))
+    selected, superseded = [], []
+    for key in sorted(found):
+        tars = sorted(found[key])
+        selected.append(tars[-1][1])
+        superseded += [n for _, n in tars[:-1]]
+    return selected, superseded
+
+
+def mergeJob(dest, kind, name, out, sigma, recordsEos, chunks=None):
+    """In the condor merge job: the records tars of EOS dir `dest` chosen by selectTars copied and unpacked one at a
+    time, merged by submit_templates.mergeDir (consuming the groups) into records/<out>, sigma_pb set to `sigma`, the
+    basenames of the merged tars in the meta (sourceTars, and supersededTars, the tars of the same chunks not used),
+    and every file copied to EOS dir `recordsEos`; refuses to overwrite merged records."""
+    from submit_templates import mergeDir
+    names = subprocess.run(['xrdfs', EOS, 'ls', dest], check=True, capture_output=True, text=True).stdout.split()
+    tars, superseded = selectTars(names, name, kind, chunks)
+    for t in superseded:
+        print('superseded by a remade tar, not merged: %s' % os.path.basename(t))
     if not tars:
         raise SystemExit('no %s tars of %s in %s' % (kind, name, dest))
     have = subprocess.run(['xrdfs', EOS, 'ls', recordsEos], capture_output=True, text=True).stdout.split()
@@ -386,6 +398,8 @@ def mergeJob(dest, kind, name, out, sigma, recordsEos, chunks=None):
     with open(rec + '_meta.json') as f:
         m = json.load(f)
     m['sigma_pb'], m['sigmaSource'] = sigma, '--sigma'
+    m['sourceTars'] = [os.path.basename(t) for t in tars]
+    m['supersededTars'] = [os.path.basename(t) for t in superseded]
     with open(rec + '_meta.json', 'w') as f:
         json.dump(m, f, indent=1)
     subprocess.run(['xrdfs', EOS, 'mkdir', '-p', recordsEos], check=True)
