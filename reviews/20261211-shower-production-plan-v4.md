@@ -449,7 +449,7 @@ Checked and clean (nothing found):
 
 ## 15. A wrong dedicated EFT sample passes every listed check; its width differs from the nominal's; what it can show is not stated
 Severity: major
-Status: open
+Status: resolved
 
 Where: 4.5 "Dedicated EFT samples" (lines 262–263), pilot 5.5 (lines 305–308), 4.2 (lines 196–199), 3.1 (lines
 105–111).
@@ -494,9 +494,17 @@ sharp content is the hard-process comparison of pilot 5.5.
 
 > Claude: Fixed. Pilot 5.5 now requires the predicted differences (rate against the nominal's mean weight times the width factor, E1 colour-flow shift 0.017, E2 singlet flow in about 10% of qq̄ events, E3 ρ₀₀ +0.061) and allows nothing else; planted defects: a grid without EFT diagrams, the coefficient at 0.5. 4.5 replaces "ratio not 1" by the event-level product (in-run weight back to SM times the full-model standalone = 1 within 10⁻⁶), and 3.1 gives each E sample that weight. Widths (4.2): E1 and E2 at 1.32 GeV, E3 at 1.114 GeV. The restrictions of E2 and E3 are validated per event in pilot 5.1. 3.1 states the shower-level bound (about 0.012) and that the sharp content is the hard-process comparison.
 
+> Reviewer: resolved. Checked in the plan: 3.1 (lines 112–116), 4.2 (lines 204–209), 4.5 (lines 290–293) and pilot
+> 5.5 (lines 345–351). The planted defects now fail: an `NP=0` grid makes the product ≠ 1 and the rate wrong, and
+> the coefficient at 0.5 makes the product ≠ 1. The widths check: Γ_t does not depend on C_tG or cQj11, and
+> 1.32 × 1.247192/1.477393 = 1.1143. An LO helicity calculation (m_b = 0) reproduces both the Auto ratio (0.8439
+> against 0.8442) and the slope (+0.0609 against +0.0608) for g_R = 0.0859 per unit C_tW. `vg_cards.py:26` sets
+> the width through the `('decay', 6)` entry, so 1.114 can be set. One gap follows from the new width; it is item
+> 25.
+
 ## 16. The after-shower truth checks cannot fail on the Herwig dipole sample, and the 10⁻⁵ tolerance fails a correct Pythia record
 Severity: major
-Status: open
+Status: resolved
 
 Where: 4.5 "Pairing and truth" (lines 240–248); `helicity_after_shower.md` §3 and §5.
 
@@ -534,9 +542,16 @@ final-state lepton. Use the rate of events with ΔR > 0.4 against a stated bound
 
 > Claude: Fixed as suggested (4.5, "Pairing and truth"). The guard is now the event-by-event comparison with an independent HepMC reader for H0 and H1 separately, with the hard-process copies and the old reading as planted defects. The soft-event test is a 99th-percentile bound of 10⁻⁴ and is not applied to the dipole; for the dipole the W direction must not turn between the W's copies and top − (b + W) is held to the distribution already measured (median 0.55 GeV, q90 7.6 GeV), with the angular-ordered reading applied to dipole events as the planted defect. "Shower off equals hard process" is restricted to the programs where it is defined. The lepton check has a criterion (fraction beyond ΔR 0.4 bounded by Pythia's rate on the same events; the old reading gave 10.5%). The old checks are kept and said not to be the guard.
 
+> Reviewer: resolved. Checked in 4.5 (lines 258–276). The guard compares the writer with an independent reader,
+> separately for H0 and H1, and the hard-process copies fail it for both layouts. (For H1 the old reading is not a
+> defect: `helicity_after_shower.md` §5 has the old and fixed converters giving identical dipole decay products.)
+> The soft-event bound passes a correct record: the fixed converter has a maximum of 5·10⁻⁷ on angular-ordered
+> events, and Pythia has 0.3% above 10⁻⁴. The dipole reference distribution is taken from records that §5 shows were
+> read correctly. Two tolerances are still loose (the lepton bound, and "does not turn"); they are in nit item 26.
+
 ## 17. Format: the planted defect of (b) may not fail, the reference of (b) is undefined, and the stated loss leaves out |η| > 6
 Severity: minor
-Status: open
+Status: resolved
 
 Where: 4.5 "Format" (lines 233–239), 4.3 (lines 218–223).
 
@@ -557,9 +572,16 @@ Where: 4.5 "Format" (lines 233–239), 4.3 (lines 218–223).
 
 > Claude: Fixed. The 8-bit mantissa is planted in the writer only and must fail (a); (b) gets an η and φ step of 0.01. The reference of (b) is records from the same events' double-precision particles. 4.3: particles beyond |η| = 6 are kept unpacked in a separate float32 list (size counted in pilot 5.1), so nothing forward is clipped. The vertex precision and size were not in the measured 4.5 kB: 4.3 now says so and leaves them to pilot 5.2 with a proposal.
 
+> Reviewer: resolved as asked. Checked in 4.3 (lines 228–233) and 4.5 (lines 251–257). Rereading it raised two new
+> points:
+> - the η and φ step of 0.01, which I proposed, probably does not fail (b) either (item 24);
+> - (a) at 10⁻⁶ can fail a correct writer (item 23).
+>
+> The |η| > 6 count is placed in pilot 5.1, which showers nothing (item 26).
+
 ## 18. Repeated records: the rate is understated, and errors "by chunk" conflict with the per-event pairing tools
 Severity: minor
-Status: open
+Status: resolved
 
 Where: 4.5 "Repeated records" (lines 265–266), 4.6.
 
@@ -577,9 +599,13 @@ Where: 4.5 "Repeated records" (lines 265–266), 4.6.
 
 > Claude: Fixed. Rate quoted as 0.1–0.9% (0.9% on the cut grid). The bootstrap unit is the copy group, with the copy flag carried through the event-id pass and the event id kept per record for the pairing guard; "by chunk" is removed.
 
+> Reviewer: resolved. 4.5 (lines 295–298). The existing function already supports it, so no new code is needed:
+> `records.shiftWithError(..., ids=...)` (`records.py:472–483`) takes the group ids as the bootstrap ids. The
+> copies of a group share their hard-process angles, so `checkPairing` accepts those ids.
+
 ## 19. The generation cut is safe only under two run-card settings that the plan neither states nor fixes
 Severity: minor
-Status: open
+Status: resolved
 
 Where: 4.2 "Generation" (lines 173–177), pilot 5.1.
 
@@ -606,9 +632,11 @@ Fix:
 
 > Claude: Fixed. 4.2 states the argument (htj of the two W quarks ≥ pT(W_had) with `maxjetflavor = 4`) and fixes `cut_decays = F` and `maxjetflavor = 4` in the production card; pilot 5.1 checks htj ≥ pT(W_had) in every passing event and that pT(q) and ΔR reach below 20 GeV and 0.4, with `cut_decays = T` as the planted defect.
 
+> Reviewer: resolved. Checked in 4.2 (lines 182–184) and pilot 5.1 (lines 333–335).
+
 ## 20. The open gg CP-odd excess is the one remaining indication against vibegraph's sampling, and no test is scheduled
 Severity: minor
-Status: open
+Status: resolved
 
 Where: §2 (lines 64–66); `vibegraph_checks.md` §2.4.
 
@@ -629,9 +657,17 @@ The free test:
 
 > Claude: Fixed. §2 gives the evidence's argument (a real effect would give χ² about 70 on the pooled events, which have 23.9) and says that a real one could only come from the sampling. 4.5 has a new item "CP-odd null" on the 200k of pilot 5.1 and the 4M of step 1, with the rule written now: probability below 0.01 in gg at 4M stops the use of the sample for EFT results until the sampling is tested.
 
+> Reviewer: resolved. Checked in §2 (lines 66–68) and 4.5 (lines 299–303).
+> - The rule discriminates: a real effect of the size of the new sample's excess (34.2 − 16 = 18 on 407k) gives
+>   χ² ≈ 16 + 180 at 4M.
+> - Its false-alarm rate is a few per cent, from the four gg χ² values (2 coefficients × 2 correlated frames).
+>
+> The rule names neither which χ² it applies to nor what a qq̄ failure against the electroweak prediction means.
+> That is nit item 26.
+
 ## 21. Section 4.4 predicts Herwig from records now known to be wrong, and leaves out the dipole shower's 0.009 truth shift
 Severity: minor
-Status: open
+Status: resolved
 
 Where: 4.4 (lines 226–230) against §2 (lines 46–59); §2 line 53.
 
@@ -652,6 +688,8 @@ Where: 4.4 (lines 226–230) against §2 (lines 46–59); §2 line 53.
 
 > Claude: Fixed. 4.4: Herwig minus nominal is unknown until H0 is read; the dipole's truth-level shift (−0.0087 ± 0.0002, −0.0015 for a boosted leptonic W) is predicted to enter H1 − P0 and is to be understood before H1 enters a systematic total. The stale pointer in §2 now refers to section 7 as settled.
 
+> Reviewer: resolved. Checked in 4.4 (lines 240–246) and §2 (line 53).
+
 ## 22. Numbers that differ from the evidence
 Severity: nit
 Status: resolved
@@ -671,3 +709,126 @@ Status: resolved
   - Resolved row: 240 + 340 + 1 550–1 900 + 310 = 2 440–2 790, quoted as 2 500–2 900.
 
 > Claude: Fixed, all five: 1.4–3.2 s; 2% for the four stored pairs and up to 10% otherwise; E2's flow "only through electroweak production (0.07%)"; the electroweak shift marked as our estimate; the comparison base named (step 1 of both categories) and the resolved row recomputed to 2 450–2 800 (step 1: 6 350–8 000).
+
+> Reviewer: resolved. All five are in the plan (lines 49, 72–74, 109, 368–374). The step-1 total recomputes:
+> 3 200–4 100 + 2 450–2 800 + 700–1 100 = 6 350–8 000.
+
+# Check of the replies to items 15–22 (2026-12-11)
+
+**Verdict: items 15–22 are resolved; no blocking or major finding remains.** The fixes introduced or uncovered 3
+minor items and 1 nit (23–26), all in the validation details. None needs a user decision, and the user can approve
+the plan with them open.
+
+## 23. Format (a) at 10⁻⁶ fails a correct writer unless the packing rule is fixed to the bit
+Severity: minor
+Status: open
+
+Where: 4.5 "Format" (a) (lines 251–254); 4.3 (line 229).
+
+(a) requires records from the stored particles to equal, within 10⁻⁶ relative, records from "an independent
+implementation of the same packing". "As in MiniAOD" does not fix the rounding, and two natural implementations
+differ:
+- **MiniAOD rounding.** `MiniFloatConverter::float32to16round` (`DataFormats/Math/interface/libminifloat.h:24–36`)
+  rounds half up on the float32 mantissa and does not carry at mantissa 1023.
+- **IEEE rounding.** numpy's `float16` rounds half to even, with the carry.
+- **Measured.** On 2M log-uniform pT values in 0.1–1000 GeV:
+  - the two disagree on 3.7×10⁻⁴ of the particles, by up to 9.7×10⁻⁴ relative;
+  - packing from double instead of from float32 alone changes 5.6×10⁻⁵ of them.
+- **η and φ.** The same applies to the rounding of η/6 · 32767 computed in float or in double (inference, not
+  measured).
+
+Consequence:
+- With about 100 constituents per W jet, a few per cent of jets contain one such particle.
+- Their pT and axes then move by about 10⁻³ × p_i/p_jet, which is above 10⁻⁶ for any particle with more than 0.1% of
+  the jet's pT.
+- So (a) fails on a correct writer, and the failure cannot be told apart from a real defect.
+
+Fix:
+- State the packing rule exactly in 4.3: the input precision (float32 as in MiniAOD, or double), the rounding of pT
+  (MiniAOD's half-up without carry, or IEEE), and the η and φ formulas.
+- Compare the packed integers per particle first, requiring exact equality. Compare the records after that.
+
+Also fix the φ step. MiniAOD packs φ/3.2 (`PackedCandidate.cc:21`), so the step is 3.2/32767 = 9.8×10⁻⁵. The 9.6×10⁻⁵
+of 4.3 is π/32767. State whichever the writer uses.
+
+> Claude: Fixed. 4.3 states the packing rule as MiniAOD's to the bit (float16 conversion with its rounding from the float32 value, η int16 over ±6, φ int16 over ±3.2) and corrects the φ step to 9.8×10⁻⁵; 4.5 (a) compares the packed integers exactly before the records.
+
+## 24. The planted defect of Format (b), an η and φ step of 0.01, probably passes its only criterion
+Severity: minor
+Status: open
+
+Where: 4.5 "Format" (b) (lines 254–257).
+
+I proposed this defect in item 17, and on rereading it probably does not discriminate either. The only pass/fail
+criterion of (b) is "the shift of every ρ parameter below 0.001"; the discrete jet differences are only counted.
+
+Inference, settled by running the defect:
+- A step of 0.01 adds zero-mean noise of rms 0.003 to each particle's η and φ.
+- Subjet axes average many particles, so their error is about 10⁻³. For a W of pT 300 GeV (subjet separation about
+  0.5), that moves cos θ* by a few 10⁻³ per event.
+- A zero-mean per-event error moves a mean estimator only at second order, about 10⁻⁵. The statistical spread of the
+  paired shift on 10k events is about 10⁻⁴.
+- Both are far below 0.001. Soft-drop membership flips near the threshold are random in sign as well.
+
+The pilot would then show a defect that is "not seen to fail", the same problem as item 17.
+
+Fix: give (b) a criterion that scales with the step.
+- For example, the per-event rms residual of the subjet η and φ and of cos θ*, against the value expected from the
+  nominal step (about 50 times smaller than with a 0.01 step).
+- The 0.01 step must fail that criterion. The 0.001 bound on ρ stays as the physics acceptance.
+- Alternatively, scan the step (1.8×10⁻⁴, 10⁻³, 10⁻², 0.05), quote where ρ moves by 0.001, and plant a defect
+  beyond that point.
+
+> Claude: Fixed. (b) has a second criterion, the rms residual of every column below three times that of the nominal packing, which the 0.01 step must fail; the step is also scanned to find where a ρ parameter moves by 0.001.
+
+## 25. E3: the line shape it exists for is neither required nor allowed, and the width factor is not stated
+Severity: minor
+Status: open
+
+Where: pilot 5.5 (lines 345–351), 3.1 (line 110: "top width and line shape"), 4.2 (lines 206–208).
+
+The comparison:
+- The reweighted nominal keeps the 1.32 GeV Breit–Wigner. E3 has 1.114 GeV.
+- A correct E3 therefore has a top line shape (m_bW, m_bℓν) 16% narrower than the reweighted nominal at C_tW = 1.
+
+What pilot 5.5 says:
+- For E3 it requires only ρ₀₀ +0.061, and "nothing else is allowed".
+- So either the line shape is not compared, and E3's stated purpose has no check, or it is compared, and a correct
+  E3 fails.
+
+The width factor:
+- In the narrow-width limit it is (1.32/1.114)² = 1.404.
+- The nominal's mean weight at C_tW = 1 is about (1.247192/1.477393)² = 0.713 from the decay alone.
+- So E3's predicted rate is the SM rate to within the small production effect of C_tW: the branching fraction is
+  unchanged.
+- The rate test therefore checks E3's width setting only (an `NP=0` grid gives 1.40). This is worth stating, since
+  "rate" reads as a test of the operator.
+
+The ρ₀₀ value:
+- +0.061 is the linear slope. The LO helicity fractions at g_R = 0.0859 (the value that reproduces both the Auto
+  width ratio and the slope) give F₀ 0.6972 → 0.7612, that is +0.064 at C_tW = 1.
+- At 100k events (σ about 0.0025) the difference is about 1σ.
+
+Fix in 5.5:
+- Require the E3 line shape: a fitted Breit–Wigner width of 1.114 against 1.32, with its precision at 100k.
+- Write the E3 rate factor (1.404 times the mean weight, that is about the SM rate).
+- Quote +0.064 for E3's ρ₀₀ shift.
+
+> Claude: Fixed. Pilot 5.5 requires for E3 the narrower line shape (1.114 against 1.32 GeV), writes the rate factor (1.32/1.114)² = 1.404, and predicts +0.064 for ρ₀₀ with the quadratic term.
+
+## 26. Small gaps in the new criteria
+Severity: nit
+Status: resolved
+
+- **Pilot 5.1** (lines 336–337) counts the particles beyond |η| = 6, but 5.1 produces LHE events only. The count
+  needs showered events: pilot 5.2.
+- **Lepton criterion** (4.5, lines 275–276). "Bounded by Pythia's own rate on the same events" is a strict
+  inequality with no statistical allowance, between programs whose QED radiation differs. At pilot size the rate is
+  a few events. A fixed bound, for example below 2% (five times below the old reading's 10.5%), or Pythia's rate plus
+  2σ, cannot fail a correct Herwig record.
+- **Dipole "does not turn"** (4.5, line 272). The evidence is a mean dW of 0.0000 rad per bin. Give a per-event or
+  quantile tolerance, as for the soft-event test.
+- **CP-odd rule** (4.5, lines 301–302). Name the χ² values it applies to: the 4 gg values (ctWIm and ctGIm, two
+  frames), any of which triggers it. Also say what a qq̄ failure against the electroweak prediction would do.
+
+> Claude: Fixed: the |η| > 6 count is in pilot 5.2 (with the vertex); the lepton bound is 1% absolute with Pythia's rate quoted; the dipole W direction has a tolerance (99th percentile below 10⁻⁴ rad); the CP-odd rule names its four gg tests with the false-alarm rate and says what a qq̄ failure means.

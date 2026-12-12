@@ -226,9 +226,11 @@ Per event, written by the C++ generator program, one file per job, on EOS (group
   all weights with names, a momentum-conservation
   flag; per file: schema and code versions, settings file and hash, seed, LHE chunk.
 Herwig and Vincia through the same writer. Precision (user, 2026-12-11: quantised): the particles are packed as
-in MiniAOD (pT relative 4.9×10⁻⁴, η step 1.8×10⁻⁴, φ step 9.6×10⁻⁵; 4.5 kB per event against 11.8 kB in
+in MiniAOD (pT relative 4.9×10⁻⁴, η step 1.8×10⁻⁴, φ step 9.8×10⁻⁵; 4.5 kB per event against 11.8 kB in
 float32). Particles beyond |η| = 6, where the η packing ends, are kept unpacked in float32 in a
-separate list ([E] +0.3 kB per event; counted in pilot 5.1). The precision and the size of the production
+separate list ([E] +0.3 kB per event; counted in pilot 5.2). The packing rule is MiniAOD's to the bit (pT and mass
+through its float16 conversion with its own rounding, applied to the float32 value; η as int16 over ±6, φ as
+int16 over ±3.2) and is written out in the format note. The precision and the size of the production
 vertex are not in the 4.5 kB measured so far: pilot 5.2 fixes them (proposed: float32, stored only where it is
 not the primary vertex).
 Kept in float32, since they are small: both truth levels, the weights, and the partons of the nominal
@@ -250,11 +252,16 @@ tests of a new estimator, correlators at angles below about 10⁻³).
 ### 4.5 Validation (each seen to fail on its planted defect before the production)
 - **Format.** (a) Writer and reader: records made from the stored particles of 10k nominal events equal, within
   10⁻⁶ relative, records made from the generator's double-precision particles packed in memory by an
-  independent implementation of the same packing. (b) Cost of the packing: the same records against records
+  independent implementation of the same packing; the packed integers of the two are compared first and must be
+  identical (two float16 rounding rules differ on 4×10⁻⁴ of the particles, by up to 10⁻³). (b) Cost of the packing: the same records against records
   from the same events' double-precision particles without packing, column by column, with the jets that differ
   discretely (soft-drop membership, subjet labels, the pT threshold) counted; the shift of every ρ parameter from
-  the packing is quoted and must be below 0.001. Planted defects: in the writer only, an 8-bit mantissa (must
-  fail a); an η and φ step of 0.01 (must fail b); a dropped particle class; an event id offset by one.
+  the packing is quoted and must be below 0.001, and the rms residual of every record column is quoted and must
+  be below three times its value for the nominal packing computed in memory (a mean moves only at second order
+  in the step, so the ρ criterion alone may not see a coarse packing). Planted defects: in the writer only, an
+  8-bit mantissa (must fail a); an η and φ step of 0.01 (must fail the residual bound of b; the step is also
+  scanned upward to find where a ρ parameter moves by 0.001); a dropped particle class; an event id offset by
+  one.
 - **Pairing and truth.** `records.checkPairing` on every sample, with the hard-process angles read from each
   sample's own generator record. Planted defects: an id offset; a dropped event in the middle of a chunk. The
   after-shower truth, per program:
@@ -269,11 +276,11 @@ tests of a new estimator, correlators at angles below about 10⁻³).
   - soft events (m_bX < 5.5 GeV; Pythia, Vincia, Herwig angular-ordered): the 99th percentile of |Δcos θ*| between
     the two truth levels is below 10⁻⁴ (a correct Pythia record has 0.3% of such events above 10⁻⁴);
   - Herwig dipole, which has no soft events and reshuffles the decay: the W direction in the top frame does not
-    turn between the W's first and last copy, and top − (b + W) stays within the distribution measured on the
+    turn between the W's first and last copy (99th percentile of the angle below 10⁻⁴ rad), and top − (b + W) stays within the distribution measured on the
     existing records (median 0.55 GeV, 90% below 7.6 GeV), fixed before the production. Planted defect: the
     angular-ordered reading applied to dipole events;
-  - the truth lepton lies within ΔR 0.4 of a final-state lepton of the same flavour in all but a fraction bounded
-    by Pythia's own rate on the same events (the old Herwig reading: 10.5% outside).
+  - the truth lepton lies within ΔR 0.4 of a final-state lepton of the same flavour in all but 1% of the events,
+    with Pythia's rate on the same events quoted next to it (the old Herwig reading: 10.5% outside).
 - **Line order.** Every LHE file W-first; Herwig momentum flag 0 in the pilot. Planted defect: a b-first file
   (must be flagged at 1.6%).
 - **Lost events.** Events skipped or flagged in any sample are dropped from that sample and the nominal together,
@@ -298,8 +305,11 @@ tests of a new estimator, correlators at angles below about 10⁻³).
   reported per sample.
 - **CP-odd null.** On the nominal's gg events the linear CP-odd slopes (Im C_tW, Im C_tG) vanish exactly; in qq̄
   the electroweak prediction is subtracted (`cpoddNull.py`). Run on the 200k of pilot 5.1 and on the 4M of
-  step 1. Rule, fixed now: χ² probability below 0.01 in gg at 4M stops the use of the sample for EFT results
-  until vibegraph's sampling of the decay angles is tested at that precision. Planted defect: an injected slope
+  step 1. Rule, fixed now: a χ² probability below 0.01 at 4M in any of the four gg tests (Im C_tW and Im C_tG,
+  each in the top frame and in the laboratory frame, 16 bins; false-alarm rate about 4%) stops the use of the
+  sample for EFT results until vibegraph's sampling of the decay angles is tested at that precision. A failure
+  in qq̄ against the electroweak prediction is first a question to the prediction (its slopes come from 40k
+  events) and is settled by a larger electroweak-only sample. Planted defect: an injected slope
   (recovered in the check of 2026-12-11).
 - **Null.** Reseed minus nominal by LHE chunk: pulls of width 1. Planted defect: an unpaired bootstrap.
 - **Stable particles.** Identical lists of stable species in the Pythia and Herwig files (Vincia with tier 2).
@@ -333,9 +343,9 @@ Local runs or a few condor jobs each. The writer and format get a design check b
    checks of 4.5, line order, repeated records, CPU and size per event on several nodes (the same job varied by
    1.8 between nodes); every passing event has htj ≥ pT(W_had), and the lowest pT(q) and ΔR(q, q′) reach below
    20 GeV and 0.4 (planted defect: `cut_decays = T`); the CP-odd null of 4.5. The restricted-model grids of E2
-   and E3: efficiency, CPU, and their equality with the full model per event (only E1 is measured). The
-   fraction and content of particles beyond |η| = 6 for the format.
-2. **Format.** The known-answer test of 4.5; one pilot job per generator, read back in the coffea container.
+   and E3: efficiency, CPU, and their equality with the full model per event (only E1 is measured).
+2. **Format.** The known-answer test of 4.5; one pilot job per generator, read back in the coffea container; the
+   number and size of the particles beyond |η| = 6; the precision and size of the production vertex.
 3. **Weights.** The nominal's weight groups listed and matched to names; N_eff/N per group on 400k; Herwig's
    shower-scale weights against a small explicit run (do they cover the t and W decay showers).
 4. **Cards that have not run as they will** (before tier 2; none is in tier 1). Vincia with its default tune;
@@ -347,7 +357,9 @@ Local runs or a few condor jobs each. The writer and format get a design check b
    E sample equals the nominal's mean weight at that point times the width factor (0.7724 ± 0.0023 against
    0.7734 in the test at C_tG = 1; an SM sample fails by 23%); E1 shows the colour-flow shift of 0.017 in the
    outer cos θ* bins (about 7σ); E2 has the singlet flow in about 10% of its qq̄ events (SM: 0.5%); E3 moves ρ₀₀
-   by about +0.061; ρ, m_tt̄ and pT(t) otherwise agree with the reweighted nominal. Planted defects: a grid
+   by about +0.064 (linear +0.061 and the quadratic term), has the narrower top line shape of Γ_t = 1.114 GeV
+   against 1.32 in the reweighted nominal (a required difference: the reason E3 exists), and its rate carries
+   the width factor (1.32/1.114)² = 1.404; ρ, m_tt̄ and pT(t) otherwise agree with the reweighted nominal. Planted defects: a grid
    without the EFT diagrams; the coefficient at 0.5.
 6. **Error scale.** Nominal and reseed at 400k on the production LHE: σ per event for every parameter and
    estimator set against the 0.004-at-4M assumption; a Herwig row against H0; and the open point of `answers_herwig.md` (its reseed
