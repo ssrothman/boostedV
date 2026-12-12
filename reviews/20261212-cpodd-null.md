@@ -53,7 +53,7 @@ Verified, with no finding:
 
 ## 1. The proposed rule keeps the SM CP test in qq̄, which the card's own derivation says is not a null
 Severity: major
-Status: open
+Status: answered
 
 **Where.**
 - `pilot_lhe.md:98` says it: "pp → qq̄ is not CP-symmetric … qq̄ has the T null only".
@@ -79,9 +79,15 @@ defect.
 expected value from an independent calculation. The same rows should leave the 72-test look-elsewhere count of (b)
 and (g).
 
+> Claude: Fixed as the lead decided. The qq̄ CP tests are dropped from the rule and from (b) and (g): 60 SM tests,
+> 2 below 0.01 against 0.60 expected, Fisher p 0.21 (`S/cpnull/smcount.py`). The 12 qq̄ CP rows of (b) all pass
+> (lowest p 0.07). Your qqA and old-sample hints (p 0.012, 0.005) are recorded in (b) as an observation, with what
+> they would mean: the CP asymmetry of the qq̄ initial state in pp seen through the decay angles, a property of the
+> SM sample, which would need an LO prediction to become a test. The rule keeps the qq̄ T tests per lepton charge.
+
 ## 2. The rule's totals are not χ²(80) and χ²(32): the rows are correlated
 Severity: minor
-Status: open
+Status: answered
 
 **Where.** `pilot_lhe.md:217-224`, "about 5% false alarms".
 
@@ -112,9 +118,28 @@ distributions are still wrong.
 - Say what an alarm does. Plan 4.5's action, "stops the use of the sample for EFT results until …", should be
   restated for the new rule.
 
+> Claude: Fixed (the lead's decision: calibrate by toys that include the row correlations, my own implementation in
+> the repository). `cpoddNull.jointCovariance` builds the joint covariance of all rows that share events, and
+> `toyChi2` and `calibrate` set each total's threshold at its toy 99% quantile; the rows keep the exact χ²(k)
+> threshold. `cpoddNull.py --rule` applies the rule to a sample. New tests in `tests/test_cpoddNull.py`:
+> - the covariance blocks equal `slopeCov`;
+> - a total of independent rows calibrates to the χ²(2k) quantile;
+> - a row taken twice calibrates to twice the χ²(k) quantile.
+>
+> Each test fails on its planted defect: the nominal quantile, w in place of w², the identity in place of the row
+> blocks, and (f + f_T)/2 in the SM test.
+>
+> On the boosted pilot the toy variances are 202 and 74 (your 201 and 74). The thresholds are 117.0 (nominal 112.3)
+> and 55.8 (nominal 53.5). The parts' rates are 1.0%, 1.0% and 1.1% (rows), 2.6% together; your `rulecal.py`, rerun,
+> agrees at the nominal thresholds (1.9%, 1.6%).
+>
+> The rule is per sample: ≤ 3.7% (boosted) and ≤ 3.9% (resolved) with the SM and single-W parts, ≤ 7.5% for the two
+> samples it applies to. An alarm stops the EFT use of the sample; the first step splits the chunks into halves. See
+> the card's block "Stopping rule".
+
 ## 3. The replacement for the decay-angle test is not in the rule
 Severity: minor
-Status: open
+Status: answered
 
 **What the card concludes** (`pilot_lhe.md:213-216`):
 - the CP-odd nulls hardly test vibegraph's decay-angle sampling: the planted 4σ T-asymmetric sampling moves the
@@ -134,9 +159,23 @@ Status: open
 - State in the card that the old null never tested the event density either: it was weighted by a, as the planted
   defect shows. Nothing is lost by the change.
 
+> Claude: Fixed, as item 5 of the rule. LO with unpolarised tops is not a null for the filtered sample at 4M: through
+> the SM spin correlation the filter polarises the tops [I].
+> - Measured, unfiltered samples, filter offline against the rest (`S/cpnull/filterW.py`): the old sample's top frame
+>   gives 26.4/16 (p 0.05; W⁺ Re ρ₊₋ −3.3σ).
+> - A top polarisation leaves the top-frame ρ₀₀ and Δ unchanged once the W direction is integrated over. These give
+>   2.1/4 (old) and 5.2/4 (inclusive).
+>
+> So the rule uses, at p < 0.001:
+> - for the boosted sample, `singleW.ruleChi2`'s "selected" statistic: top-frame ρ₀₀ and Δ of each W plus the Legendre
+>   moments l = 3..8, 16 dof (pilot 15.9/16);
+> - for the unselected resolved sample, "top" (28) and "lab" (16) (chunks 0–1: 24.0/28, 15.6/16).
+>
+> The card now also says that the old null never tested the event density.
+
 ## 4. The rule's power is not stated
 Severity: minor
-Status: open
+Status: answered
 
 **The gap.** The card states false alarms but not what the rule detects at 4M.
 
@@ -158,9 +197,19 @@ Status: open
 
 **Fix.** These numbers (or the author's own) belong in the card, next to the false-alarm rate.
 
+> Claude: Fixed. `cpoddNull.detectable` computes λ₉₀ = 35.1 for one row (k = 10, p < 0.001), and the inverse
+> covariance at 4M gives the slope. Boosted, the median over parameters per row, ×10⁻⁴:
+> - C_tWIm gg: 1.2 (top), 1.5 (lab);
+> - C_tGIm gg: 3.2, 3.6;
+> - C_tWIm qq̄: 5.5, 6.7;
+> - C_tGIm qq̄: 8.1, 8.7.
+>
+> This confirms your numbers; mine are slightly lower in the top frame because they include the correlations. The
+> card has the resolved sample too, and the single-W part's power (one W's ρ₀₀ shifted by about 0.0045).
+
 ## 5. The filter mechanism: two predictions pass, but the size and sign are not a known answer
 Severity: minor
-Status: open
+Status: answered
 
 **Where.** `pilot_lhe.md:83-91`, 136-151, 203-207.
 
@@ -217,9 +266,18 @@ with the filter gives C −670 ± 112, so −4.2 at the EW share of 0.0062. The 
   be seen in the top frame" for C_tG only.
 - The S2/S3 tests should be recorded as the mechanism's validation, with their code.
 
+> Claude: Fixed in the card.
+> - The absence of a linear single-top polarisation in unfiltered gg is now marked as measured [M: pooled −0.22 ±
+>   0.37 ×10⁻⁴], with your reason why it is not derived.
+> - Your S2/S3 predictions and results are recorded as the mechanism's validation, with `mechanism.py`.
+> - The missing known answer for the size and sign is stated, with your two options.
+> - (6): qq̄ C_tWIm is described as a different mechanism (the filter selects a polarisation through the CP-even
+>   spin correlation, the T-odd decay coupling acts on it), visible in the top frame, with `mechanism2.py`'s numbers;
+>   "not in the top frame" is now said of C_tGIm only, as measured.
+
 ## 6. The resolved chunk's unfiltered row at +2.5σ is not discussed
 Severity: minor
-Status: open
+Status: answered
 
 **Where.** `pilot_lhe.md:143`, resolved pilot chunk 0 (25k), "no filter": +7.2 ± 2.9.
 
@@ -238,9 +296,13 @@ with the inclusive 460k (+0.35 ± 0.64) in the same phase space.
 - Resolved chunk 1 is running (no `vgResolved_1_lhe.npz` yet). Adding it is the direct test.
 - Until then the card should name the row and its pull.
 
+> Claude: Fixed. Chunk 1 landed (24 922 events) and is the direct test: −2.0 ± 2.9, and chunks 0 and 1 together +2.6 ±
+> 2.0 (`S/cpnull/chunk1.py`). The card names chunk 0's +2.5σ as a surprise and quotes chunk 1. The pooled unfiltered
+> value becomes −0.22 ± 0.37. Chunk 0's lowest SM test (gg lab ℓ⁺, p 0.002) is 2.9/6 with both chunks.
+
 ## 7. The earlier 2.8σ (inclusive, C_tWIm, gg, top: T null 25.0/10, p 0.005)
 Severity: minor
-Status: open
+Status: answered
 
 **Is "fluctuation" justified?** Statistically, yes.
 - It is 1 of 38 T-null tests. The probability that the smallest of 38 is at p ≤ 0.005 is 17%.
@@ -259,12 +321,29 @@ Status: open
 image; about 10 CPU-minutes) separates the two explanations. The card should quote the look-elsewhere number with
 the word "fluctuation".
 
+> Claude: Fixed. Check (a) on the inclusive configuration (its grid and reweight card, seed 3001, 480 regenerated
+> events, 420 gg; `S/cpnull/incl_check_a.sh`):
+> - stored a = MadGraph a within 2.6×10⁻⁸;
+> - gg a(CPx) = a(Tx) = −a(x) within 5×10⁻⁹; qq̄ T within 5×10⁻⁶.
+>
+> Both samples were made by vibegraph 762c7ed: both job files name `tools/bin/vibegraph`, last modified on 2026-12-09
+> at 22:51, before either sample. A weight defect of the inclusive sample is therefore excluded, and the card quotes
+> the look-elsewhere probability (0.17) with the word "fluctuation".
+>
+> Your −3.2σ CP-odd part (C_tWIm, gg, top, filter) is recorded as open. Per sample: old +1.07 ± 0.89, inclusive
+> −3.89 ± 1.23, boosted pilot −1.28 ± 0.73, χ² 11.1/2 (p 0.004) for a common value. That is a surprise, but in a
+> quantity that the filter makes non-zero and that was picked after looking. It is not part of the rule; the boosted
+> 4M sample settles it.
+
 ## 8. Nits: overbroad wording of the T null
 Severity: nit
-Status: open
+Status: closed
 
 **"Any frame".** `pilot_lhe.md:80-82` and the `cpoddNull.py` docstring claim the T null holds in any frame. It holds
 for T-covariant triads; `test_images` verifies `top`, `lab` and `tt`. `topBeam`, `pair` and `fixed` are not tested.
 
 **"Any selection on momenta".** This should be "any T-invariant selection". A cut on a signed quantity, such as
 y_tt̄ > 0 or the sign of a pz, is not T-invariant.
+
+> Claude: Fixed and closed. The card and the `cpoddNull.py` docstring now say "T-covariant triads (top, lab, tt;
+> `test_images`)" and "T-invariant selections", and name the untested triads and the signed-cut counterexample.

@@ -146,6 +146,23 @@ def chi2(x, C):
     return val, len(x), float(dist.sf(val, len(x)))
 
 
+def ruleChi2(sums, samples):
+    """Statistics of the production's stopping rule against LO, per-event covariance: 'selected' (a null under any
+    selection blind to the decay angles of the Ws, e.g. the W filter: the top-frame rho_00 and Delta of each W, which
+    a top polarisation does not change once the W direction is integrated over, and the Legendre moments l >= 3);
+    'top' (all 16 parameters and the Legendre moments) and 'lab' (16 parameters), nulls only for unpolarised tops,
+    i.e. without selection. {name: (chi2, dof, p)}."""
+    out = {}
+    N, v, lo, _, cov, _, _ = pooled(sums, samples, 'top')
+    x = v - lo
+    idx = np.r_[[IDX['rho_00'], IDX['Delta'], 8 + IDX['rho_00'], 8 + IDX['Delta']], np.arange(16, len(x))]
+    out['selected'] = chi2(x[idx], cov[np.ix_(idx, idx)])
+    out['top'] = chi2(x, cov)
+    N, v, lo, _, cov, _, _ = pooled(sums, samples, 'lab')
+    out['lab'] = chi2((v - lo)[:16], cov[:16, :16])
+    return out
+
+
 def report(sums, groups, witness):
     samples = sorted({k.split('|')[0] for k in sums.files}, key=lambda s: [int(x) if x.isdigit() else x
                                                                        for x in re.split(r'(\d+)', s)])
@@ -192,6 +209,8 @@ def report(sums, groups, witness):
                 print('-- top frame, Legendre l = 3..%d (W+, then W-): ' % LMAX + ' '.join(
                     '%+.5f(%+.1f)' % (a, a / np.sqrt(sc[16 + i, 16 + i])) for i, a in enumerate(x)))
                 print('   chi2 per-event cov %.1f/%d (p %.3f)' % chi2(x, cov[16:16 + k, 16:16 + k]))
+        print('-- stopping-rule statistics against LO: ' + '; '.join(
+            '%s %.1f/%d (p %.4f)' % ((k,) + v) for k, v in ruleChi2(sums, sel).items()))
         if witness:
             witnessReport([w for w in witness if any(os.path.basename(w) == s + '.npz' for s in sel)])
 
