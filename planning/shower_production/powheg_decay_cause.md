@@ -642,11 +642,21 @@ Plus the prototype production `mx64` (2 × 100k on condor) for ρ, D and kinemat
      moves m(b-jet + W) low and adds jets.
    - A Pythia test (the decay-shower emission spectrum in these events against on-shell events) was not run, for
      lack of batch budget.
-6. **ρ_wrong, D and lepton/top kinematics against LO**: not yet measured on the prototype. The `mx64` production
-   (cluster 31350506, 2 × 100k, bound 64, mix 0.1/0.1) was still running at hand-back. `S/scripts/post_mx.sh`
-   compares it with the unbounded emulation of H64 (`h64_einf.npz`), the CMS records and MadSpin. Prediction: ρ_wrong − LO
-   ≈ 0 as in the unbounded emulation (+0.0003 ± 0.0005). For the clipped events, the angles are now exact; the line
-   shape has the problem of item 4.
+6. **ρ_wrong and D against LO** [M], on the `mx64` production (200k events, bound 64, mix 0.1/0.1, `pdfcorr`
+   fixed; 52 trials per event, clipped weight 8.3e-4 and 1.3e-3 in the two files). Source: `post_mx.sh`,
+   `S/ana/rep_mx64_vs_*.txt`.
+   - Helicities are exact: ρ_wrong − LO = −0.0005 ± 0.0010 inclusive, against +0.0024 for hvq at bound 8. Every
+     line-shape category is within 1.2σ, including an on-shell W with its partner top > 15 GeV off shell
+     (−0.008 ± 0.005, against +0.032 at bound 8).
+   - Against the unbounded emulation of H64: ρ_wrong differs by −0.0008 ± 0.0011, and inclusive D by
+     −0.0055 ± 0.0043. On shell, D differs by +0.0048 ± 0.0061.
+   - **Open surprise**: off shell, D is stronger than in the emulation, by −0.0133 ± 0.0061 (2.2σ); for
+     m_tt̄ < 400 GeV by −0.024 ± 0.010 (2.5σ). One of about 40 per-W bins, 2⟨cos⟩ at m_t 150–160 GeV, is +3.0σ.
+     - A candidate is the `pdfcorr` change, which moves the off-shell population (section A) [I].
+     - Test: the same comparison with an unchanged `pdfcorr`, or the emulation redone with the fixed binary.
+   - Against MadSpin, the prototype's D is weaker by +0.0197 ± 0.0040 inclusive, +0.0143 ± 0.0060 on shell and
+     +0.099 ± 0.013 with a top > 15 GeV off shell. This is the line shape of item 4, not the angles.
+   - Lepton and top kinematics were not compared on this sample.
 
 ## Deviations from the card
 
@@ -694,11 +704,10 @@ LPC condor, coffea container + LCG_109 view, node cmswn2269 excluded; all jobs r
 | 86809401 | 6 | MadSpin extension, removed for the budget | 0.86 h |
 | 86809402 | 24 | 20 × 250k hvq bound 8 (B2), D_LO jobs on `nom_0` and MadSpin | 5.29 h |
 | 86809442 | 4 | prototype, first binary; removed after the `pdfcorr` crash of mx64_3 | 0.99 h |
-| 31350506 | 2 | prototype, fixed binary, 2 × 100k, bound 64 (running at hand-back) | ≈ 0.5–1 h |
+| 31350506 | 2 | prototype, fixed binary, 2 × 100k, bound 64 | 0.48 h |
 
-Total from the condor log (`batchuse.py`): 9.6 h for the first part (12 budgeted), 14.5 h for the follow-up so far
-(15 budgeted) plus 31350506, so about 15–15.5 h, a slight overrun. 5.3 h of the follow-up were wasted on duplicates and
-removed jobs. Outputs: `S/out/*.tgz` (unpacked in `S/out/x/`), analysis in `S/ana/`.
+Total from the condor log (`batchuse.py`): 9.6 h for the first part (12 budgeted), 15.0 h for the follow-up (15
+budgeted). 5.3 h of the follow-up were wasted on duplicates and removed jobs. Outputs: `S/out/*.tgz` (unpacked in `S/out/x/`), analysis in `S/ana/`.
 Local work on the login node: builds (minutes), test runs of up to 20k events, and the analysis of the records
 (minutes each).
 
