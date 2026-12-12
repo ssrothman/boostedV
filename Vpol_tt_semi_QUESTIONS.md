@@ -345,4 +345,8 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
 - (decision made, recorded 2026-12-12) The hard process has e and μ as leptons only, no τ (stated to the user on
   2026-12-11; raised again by the review of the LHE chain as not recorded). A τ sample would be a separate
   generation.
+- (decision made, 2026-12-12) The 4M hard-process samples are generated with new seeds from chunk 0; the pilot
+  chunks are not part of them and stay an independent sample (the CP-odd rule was designed and calibrated on the
+  pilots, so including them would make its test partly in-sample; it costs the same). The old pilot files stay on
+  EOS until the user decides.
 

@@ -181,7 +181,8 @@ programs (on hold).
 | Powheg hvq with its own decays | off LO by 0.0024 | 40 ms (9 weights) | not as it is; with MadSpin decays it is the tier-2 NLO sample |
 
 - **Generation**: vibegraph 0.4.0 with the production model (`SMEFTsim_topU3l_MwScheme_UFO`, 23 coefficients,
-  `analysis/studies/vpol/gen/vg_cards.py`), semileptonic, m_t 172.5, m_W 80.399, Γ_t 1.32. Boosted: the
+  `analysis/studies/vpol/gen/vg_cards.py`), semileptonic with e and μ only (no τ: a τ sample would be a separate generation; decision recorded
+  2026-12-12), m_t 172.5, m_W 80.399, Γ_t 1.32. Boosted: the
   generation cut `htjmin = 180` (the only useful cut: vibegraph cannot cut on an intermediate top or W), then
   the filter on the hard-process pT(W_had) > 180 GeV before the shower (82% pass; unweighting efficiency 0.33%).
   The cut removes no event that passes the filter: with `maxjetflavor = 4` the jet-class legs are the two W

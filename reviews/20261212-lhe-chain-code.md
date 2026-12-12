@@ -9,9 +9,17 @@ says nothing. Item 3 (the σ error leaves out the integration error) changes quo
 should be settled before submission because they touch the permanent files or their provenance. The rest are
 corrections to the report and the code.
 
+Round 2 verdict (2026-12-12, on 761d2b9 and the rewritten recipe): **the 4M LHE production can be submitted once the
+recipe's pre-submission text is corrected (item 17) and the lead decides items 11 and 16. The pass and the job script
+are ready.** Items 1–10 and 12 are resolved, and each fix was checked in the code and on full-size inputs. Item 11
+waits for the lead. Three new minor items: 16 (the pilot-seed regeneration; new seeds are simpler and keep the 4M
+independent of the pilot), 17 (recipe commands: the tar command fails, the quota's grace period, a 4 h check on a
+login node) and 18 (the merge checks neither the provenance nor completeness, although the recipe says it checks the
+grid). Item 18 does not block submission because the merge runs afterwards.
+
 ## 1. The production jobs and the merge write about 19 GB of records to an NFS area with 8 GB left to its hard quota
 Severity: blocking
-Status: answered
+Status: resolved
 
 `gen/submit_vg.py:192-195`: every production job transfers `<tag>_<C>_lhe.npz` (the `lheTruth` record, with all 297
 weight ratios in float32) back to `<cards dir>/condor/<tag>` on `/uscms_data`. `mergeProduction` (`:105-118`) then
@@ -43,9 +51,21 @@ read the per-chunk records over xrootd.
 > - The 64 QCD-only colour-flow chunks I had submitted before this review write locally under the old script (about
 >   0.4 GB); that is the only output back to `/uscms_data`.
 
+> Reviewer: resolved.
+> - `PRODUCTION_JOB` (`submit_vg.py:57-103`): the root:// branch lists only `_lhe.json`, `_ids.npz` and `.log` as
+>   outputs (`:261-264`). Under `set -e`, a failed `xrdcp` ends the job before `mv counts.json` (`:102`). The
+>   listed json is then missing, the job is held, and neither the merge nor the guard sees the chunk.
+> - The one residue: the LHE file is copied and the npz copy then fails, or the job is evicted between the two copies.
+>   An orphan `.lhe.gz` then stays on EOS, and a resubmission stops at the `xrdfs stat` check. The recipe's recovery
+>   line covers this (check the EOS files; deletion is the user's).
+> - No reader needs the merged npz. `records.loadLHE(sample)` (`records.py:196`) reads the shower records'
+>   `<sample>_lhe.npz`, which `slim_records.py:77,90` writes per group from the LHE file itself (`lheTruth.read`).
+>   `lheMap`, `nullByChunk` and `showerHelicity` go through it. `singleW`, `cpoddNull` and `lhePilotReport` take
+>   chunk lists. Only the old WP6 `merge()` still writes to RECORDS, and the recipe does not call it.
+
 ## 2. The recipe omits `--ptmin`, and without it boosted, E1 and E3 chunks are written unfiltered without a warning
 Severity: major
-Status: answered
+Status: resolved
 
 `pilot_lhe.md:224-234` gives the command as `gen/submit_vg.py <card dir> <tag> --production` plus a table whose
 columns are records, events, jobs, `--chunk0`, `--seed0` and memory. `--ptmin` appears nowhere in the report or the
@@ -61,9 +81,13 @@ none`), or read it from the cards directory, so that the sample definition does 
 > (tested). The recipe states `--ptmin 180` for boosted, E1 and E3 and `--ptmin none` for resolved. The job writes
 > ptmin into the provenance of each file and json.
 
+> Reviewer: resolved. `submit_vg.py:243-246` refuses without either option. `--merge --production` returns before
+> that check (`:207-211`), so the recipe's merge command needs no `--ptmin`. The four commands carry 180 or `none` as
+> the pilots' jdls did.
+
 ## 3. The quoted σ errors leave out the integration error of the grid, which is common to all chunks and the largest term
 Severity: major
-Status: answered
+Status: resolved
 
 `lhePilotReport.py:71-83` (`normalisation`) and `lheChain.py:194-196`: σ = Σw / records_in, with an error from the
 pass fraction and the copy groups only. Every record's weight is XWGTUP = σ_int of the grid (vibegraph log: "XWGTUP
@@ -95,9 +119,16 @@ lines.
 > - The E2 chunk's 13.24 ± 0.10 pb is unchanged at two digits (now said so).
 > - Plan line 382 quotes 1.404; that is the lead's document.
 
+> Reviewer: resolved.
+> - `normalisation` (`lhePilotReport.py:83-105`) adds the relative integration error once, after summing the chunks,
+>   and refuses mixed grids.
+> - The pass writes `sigma_int_pb` and `sigma_int_err_pb`. On a full-size E3 input (below, item 9) the json carries
+>   14.57766 ± 0.02663333, the header's values.
+> - The requoted numbers equal mine.
+
 ## 4. `<totfact>` is the product of the two parton densities, not an absolute weight, and the pass multiplies it by M
 Severity: minor
-Status: answered
+Status: resolved
 
 `lheChain.py:5,30,149`; `pilot_lhe.md:290-291` ("`<totfact>` of `<mgrwt>` (the absolute factor MadGraph's
 systematics module rebuilds weights from)"); `tests/test_lheChain.py:118,129-132` assert that it is scaled. vibegraph
@@ -118,9 +149,12 @@ correct the description.
 > the format note say what `<totfact>` is. The note also records that the pilot files carry totfact × M, recoverable
 > from `#lheid`.
 
+> Reviewer: resolved. I planted the scaling back into `scaled()` on a scratch copy of the tree.
+> `test_collapse_keeps_weighted_sums_and_ratios` fails (`[7113.5007] != [2371.1669]`) and passes without the plant.
+
 ## 5. A failed `xrdcp` leaves the chunk's json behind: the merge counts it and the guard refuses its resubmission
 Severity: minor
-Status: answered
+Status: resolved
 
 `PRODUCTION_JOB` (`submit_vg.py:67-78`) writes the json, the ids and the record before `xrdcp`. With `set -e`, a
 failed copy ends the job with exit code 1. With `when_to_transfer_output = ON_EXIT`, HTCondor still transfers the
@@ -148,9 +182,16 @@ or whose size differs from the log's `lhe.gz bytes`.
 > - The proxy check is `--proxy-hours`, default 72.
 > - The merge refuses chunks whose EOS file is missing or of another size than the log's `lhe.gz bytes`.
 
+> Reviewer: resolved, as read in the code.
+> - `-f` is gone, and xrdcp without `-f` also refuses an existing file. So a failed `xrdfs stat` (network rather
+>   than "no such file") cannot lead to an overwrite either.
+> - `--proxy-hours` defaults to 72.
+> - The merge's size check is at `:149-157`.
+> - What the merge still does not check is item 18.
+
 ## 6. The recipe text: seeds, job counts, cost and missing per-chunk checks
 Severity: minor
-Status: answered
+Status: resolved
 
 `pilot_lhe.md:224-238`:
 - **Seeds.** The E1 pilots ran with seeds 300000 and 300001, and E3 with 500000 and 500001 (`cards/E1/condor/vgE1/0.out`,
@@ -180,9 +221,19 @@ Status: answered
 >   the lead.
 > - The recipe has its own heading.
 
+> Reviewer: resolved.
+> - Seeds: the pilot jdls (`cards/<s>/condor/<tag>/submit_*.jdl`) queue boosted 0–24 at 100000 + C, resolved 0–1
+>   at 200000 + C, E1 at 300000 + C and E3 at 500000 + C. The commands give the same, and `submit_vg.py:274` writes
+>   seed0 + C for absolute chunk C, so `--chunk0 25` continues correctly.
+> - Job counts × events per job: 995 × 4020, 161 × 24 920, 82 × 48 900 and 83 × 48 650, each about 4.0M.
+> - Cost: 1140 + (240–440) + 225 + 45 = 1650–1850 CPU-h, as stated.
+> - Memory: on full-size inputs I measured lheChain 99 MB and lheTruth 121 MB (E3), and 96 MB and 429 MB (resolved).
+>   These fit the 200 MB and 1000 MB requests.
+> - Where the weight checks run is item 17.
+
 ## 7. The production's inputs and several validations exist only in scratch
 Severity: minor
-Status: answered
+Status: resolved
 
 Plan section 1 asks for "the provenance to regenerate a lost file". The grids that define the events
 (`prod_lhe/cards/<sample>/grid/grid.bin.zst`, 216 kB each; the resolved one copied from `vg_checks/grids/out_syst`),
@@ -223,9 +274,15 @@ mechanism) and the base card into the repository.
 >   regenerates: all 31 pilot chunks are regenerated with their seeds, and the old files stay until the user decides.
 > - Committing `vg_cards.py` and `smeftStandalone.py` is the lead's.
 
+> Reviewer: resolved.
+> - The grid sha256 in the recipe match the four `grid.bin.zst` files, and the binary's matches `323decd801a3a27d`.
+> - The job writes the provenance block (seen in my run of the pass) and `notes.txt` into it.
+> - Both files are committed (neither is in `git status`).
+> - The cards-to-EOS command as written fails: item 17.
+
 ## 8. The Hessian test against LHAPDF never runs
 Severity: minor
-Status: answered
+Status: resolved
 
 `tests/test_lheWeights.py:72-84` is skipped in the dev env (no lhapdf). In the LCG view the module cannot be imported
 at all: `tests` resolves to `LCG_109/.../site-packages/tests/__init__.py`, a regular package that takes precedence
@@ -241,9 +298,12 @@ the view (for example a `conftest`-free runner that puts `analysis/` first and i
 > other 13 tests of `test_lheWeights` and `test_lheChain`. In the dev env it is still skipped (no lhapdf), and the
 > by-hand test covers the formula. The card's table says where it runs.
 
+> Reviewer: resolved. In the LCG view `test_hessian_against_lhapdf ... ok`. 14 tests OK there, and 20 in the dev
+> env (1 skipped).
+
 ## 9. The files' `<init>` block is stale, and the report points to a section that does not exist
 Severity: minor
-Status: answered
+Status: resolved
 
 The pass keeps `<init>` unchanged. On `vgBoosted_0`, XSECUP sums to 14.59 pb (the unfiltered σ), and XMAXUP = 14.59
 is below the largest event weight (21 × 14.59 = 306 pb). With IDWTUP = −4, the LHEF convention (and Pythia's
@@ -268,9 +328,29 @@ question for the shower review.)
 >   Σ `info.weight()` = the json's Σw; Σ `sigmaLHEF` = `sigma_pb` (both to 10⁻⁸).
 > - The dangling reference is replaced by this check and a pointer to the shower review for Herwig.
 
+> Reviewer: resolved.
+> - Full-size inputs: I rebuilt vibegraph-like inputs from two pilot chunks by expanding each event of
+>   multiplicity M into M records (`review_lhe/tools/expand.py`): E3 0 (48 903 records) and resolved 1 (25 000).
+>   I passed them with the committed code.
+> - The `<init>`: IDWTUP −4. For each IDPRUP, XSECUP = Σw_p / records_in, and the two lines sum to `sigma_pb`
+>   (7.3459 + 7.2317 = 14.5777). XMAXUP is the largest written weight. XERRUP is the statistical error combined with
+>   the 0.18% integration error.
+> - Pythia 8 (LCG_109) reads all 48 652 events, and Σ `sigmaLHEF` = 14.5777 pb = `sigma_pb`.
+> - Pythia's `sigmaGen` is 14.6529 pb, the mean weight Σw / events_out. That is the ±4 LHEF convention, and these
+>   files break it on purpose: the docstring says so, and on a filtered production chunk the ratio would be
+>   records_in / events_out ≈ 1.23.
+> - Nothing that normalises reads either `sigmaGen` or XSECUP:
+>   - the shower merge requires `--sigma` = the pass's `sigma_pb` (`submit_shower.py:379,407`);
+>   - `records.weights` divides by Σ `lheWeight`;
+>   - Herwig's `genWeight`, rescaled per IDPRUP, is stored for reference only. The event weight is `lheWeight`,
+>     read from the file (`pilot_shower.md`, ntuple table).
+> - So the new `<init>` changes no number the analysis uses. It makes each file self-consistent for an outside
+>   reader. The group-level `sigma_pb` of `slim_records.groupMeta` (from `sigmaGen`) is overwritten by the merge.
+>   That is shower-chain scope and predates this change.
+
 ## 10. E3's in-run weight "back to the SM" is the SM at Γ_t = 1.114 GeV, not the nominal's SM
 Severity: minor
-Status: answered
+Status: resolved
 
 The E3 reweight card sets only `ctWRe 0`, so the `sm` weight keeps E3's width. E3 × w_sm is the SM with a 16% narrower
 top: its rate is 1.403 times the nominal's, and its line shape is E3's. The product check (`eft --point ctWRe=1`, top
@@ -282,9 +362,12 @@ E samples are described, so nobody compares E3 × w_sm with the nominal without 
 > width, and the job copies it into every E3 file header and json (`note_sm_weight`: "the SM with that width (rate ×
 > 1.40322 of the nominal's SM at 1.32 GeV), not the nominal's SM"). Plans 3.1 and 4.5 are the lead's to amend.
 
+> Reviewer: resolved. `cards/E3/notes.txt` holds one `note_sm_weight ...` line, which parses as a provenance
+> key-value line. It is a transferred input (`submit_vg.py:258-260`) and is appended to `provenance.txt` (`:76`).
+
 ## 11. τ leptons are excluded from the hard process, and no decision records it
 Severity: minor
-Status: answered
+Status: open
 
 `gen/vg_cards.py:148`: `define l+ = e+ mu+` (and `l-`, `vl`). The production has no W → τν. This is the same as the
 earlier MadGraph samples (`vg/pilot/banner.txt`), but plan 4.2 says only "semileptonic", the decisions of section 7
@@ -294,9 +377,13 @@ Record it as a decision, with the reason, in plan 4.2.
 > Claude: For the lead (decision recorded by the lead in plan 4.2). Fact for the record: `vg_cards.py` defines l± as e
 > and μ only, as did the earlier MadGraph samples.
 
+> Reviewer: still open, for the lead. `planning/Vpol_shower_production_plan.md` has no τ decision yet (grep: τ only
+> in the stable-particle and flag lines). It must be recorded before submission, because the files cannot be changed
+> afterwards.
+
 ## 12. Two quoted comparisons leave out bins or parameters at 2σ or more
 Severity: minor
-Status: answered
+Status: resolved
 
 - **E1 flow** (`pilot_lhe.md:27-29`): the report quotes only the outer cos θ* bins. MadGraph's configuration rule
   predicts per bin, on SM gg kinematics (`S/flowpred_E2gg.json`): +0.0148, +0.0043, −0.0002, −0.0041, −0.0157. The
@@ -311,6 +398,8 @@ Status: answered
 > 7.5/5, p 0.19; recomputed from the compare json and `flowpred_E2gg.json`). It names the fourth bin as a 2.2σ
 > surprise, not followed up here. The single-W entries are named next to the χ²: W⁺ Re D top −2.0σ, W⁻ Im D lab
 > +2.1σ, W⁻ Legendre l = 4 +2.4σ.
+
+> Reviewer: resolved (`pilot_lhe.md:43-64`).
 
 ## 13. `lheChain.py` docstring: "Input already through the pass is accepted"
 Severity: nit
@@ -342,6 +431,78 @@ ctWRe_p1`), not by hand.
 > Claude: Fixed and closed: `vg_cards.widthFactor(hypothesis)` gives (Γ_SM/Γ_sample)² of the dedicated sample at the
 > hypothesis's point (1.40322 for ctWRe_p1). `compare` uses it when `--width-factor` is not given. E3's ratio becomes
 > 1.0001 ± 0.0034.
+
+## 16. Regenerating the pilots with their own seeds puts the pilot events into the 4M, and the identity check decides nothing
+Severity: minor
+Status: open
+
+`pilot_lhe.md:19-26,410-412,438-440`: the 31 pilot chunks are regenerated with their own seeds as the first chunks
+of each sample, then compared event by event with the old files.
+
+- **The determinism evidence.** It is 1 580 events of one E3 chunk, regenerated twice: once on the login node (AMD
+  EPYC) and once on a worker. Two separate processes giving identical output rules out the obvious sources of
+  nondeterminism, such as hash-map order or threads (`-j 1`). It does not cover the boosted grid, full chunks, or
+  CPU families whose glibc `libm` picks other code paths. The full identity check (step 1) would cover those.
+- **The identity check decides nothing.** If a chunk differs, the new file is still a valid draw from the same grid.
+  Only the pilot numbers would then not describe it. The recipe does not say what a failure means or does, so the
+  check guards nothing that matters to the production.
+- **New seeds keep the sample independent of the pilot.** With the pilot seeds, about 2.5% of each 4M sample
+  (boosted 100 500 of 4M; E1 and E3 2 of 82–83 chunks) are the events on which these were found or calibrated:
+  - the CP-odd nulls were redesigned after the pilot failed;
+  - the stopping rule was "fixed before any 4M data" and the pilots pass it;
+  - the E1 2.2σ bin was observed.
+
+  The production's stopping-rule test is then partly in-sample. Also, chunk 0 of `vgBoostedP` and of `vgBoosted`
+  carry the same ids and the same events, so combining the old pilot with the production would double-count without
+  any warning.
+- **New seeds are simpler and cost the same.** One submission per sample with `--chunk0 0` and new `--seed0` values
+  (for example 110000, 210000, 310000 and 510000) needs no step 1, and the old pilots stay an independent sample.
+  The batch-jobs pilot can be the first few jobs of that submission.
+
+Fix (the lead's choice): new seeds, with step 1 dropped or kept on two or three chunks as an optional determinism
+check. Or keep the pilot seeds, and state what a failed identity check means (the pilot numbers become "a
+statistically equivalent sample", and the production is unaffected) and that pilot and production must not be
+combined.
+
+## 17. Recipe commands: the cards tarball fails, the quota's grace period is not mentioned, and a 4 h check runs on a login node
+Severity: minor
+Status: open
+
+`pilot_lhe.md:389-394,441-446`:
+- **The tarball.** `tar czf <tmp>/<tag>_cards.tgz -C $S/cards <sample> --exclude condor` fails with GNU tar 1.34:
+  "--exclude ‘condor’ has no effect ... Exiting with failure status" (exit 2). The archive is written anyway, and it
+  includes `condor/` (reproduced on a toy directory). The pilot's `condor/` is most of the boosted directory's
+  101 MB, and it would also pick up the new tag's logs.
+
+  Fix: `tar czf <tmp>/<tag>_cards.tgz --exclude condor -C $S/cards <sample>`.
+- **The quota.** The recipe quotes `/uscms_data` as "213 of 220 GB". `quota -s` now shows `213G* 200G 220G 6days`:
+  the area is over its soft limit with a 6-day grace. When the grace runs out, writes fail at 200 GB. The jobs'
+  json, ids and log transfers then fail, the jobs go on hold, and the boosted sample's 995 jobs may well still be
+  running. Get the area below 200 GB before submitting, or say who does it and by when.
+- **The weight checks.** Step 2 offers to run them "per sample under `nice` on a login node", about 4 h. The project
+  rule is that long processes run on condor, never on the login node (`CLAUDE.md`, Resources). Write the condor
+  wrapper, or drop the login-node option.
+
+## 18. The merge checks neither the provenance nor that the chunk sequence is complete
+Severity: minor
+Status: open
+
+`submit_vg.py:139-177` (`mergeProduction`) checks only that each chunk's files exist and that all chunks share one
+(σ_int, error) pair. The recipe says more: "Grid sha256 (the jobs write it into each file and json, which the merge
+checks for one grid)" (`pilot_lhe.md:395`) and "all chunks share one grid" (`:448`).
+
+- **Provenance is not compared.** `transfer_input_files` names `lheChain.py` and `lheTruth.py` in the worktree
+  (`:256-257`), and HTCondor reads them when each job starts. An edit, or a branch switch, during a production of
+  1 300 jobs over a day or more would give later chunks different code. Each json records this in `provenance`
+  (`sha256_lheChain.py`, and also `ptmin` and `nevents`), but the merge does not compare it.
+- **Completeness is not checked.** Chunks that are held and never recovered are left out silently. The written json
+  lists the chunks, but nothing compares that list with the submitted range. σ is unaffected (sums over the chunks
+  present), but the sample's json and its EOS directory can then disagree: an orphan `.lhe.gz` from item 1's residue
+  is not counted. A shower recipe written as `<sample>_{0..N}` would then use files the json does not describe.
+
+Fix: refuse unless every chunk's `provenance` has one value per key except `seed` (with `seed` equal to seed0 + C),
+and refuse or loudly list missing chunk numbers in 0..max. Correct the recipe sentence. Nothing here blocks the
+submission, since the merge runs after it.
 
 ## Checked and found correct (no item)
 - **Cards.** I regenerated them from `vg_cards.py --production {boosted,resolved,E1,E3}`: `proc_card`, `run_card`,
@@ -400,3 +561,10 @@ ctWRe_p1`), not by hand.
 - The resolved sample's physics beyond its σ with the filter applied offline.
 - Whether HTCondor transfers outputs after a nonzero exit (item 5). This is stated from the documented behaviour, not
   tested.
+
+Round 2, not checked:
+- Herwig on a file with the new `<init>` block. That the analysis does not use its weights rests on `pilot_shower.md`.
+- A worker-node run of the new job script. I read it, and ran its pass steps locally on full-size inputs; the
+  author's worker test is the evidence that it runs.
+- The CP-odd stopping rule's tools, and where they will run on the 4M. The recipe's "After" steps do not include
+  them.
