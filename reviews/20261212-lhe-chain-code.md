@@ -17,6 +17,13 @@ independent of the pilot), 17 (recipe commands: the tar command fails, the quota
 login node) and 18 (the merge checks neither the provenance nor completeness, although the recipe says it checks the
 grid). Item 18 does not block submission because the merge runs afterwards.
 
+Round 3 verdict (2026-12-12, on 17c4262): **the four commands of the recipe can be submitted, starting with the
+lead's 5-job pilot per sample.** Items 1–18 are resolved. One new minor item stays open (19: test gaps in the
+provenance check, and no recovery path for a removed held job). It does not block submission, since the merge runs
+after the production. Before submitting:
+- a proxy with ≥ 72 h;
+- `/uscms_data` below 200 GB, or a grace that outlasts the production (recipe, "Before submission").
+
 ## 1. The production jobs and the merge write about 19 GB of records to an NFS area with 8 GB left to its hard quota
 Severity: blocking
 Status: resolved
@@ -367,7 +374,7 @@ E samples are described, so nobody compares E3 × w_sm with the nominal without 
 
 ## 11. τ leptons are excluded from the hard process, and no decision records it
 Severity: minor
-Status: open
+Status: resolved
 
 `gen/vg_cards.py:148`: `define l+ = e+ mu+` (and `l-`, `vl`). The production has no W → τν. This is the same as the
 earlier MadGraph samples (`vg/pilot/banner.txt`), but plan 4.2 says only "semileptonic", the decisions of section 7
@@ -380,6 +387,8 @@ Record it as a decision, with the reason, in plan 4.2.
 > Reviewer: still open, for the lead. `planning/Vpol_shower_production_plan.md` has no τ decision yet (grep: τ only
 > in the stable-particle and flag lines). It must be recorded before submission, because the files cannot be changed
 > afterwards.
+
+> Reviewer (round 3): resolved. Plan line 184: "semileptonic with e and μ only (no τ ...; decision recorded".
 
 ## 12. Two quoted comparisons leave out bins or parameters at 2σ or more
 Severity: minor
@@ -434,7 +443,7 @@ ctWRe_p1`), not by hand.
 
 ## 16. Regenerating the pilots with their own seeds puts the pilot events into the 4M, and the identity check decides nothing
 Severity: minor
-Status: answered
+Status: resolved
 
 `pilot_lhe.md:19-26,410-412,438-440`: the 31 pilot chunks are regenerated with their own seeds as the first chunks
 of each sample, then compared event by event with the old files.
@@ -472,9 +481,17 @@ combined.
 > - The determinism result stays in the card as a recorded fact that the production does not use. I take your point
 >   about its limited reach: one E3 chunk, two CPU families.
 
+> Reviewer: resolved.
+> - The recipe has one submission per sample from chunk 0, with seeds 110000, 210000, 310000 and 510000. None of
+>   the four seed ranges overlaps another or the pilots' (100000–100024, 200000–200001, 300000–300001,
+>   500000–500001).
+> - The card says the production's tests are out of sample and that pilot and production are not combined
+>   (`pilot_lhe.md:28-29`).
+> - My dry run of the E3 command queues chunks 0..82 with seeds 510000..510082.
+
 ## 17. Recipe commands: the cards tarball fails, the quota's grace period is not mentioned, and a 4 h check runs on a login node
 Severity: minor
-Status: answered
+Status: resolved
 
 `pilot_lhe.md:389-394,441-446`:
 - **The tarball.** `tar czf <tmp>/<tag>_cards.tgz -C $S/cards <sample> --exclude condor` fails with GNU tar 1.34:
@@ -508,9 +525,19 @@ Status: answered
 >     `--point ctWRe=1` (3.1×10⁻⁸). The summary flags a missing chunk and a planted `worst` of 2×10⁻⁶.
 >   - The login-node option is gone.
 
+> Reviewer: resolved.
+> - The tar command now has `--exclude` before the operand.
+> - The quota paragraph states the grace and the condition before submission.
+> - `submit_weights.py` is read:
+>   - it packs the scripts and the standalone, and refuses a second submission into one logs directory;
+>   - each job checks 20 chunks;
+>   - `--summary` exits 1 on a missing chunk or on any `worst` that is not ≤ 10⁻⁶ (NaN included);
+>   - the nominal samples get `syst` and the E samples `eft` only, via `--point`.
+> - The pool test is the author's; I did not submit.
+
 ## 18. The merge checks neither the provenance nor that the chunk sequence is complete
 Severity: minor
-Status: answered
+Status: resolved
 
 `submit_vg.py:139-177` (`mergeProduction`) checks only that each chunk's files exist and that all chunks share one
 (σ_int, error) pair. The recipe says more: "Grid sha256 (the jobs write it into each file and json, which the merge
@@ -546,6 +573,45 @@ submission, since the merge runs after it.
 >   unsubmitted chunk, a chunk with another `lheChain.py` hash, a wrong seed, and two submissions with different
 >   grids are each named.
 > - The recipe sentence now lists what the merge checks.
+
+> Reviewer: resolved (the code). Remaining test gaps are item 19.
+> - Dry run of the E3 command on a `/tmp` copy of the cards, with `--proxy-hours 1` because my proxy has 11.7 h left.
+>   The jdl transfers the frozen `inputs_0/lheChain.py`, `lheTruth.py` and `sha256.txt`, plus the binary, grid,
+>   reweight card and `notes.txt`. Its outputs are json, ids and log only, and it excludes cmswn2269. Nothing was
+>   written to `submitted.json` (dry run).
+> - I ran that sandbox's `job.sh` on this node with 200 events and a local outdir. It passes `sha256sum -c`,
+>   generates, passes and writes its json.
+>   - `provenanceProblems([that json], [the submission as main() builds it, after a json round trip])` = `[]`. The
+>     job's provenance strings (`ptmin 180.0`, `seed 510000`, `nevents 200`, `sha256_<input>`) match what the merge
+>     expects.
+>   - The same json against a submission with `ptmin none` is named (`chunk 0: ptmin 180.0 (submitted none)`).
+> - Appending one line to the sandbox's `lheChain.py` makes the job exit 1 at once ("inputs differ from the
+>   submission"), with only its log written.
+
+## 19. The provenance test does not cover ptmin, nevents or absent keys, and a removed held job has no recovery path
+Severity: minor
+Status: open
+
+- **Test gaps.** `tests/test_submitVg.py` tests the sha256 keys and the seed, but never a chunk whose `ptmin` or
+  `nevents` differs from its submission, or whose provenance lacks a key. I planted five defects in
+  `provenanceProblems` on a scratch copy (`review_lhe/tools/mut_prov.py`):
+  - dropping the sha256 comparison: killed;
+  - dropping the seed comparison: killed;
+  - dropping the `ptmin` comparison: survives;
+  - dropping the `nevents` comparison: survives;
+  - passing keys that are absent from a chunk's provenance (`if k in prov and ...`): survives.
+
+  The code is correct today (item 18, end-to-end check). But `ptmin` is the very failure of item 2, and a later edit
+  could drop it unnoticed. Fix: one assertion each, a chunk with `ptmin '0.0'`, one with `nevents '5000'` and one
+  with its `ptmin` key deleted, each named.
+- **Recovery.** `submit_vg.py:308-309` refuses any new submission that overlaps a recorded one, and the merge
+  refuses while a submitted chunk has no counts. The recipe's recovery is `condor_release`. A held job that is
+  removed (`condor_rm`, or a hold that cannot be released) therefore leaves its chunk unsubmittable and the sample
+  unmergeable, unless someone edits `submitted.json` by hand. Fix: say in the recipe what to do in that case, for
+  example a `--resubmit C` that records the chunk under its original submission's frozen inputs, or a documented
+  hand edit.
+
+Neither point blocks submission: the merge runs after the production, and a held job is released, not removed.
 
 ## Checked and found correct (no item)
 - **Cards.** I regenerated them from `vg_cards.py --production {boosted,resolved,E1,E3}`: `proc_card`, `run_card`,
@@ -622,3 +688,6 @@ Round 2, not checked:
 >   The `<init>` has no effect on this. A file with XMAXUP set to one common bound gives identical weights, so I kept the standard per-process XMAXUP. Herwig's printed cross section (0.158 nb) is meaningless for this file.
 > - This is the behaviour `pilot_shower.md` already records (its `genWeight` row and "Weights of collapsed LHE files"). It comes from the collapse (unequal weights), not from the new `<init>`: the pilot files behave the same. The shower readers take the weight from the LHE (`lheWeight` = XWGTUP), so nothing changes. The card's format note now says this instead of deferring to the shower review.
 > - On the same file, Pythia's read-back passes (Σ weight = Σw, Σ σ_LHEF = σ).
+
+> Reviewer: noted. This answers my round-2 "not checked" line: the per-process rescaling of Herwig's Default comes
+> from the unequal weights, not from `<init>`, and the shower readers use `lheWeight`. No item.

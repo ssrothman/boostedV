@@ -13,6 +13,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-09 Iteration five: plan, literature, W pair at the hard process](#2026-12-09-iteration-five-plan-literature-w-pair-at-the-hard-process)
 - [2026-12-09 W pair: substance review, all null controls, generator diagnostics](#2026-12-09-w-pair-substance-review-all-null-controls-generator-diagnostics)
 - [2026-12-11 Powheg hvq own decays: cause of the disagreement with LO](#2026-12-11-powheg-hvq-own-decays-cause-of-the-disagreement-with-lo)
+- [2026-12-12 Shower production: LHE chain reviewed, pilots of the 4M generation submitted](#2026-12-12-shower-production-lhe-chain-reviewed-pilots-of-the-4m-generation-submitted)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -1421,4 +1422,23 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
     would double count [inference; the Pythia test was not run]. So neither the clipped nor the unclipped output
     is right there; the fix is the Born projection of that paper.
   - Pending: ρ_wrong, D and kinematics of the prototype's output against LO (condor cluster 31350506).
+
+## 2026-12-12 Shower production: LHE chain reviewed, pilots of the 4M generation submitted
+- Reports: `planning/shower_production/pilot_lhe.md` (recipe, pilots, colour flow, symmetry nulls, Legendre
+  check), `pilot_shower.md`. Reviews: `reviews/20261212-lhe-chain-code.md` (19 items, verdict "submit"; item 19
+  minor, open), `20261212-cpodd-null.md` (10, closed), `20261211-colour-flow-code.md` (8, fixes in progress),
+  `20261211-flow-correction-weight.md` and `20261211-colour-singlet-crosscheck.md` (design checks, closed),
+  `20261212-shower-chain-code.md` (12, verdict "not as written", fixes in progress).
+- Pilot results (100k boosted): σ = 11.863 ± 0.029 pb after the W cut; ρ₀₀ 0.6999 ± 0.0029 (LO 0.6973); C_tW
+  slope 0.0612 ± 0.0006; E1 flow shift +0.0184 ± 0.0032 and −0.0188 ± 0.0033 in the outer bins; N_eff/N 0.952.
+- The "CP-odd null" of the plan was not a null under the hadronic-W cut; replaced by the stopping rule of plan
+  4.5 (T and CP nulls, symmetry tests of the SM events, single-W against LO, boosted against resolved).
+- Legendre moments l = 3..8 of the W decays: 159.8/144 (p 0.17) on 3.41M events of 12 samples not used for the
+  observation (54.2/36 on the three pilots): fluctuation.
+- **Submission, 2026-12-12 01:55**: 5-job pilots of the four 4M generations, new seeds from chunk 0 (clusters
+  31350787–31350790 on lpcschedd5: vgBoostedP, vgResolvedP, vgE1P, vgE3P; outputs to
+  `/store/group/lpcpfnano/srothman/boostedV/20261211_vpolshower-lhe/<tag>/`). Known-answer check before it: the
+  reviewer's end-to-end run of the job script (checksums verified, provenance accepted, a tampered input
+  refused) and the weight checks on pilot chunks (EFT 6.9×10⁻⁸, PDF and scale 3.6×10⁻⁸). The remaining 1 301 jobs
+  follow after the pilots' outputs are inspected and the proxy is renewed (72 h needed).
 
