@@ -270,9 +270,10 @@ def ttRecords(files):
     hadronic W (Wh_), leptonic W (Wl_) and their tops (th_, tl_; d1 = b): kinematics and decay products (d1 = the
     fermion, pdgId > 0), and the fermion helicity angles of both W: lab helicity frame (cosTheta, phiStar), z along the W
 in the tt rest frame (cosThetaTT, phiTT) and in its top's rest frame (cosThetaTop, phiTop). 'event' indexes the
-    same concatenation of `files` as records() and truthRecords()."""
-    ev = uproot.concatenate([f + ':Events' for f in files], filter_name=['weight', 'PSWeight', 'Truth_*'],
-                            library='ak')
+    same concatenation of `files` as records() and truthRecords(). 'lheId' (shower production ntuples, which carry
+    lheChunk and lheIndex): the LHE event id 100000 lheChunk + lheIndex (lheChain.eventId)."""
+    ev = uproot.concatenate([f + ':Events' for f in files], filter_name=['weight', 'PSWeight', 'Truth_*', 'lheChunk',
+                                                                         'lheIndex'], library='ak')
     k = ev.Truth_kind
     ok = (ak.sum(k == 0, axis=1) == 1) & (ak.sum(k == 1, axis=1) == 1) & (ak.sum(k == 3, axis=1) == 2)
     idx = np.flatnonzero(ak.to_numpy(ok))
@@ -283,6 +284,8 @@ in the tt rest frame (cosThetaTT, phiTT) and in its top's rest frame (cosThetaTo
     pick = {'Wh': k == 0, 'Wl': k == 1, 'th': (k == 3) & (topSign == sHad[:, None]),
             'tl': (k == 3) & (topSign == -sHad[:, None])}
     rows = {'event': idx, 'weight': ak.to_numpy(ev.weight), 'PSWeight': ak.to_numpy(ev.PSWeight)}
+    if 'lheIndex' in ev.fields:
+        rows['lheId'] = 100000 * ak.to_numpy(ev.lheChunk).astype(np.int64) + ak.to_numpy(ev.lheIndex)
     for name, m in pick.items():
         for key in TT_KEYS:
             rows['%s_%s' % (name, key)] = ak.to_numpy(ak.flatten(ev['Truth_' + key][m])).astype(np.float64)

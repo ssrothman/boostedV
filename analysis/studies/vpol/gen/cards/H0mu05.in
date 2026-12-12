@@ -1,0 +1,4 @@
+# Pilot 5.3 only: H0 with the shower renormalisation and factorisation scales x0.5, set explicitly (the explicit
+# counterpart of the weight DefLowAll of H0weights.in).
+set /Herwig/Shower/ShowerHandler:RenormalizationScaleFactor 0.5
+set /Herwig/Shower/ShowerHandler:FactorizationScaleFactor 0.5

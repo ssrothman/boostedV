@@ -1,0 +1,4 @@
+! Physics of the nominal (plan 4.1), read by every Pythia card after vpolgen's CP5 and CMS common settings:
+! recoil to the top in resonance-final dipoles (the 8.317 default, set explicitly).
+TimeShower:recoilStrategyRF = 0
+TimeShower:weightRF = 1.

@@ -1,0 +1,14 @@
+! P0, the nominal: nominal.cmnd plus the weights (CMS PS weight groups and controls, without MPIshowers; hadronisation).
+UncertaintyBands:doVariations = on
+UncertaintyBands:List = {isrRedHi isr:muRfac=0.707,fsrRedHi fsr:muRfac=0.707,isrRedLo isr:muRfac=1.414,fsrRedLo fsr:muRfac=1.414,isrDefHi isr:muRfac=0.5,fsrDefHi fsr:muRfac=0.5,isrDefLo isr:muRfac=2.0,fsrDefLo fsr:muRfac=2.0,isrConHi isr:muRfac=0.25,fsrConHi fsr:muRfac=0.25,isrConLo isr:muRfac=4.0,fsrConLo fsr:muRfac=4.0,fsr_G2GG_muR_dn fsr:G2GG:muRfac=0.5,fsr_G2GG_muR_up fsr:G2GG:muRfac=2.0,fsr_G2QQ_muR_dn fsr:G2QQ:muRfac=0.5,fsr_G2QQ_muR_up fsr:G2QQ:muRfac=2.0,fsr_Q2QG_muR_dn fsr:Q2QG:muRfac=0.5,fsr_Q2QG_muR_up fsr:Q2QG:muRfac=2.0,fsr_X2XG_muR_dn fsr:X2XG:muRfac=0.5,fsr_X2XG_muR_up fsr:X2XG:muRfac=2.0,fsr_G2GG_cNS_dn fsr:G2GG:cNS=-2.0,fsr_G2GG_cNS_up fsr:G2GG:cNS=2.0,fsr_G2QQ_cNS_dn fsr:G2QQ:cNS=-2.0,fsr_G2QQ_cNS_up fsr:G2QQ:cNS=2.0,fsr_Q2QG_cNS_dn fsr:Q2QG:cNS=-2.0,fsr_Q2QG_cNS_up fsr:Q2QG:cNS=2.0,fsr_X2XG_cNS_dn fsr:X2XG:cNS=-2.0,fsr_X2XG_cNS_up fsr:X2XG:cNS=2.0,isr_G2GG_muR_dn isr:G2GG:muRfac=0.5,isr_G2GG_muR_up isr:G2GG:muRfac=2.0,isr_G2QQ_muR_dn isr:G2QQ:muRfac=0.5,isr_G2QQ_muR_up isr:G2QQ:muRfac=2.0,isr_Q2QG_muR_dn isr:Q2QG:muRfac=0.5,isr_Q2QG_muR_up isr:Q2QG:muRfac=2.0,isr_X2XG_muR_dn isr:X2XG:muRfac=0.5,isr_X2XG_muR_up isr:X2XG:muRfac=2.0,isr_G2GG_cNS_dn isr:G2GG:cNS=-2.0,isr_G2GG_cNS_up isr:G2GG:cNS=2.0,isr_G2QQ_cNS_dn isr:G2QQ:cNS=-2.0,isr_G2QQ_cNS_up isr:G2QQ:cNS=2.0,isr_Q2QG_cNS_dn isr:Q2QG:cNS=-2.0,isr_Q2QG_cNS_up isr:Q2QG:cNS=2.0,isr_X2XG_cNS_dn isr:X2XG:cNS=-2.0,isr_X2XG_cNS_up isr:X2XG:cNS=2.0}
+UncertaintyBands:nFlavQ = 4
+UncertaintyBands:MPIshowers = off
+UncertaintyBands:overSampleFSR = 10.0
+UncertaintyBands:overSampleISR = 10.0
+UncertaintyBands:FSRpTmin2Fac = 20
+UncertaintyBands:ISRpTmin2Fac = 20
+! Hadronisation weights around the Monash values of CP5 (answers_pythia.md section 3): z parameters +-3%, ptSigma
+! +-1% (N_eff/N 0.16-0.21 at 3%); flavour +-3%, biased with popcorn on (fragFlavBiased_*).
+VariationFrag:z = on
+VariationFrag:pT = on
+VariationFrag:List = {frag_aLund_up frag:aLund=0.70040, frag_aLund_dn frag:aLund=0.65960, frag_bLund_up frag:bLund=1.00940, frag_bLund_dn frag:bLund=0.95060, frag_rFactC_up frag:rFactC=1.35960, frag_rFactC_dn frag:rFactC=1.28040, frag_ptSigma_up frag:ptSigma=0.33835, frag_ptSigma_dn frag:ptSigma=0.33165, fragFlavBiased_rho_up frag:rho=0.22351, fragFlavBiased_rho_dn frag:rho=0.21049, fragFlavBiased_xi_up frag:xi=0.08343, fragFlavBiased_xi_dn frag:xi=0.07857, fragFlavBiased_y_up frag:y=0.02833, fragFlavBiased_y_dn frag:y=0.02668}

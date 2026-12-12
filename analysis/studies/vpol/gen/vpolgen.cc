@@ -1,78 +1,80 @@
-// Generator-level ntuple for the Vpol study: showers and hadronises an LHE file with Pythia 8 (CMS CP5 settings),
-// clusters anti-kT R = 0.8 jets of all visible final-state particles with FastJet, and writes per event the truth
-// bosons (with their first decay products), hard leptons, photons and tops, and the leading jets with constituents and
-// their exclusive-kT 2- and 3-subjet labels; also every visible final-state particle (Part_*, Part_lep: the prompt
-// lepton and its photons), the weakly decaying B hadrons (BHad_*) and anti-kT R = 0.4 jets without the prompt lepton
-// (AK4_*; vpolntuple.h).
+// Showers and hadronises an LHE file with Pythia 8 (CMS CP5 and common settings, then the settings files in order) and
+// writes the particle-level file of the shower production (vpolshower.h): packed final-state particles with labels,
+// the hard process and the LHE event id read from the LHE file, the truth after the shower, B hadrons, weights and,
+// with --partons, the partons entering hadronisation. The jets and records are made from it by vpolrecluster.
 // Environment: LCG_109 view (build.sh).
-// Usage: vpolgen <in.lhe[.gz]> <out.root> [nEvents] [seed] [nHadV] [nLepV] [settings]: with nHadV/nLepV >= 0, events
-// whose hard process does not have exactly that many W/Z decaying to quarks / to leptons are vetoed before the shower;
-// `settings` is a Pythia settings file read after the defaults (model variations).
+// Usage: vpolgen --lhe <in.lhe[.gz]> --out <out.root> [--chunk N] [--seed N] [--settings <file>]... [--nevents N]
+//        [--nhad N --nlep N] [--partons] [--raw] [--max-event-seconds T] [--seed-replica R]
+// --nhad/--nlep: events whose hard process does not have exactly that many W/Z decaying to quarks / leptons are vetoed
+// before the shower; --raw adds the Raw tree (double-precision final state, for the format validation);
+// --max-event-seconds: an event taking longer ends the file cleanly (Meta timeout = 1, timeoutLhePos = the LHE event)
+// and the program exits with code 3 (submit_shower.py restarts after that event);
+// --seed-replica R (0..89): the random engine (the one Pythia, its showers, Vincia, MPI, hadronisation and decays
+// share) is reseeded after the process level of every event with vpolshower.h eventSeed(chunk, index, R) of its LHE id,
+// so that an event's shower does not depend on the events before it (Meta seedPerEvent = 1, seedReplica = R). It still
+// depends on --seed, which seeds the initialisation (MPI is initialised by Monte Carlo integration): a pair to be
+// showered identically needs the same --seed as well.
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <map>
 #include <string>
 #include <vector>
 
 #include "Pythia8/Pythia.h"
 #include "vpolntuple.h"
-#include "TFile.h"
-#include "TTree.h"
+#include "vpolshower.h"
+
+#ifndef VPOL_CODE_VERSION
+#define VPOL_CODE_VERSION "unknown"
+#endif
 
 using namespace Pythia8;
+namespace sh = vpol::shower;
 
 namespace {
 
+// CMS CP5 tune (Configuration/Generator/python/MCTunesRun3ECM13p6TeV/PythiaCP5Settings_cfi.py) and common settings.
+const std::vector<std::string> BASE = {
+    "Tune:pp 14", "Tune:ee 7", "MultipartonInteractions:ecmPow=0.03344", "MultipartonInteractions:bProfile=2",
+    "MultipartonInteractions:pT0Ref=1.41", "MultipartonInteractions:coreRadius=0.7634",
+    "MultipartonInteractions:coreFraction=0.63", "ColourReconnection:range=5.176", "SigmaTotal:zeroAXB=off",
+    "SpaceShower:alphaSorder=2", "SpaceShower:alphaSvalue=0.118", "SigmaProcess:alphaSvalue=0.118",
+    "SigmaProcess:alphaSorder=2", "MultipartonInteractions:alphaSvalue=0.118",
+    "MultipartonInteractions:alphaSorder=2", "TimeShower:alphaSorder=2", "TimeShower:alphaSvalue=0.118",
+    "SigmaTotal:mode = 0", "SigmaTotal:sigmaEl = 22.08", "SigmaTotal:sigmaTot = 101.037",
+    "PDF:pSet=LHAPDF6:NNPDF31_nnlo_as_0118",
+    "Tune:preferLHAPDF = 2", "Main:timesAllowErrors = 10000", "Check:epTolErr = 0.01",
+    "Beams:setProductionScalesFromLHEF = off", "SLHA:minMassSM = 1000.", "ParticleDecays:limitTau0 = on",
+    "ParticleDecays:tau0Max = 10", "Next:numberCount = 0", "Next:numberShowEvent = 0"};
+
+const char *TRUTH_DEF =
+    "Pythia: t = iBotCopyId of the top; b and W at the decay = daughters of that top; W last = iBotCopyId of the W; "
+    "fermions = daughters of the last W; b last = same-id daughter chain of the b while |status| < 71";
+
 bool isQuark(int id) { return std::abs(id) >= 1 && std::abs(id) <= 5; }
 
-vpol::P4 p4(const Particle &p) { return {p.px(), p.py(), p.pz(), p.e()}; }
-
-// First-copy two-body decay products of the bottom copy of event[i], fermion first; false if not two-body.
-bool decayPair(const Event &ev, int iBot, int &iF, int &iFbar) {
-  std::vector<int> d = ev[iBot].daughterList();
-  if (d.size() != 2) return false;
-  iF = ev[d[0]].id() > 0 ? d[0] : d[1];
-  iFbar = ev[d[0]].id() > 0 ? d[1] : d[0];
-  return ev[iF].id() > 0 && ev[iFbar].id() < 0;
-}
-
-void fillTruth(const Event &ev, vpol::Truth &t) {
-  for (int i = 0; i < ev.size(); ++i) {
-    const Particle &p = ev[i];
-    int a = p.idAbs();
-    bool boson = (a == 23 || a == 24) && p.iTopCopyId() == i;  // one entry per boson: its top copy
-    bool photon = a == 22 && p.statusAbs() == 23 && p.iTopCopyId() == i;  // outgoing hard-process photon
-    bool top = a == 6 && p.iTopCopyId() == i;
-    bool parton = (isQuark(p.id()) || a == 21) && p.statusAbs() == 23 && ev[p.mother1()].idAbs() != 23 &&
-                  ev[p.mother1()].idAbs() != 24 && ev[p.mother1()].idAbs() != 6;
-    if (!(boson || photon || top || parton)) continue;
-    int iBot = p.iBotCopyId();
-    int iF = -1, iFbar = -1;
-    bool pair = boson ? decayPair(ev, iBot, iF, iFbar) : false;
-    if (top) {  // d1 = the b quark, d2 = the W (both top copies)
-      for (int d : ev[iBot].daughterList()) {
-        if (ev[d].idAbs() == 5) iF = d;
-        if (ev[d].idAbs() == 24) iFbar = d;
-      }
-      pair = iF >= 0 && iFbar >= 0;
-    }
-    int kind = 4;
-    if (boson) kind = (pair && isQuark(ev[iF].id())) ? 0 : 1;
-    if (photon) kind = 2;
-    if (top) kind = 3;
-    if (pair)
-      t.add(p.id(), kind, p4(ev[iBot]), ev[iF].id(), p4(ev[iF]), ev[iFbar].id(), p4(ev[iFbar]));
-    else
-      t.add(p.id(), kind, p4(ev[iBot]), 0, {}, 0, {});
-  }
-}
-
-// Vetoes hard processes without exactly nHad hadronic and nLep leptonic W/Z decays (negative: no requirement).
-class DecayFilter : public UserHooks {
+// Pairs the process record with its LHE event (by the hard-process tops) before the shower, kicks the time limit,
+// and vetoes hard processes without exactly nHad hadronic and nLep leptonic W/Z decays (negative: no requirement).
+class ProcessHook : public UserHooks {
  public:
-  DecayFilter(int nHad, int nLep) : nHad_(nHad), nLep_(nLep) {}
-  bool canVetoProcessLevel() override { return nHad_ >= 0 || nLep_ >= 0; }
+  ProcessHook(sh::LheMatcher &m, int nHad, int nLep, long replica)
+      : matcher_(m), nHad_(nHad), nLep_(nLep), replica_(replica) {}
+  bool canVetoProcessLevel() override { return true; }
   bool doVetoProcessLevel(Event &process) override {
+    double t[3] = {0, 0, 0}, tb[3] = {0, 0, 0};
+    for (int i = 0; i < process.size(); ++i) {
+      if (process[i].id() == 6) t[0] = process[i].px(), t[1] = process[i].py(), t[2] = process[i].pz();
+      if (process[i].id() == -6) tb[0] = process[i].px(), tb[1] = process[i].py(), tb[2] = process[i].pz();
+    }
+    current = matcher_.match(t, tb);
+    if (!current) {
+      std::cerr << "vpolgen: no LHE event matches the hard process after LHE position " << matcher_.position() << "\n";
+      std::exit(4);
+    }
+    if (watchdog) watchdog->kick();
+    // the process level of an LHE event draws no random numbers: everything after it is reseeded
+    if (replica_ >= 0) rndmPtr->init(sh::eventSeed(current->chunk, current->index, replica_));
     int had = 0, lep = 0;
     for (int i = 0; i < process.size(); ++i) {
       int a = process[i].idAbs();
@@ -82,124 +84,272 @@ class DecayFilter : public UserHooks {
       if (isQuark(process[d[0]].id())) ++had;
       else if (process[d[0]].idAbs() >= 11 && process[d[0]].idAbs() <= 16) ++lep;
     }
-    return (nHad_ >= 0 && had != nHad_) || (nLep_ >= 0 && lep != nLep_);
+    bool veto = (nHad_ >= 0 && had != nHad_) || (nLep_ >= 0 && lep != nLep_);
+    nFiltered += veto;
+    return veto;
   }
+  const sh::LheEvent *current = nullptr;
+  sh::Watchdog *watchdog = nullptr;
+  long nFiltered = 0;
 
  private:
+  sh::LheMatcher &matcher_;
   int nHad_, nLep_;
+  long replica_;  // --seed-replica, else -1
 };
+
+sh::Particle particle(const Particle &p) {
+  sh::Particle q;
+  q.px = p.px(), q.py = p.py(), q.pz = p.pz(), q.e = p.e(), q.m = p.m(), q.id = p.id();
+  q.vx = p.xProd(), q.vy = p.yProd(), q.vz = p.zProd();
+  return q;
+}
+
+sh::Object object(const Particle &p, int role, int top) {
+  return {p.id(), role, top, p.px(), p.py(), p.pz(), p.m()};
+}
+
+// Origin of a parton-level entry: walk mother1 up to the first hard-process, MPI (31-39), ISR (41-49 off a beam,
+// or a beam) or remnant (63) ancestor.
+uint8_t partonOrigin(const Event &ev, int i, std::vector<int> &memo) {
+  std::vector<int> path;
+  int j = i;
+  uint8_t res = sh::SYS_OTHER;
+  while (true) {
+    if (memo[j] >= 0) {
+      res = memo[j];
+      break;
+    }
+    path.push_back(j);
+    int s = ev[j].statusAbs();
+    if (j <= 2 || s == 63) {
+      res = s == 63 ? sh::SYS_REMNANT : sh::SYS_ISR;
+      break;
+    }
+    if (s >= 31 && s <= 39) {
+      res = sh::SYS_MPI;
+      break;
+    }
+    if (s == 43 || (s >= 41 && s <= 49 && ev[j].mother1() <= 2)) {
+      res = sh::SYS_ISR;
+      break;
+    }
+    if (s >= 21 && s <= 29) {
+      int a = ev[j].idAbs(), mo = ev[ev[j].mother1()].idAbs();
+      if (a == 6) res = sh::SYS_TOP;
+      else if (a == 24) res = sh::SYS_OTHER;
+      else if (mo == 24) res = a <= 5 ? sh::SYS_HADW : sh::SYS_LEPW;
+      else if (mo == 6 && a == 5) res = sh::SYS_BTOP;
+      else if (s == 21) res = sh::SYS_ISR;
+      break;
+    }
+    if (ev[j].mother1() <= 0) break;
+    j = ev[j].mother1();
+  }
+  for (int k : path) memo[k] = res;
+  return res;
+}
+
+// Parton-system bits, string index and decay-ancestry flags of every entry (final-state particles use them).
+void labels(const Event &ev, std::vector<uint8_t> &sys, std::vector<int16_t> &str, std::vector<uint8_t> &flags) {
+  int n = ev.size();
+  std::vector<int> memo(n, -1);
+  sys.assign(n, 0), str.assign(n, -1), flags.assign(n, 0);
+  std::map<int, int16_t> strings;
+  for (int i = 0; i < n; ++i) {
+    int s = ev[i].statusAbs();
+    if (s < 80 && (s >= 21 || i <= 2)) sys[i] = partonOrigin(ev, i, memo);
+  }
+  for (int i = 0; i < n; ++i) {
+    int s = ev[i].statusAbs(), m1 = ev[i].mother1();
+    if (s >= 81 && s <= 89) {
+      uint8_t v = 0;
+      for (int k = m1; k <= std::max(ev[i].mother2(), m1); ++k)
+        if (ev[k].statusAbs() < 80) v |= sys[k];
+      sys[i] = v;
+      auto it = strings.find(m1);
+      if (it == strings.end()) it = strings.insert({m1, int16_t(strings.size())}).first;
+      str[i] = it->second;
+    } else if (s >= 91 && s <= 99) {
+      const Particle &mo = ev[m1];
+      sys[i] = sys[m1], str[i] = str[m1];
+      flags[i] = flags[m1];
+      if (mo.isHadron() && vpol::isBHadron(mo.id())) flags[i] |= sh::FROM_B;
+      if (mo.isHadron() && sh::isCHadron(mo.id())) flags[i] |= sh::FROM_C;
+      if (mo.idAbs() == 15) flags[i] |= sh::FROM_TAU;
+    }
+  }
+}
+
+// Truth level (ii), TRUTH_DEF.
+void fillTruth(const Event &ev, std::vector<sh::Object> &truth) {
+  for (int i = 0; i < ev.size(); ++i) {
+    if (ev[i].idAbs() != 6 || ev[i].iTopCopyId() != i) continue;
+    int top = ev[i].id() > 0 ? 0 : 1, iT = ev[i].iBotCopyId(), iB = -1, iW = -1;
+    truth.push_back(object(ev[iT], sh::TOP, top));
+    for (int d : ev[iT].daughterList()) {
+      if (ev[d].idAbs() == 5) iB = d;
+      if (ev[d].idAbs() == 24) iW = d;
+    }
+    if (iB < 0 || iW < 0) continue;
+    truth.push_back(object(ev[iB], sh::B_DECAY, top));
+    truth.push_back(object(ev[iW], sh::W_DECAY, top));
+    int iWl = ev[iW].iBotCopyId();
+    truth.push_back(object(ev[iWl], sh::W_LAST, top));
+    std::vector<int> d = ev[iWl].daughterList();
+    if (d.size() == 2) {
+      int f = ev[d[0]].id() > 0 ? d[0] : d[1], fb = ev[d[0]].id() > 0 ? d[1] : d[0];
+      truth.push_back(object(ev[f], sh::FERMION, top));
+      truth.push_back(object(ev[fb], sh::ANTIFERMION, top));
+    }
+    int b = iB;
+    for (bool more = true; more;) {
+      more = false;
+      for (int k : ev[b].daughterList())
+        if (ev[k].id() == ev[b].id() && ev[k].statusAbs() < 71) {
+          b = k, more = true;
+          break;
+        }
+    }
+    truth.push_back(object(ev[b], sh::B_LAST, top));
+  }
+}
+
+// Parents of the hadronisation entries (|status| 71-89) and the parton-level particles decayed at hadron level
+// (tau, onia), which reproduce a HadronLevel:all = off run (answers_pythia.md, section 15).
+void fillPartons(const Event &ev, const std::vector<uint8_t> &sys, std::vector<sh::Parton> &out,
+                 std::vector<sh::Junction> &junctions) {
+  std::vector<bool> keep(ev.size(), false);
+  for (int i = 0; i < ev.size(); ++i) {
+    int s = ev[i].statusAbs();
+    if (s >= 71 && s <= 89)
+      for (int m : ev[i].motherList())
+        if (ev[m].statusAbs() < 71) keep[m] = true;
+    if (s < 71 && ev[i].status() < 0 && ev[i].daughter1() > 0 && ev[ev[i].daughter1()].statusAbs() >= 91 &&
+        ev[ev[i].daughter1()].statusAbs() <= 99)
+      keep[i] = true;
+  }
+  for (int i = 0; i < ev.size(); ++i)
+    if (keep[i]) {
+      const Particle &p = ev[i];
+      out.push_back({p.id(), p.status(), p.col(), p.acol(), sys[i], p.px(), p.py(), p.pz(), p.m()});
+    }
+  for (int j = 0; j < ev.sizeJunction(); ++j)
+    junctions.push_back({ev.kindJunction(j), ev.colJunction(j, 0), ev.colJunction(j, 1), ev.colJunction(j, 2)});
+}
 
 }  // namespace
 
 int main(int argc, char **argv) {
-  if (argc < 3) {
-    std::cerr << "usage: vpolgen <in.lhe[.gz]> <out.root> [nEvents] [seed]\n";
+  sh::Args a(argc, argv);
+  const std::string in = a.get("lhe"), out = a.get("out");
+  if (in.empty() || out.empty()) {
+    std::cerr << "usage: vpolgen --lhe <in.lhe[.gz]> --out <out.root> [options] (see the source header)\n";
     return 1;
   }
-  const std::string in = argv[1], out = argv[2];
-  const long nMax = argc > 3 ? std::atol(argv[3]) : -1;
-  const int seed = argc > 4 ? std::atoi(argv[4]) : 1;
-  const int nHadV = argc > 5 ? std::atoi(argv[5]) : -1, nLepV = argc > 6 ? std::atoi(argv[6]) : -1;
+  const long nMax = std::atol(a.get("nevents", "-1").c_str());
+  const long seed = std::atol(a.get("seed", "1").c_str()), chunk = std::atol(a.get("chunk", "-1").c_str());
+  const double maxSec = std::atof(a.get("max-event-seconds", "0").c_str());
+  const long replica = std::atol(a.get("seed-replica", "-1").c_str());
+  if (a.has("seed-replica")) sh::eventSeed(0, 0, replica);  // refuses a replica out of range before the run
 
   Pythia pythia;
-  for (const char *s : {
-           // CMS CP5 tune (Configuration/Generator/python/MCTunesRun3ECM13p6TeV/PythiaCP5Settings_cfi.py)
-           "Tune:pp 14", "Tune:ee 7", "MultipartonInteractions:ecmPow=0.03344", "MultipartonInteractions:bProfile=2",
-           "MultipartonInteractions:pT0Ref=1.41", "MultipartonInteractions:coreRadius=0.7634",
-           "MultipartonInteractions:coreFraction=0.63", "ColourReconnection:range=5.176", "SigmaTotal:zeroAXB=off",
-           "SpaceShower:alphaSorder=2", "SpaceShower:alphaSvalue=0.118", "SigmaProcess:alphaSvalue=0.118",
-           "SigmaProcess:alphaSorder=2", "MultipartonInteractions:alphaSvalue=0.118",
-           "MultipartonInteractions:alphaSorder=2", "TimeShower:alphaSorder=2", "TimeShower:alphaSvalue=0.118",
-           "SigmaTotal:mode = 0", "SigmaTotal:sigmaEl = 22.08", "SigmaTotal:sigmaTot = 101.037",
-           "PDF:pSet=LHAPDF6:NNPDF31_nnlo_as_0118",
-           // CMS common settings
-           "Tune:preferLHAPDF = 2", "Main:timesAllowErrors = 10000", "Check:epTolErr = 0.01",
-           "Beams:setProductionScalesFromLHEF = off", "SLHA:minMassSM = 1000.", "ParticleDecays:limitTau0 = on",
-           "ParticleDecays:tau0Max = 10",
-           "Next:numberCount = 0", "Next:numberShowEvent = 0"}) {
-    pythia.readString(s);
+  std::string text;
+  for (const auto &s : BASE) pythia.readString(s), text += s + "\n";
+  std::string files;
+  for (const auto &f : a.all("settings")) {
+    if (!pythia.readFile(f)) {
+      std::cerr << "vpolgen: cannot read " << f << "\n";
+      return 2;
+    }
+    text += "# " + f + "\n" + sh::readText(f);
+    files += (files.empty() ? "" : ",") + f;
   }
-  // ISR and FSR renormalisation-scale variations (factor 2 and sqrt 2), as event weights.
-  pythia.readString("UncertaintyBands:doVariations = on");
-  pythia.readString("UncertaintyBands:List = {isrDefHi isr:muRfac=0.5, fsrDefHi fsr:muRfac=0.5, "
-                    "isrDefLo isr:muRfac=2.0, fsrDefLo fsr:muRfac=2.0, isrRedHi isr:muRfac=0.707, "
-                    "fsrRedHi fsr:muRfac=0.707, isrRedLo isr:muRfac=1.414, fsrRedLo fsr:muRfac=1.414}");
-  if (argc > 7) pythia.readFile(argv[7]);
   pythia.readString("Beams:frameType = 4");
   pythia.readString("Beams:LHEF = " + in);
   pythia.readString("Random:setSeed = on");
   pythia.readString("Random:seed = " + std::to_string(seed));
-  auto filter = std::make_shared<DecayFilter>(nHadV, nLepV);
-  pythia.setUserHooksPtr(filter);
+  sh::LheMatcher matcher(in, chunk);
+  auto hook = std::make_shared<ProcessHook>(matcher, std::atoi(a.get("nhad", "-1").c_str()),
+                                            std::atoi(a.get("nlep", "-1").c_str()), replica);
+  pythia.setUserHooksPtr(hook);
   if (!pythia.init()) {
     std::cerr << "Pythia init failed\n";
     return 2;
   }
 
-  TFile f(out.c_str(), "RECREATE");
-  TTree tree("Events", "Vpol generator-level ntuple");
-  float weight = 0;
-  std::vector<float> psWeight;  // shower-variation weight / nominal, in the order of Meta's psWeightNames
-  vpol::Truth t;
-  vpol::Jets j;
-  vpol::Event v;
-  vpol::Jets4 j4;
-  tree.Branch("weight", &weight);
-  tree.Branch("PSWeight", &psWeight);
-  vpol::book(tree, t, j);
-  vpol::bookEvent(tree, v, j4);
+  sh::Writer writer(out, a.has("partons"), a.has("raw"));
+  sh::MetaData meta;
+  char version[32];
+  std::snprintf(version, sizeof version, "Pythia %.3f", pythia.settings.parm("Pythia:versionNumber"));
+  meta.program = version;
+  // the weight groups of the cards (UncertaintyBands:List, VariationFrag:List), by their names there
+  for (int k = 0; k < pythia.info.nWeightGroups(); ++k) meta.psWeightNames.push_back(pythia.info.getGroupName(k));
+  meta.codeVersion = VPOL_CODE_VERSION;
+  meta.settingsFiles = files, meta.settingsText = text, meta.seed = seed, meta.seedPerEvent = replica >= 0, meta.seedReplica = replica, meta.lheFile = in, meta.lheChunk = chunk;
+  meta.truthDefinition = TRUTH_DEF, meta.maxEventSeconds = maxSec;
+  long nFail = 0;
+  auto finish = [&](int timeout) {
+    meta.nFailed = nFail, meta.timeout = timeout, meta.lhePassed = matcher.passed();
+    meta.lheLastPos = matcher.position();
+    meta.timeoutLhePos = timeout && hook->current ? hook->current->filePos : -1;
+    meta.sigmaGen_mb = pythia.info.sigmaGen(), meta.sigmaErr_mb = pythia.info.sigmaErr();
+    meta.weightSum = pythia.info.weightSum();
+    writer.close(meta);
+  };
+  sh::Watchdog watchdog(maxSec > 0 ? std::max(600.0, maxSec) : 0, maxSec, [&] {
+    if (!writer.mutex().try_lock()) return;  // the main thread is filling: not stuck in the shower; kept locked
+    std::cerr << "vpolgen: event time limit exceeded at LHE position "
+              << (hook->current ? hook->current->filePos : -1) << "\n";
+    finish(1);
+    std::_Exit(3);
+  });
+  hook->watchdog = &watchdog;
 
-  long nDone = 0, nFail = 0;
-  while (nMax < 0 || nDone < nMax) {
+  sh::EventData ev;
+  std::vector<uint8_t> sys, flags;
+  std::vector<int16_t> str;
+  while (nMax < 0 || writer.nEvents() < nMax) {
     if (!pythia.next()) {
       if (pythia.info.atEndOfFile()) break;
-      if (++nFail > 1000) break;
+      ++nFail;
       continue;
     }
-    const Event &ev = pythia.event;
-    t.clear();
-    j.clear();
-    weight = pythia.info.weight();
-    psWeight.clear();
-    for (int k = 1; k < pythia.info.numberOfWeights(); ++k)
-      psWeight.push_back(pythia.info.weightValueByIndex(k) / pythia.info.weightValueByIndex(0));
-    fillTruth(ev, t);
-
-    std::vector<vpol::Part> parts;
-    for (int i = 0; i < ev.size(); ++i) {
-      const Particle &p = ev[i];
-      if (!p.isFinal() || !p.isVisible()) continue;  // neutrinos are invisible
-      parts.push_back({p4(p), p.chargeType(), p.id()});
+    const Event &e = pythia.event;
+    ev.clear();
+    ev.lhe = hook->current;
+    if (meta.lheFirstPos < 0) meta.lheFirstPos = ev.lhe->filePos;
+    ev.genWeight = pythia.info.weight();
+    for (int k = 0; k < pythia.info.nWeightGroups(); ++k)
+      ev.psWeights.push_back(pythia.info.getGroupWeight(k) / pythia.info.weightValueByIndex(0));
+    fillTruth(e, ev.truth);
+    labels(e, sys, str, flags);
+    std::vector<sh::Particle> raw;
+    Vec4 sum;
+    for (int i = 0; i < e.size(); ++i) {
+      const Particle &p = e[i];
+      if (p.isFinal()) {
+        sh::Particle q = particle(p);
+        q.flags = flags[i], q.system = sys[i], q.string = str[i];
+        ev.parts.push_back(q);
+        raw.push_back(q);
+        sum += p.p();
+      }
+      if (p.isHadron() && vpol::isBHadron(p.id())) {
+        bool last = true;
+        for (int d : p.daughterList()) last = last && !(e[d].isHadron() && vpol::isBHadron(e[d].id()));
+        if (last) ev.bhad.push_back(object(p, 0, 0));
+      }
     }
-    vpol::fillJets(parts, j);
-    j4.clear();
-    v.clear();
-    vpol::fillEvent(parts, vpol::fillAK4(parts, t, j4), v);
-    for (int i = 0; i < ev.size(); ++i) {
-      if (!ev[i].isHadron() || !vpol::isBHadron(ev[i].id())) continue;
-      bool last = true;
-      for (int d : ev[i].daughterList()) last = last && !(ev[d].isHadron() && vpol::isBHadron(ev[d].id()));
-      if (last) v.addB(p4(ev[i]));
-    }
-    tree.Fill();
-    ++nDone;
+    Vec4 d = sum - e[0].p();
+    ev.momImbalance = std::max({std::abs(d.px()), std::abs(d.py()), std::abs(d.pz()), std::abs(d.e())});
+    if (a.has("partons")) fillPartons(e, sys, ev.partons, ev.junctions);
+    writer.fillRaw(raw);
+    writer.fill(ev);
   }
   pythia.stat();
-  f.cd();
-  tree.Write();
-  TTree meta("Meta", "run information");
-  double sigma = pythia.info.sigmaGen(), sigmaErr = pythia.info.sigmaErr(), sumW = pythia.info.weightSum();
-  long n = nDone;
-  meta.Branch("sigmaGen_mb", &sigma);
-  meta.Branch("sigmaErr_mb", &sigmaErr);
-  meta.Branch("weightSum", &sumW);
-  meta.Branch("nEvents", &n);
-  std::vector<std::string> psNames;
-  for (int k = 1; k < pythia.info.numberOfWeights(); ++k) psNames.push_back(pythia.info.weightNameByIndex(k));
-  meta.Branch("psWeightNames", &psNames);
-  meta.Fill();
-  meta.Write();
-  f.Close();
-  std::cout << "vpolgen: wrote " << nDone << " events to " << out << " (" << nFail << " failures)\n";
+  finish(0);
+  std::cout << "vpolgen: wrote " << writer.nEvents() << " events to " << out << " (" << nFail << " failures, "
+            << hook->nFiltered << " filtered, " << matcher.passed() << " LHE events passed over)\n";
   return 0;
 }

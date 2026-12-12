@@ -11,7 +11,8 @@ through all stored values (bvana.eftweights.polynomial; needs the six values of 
 Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol). Usage:
     python3 cpoddNull.py <sums.npz> <record.npz> [...]     moment sums per record (one record = one sample)
     python3 cpoddNull.py --report <sums.npz> [--group NAME=REGEX ...] [--coefficients ctWIm,ctGIm]
-Input: lheTruth.py records with the 'rw_<c>_p1', 'rw_<c>_m1' ratios. Output of the first form:
+Input: lheTruth.py records with the 'rw_<c>_p1', 'rw_<c>_m1' ratios, weighted by the event weight 'weight' (unequal in
+the collapsed files of the LHE pass). Output of the first form:
 '<sample>|<c>|<def>|<frame>|<initial>|<moment>' sums; the report prints the slopes, their pulls, the chi2 per
 coefficient and initial state, the per-sample scatter against the per-event error, and the totals.
 """
@@ -33,6 +34,7 @@ import vg_cards  # noqa: E402
 FRAMES = ('top', 'lab')
 COEFFICIENTS = ('ctWIm', 'ctGIm', 'cHtbIm', 'cbWIm')
 MOMENTS = ('n', 'a', 'a2', 'f', 'af', 'a2f', 'ff', 'aff', 'a2ff')
+W2_MOMENTS = tuple('w2_' + k for k in MOMENTS)
 
 
 def linearCoefficients(d, c, sl):
@@ -45,24 +47,32 @@ def linearCoefficients(d, c, sl):
     return out
 
 
-def moments(a, f):
-    """Sums over events of the products of a (n,) and f (K, n) that pooled() needs."""
+def moments(a, f, w=None):
+    """Sums over events of the products of a (n,) and f (K, n) that slopeCov() needs, weighted by w (default 1), and
+    under the 'w2_' keys the same sums weighted by w^2 (for the error of a weighted mean)."""
+    w = np.ones(len(a)) if w is None else np.asarray(w, dtype=float)
     a2 = a * a
-    return dict(n=float(len(a)), a=a.sum(), a2=a2.sum(), f=f.sum(axis=1), af=f @ a, a2f=f @ a2, ff=f @ f.T,
-                aff=(f * a) @ f.T, a2ff=(f * a2) @ f.T)
+    out = {}
+    for pre, u in (('', w), ('w2_', w * w)):
+        out.update({pre + 'n': u.sum(), pre + 'a': u @ a, pre + 'a2': u @ a2, pre + 'f': f @ u, pre + 'af': f @ (u * a),
+                    pre + 'a2f': f @ (u * a2), pre + 'ff': (f * u) @ f.T, pre + 'aff': (f * (u * a)) @ f.T,
+                    pre + 'a2ff': (f * (u * a2)) @ f.T})
+    return out
 
 
 def slopeCov(m):
-    """(slope (K,), covariance (K, K)) from the summed moments m."""
+    """(slope (K,), covariance (K, K)) from the summed moments m; with the 'w2_' sums the covariance is that of a
+    weighted mean, sum w^2 (z - s)(z - s)^T / (sum w)^2 with z = (a - <a>)(f - <f>)."""
     n = m['n']
     E = {k: m[k] / n for k in MOMENTS if k != 'n'}
     ab, fb = E['a'], E['f']
     s = E['af'] - ab * fb
-    u2 = E['a2'] - ab ** 2
-    u2f = E['a2f'] - 2 * ab * E['af'] + ab ** 2 * fb
-    u2ff = E['a2ff'] - 2 * ab * E['aff'] + ab ** 2 * E['ff']
-    zz = u2ff - np.outer(u2f, fb) - np.outer(fb, u2f) + u2 * np.outer(fb, fb)
-    return s, (zz - np.outer(s, s)) / n
+    G = {k: m['w2_' + k] for k in MOMENTS} if 'w2_n' in m else {k: m[k] for k in MOMENTS}
+    gf = G['a2f'] - 2 * ab * G['af'] + ab ** 2 * G['f']
+    szz = (G['a2ff'] - 2 * ab * G['aff'] + ab ** 2 * G['ff'] - np.outer(gf, fb) - np.outer(fb, gf) +
+           (G['a2'] - 2 * ab * G['a'] + ab ** 2 * G['n']) * np.outer(fb, fb))
+    sz = G['af'] - ab * G['f'] - fb * G['a'] + ab * fb * G['n']
+    return s, (szz - np.outer(s, sz) - np.outer(sz, s) + G['n'] * np.outer(s, s)) / n ** 2
 
 
 def sampleSums(fn):
@@ -75,6 +85,7 @@ def sampleSums(fn):
         top, antitop, Wp, Wm, fp, fm, gg, _ = wwState.events(d, sl)
         kin = ttspin.kinematics(top, antitop, Wp, Wm, fp, fm)
         coeff = {c: linearCoefficients(d, c, sl) for c in COEFFICIENTS if 'rw_%s_p1' % c in d.files}
+        w = d['weight'][sl].astype(float) if 'weight' in d.files else None
         for fr in FRAMES:
             tr = ttspin.frameTriads(kin, fr)
             f = np.concatenate([joint.dualFunctions(*ttspin.angles(kin[k]['f'], tr[i]), 1.0)[1:]
@@ -82,7 +93,7 @@ def sampleSums(fn):
             for ini, mask in (('gg', gg), ('qq', ~gg)):
                 for c, defs in coeff.items():
                     for dn, a in defs.items():
-                        m = moments(a[mask], f[:, mask])
+                        m = moments(a[mask], f[:, mask], None if w is None else w[mask])
                         for k, x in m.items():
                             key = '%s|%s|%s|%s|%s|%s' % (name, c, dn, fr, ini, k)
                             acc[key] = acc.get(key, 0) + x
@@ -105,7 +116,9 @@ def report(sums, groups, coefficients):
             g = lambda s, k: sums['%s|%s|%s|%s|%s|%s' % (s, c, dn, fr, ini, k)]
             if not all('%s|%s|%s|%s|%s|n' % (s, c, dn, fr, ini) in sums.files for s in sel):
                 continue
-            m = {k: sum(g(s, k) for s in sel) for k in MOMENTS}
+            keys = MOMENTS + (W2_MOMENTS if all('%s|%s|%s|%s|%s|w2_n' % (s, c, dn, fr, ini) in sums.files
+                                                for s in sel) else ())
+            m = {k: sum(g(s, k) for s in sel) for k in keys}
             if m['n'] < 100:
                 continue
             s_, C = slopeCov(m)
@@ -118,7 +131,7 @@ def report(sums, groups, coefficients):
             line = '%-7s %-4s %-3s %-2s n=%8d chi2 %6.1f/16 (p %.3f) max|pull| %.1f' % (
                 c, dn, fr, ini, m['n'], x2, chi2dist.sf(x2, 16), np.max(np.abs(pulls)))
             if len(sel) > 2:
-                per = np.array([slopeCov({k: g(s, k) for k in MOMENTS})[0] for s in sel])
+                per = np.array([slopeCov({k: g(s, k) for k in keys})[0] for s in sel])
                 ns = np.array([float(g(s, 'n')) for s in sel])
                 mean = ns @ per / ns.sum()
                 sc = ((per - mean).T * ns) @ (per - mean) / (len(sel) - 1) / ns.sum()

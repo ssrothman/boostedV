@@ -160,10 +160,17 @@ def readNpz(name, columns=None):
     return d
 
 
-def weights(sample, n):
-    """Per-row weight sigma L / N (events per LUMI) of `sample` for n rows (times the stride in the subsample mode)."""
+def weights(sample, n, eventWeight=None):
+    """Per-row weight (events per LUMI) of `sample` for n rows (times the stride in the subsample mode): sigma L / N,
+    or, for records whose meta has eventWeights (the shower production: 'weight' is the LHE event weight),
+    sigma L eventWeight / weightSum."""
     m = meta(sample)
-    w = np.full(n, m['sigma_pb'] * 1e3 * LUMI / m['nEvents'])
+    if m.get('eventWeights'):
+        if eventWeight is None:
+            raise ValueError(sample + ': event-weighted records read without their weight column')
+        w = m['sigma_pb'] * 1e3 * LUMI * np.asarray(eventWeight, dtype=np.float64) / m['weightSum']
+    else:
+        w = np.full(n, m['sigma_pb'] * 1e3 * LUMI / m['nEvents'])
     s = quickStride()
     return w * s if s > 1 else w
 
@@ -172,7 +179,7 @@ def load(sample, kind, weighted=True, columns=None):
     """Arrays (all, or `columns`) of <sample>_<kind>.npz, plus 'w' = sigma L / N per row when weighted."""
     d = readNpz('%s_%s.npz' % (sample, kind), columns)
     if weighted:
-        d['w'] = weights(sample, len(d['event']))
+        d['w'] = weights(sample, len(d['event']), d.get('weight'))
     return d
 
 
@@ -211,7 +218,7 @@ def mergeAligned(d, sample):
     v2) the wide-region/two-subjet variants (_wide) and the three-subjet records (_top3, keys prefixed top3_)."""
     for kind in ('variants', 'wide', 'top3'):
         prefix = KIND_PREFIX[kind]
-        v = loadSample(sample, kind)
+        v = load(sample, kind, weighted=False) if exists('%s_%s.npz' % (sample, kind)) else None
         if v is None:
             if kind == 'variants':
                 raise FileNotFoundError('%s: no variants records' % sample)
@@ -261,7 +268,8 @@ def leptonicSide(d, prefix='tt_'):
 # joined columns that the loaders read themselves (genSelection with leptonicSide, loadHP with lheTruth.match,
 # withVariantsOne): always read under setColumns
 LOADER_COLUMNS = ('jet_pt', 'jet_eta', 'jet_phi', 'jet_sdMass', 'dRb', 'tt_Wl_d1*', 'tt_Wl_d2*', 'tt_tl_d1*',
-                  'tt_th_d1*', 'thetaStar', 'phiStar', 'cosTheta', 'tt_Wh_mass', 'tt_Wl_mass', 'V_pt', 'V_eta', 'V_phi')
+                  'tt_th_d1*', 'thetaStar', 'phiStar', 'cosTheta', 'tt_Wh_mass', 'tt_Wl_mass', 'V_pt', 'V_eta', 'V_phi',
+                  'weight', 'tt_weight')
 
 
 def genSelection(d, choice='leading', window=True):

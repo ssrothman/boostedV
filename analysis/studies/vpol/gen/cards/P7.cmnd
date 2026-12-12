@@ -1,0 +1,5 @@
+! P7: CMS CP5 up eigentune, MPI and reconnection range (PythiaCP5UpSettings_cfi.py, CMSSW_15_0_22).
+MultipartonInteractions:pT0Ref=1.407
+MultipartonInteractions:coreRadius=0.6671
+MultipartonInteractions:coreFraction=0.4281
+ColourReconnection:range=4.881

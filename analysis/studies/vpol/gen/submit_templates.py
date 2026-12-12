@@ -46,27 +46,33 @@ set -e
 source /cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh
 tar -xzf code.tgz
 export PYTHONPATH=$PWD/analysis:$PWD/analysis/studies/vpol:$PYTHONPATH
-chmod +x vpolgen
+chmod +x vpolgen vpolrecluster
 [ ! -f vpolhepmc ] || chmod +x vpolhepmc
 g=$1; seed=$2; nh=$3; nl=$4; mode=$5; extra=$6; shift 6
 roots=""
 i=0
 for c in "$@"; do
+  # the particle-level file of vpolshower.h, then the jet ntuple of the record chain (vpolrecluster)
   if [ "$mode" = herwig ]; then
     H=$(dirname $(readlink -f $(which Herwig)))/../share/Herwig
     rm -f events.lhe.gz events.hepmc
     ln -sf "$c" events.lhe.gz
     Herwig read --repo=$H/HerwigDefaults.rpo -I $H herwigLHE.in > herwig_read_$i.log 2>&1
     mkfifo events.hepmc
-    ./vpolhepmc events.hepmc nt_$i.root "$extra" > vpolhepmc_$i.log 2>&1 &
+    ./vpolhepmc --hepmc events.hepmc --lhe "$c" --out shower_$i.root --sigma "$extra" --seed $((seed + i)) \\
+      --settings herwigLHE.in > vpolhepmc_$i.log 2>&1 &
     # Herwig exits with 1 when the LHE file is exhausted (after writing the full HepMC listing)
     Herwig run LHE.run -N 100000000 -s $((seed + i)) > herwig_run_$i.log 2>&1 || true
     wait
   elif [ "$extra" = - ]; then
-    ./vpolgen "$c" nt_$i.root -1 $((seed + i)) $nh $nl > vpolgen_$i.log 2>&1
+    ./vpolgen --lhe "$c" --out shower_$i.root --seed $((seed + i)) --nhad $nh --nlep $nl --settings legacy.cmnd \\
+      > vpolgen_$i.log 2>&1
   else
-    ./vpolgen "$c" nt_$i.root -1 $((seed + i)) $nh $nl "$extra" > vpolgen_$i.log 2>&1
+    ./vpolgen --lhe "$c" --out shower_$i.root --seed $((seed + i)) --nhad $nh --nlep $nl --settings legacy.cmnd \\
+      --settings "$extra" > vpolgen_$i.log 2>&1
   fi
+  ./vpolrecluster --in shower_$i.root --out nt_$i.root > vpolrecluster_$i.log 2>&1
+  rm shower_$i.root
   roots="$roots nt_$i.root"
   i=$((i+1))
 done
@@ -148,7 +154,8 @@ def submit(a):
                 'universe = vanilla', 'executable = %s' % job,
                 'arguments = %d %d %d %d %s %s %s' % (g, seed0 + g * a.group + 1, nHad, nLep, mode, extra,
                                                       ' '.join(os.path.basename(c) for c in grp)),
-                'transfer_input_files = %s' % ', '.join([os.path.join(HERE, 'vpolgen'), code] + inputs + grp),
+                'transfer_input_files = %s' % ', '.join([os.path.join(HERE, x) for x in (
+                    'vpolgen', 'vpolrecluster', 'cards/legacy.cmnd')] + [code] + inputs + grp),
                 'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT',
                 'transfer_output_files = g%d.tar' % g, 'transfer_output_remaps = "g%d.tar = %s/g%d.tar"' % (g, out, g),
                 'request_memory = %d' % (2000 if a.herwig else 6000), 'request_cpus = 1', 'request_disk = %d' % (3000000 if a.herwig else 8000000),
@@ -174,6 +181,8 @@ def mergeDir(out, rec):
     meta = {'files': sum(x['files'] for x in m), 'nEvents': n, 'weightSum': sum(x['weightSum'] for x in m),
             'sigma_pb': sum(x['sigma_pb'] * x['nEvents'] for x in m) / n, 'psWeightNames': m[0]['psWeightNames'],
             'groups': len(m)}
+    if all(x.get('eventWeights') for x in m):
+        meta['eventWeights'] = True
     with open(rec + '_meta.json', 'w') as f:
         json.dump(meta, f, indent=1)
     print('%s: %d groups, %d events, kinds %s' % (rec, len(m), n, ', '.join(kinds)))

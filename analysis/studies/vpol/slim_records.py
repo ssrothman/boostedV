@@ -40,6 +40,8 @@ def groupMeta(files):
         sig.append((float(m['sigmaGen_mb'][0]) * 1e9, int(m['nEvents'][0])))
         meta['weightSum'] += float(m['weightSum'][0])
         meta['psWeightNames'] = [str(x) for x in m['psWeightNames'][0]]
+        if 'eventWeights' in m:     # vpolrecluster: 'weight' is the LHE event weight, weightSum their sum
+            meta['eventWeights'] = True
     meta['nEvents'] = sum(n for _, n in sig)
     meta['sigma_pb'] = sum(x * n for x, n in sig) / meta['nEvents']
     return meta

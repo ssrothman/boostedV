@@ -1,15 +1,23 @@
-"""Cards of the vibegraph SMEFT sample of WP6: pp -> tt~ -> l+jets at the SM point of SMEFTsim topU3l_MwScheme, each
-event with the matrix-element weight ratios of a list of coefficient hypotheses.
+"""Cards of the vibegraph SMEFT samples: pp -> tt~ -> l+jets in SMEFTsim topU3l_MwScheme, each event with the
+matrix-element weight ratios of a list of coefficient hypotheses. Without --production: the WP6 sample (SM point,
+NNPDF2.3 LO, no systematics weights). With --production SAMPLE: the samples of the shower production
+(planning/Vpol_shower_production_plan.md 4.2, PRODUCTION below): NNPDF3.1 NNLO (325300), cut_decays F,
+maxjetflavor 4; the 86 hypotheses and, with use_syst, the 211 systematics weights (SYSTEMATICS) for 'boosted'
+(htjmin 180) and 'resolved' (no generation cut); the dedicated samples E1-E3 at their coefficient point from a model
+restricted to that coefficient (restrict_<sample>.dat), boosted, without use_syst, each with one hypothesis back to
+the SM point; qqS as E2 with the qq~ initial states only (the colour-singlet cross-check sample, pilot_lhe.md).
 
 Environment: system python3. Usage:
-    python3 vg_cards.py <outdir> [--vibegraph CLONE] [--banner BANNER]
+    python3 vg_cards.py <outdir> [--production SAMPLE] [--vibegraph CLONE] [--banner BANNER]
 Inputs: the UFO model shipped in the vibegraph clone (validation/ufo/SMEFTsim_topU3l_MwScheme_UFO, copied to
 <outdir>/models with the restriction restrict_top.dat added) and the banner of a MadGraph inclusive sample (its run
 card is reused; the parton densities become the LHAPDF grid of the same fit, which is what vibegraph reads). Outputs
-in <outdir>: models/, proc_card.dat, run_card.dat, param_card.dat (SM point, the masses and top width of the MadGraph
-samples), reweight_card.dat, couplings.txt (the --reweight-couplings argument). Then, with the vibegraph binary:
+in <outdir>: models/, proc_card.dat, run_card.dat, param_card.dat (the generation point, the masses and top width of
+the MadGraph samples), reweight_card.dat, couplings.txt (the --reweight-couplings argument), with --production also
+systematics.txt (the --systematics argument; absent for E1-E3). Then, with the vibegraph binary:
     vibegraph integrate proc_card.dat --run-card run_card.dat --param-card param_card.dat --ufo-dir models --out grid
-    vibegraph generate grid/grid.bin.zst --reweight-card reweight_card.dat --reweight-couplings $(cat couplings.txt)
+    vibegraph generate grid/grid.bin.zst --reweight-card reweight_card.dat --reweight-exact \
+        [--systematics "$(cat systematics.txt)"]
 """
 import argparse
 import os
@@ -24,6 +32,16 @@ DEGREE.update((c, 1) for c in ('cQj11', 'cQj18', 'cQj31', 'cQj38', 'ctu1', 'ctu8
 PAIRS = (('ctWRe', 'ctWIm'), ('ctWRe', 'ctGRe'), ('ctWIm', 'ctGIm'), ('ctGRe', 'ctGIm'))
 VALUES = (1.0, -1.0, 0.5, -0.5, 2.0, -2.0)
 SM = {('mass', 6): 172.5, ('yukawa', 6): 172.5, ('mass', 24): 80.399, ('sminputs', 1): 80.399, ('decay', 6): 1.32}
+# 1.32 x Gamma_LO(ctWRe = 1) / Gamma_LO(SM) = 1.32 x 1.247192 / 1.477393 (vibegraph's DECAY 6 Auto at the two points)
+WIDTH_CTW1 = 1.32 * 1.247192 / 1.477393
+# sample: (htjmin, generation point, top width); E1-E3 are generated from a model restricted to their coefficient
+PRODUCTION = {'boosted': (180.0, {}, 1.32), 'resolved': (0.0, {}, 1.32), 'E1': (180.0, {'ctGRe': 1.0}, 1.32),
+              'E2': (180.0, {'cQj11': 1.0}, 1.32), 'E3': (180.0, {'ctWRe': 1.0}, WIDTH_CTW1),
+              'qqS': (180.0, {'cQj11': 1.0}, 1.32)}
+# the colour-singlet cross-check sample: qq~-initiated events only (no b: the proton has none, maxjetflavor 4)
+INITIAL = {'qqS': ('define qq = u c d s u~ c~ d~ s~', 'qq qq')}
+SYSTEMATICS = ('--start_id=1001 --pdf=errorset,NNPDF40_nnlo_hessian_pdfas,PDF4LHC21_40_pdfas --mur=1,2,0.5 '
+               '--muf=1,2,0.5 --together=muf,mur')
 
 
 def tag(v):
@@ -63,20 +81,34 @@ def editCard(text, coefficient, other=None):
     return ''.join(out)
 
 
+def setRunCard(run, key, value):
+    """The run card text with the value of `key` replaced (exactly one line '<value> = key' required)."""
+    run, n = re.subn(r'^(\s*)\S+(\s*= %s\b)' % key, lambda m: '%s%s%s' % (m.group(1), value, m.group(2)), run,
+                     flags=re.M)
+    if n != 1:
+        raise SystemExit('run card: %d lines for %s' % (n, key))
+    return run
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('out')
+    ap.add_argument('--production', choices=sorted(PRODUCTION))
     ap.add_argument('--vibegraph', default='/uscms_data/d3/srothman/vpolgen/tools/vibegraph')
     ap.add_argument('--banner', default='/uscms_data/d3/srothman/vpolgen/vg/pilot/banner.txt')
     a = ap.parse_args()
+    htjmin, point, width = PRODUCTION.get(a.production, (None, {}, SM[('decay', 6)]))
+    restriction = a.production if point else 'top'
     model = os.path.join(a.out, 'models', MODEL)
     if not os.path.isdir(model):
         shutil.copytree(os.path.join(a.vibegraph, 'validation', 'ufo', MODEL), model)
     base = open(os.path.join(model, 'restrict_massless.dat')).read()
+    free = point if point else DEGREE
     # distinct non-zero values: a restriction drops a zero parameter and merges equal ones
-    open(os.path.join(model, 'restrict_top.dat'), 'w').write(
-        editCard(base, lambda name, k: 1e-3 * (1.37 + 0.011 * k) if name in DEGREE else 0.0))
-    open(os.path.join(a.out, 'param_card.dat'), 'w').write(editCard(base, lambda name, k: 0.0, SM))
+    open(os.path.join(model, 'restrict_%s.dat' % restriction), 'w').write(
+        editCard(base, lambda name, k: 1e-3 * (1.37 + 0.011 * k) if name in free else 0.0))
+    open(os.path.join(a.out, 'param_card.dat'), 'w').write(
+        editCard(base, lambda name, k: point.get(name, 0.0), {**SM, ('decay', 6): width}))
 
     banner = open(a.banner).read()
     run = banner[banner.index('<MGRunCard>') + len('<MGRunCard>'):banner.index('</MGRunCard>')].strip('\n') + '\n'
@@ -84,22 +116,32 @@ def main():
     run, n2 = re.subn(r'^(\s*)\d+(\s*= lhaid)', r'\g<1>247000\2', run, flags=re.M)
     if (n1, n2) != (1, 1):
         raise SystemExit('run card of %s: pdlabel nn23lo1 and lhaid not found' % a.banner)
+    if a.production:
+        # cut_decays T would apply ptj and drjj to the W quarks and bias cos theta*
+        # use_syst makes vibegraph write the default systematics weights; the E samples carry none
+        for key, value in (('lhaid', 325300), ('use_syst', 'False' if point else 'True'), ('cut_decays', 'False'),
+                           ('maxjetflavor', 4), ('htjmin', htjmin)):
+            run = setRunCard(run, key, value)
+        if not point:
+            open(os.path.join(a.out, 'systematics.txt'), 'w').write(SYSTEMATICS + '\n')
     open(os.path.join(a.out, 'run_card.dat'), 'w').write(run)
 
     # no QCD/QED orders on production: C_tG and the four-quark operators carry other orders in this model
-    chain = ('p p > t t~ NP<=1 SMHLOOP=0 NPprop=0, (t > w+ b NP<=1 NPprop=0, w+ > %s NP=0), '
+    define, initial = INITIAL.get(a.production, ('define p = g u c d s u~ c~ d~ s~', 'p p'))
+    chain = (initial + ' > t t~ NP<=1 SMHLOOP=0 NPprop=0, (t > w+ b NP<=1 NPprop=0, w+ > %s NP=0), '
              '(t~ > w- b~ NP<=1 NPprop=0, w- > %s NP=0)')
     open(os.path.join(a.out, 'proc_card.dat'), 'w').write('\n'.join([
-        'import model %s-top' % MODEL, 'define p = g u c d s u~ c~ d~ s~', 'define wq = u c d s u~ c~ d~ s~',
-        'define l+ = e+ mu+', 'define l- = e- mu-', 'define vl = ve vm', 'define vl~ = ve~ vm~',
-        'generate ' + chain % ('wq wq', 'l- vl~'), 'add process ' + chain % ('l+ vl', 'wq wq'),
+        'import model %s-%s' % (MODEL, restriction), define,
+        'define wq = u c d s u~ c~ d~ s~', 'define l+ = e+ mu+', 'define l- = e- mu-', 'define vl = ve vm',
+        'define vl~ = ve~ vm~', 'generate ' + chain % ('wq wq', 'l- vl~'), 'add process ' + chain % ('l+ vl', 'wq wq'),
         'output ttsemi_smeft']) + '\n')
     lines = ['change helicity False']
-    for name, values in hypotheses():
+    hyps = [('sm', {c: 0.0 for c in point})] if point else hypotheses()
+    for name, values in hyps:
         lines += ['launch --rwgt_name=' + name] + ['set %s %g' % kv for kv in values.items()]
     open(os.path.join(a.out, 'reweight_card.dat'), 'w').write('\n'.join(lines) + '\n')
-    open(os.path.join(a.out, 'couplings.txt'), 'w').write(','.join(DEGREE) + '\n')
-    print('%d coefficients, %d hypotheses' % (len(DEGREE), len(hypotheses())))
+    open(os.path.join(a.out, 'couplings.txt'), 'w').write(','.join(free) + '\n')
+    print('%d coefficients, %d hypotheses' % (len(free), len(hyps)))
 
 
 if __name__ == '__main__':

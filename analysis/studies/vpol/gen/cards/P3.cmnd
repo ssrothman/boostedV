@@ -1,0 +1,2 @@
+! P3: recoil to the W with the uncorrected resonance-final radiation pattern.
+TimeShower:weightRF = 0.

@@ -1,0 +1,2 @@
+! P6: early resonance decays (colour reconnection reaches the W decay products).
+PartonLevel:earlyResDec = on

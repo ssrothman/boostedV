@@ -1,0 +1,2 @@
+! P2: the b recoils for both colour lines of the first gluon (the CMS default; Pythia's default 8.160-8.313).
+TimeShower:recoilStrategyRF = 1

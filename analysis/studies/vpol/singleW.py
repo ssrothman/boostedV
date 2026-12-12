@@ -12,7 +12,8 @@ Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:
     python3 singleW.py --report <sums.npz> [--group NAME=REGEX ...] [--witness <wwState job sums> ...]
 The first form writes, per record and frame, '<sample>|<frame>|<key>' for key n (events), sv, slo, slo0, syy (sums of
 the per-event vector v of the measured estimators, of its LO with the b mass and with a massless b, and of the outer
-product of v - LO); v is (theta of the W+, theta of the W-) and in the top frame also (P_3..P_8 of the W+, of the W-),
+product of v - LO), each weighted by the event weight 'weight', and n2, sy2, syy2
+(the same with the squared weight, for the error); v is (theta of the W+, theta of the W-) and in the top frame also (P_3..P_8 of the W+, of the W-),
 and '<sample>|dupkey' a hash of each event's top momenta for the duplicate check. The report prints all samples and
 each group of sample names; with --witness (per-sample sums of wwState.py --sums) also the witness statistics with
 their per-sample scatter.
@@ -80,12 +81,16 @@ def sampleSums(fn):
                     lo0.append(np.zeros_like(v[-1]))
             v, lo_, lo0 = np.concatenate(v), np.concatenate(lo_), np.concatenate(lo0)
             y = v - lo_
-            s = acc.setdefault(f, dict(n=0, sv=0, slo=0, slo0=0, syy=0))
-            s['n'] += v.shape[1]
-            s['sv'] = s['sv'] + v.sum(axis=1)
-            s['slo'] = s['slo'] + lo_.sum(axis=1)
-            s['slo0'] = s['slo0'] + lo0.sum(axis=1)
-            s['syy'] = s['syy'] + y @ y.T
+            w = d['weight'][sl].astype(float) if 'weight' in d.files else np.ones(v.shape[1])
+            s = acc.setdefault(f, dict(n=0, sv=0, slo=0, slo0=0, syy=0, n2=0, sy2=0, syy2=0))
+            s['n'] += w.sum()
+            s['sv'] = s['sv'] + v @ w
+            s['slo'] = s['slo'] + lo_ @ w
+            s['slo0'] = s['slo0'] + lo0 @ w
+            s['syy'] = s['syy'] + (y * w) @ y.T
+            s['n2'] += w @ w
+            s['sy2'] = s['sy2'] + y @ (w * w)
+            s['syy2'] = s['syy2'] + (y * (w * w)) @ y.T
     name = os.path.basename(fn).replace('_lhe.npz', '')
     out = {'%s|%s|%s' % (name, f, k): np.asarray(x) for f, s in acc.items() for k, x in s.items()}
     mom = np.stack([d['th_px'], d['th_py'], d['th_pz'], d['tl_px'], d['tl_py'], d['tl_pz']], axis=1)
@@ -117,7 +122,12 @@ def pooled(sums, samples, frame):
     N = n.sum()
     sv, slo, slo0, syy = [sum(g(s, k) for s in samples) for k in ('sv', 'slo', 'slo0', 'syy')]
     ybar = (sv - slo) / N
-    cov = (syy / N - np.outer(ybar, ybar)) / N
+    if all('%s|%s|syy2' % (s, frame) in sums.files for s in samples):
+        # error of a weighted mean: sum w^2 (y - ybar)(y - ybar)^T / (sum w)^2
+        n2, sy2, syy2 = [sum(g(s, k) for s in samples) for k in ('n2', 'sy2', 'syy2')]
+        cov = (syy2 - np.outer(ybar, sy2) - np.outer(sy2, ybar) + n2 * np.outer(ybar, ybar)) / N ** 2
+    else:
+        cov = (syy / N - np.outer(ybar, ybar)) / N
     per = np.array([(g(s, 'sv') - g(s, 'slo')) / g(s, 'n') for s in samples])
     return N, sv / N, slo / N, slo0 / N, cov, per, n
 

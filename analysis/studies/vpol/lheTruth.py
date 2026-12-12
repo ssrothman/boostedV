@@ -6,8 +6,12 @@ Environment: coffea container or mambaforge dev (numpy, bvana). Usage:
 The chunks are read in the order given; 'lheIndex' counts events over that concatenation (the order in which vpolgen
 showers them). Events without exactly one hadronic and one leptonic W (and two tops) are skipped. Output keys
 '<P>_<c>' for P in Wh, Wl, th, tl, Wh_f, Wl_f (f = the fermion, pdgId > 0) and c in E, px, py, pz; 'Wh_id', 'Wl_id',
-'weight', 'lheIndex', 'alphas', and 'in1_id', 'in2_id' (the incoming partons, the first along +z); for events with an LHEF
-<rwgt> block (vibegraph, MadGraph reweighting), 'rw_<id>' = the weight of hypothesis <id> over the event weight.
+'weight', 'lheIndex', 'alphas', 'in1_id', 'in2_id' (the incoming partons, the first along +z), the colour flow
+'flowA' (the top carries the colour of the incoming parton moving along +z) and 'singlet' (the top's colour is the
+antitop's anticolour); for events with an LHEF
+<rwgt> block (vibegraph, MadGraph reweighting), 'rw_<id>' = the weight of hypothesis <id> over the event weight; for
+files of the production LHE pass (lheChain.py, a '#lheid C I G K M' line per event), 'lheChunk', 'lheEvent', 'lheGroup',
+'lheCopy', 'lheNcopies'.
 """
 import gzip
 import sys
@@ -46,17 +50,23 @@ def parseEvent(lines):
     out['tl'] = (-6 * sh, mom[tops[-sh]])
     out['in'] = [p for p, r in zip(pid, rows) if r[1] == '-1']
     out['alphas'] = float(head[5])
+    inc = [r for r in rows if r[1] == '-1']
+    plus = max(inc, key=lambda r: float(r[8]))
+    t, tb = rows[tops[1]], rows[tops[-1]]
+    out['flowA'] = int(t[4] == plus[4])
+    out['singlet'] = int(t[4] == tb[5])
     return out, float(head[2])
 
 
 def read(files):
     cols = {'%s_%s' % (p, c): [] for p in PARTS for c in ('E', 'px', 'py', 'pz')}
-    cols.update(Wh_id=[], Wl_id=[], weight=[], lheIndex=[], in1_id=[], in2_id=[], alphas=[])
-    n, rw = 0, {}
+    cols.update(Wh_id=[], Wl_id=[], weight=[], lheIndex=[], in1_id=[], in2_id=[], alphas=[], flowA=[], singlet=[])
+    n, rw, lheid = 0, {}, []
     for fn in files:
         block = None
         for line in gzip.open(fn, 'rt'):
-            if line.startswith('<event'):
+            # the production LHE pass writes a '<event num>' line inside the event
+            if block is None and line.startswith('<event'):
                 block = []
                 continue
             if line.startswith('</event>'):
@@ -71,8 +81,11 @@ def read(files):
                     cols['in1_id'].append(ev['in'][0])
                     cols['in2_id'].append(ev['in'][1])
                     cols['alphas'].append(ev['alphas'])
+                    cols['flowA'].append(ev['flowA'])
+                    cols['singlet'].append(ev['singlet'])
                     cols['weight'].append(w)
                     cols['lheIndex'].append(n)
+                    lheid.append([x.split()[1:] for x in block if x.startswith('#lheid')])
                     for x in block:
                         x = x.lstrip()  # MadSpin indents the weight lines
                         if x.startswith('<wgt'):
@@ -83,6 +96,11 @@ def read(files):
             if block is not None:
                 block.append(line)
     cols.update(('rw_' + k, np.array(v, dtype=np.float32)) for k, v in rw.items())
+    if any(lheid):
+        if not all(len(x) == 1 for x in lheid):
+            raise ValueError('%d events without exactly one #lheid line' % sum(len(x) != 1 for x in lheid))
+        c, i, g, k, m = np.array([x[0] for x in lheid], dtype=np.int64).T
+        cols.update(lheChunk=c, lheEvent=i, lheGroup=g, lheCopy=k, lheNcopies=m)
     return {k: np.array(v) for k, v in cols.items()}
 
 

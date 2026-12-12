@@ -1,0 +1,3 @@
+# H0: Herwig 7.3.0 angular-ordered shower, default tune (inserted into herwigLHE.in); stable particles as in Pythia.
+set /Herwig/Decays/DecayHandler:MaxLifeTime 10*mm
+set /Herwig/Decays/DecayHandler:LifeTimeOption Average

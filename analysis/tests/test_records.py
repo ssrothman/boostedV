@@ -124,5 +124,52 @@ class Synthetic(unittest.TestCase):
         np.testing.assert_array_equal(p['x'], [1, 2, 3])
 
 
+class EventWeights(unittest.TestCase):
+    """One event of weight m (a vibegraph copy group collapsed by the LHE pass) against m identical unit-weight events
+    and two single events: x = (1, 4, 10), m = 3, sigma 2 pb, weightSum 5."""
+    M, X = 3.0, np.array([1.0, 4.0, 10.0])
+
+    def rowWeights(self, w):
+        m = {'sigma_pb': 2.0, 'nEvents': len(w), 'weightSum': float(np.sum(w)), 'eventWeights': True}
+        with mock.patch.object(records, 'meta', return_value=m):
+            return records.weights('S', len(w), w)
+
+    def test_weights(self):
+        w = self.rowWeights(np.array([self.M, 1.0, 1.0]))
+        np.testing.assert_allclose(w, 2e3 * records.LUMI * np.array([3, 1, 1]) / 5)
+        with mock.patch.object(records, 'meta', return_value={'sigma_pb': 2.0, 'nEvents': 3, 'eventWeights': True,
+                                                               'weightSum': 5.0}):
+            with self.assertRaises(ValueError):
+                records.weights('S', 3)
+
+    def test_mean_error_neff(self):
+        from bvana import polar
+        from bvana.bkgstudy import nEff
+        wA = self.rowWeights(np.array([self.M, 1.0, 1.0]))
+        wB = self.rowWeights(np.ones(5))
+        mA, cA = polar.meanAndCov(self.X[None], wA)
+        mB, _ = polar.meanAndCov(np.array([[1.0, 1.0, 1.0, 4.0, 10.0]]), wB)
+        self.assertAlmostEqual(mA[0], 17 / 5)
+        self.assertAlmostEqual(mB[0], 17 / 5)
+        # error of the weighted mean: (9 (1 - 3.4)^2 + 0.6^2 + 6.6^2) / 5^2; the copies are one event, so not
+        # the (3 (1 - 3.4)^2 + ...) / 25 of independent unit events
+        self.assertAlmostEqual(cA[0, 0], (9 * 2.4 ** 2 + 0.6 ** 2 + 6.6 ** 2) / 25)
+        self.assertAlmostEqual(nEff(wA), 25 / 11)
+        self.assertAlmostEqual(nEff(wB), 5.0)
+
+    def test_aligned_records(self):
+        # the jets carry the event weight, the row-aligned variants do not: the jets' weights reach the joined rows
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(records, 'RECORDS', tmp):
+            ev, idx = np.array([0, 1, 2]), np.zeros(3, dtype=int)
+            np.savez(os.path.join(tmp, 'EW_jets.npz'), event=ev, jetIdx=idx, weight=np.array([self.M, 1.0, 1.0]))
+            np.savez(os.path.join(tmp, 'EW_variants.npz'), event=ev, jetIdx=idx, z=self.X)
+            np.savez(os.path.join(tmp, 'EW_tt.npz'), event=ev, weight=np.array([self.M, 1.0, 1.0]))
+            with open(os.path.join(tmp, 'EW_meta.json'), 'w') as f:
+                json.dump({'sigma_pb': 2.0, 'nEvents': 3, 'weightSum': 5.0, 'eventWeights': True}, f)
+            d = records.loadAllJets('EW')
+        np.testing.assert_allclose(d['w'], 2e3 * records.LUMI * np.array([3, 1, 1]) / 5)
+        np.testing.assert_array_equal(d['z'], self.X)
+
+
 if __name__ == '__main__':
     unittest.main()
