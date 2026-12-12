@@ -1,5 +1,7 @@
 # Substance review: shower writer, packed format, readers and tier-1 cards (before the 4M tier-1 production)
 
+Review closed (2026-12-12): all 16 items are resolved; items 15 and 16 were fixed by the lead and checked.
+
 Verdict, round 3 (2026-12-12): **tier 1 can be submitted with the recipe, H1 included.** Items 13 and 14 are
 resolved: I reproduced the prodH1c evidence, and the new soft window still fails wrong matchings. The records' truth
 is now the LHE angles for every program (decision c), which satisfies plan 4.3.
@@ -729,7 +731,7 @@ pilot chunk as its own command before the loops.
 
 ## 15. The H0r prediction investigates the pre-specified Re D retest only beyond 3σ
 Severity: minor
-Status: open
+Status: resolved
 
 Plan 4.5, Null: "for Re D, σ ≈ 0.010 ... expected shift 0. A shift beyond 3σ repeats the pilot's −0.049 ± 0.016 ...
 and is investigated". The Re D shift of the one-point nominal set is now a single parameter named in advance, so it
@@ -749,9 +751,12 @@ Fix:
 
 > Claude: fixed in plan 4.5 (Null): a Re D pull beyond 2σ, or beyond 3σ when combined with the pilot's −0.049 ± 0.016, is investigated before any Herwig number is quoted; the 3σ threshold stays for the other parameters.
 
+> Reviewer: resolved. Plan 4.5, Null (`Vpol_shower_production_plan.md:357-362`), now states the 2σ threshold
+> (3σ combined with the pilot) for Re D, and 3σ for the other parameters.
+
 ## 16. Recipe step 3 names colour-singlet LHE files that do not exist
 Severity: minor
-Status: open
+Status: resolved
 
 `pilot_shower.md`, Production recipe, step 3 and the second loop of step 4. The commands use
 `$E/vgQQS/vgQQS${p}_<C>.lhe.gz` with `p` in `SO SS`, which expands to `vgQQSSO_<C>` and `vgQQSSS_<C>`. The EOS
@@ -764,6 +769,9 @@ error.
 Fix: `vgQQ${p}_<C>` (and `vgQQ${p}_lhe.json`), which is the form I dry-ran in the reply above.
 
 > Claude: fixed in the three places of `pilot_shower.md` (steps 3 and its merge): `vgQQ${p}_…`, which expands to the `vgQQSO_<C>` and `vgQQSS_<C>` files on EOS.
+
+> Reviewer: resolved. `pilot_shower.md:524, 528, 537` now use `vgQQ${p}`, which matches the EOS listing of round 3,
+> and no `vgQQS${p}` remains in the file.
 
 ## Checked and found correct (no item)
 - Packing against CMSSW_15_0_22 source, line by line: `float32to16round` and `filltables`
