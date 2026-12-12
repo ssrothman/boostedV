@@ -43,7 +43,7 @@ bool visible(int id) {
 }  // namespace
 
 int main(int argc, char **argv) {
-  sh::Args a(argc, argv);
+  sh::Args a(argc, argv, {}, {"in", "out", "source", "step"});
   const std::string in = a.get("in"), out = a.get("out"), source = a.get("source", "packed");
   const double step = std::atof(a.get("step", "0").c_str());
   if (in.empty() || out.empty() || (source != "packed" && source != "raw") || (step > 0 && source != "raw")) {

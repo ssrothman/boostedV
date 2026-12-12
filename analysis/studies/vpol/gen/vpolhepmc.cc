@@ -15,6 +15,8 @@
 #include <cstdlib>
 #include <iostream>
 #include <map>
+#include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -56,9 +58,30 @@ Ptr sameIdChild(const Ptr &p) {
   return n == 1 ? c1 : Ptr();
 }
 
+// The particle a line continues from: at a vertex with several incoming particles (the dipole shower's recoil
+// vertices, e.g. t W b -> W' b', W l nu -> l' nu') the incoming one of the same id, else the first incoming.
 Ptr parent(const Ptr &p) {
   auto v = p->production_vertex();
-  return v && !v->particles_in().empty() ? v->particles_in().front() : Ptr();
+  if (!v || v->particles_in().empty()) return Ptr();
+  for (const auto &q : v->particles_in())
+    if (q->pid() == p->pid()) return q;
+  return v->particles_in().front();
+}
+
+// parent(), and for a particle without production vertex the resonance it came from: the dipole shower lists a
+// top's (W's) decay products as incoming particles of the recoil vertex t W b -> W' b' (W f f' -> f f'), without a
+// production vertex of their own.
+Ptr mother(const Ptr &p) {
+  if (Ptr m = parent(p)) return m;
+  if (!p->end_vertex()) return Ptr();
+  Ptr w;
+  for (const auto &q : p->end_vertex()->particles_in()) {
+    int a = std::abs(q->pid());
+    if (q == p || a == std::abs(p->pid())) continue;
+    if (a == 6) return q;  // t W b: the top, also for the b
+    if (a == 24) w = q;
+  }
+  return w;
 }
 
 // Whether a particle of the same id enters its production vertex (dipole-shower vertices have several incoming).
@@ -154,15 +177,50 @@ void fillTruth(const HepMC3::GenEvent &ev, std::vector<sh::Object> &truth) {
   }
 }
 
+// Names of the shower weights the card asks Herwig for (ShowerHandler:AddVariation <name> ...); every other HepMC
+// weight after the nominal is an LHE weight that ThePEG passes on, which the shower files do not copy (plan 4.3).
+std::set<std::string> variationNames(const std::string &text) {
+  std::set<std::string> out;
+  std::istringstream in(text);
+  std::string line;
+  while (std::getline(in, line)) {
+    std::istringstream w(line.substr(0, line.find('#')));
+    std::string tok, prev;
+    while (w >> tok) {
+      if (prev.size() >= 12 && prev.compare(prev.size() - 12, 12, "AddVariation") == 0) out.insert(tok);
+      prev = tok;
+    }
+  }
+  return out;
+}
+
+const char *LABEL_DEF =
+    "Herwig: a parton's system from its mother chain (at a vertex with several incoming particles the incoming one "
+    "of the same id, else the first; for a particle without production vertex, the top or W entering its end vertex "
+    "with it): the first ancestor that is in the initial-state chain of the hard process (the "
+    "partons entering the top pair's production vertex and all their ancestors below the beam) 16, a decay product "
+    "of a W 1 or 2 by flavour, of a top 4 (b) or 8, a remnant (82) 64, a beam 32 (MPI); 128 otherwise; a hadron's "
+    "the OR over the partons entering its cluster (81), or the cluster it came from by fission; flags from its decay "
+    "chain";
+
 // Labels from Herwig's history: decay-ancestry flags, the cluster (pid 81) a hadron comes from, and the parton
-// systems of that cluster's partons, found by walking first parents up to a W, top, hard incoming parton, remnant
-// (pid 82) or beam.
+// systems of that cluster's partons, found by walking mothers (mother()) up to a W, top, the initial-state chain of
+// the hard process (its incoming partons and all their ancestors below the beam: ISR), a remnant (pid 82) or a beam
+// (MPI).
 class Labeller {
  public:
   explicit Labeller(const HepMC3::GenEvent &ev) {
+    std::vector<Ptr> todo;
     for (const auto &p : ev.particles())
       if (std::abs(p->pid()) == 6 && !sameIdChildParent(p) && p->production_vertex())
-        for (const auto &q : p->production_vertex()->particles_in()) hardIn_.push_back(q->id());
+        for (const auto &q : p->production_vertex()->particles_in()) todo.push_back(q);
+    while (!todo.empty()) {
+      Ptr q = todo.back();
+      todo.pop_back();
+      if (std::abs(q->pid()) == 2212 || !isr_.insert(q->id()).second) continue;
+      if (q->production_vertex())
+        for (const auto &r : q->production_vertex()->particles_in()) todo.push_back(r);
+    }
   }
   void label(const Ptr &p, sh::Particle &q) {
     Ptr c = p, hadron;
@@ -180,6 +238,14 @@ class Labeller {
       auto it = clusters_.find(m->id());
       if (it == clusters_.end()) it = clusters_.insert({m->id(), int16_t(clusters_.size())}).first;
       q.string = it->second;
+      // a cluster from fission (81 -> 81 81) takes the partons of the cluster it came from, as a Pythia string
+      for (Ptr r = m; r && r->production_vertex();) {
+        Ptr up;
+        for (const auto &x : r->production_vertex()->particles_in())
+          if (x->pid() == 81) up = x;
+        if (!up) break;
+        m = r = up;
+      }
       uint8_t s = 0;
       if (m->production_vertex())
         for (const auto &x : m->production_vertex()->particles_in()) s |= system(x);
@@ -204,11 +270,11 @@ class Labeller {
         break;
       }
       path.push_back(p->id());
-      if (std::find(hardIn_.begin(), hardIn_.end(), p->id()) != hardIn_.end()) {
+      if (isr_.count(p->id())) {
         res = sh::SYS_ISR;
         break;
       }
-      Ptr m = parent(p);
+      Ptr m = mother(p);
       if (!m) break;
       int a = std::abs(m->pid()), id = std::abs(p->pid());
       if (a == 24 && id != 24) {
@@ -232,7 +298,7 @@ class Labeller {
     for (int id : path) memo_[id] = res;
     return res;
   }
-  std::vector<int> hardIn_;
+  std::set<int> isr_;
   std::map<int, uint8_t> memo_;
   std::map<int, int16_t> clusters_;
 };
@@ -240,9 +306,10 @@ class Labeller {
 }  // namespace
 
 int main(int argc, char **argv) {
-  sh::Args a(argc, argv);
+  sh::Args a(argc, argv, {"raw", "lhe-numbering"},
+            {"hepmc", "lhe", "out", "sigma", "max-event-seconds", "program", "seed", "chunk", "settings"});
   const std::string hepmc = a.get("hepmc"), lhe = a.get("lhe"), out = a.get("out");
-  if (hepmc.empty() || lhe.empty() || out.empty() || !a.has("sigma")) {
+  if (hepmc.empty() || lhe.empty() || out.empty() || !(std::atof(a.get("sigma").c_str()) > 0)) {
     std::cerr << "usage: vpolhepmc --hepmc <in> --lhe <in.lhe[.gz]> --out <out.root> --sigma <pb> [options]\n";
     return 1;
   }
@@ -258,6 +325,10 @@ int main(int argc, char **argv) {
     meta.settingsFiles += (meta.settingsFiles.empty() ? "" : ",") + f;
   }
   meta.sigmaGen_mb = std::atof(a.get("sigma").c_str()) * 1e-9;
+  meta.weightSumDefinition = "sum of the nominal HepMC weight (genWeight, Herwig's units) over the written events";
+  meta.labelDefinition = LABEL_DEF;
+  const std::set<std::string> variations = variationNames(meta.settingsText);
+  std::vector<size_t> kept;  // HepMC weight indices written to PSWeight
   sh::LheMatcher matcher(lhe, meta.lheChunk);
   sh::Writer writer(out, false, a.has("raw"));
   const sh::LheEvent *current = nullptr;
@@ -282,9 +353,15 @@ int main(int argc, char **argv) {
   while (reader.read_event(ev) && !reader.failed()) {
     watchdog.kick();
     ev.set_units(HepMC3::Units::GEV, HepMC3::Units::MM);
-    if (!named && ev.run_info()) {
-      const auto &names = ev.run_info()->weight_names();
-      for (size_t k = 1; k < names.size(); ++k) meta.psWeightNames.push_back(names[k]);
+    if (!named) {
+      const std::vector<std::string> names = ev.run_info() ? ev.run_info()->weight_names() : std::vector<std::string>();
+      for (size_t k = 1; k < names.size(); ++k)
+        if (variations.count(names[k])) meta.psWeightNames.push_back(names[k]), kept.push_back(k);
+      if (kept.size() != variations.size()) {
+        std::cerr << "vpolhepmc: " << variations.size() << " shower variations in the card, " << kept.size()
+                  << " found among the HepMC weights\n";
+        return 5;
+      }
       named = true;
     }
     double t[3] = {0, 0, 0}, tb[3] = {0, 0, 0};
@@ -310,7 +387,7 @@ int main(int argc, char **argv) {
     data.lhe = current;
     const auto &w = ev.weights();
     data.genWeight = w.empty() ? 1.0 : w[0];
-    for (size_t k = 1; k < w.size(); ++k) data.psWeights.push_back(w[k] / w[0]);
+    for (size_t k : kept) data.psWeights.push_back(w[k] / w[0]);
     meta.weightSum += data.genWeight;
     fillTruth(ev, data.truth);
     Labeller lab(ev);

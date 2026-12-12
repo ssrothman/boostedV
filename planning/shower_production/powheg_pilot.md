@@ -224,7 +224,8 @@ pT(W_had) > 180 GeV the negative weights cost 4% of the statistics (Kish N_eff/N
 - CMS settings (`Pythia8PowhegEmissionVetoSettings_cfi`, CMSSW_14_0_9, and the `powhegEmissionVeto2p` hadroniser
   used for tt̄): `POWHEG:veto = 1`, `POWHEG:pTdef = 1`, `POWHEG:emitted = 0`, `POWHEG:pTemt = 0`,
   `POWHEG:pThard = 0`, `POWHEG:vetoCount = 100`, `SpaceShower:pTmaxMatch = 2`, `TimeShower:pTmaxMatch = 2`,
-  `POWHEG:nFinal = 2`, `TimeShower:mMaxGamma = 1.0`, with the `PowhegHooks` user hook (`Pythia8Plugins/PowhegHooks.h`
+  `POWHEG:nFinal = 2`, `TimeShower:mMaxGamma = 1.0` (the release's file; CMS's Run 3 tt̄ samples set 4.0 in their
+  processParameters, `pythia_vincia.md` A16, and so does the shower production's nominal), with the `PowhegHooks` user hook (`Pythia8Plugins/PowhegHooks.h`
   of LCG_109 Pythia 8.317).
 - Ran: `scripts/pwhgshower.cc` (CP5 core, LCG_109) on 500 hvq events: no aborts with `nFinal = 2` (so Pythia's
   process record ends with t, t̄ and the parton, as the strict count requires) or `−1`; p_T,hard = SCALUP in every

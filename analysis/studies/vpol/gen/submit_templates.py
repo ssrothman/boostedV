@@ -27,6 +27,7 @@ import json
 import os
 import subprocess
 import sys
+import zipfile
 import zlib
 
 import numpy as np
@@ -167,15 +168,26 @@ def submit(a):
                                                          ' (dry run)' if a.dry_run else '', out))
 
 
-def mergeDir(out, rec):
-    """Concatenates the group outputs g<k>_<kind>.npz in `out` into <rec>_<kind>.npz and <rec>_meta.json."""
+def mergeDir(out, rec, consume=False):
+    """Concatenates the group outputs g<k>_<kind>.npz in `out` into <rec>_<kind>.npz (the format of
+    np.savez_compressed, written one column at a time, so memory holds one merged column) and <rec>_meta.json;
+    consume: each kind's group files are deleted once its merged file is written (disk holds about one copy)."""
     metas = sorted(glob.glob(os.path.join(out, 'g*_meta.json')), key=lambda p: int(os.path.basename(p)[1:].split('_')[0]))
     groups = [os.path.basename(p).split('_')[0] for p in metas]
     kinds = sorted({os.path.basename(p)[len(groups[0]) + 1:-4] for p in glob.glob(os.path.join(out, groups[0] + '_*.npz'))})
     for kind in kinds:
-        parts = [dict(np.load(os.path.join(out, '%s_%s.npz' % (g, kind)))) for g in groups]
-        keys = set.intersection(*(set(p) for p in parts))
-        np.savez_compressed('%s_%s.npz' % (rec, kind), **{k: np.concatenate([p[k] for p in parts]) for k in keys})
+        paths = [os.path.join(out, '%s_%s.npz' % (g, kind)) for g in groups]
+        parts = [np.load(p) for p in paths]
+        keys = sorted(set.intersection(*(set(p.files) for p in parts)))
+        with zipfile.ZipFile('%s_%s.npz' % (rec, kind), 'w', zipfile.ZIP_DEFLATED, allowZip64=True) as z:
+            for k in keys:
+                with z.open(k + '.npy', 'w', force_zip64=True) as f:
+                    np.lib.format.write_array(f, np.concatenate([p[k] for p in parts]), allow_pickle=False)
+        for p in parts:
+            p.close()
+        if consume:
+            for p in paths:
+                os.remove(p)
     m = [json.load(open(p)) for p in metas]
     n = sum(x['nEvents'] for x in m)
     meta = {'files': sum(x['files'] for x in m), 'nEvents': n, 'weightSum': sum(x['weightSum'] for x in m),

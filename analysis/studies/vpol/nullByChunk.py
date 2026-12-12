@@ -32,16 +32,21 @@ def storedIds(d, sample):
     return tt['lheId'][pos], eventId(lhe['lheChunk'][d['lheRow']], lhe['lheEvent'][d['lheRow']])
 
 
-def pairedPull(x, ix, y, iy):
+def pairedPull(x, ix, y, iy, wx=None):
     """(mean, naive error, pull, pairs, correlation of x and y) of y - x over the ids present once in both (ix, iy: the
-    ids of the rows); the correlation is that of two showers of the same hard event."""
+    ids of the rows), weighted by the event weights wx of the x rows (the LHE weight, the same in both; default 1):
+    mean sum(w d) / sum(w), error sqrt(sum(w^2 (d - mean)^2)) / sum(w); the correlation is that of two showers of the
+    same hard event (unweighted)."""
     ux, cx = np.unique(ix, return_counts=True)
     uy, cy = np.unique(iy, return_counts=True)
     both = np.intersect1d(ux[cx == 1], uy[cy == 1])
     mx, my = np.isin(ix, both), np.isin(iy, both)
-    xs, ys = x[mx][np.argsort(ix[mx])], y[my][np.argsort(iy[my])]
+    ox = np.argsort(ix[mx])
+    xs, ys = x[mx][ox], y[my][np.argsort(iy[my])]
+    w = np.ones(len(xs)) if wx is None else np.asarray(wx, float)[mx][ox]
     diff = ys - xs
-    m, e = diff.mean(), diff.std(ddof=1) / np.sqrt(len(diff))
+    m = (w * diff).sum() / w.sum()
+    e = np.sqrt((w ** 2 * (diff - m) ** 2).sum()) / w.sum()
     return float(m), float(e), float(m / e), len(diff), float(np.corrcoef(xs, ys)[0, 1])
 
 
@@ -85,7 +90,7 @@ def main():
         kvc = kv & (cv == c) if c is not None else kv
         sh, er, _ = rec.shiftWithError(d, kc, g[:, kc], rA, dv, kvc, gv[:, kvc], free=free, nboot=a.nboot,
                                        rng=np.random.default_rng(23), ids=(ids[0], ids[1]))
-        naive = pairedPull(g[p2, kc], ids[0][kc], gv[p2, kvc], ids[1][kvc])
+        naive = pairedPull(g[p2, kc], ids[0][kc], gv[p2, kvc], ids[1][kvc], d['w'][kc])
         rows.append({'chunk': 'all' if c is None else int(c), 'rows': int(kc.sum()), 'rowsReseed': int(kvc.sum()),
                      'shift': dict(zip(free, sh.tolist())), 'sigma': dict(zip(free, er.tolist())),
                      'pull': dict(zip(free, (sh / er).tolist())),

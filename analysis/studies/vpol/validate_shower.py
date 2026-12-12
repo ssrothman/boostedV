@@ -9,9 +9,11 @@ Usage:
                                          each column over that of R vs B (criterion (b): below 3)
     python3 validate_shower.py truth <shower.root> [--hepmc <hepmcTruth.npz>] [--dipole]
                                          sums, soft events (or with --dipole the W turn and top - (b + W)), lepton,
-                                         momentum flag, species; with --hepmc the guard against the independent reader
+                                         system labels, momentum flag, species; with --hepmc the guard against the
+                                         independent reader
     python3 validate_shower.py species <a.root> <b.root>              species seen at >= 1e-3 per event in each
     python3 validate_shower.py ids <shower.root> <stamped.lhe.gz>     stored ids against the LHE file; lost events
+                                         (<stamped.lhe.gz>: the LHE input of the job, its part with --parts/--nevents)
     python3 validate_shower.py colour <shower.root | events.hepmc>   V5 debug, per LHE id: Pythia files written with
                                          --partons, the colour chain of each top-decay b (oneChain: b and b-bar on one
                                          string; remnant: a beam remnant on the chain); Herwig HepMC2 files (--guard),
@@ -51,12 +53,18 @@ def truth(a):
     if a.dipole:
         for k, v in sv.wTurn(ev).items():
             out['Wturn_' + k] = quantiles(v)
+        out['dipoleCheck'] = sv.dipoleCheck(sums)
     else:
         soft = sv.softEvents(ev)
         for s in (0, 1):
             out['soft%d' % s] = dict(quantiles(soft['dcos%d' % s]), fraction=soft['softFraction%d' % s],
                                      over1e4=int((soft['dcos%d' % s] > 1e-4).sum()))
+            for k, m in (('lep', ~soft['had%d' % s]), ('had', soft['had%d' % s])):
+                x = soft['dcos%d' % s][m]
+                out['soft%d_%s' % (s, k)] = dict(quantiles(x), over1e4=int((x > 1e-4).sum()),
+                                                 fractionOver1e4=float((x > 1e-4).mean()) if x.size else None)
     out['lepton'] = sv.leptonMatch(ev)
+    out['labels'] = sv.labelChecks(ev)
     out['momentumFlag'] = sv.momentumFlag(ev)
     out['species'] = sv.species(ev)
     if a.hepmc:
@@ -92,7 +100,8 @@ def main():
     elif a.what == 'ids':
         import lheTruth
         ev = sio.events(a.file, ['lheChunk', 'lheIndex', 'Hard_*'])
-        out = {'ids': sv.idCheck(ev, lheTruth.read([a.other])), 'lost': sv.lostCheck(sio.meta(a.file))}
+        lhe = lheTruth.read([a.other])
+        out = {'ids': sv.idCheck(ev, lhe), 'lost': sv.lostCheck(sio.meta(a.file), len(lhe['lheIndex']))}
     elif a.what == 'truth':
         out = truth(a)
     elif a.what == 'colour':

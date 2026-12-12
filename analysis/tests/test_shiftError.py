@@ -81,6 +81,32 @@ class ShiftError(unittest.TestCase):
         paired, unpaired = np.mean(paired, axis=0), np.mean(unpaired, axis=0)
         self.assertTrue(np.all(unpaired > 1.3 * paired), (paired, unpaired))
 
+    def test_weight_is_copies(self):
+        # a row of weight M is M rows of weight 1 that share its LHE id (one bootstrap count), in the shift and in
+        # every replica; with 5 estimators and 5 free parameters the fit solves the means exactly, so the covariance
+        # (which treats copies differently) does not enter
+        rng = np.random.default_rng(15)
+        d, g, [(dv, gv, perm)] = samples(rng)
+        ids = (d['lheRow'], perm[dv['lheRow']])
+        w = (rng.integers(1, 5, len(d['w'])), rng.integers(1, 5, len(dv['w'])))
+
+        def run(a, ga, b, gb, idsAB):
+            return rec.shiftWithError(a, np.ones(len(a['w']), bool), ga, R0, b, np.ones(len(b['w']), bool), gb,
+                                      ids=idsAB, rng=np.random.default_rng(3), nboot=20, nIds=N)
+
+        def expand(x, gx, idx, wx):
+            rows = np.repeat(np.arange(len(wx)), wx)
+            return dict({k: v[rows] for k, v in x.items()}, w=np.ones(len(rows))), gx[:, rows], idx[rows]
+
+        weighted = run(dict(d, w=w[0].astype(float)), g, dict(dv, w=w[1].astype(float)), gv, ids)
+        (dn, gn, idn), (dw, gw, idw) = expand(d, g, ids[0], w[0]), expand(dv, gv, ids[1], w[1])
+        copies = run(dn, gn, dw, gw, (idn, idw))
+        np.testing.assert_allclose(weighted[0], copies[0], rtol=0, atol=1e-7)
+        np.testing.assert_allclose(weighted[2], copies[2], rtol=0, atol=1e-7)
+        # the weights matter here: ignoring them moves the shift
+        unweighted = run(d, g, dv, gv, ids)
+        self.assertGreater(np.max(np.abs(unweighted[0] - weighted[0]) / weighted[1]), 0.1)
+
     def test_refuses_ids_of_other_events(self):
         rng = np.random.default_rng(14)
         d, g, [(dv, gv, perm)] = samples(rng)

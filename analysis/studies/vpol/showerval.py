@@ -162,6 +162,20 @@ def truthSums(ev):
     return out
 
 
+def dipoleCheck(sums, above=(0.2, 0.5)):
+    """Herwig dipole: per W decay (lep, had) the fraction of sides whose top - (b_decay + W_decay) has a component
+    above 1 GeV must lie within `above` (0.29-0.42 on four correct samples; the angular-ordered reading 0.09 and 0.14).
+    The median is reported, not tested: in about half of the sides the residual is a shift along the b axis in the top
+    frame, so the median sits at that transition (0.03-0.52 GeV on correct samples)."""
+    out = {}
+    for k in ('lep', 'had'):
+        x = sums['topMinusBW_' + k]
+        med, frac = float(np.median(x)), float((x > 1.0).mean())
+        out[k] = {'median': med, 'above1GeV': frac, 'pass': above[0] <= frac <= above[1]}
+    out['pass'] = out['lep']['pass'] and out['had']['pass']
+    return out
+
+
 def guard(ev, parsed):
     """Event by event, writer truth (ii) against the independent HepMC reader (hepmcTruth.read) on the same file,
     paired by the LHE id (HepMC event numbers of EventNumbering LHE): per role and side the largest relative
@@ -223,8 +237,8 @@ def cosThetaStar(W, f, top):
 
 def softEvents(ev, mbx=5.5):
     """Per side: |cos theta*(ii) - cos theta*(i)| (helicity frame in the top rest frame, the fermion) for the soft
-    events, whose b plus decay radiation (top - W, level ii, as helicity_after_shower.md) has a mass below mbx; and
-    the soft fraction."""
+    events, whose b plus decay radiation (top - W, level ii, as helicity_after_shower.md) has a mass below mbx; whether
+    each such side's W decays hadronically (had<side>); and the soft fraction."""
     hard = hardLevel(ev)
     out = {}
     for s in (0, 1):
@@ -235,6 +249,7 @@ def softEvents(ev, mbx=5.5):
         c2 = cosThetaStar(w, p4s(ev, 'fermion', s), t)
         c1 = cosThetaStar(hard['W%d' % s], hard['f%d' % s], hard['top%d' % s])
         out['dcos%d' % s] = np.abs(c2 - c1)[soft]
+        out['had%d' % s] = (np.abs(hard['fid%d' % s]) < 11)[soft]
         out['softFraction%d' % s] = float(soft.mean())
     return out
 
@@ -280,6 +295,41 @@ def leptonMatch(ev, dr=0.4):
             n += int(has.sum())
     m = np.concatenate(miss) if miss else np.zeros(0, bool)
     return {'leptons': n, 'outside': int(m.sum()), 'fraction': float(m.mean()) if m.size else 0.0}
+
+
+def labelChecks(ev, dr=0.05):
+    """Part_system labels against answers known from the truth record: the final-state lepton of the truth flavour
+    closest to the truth charged lepton (within dr) carries lepW; the decay products of b hadrons (fromB flag) carry
+    bTop in the fraction 2 / (b hadrons per event, BHad) that the two top-decay b quarks make (the rest come from
+    g -> b b-bar). Also the mean number of final-state particles per event with each system bit and with none."""
+    parts = sio.particles(ev)
+    lep = []
+    t = sio.objects(ev, 'Truth')
+    for role in ('fermion', 'antifermion'):
+        sel = t[t.role == sio.ROLES[role]]
+        l = ak.firsts(sel[(abs(sel.pdgId) == 11) | (abs(sel.pdgId) == 13)])
+        has = ak.to_numpy(~ak.is_none(l))
+        if not has.any():
+            continue
+        l = l[has]
+        pt, eta, phi = sio.ptEtaPhi(*(ak.to_numpy(l[c]).astype(np.float64) for c in ('px', 'py', 'pz')))
+        fs = parts[has]
+        same = fs[fs.pdgId == ak.Array(ak.to_numpy(l.pdgId))]
+        d = kinematics.deltaR(same.eta, same.phi, eta, phi)
+        k = ak.argmin(d, axis=1, keepdims=True)
+        dmin, best = ak.firsts(d[k]), ak.firsts(same.system[k])
+        ok = ak.to_numpy(ak.fill_none(dmin, 99.0)) < dr
+        lep.append(ak.to_numpy(best)[ok])
+    lep = np.concatenate(lep) if lep else np.zeros(0, int)
+    sysAll = ak.to_numpy(ak.flatten(parts.system)).astype(int)
+    fromB = (ak.to_numpy(ak.flatten(parts.flags)).astype(int) & sio.FLAGS['fromB']) > 0
+    n = len(ev)
+    return {'leptons': int(lep.size), 'leptonLepW': float(((lep & sio.SYSTEMS['lepW']) > 0).mean()) if lep.size else None,
+            'fromB': int(fromB.sum()),
+            'fromBbTop': float(((sysAll[fromB] & sio.SYSTEMS['bTop']) > 0).mean()) if fromB.any() else None,
+            'fromBbTopExpected': float(2 / ak.mean(ak.num(ev.BHad_pdgId))),
+            'perEvent': {k: float(((sysAll & b) > 0).sum() / n) for k, b in sio.SYSTEMS.items()},
+            'noneperEvent': float((sysAll == 0).sum() / n)}
 
 
 # ---- species and flags
@@ -455,10 +505,15 @@ def idCheck(ev, lhe, tol=1e-3):
             'repeated': int(len(ids) - len(np.unique(ids)))}
 
 
-def lostCheck(meta):
+def lostCheck(meta, lheEvents=None):
     """LHE events read minus the events written and the losses the writer counted (passed over, failed, timed out),
     summed over the segments of a file (positions are ordinals in each segment's LHE file); nonzero means events lost
-    without a count."""
+    without a count. With lheEvents, the number of events of the LHE input of the job: 'missing', the events of the
+    input neither written nor counted, which also catches the events a segment never reached (a Herwig run that ended
+    early, up to 10 events before the end of the file, which the job's resume accepts as done)."""
     tot = {k: int(sum(m[k] for m in meta)) for k in ('nEvents', 'lhePassed', 'nFailed', 'timeout')}
     read = int(sum(m['lheLastPos'] + 1 for m in meta))
-    return dict(tot, segments=len(meta), read=read, unaccounted=read - sum(tot.values()))
+    out = dict(tot, segments=len(meta), read=read, unaccounted=read - sum(tot.values()))
+    if lheEvents is not None:
+        out.update(lheEvents=int(lheEvents), missing=int(lheEvents) - sum(tot.values()))
+    return out

@@ -9,6 +9,7 @@
 #include <zlib.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -30,7 +31,7 @@
 namespace vpol {
 namespace shower {
 
-constexpr int SCHEMA_VERSION = 1;
+constexpr int SCHEMA_VERSION = 2;  // 2: Meta conventions, weightSumDefinition, labelDefinition
 constexpr double VTX_MIN_MM = 1e-3;     // production vertices farther than this from the origin are stored
 constexpr double MOM_FLAG_GEV = 1.0;    // momentum-conservation flag: |sum final - sum beams| above this in any component
 
@@ -336,7 +337,25 @@ struct MetaData {
   long nIdChecked = 0, nIdMismatch = 0;  // HepMC event numbers (Herwig, EventNumbering LHE) against the LHE id
   double maxEventSeconds = 0, sigmaGen_mb = 0, sigmaErr_mb = 0, weightSum = 0;
   std::vector<std::string> psWeightNames;
+  std::string weightSumDefinition, labelDefinition;  // per program: what weightSum sums; how the labels are found
 };
+
+// Units and codes of the files, written to every Meta (the files must be readable without this header).
+inline const char *CONVENTIONS =
+    "units: momenta and masses GeV, vertices mm, sigmaGen_mb mb. "
+    "Truth_role: 0 top (after the shower, last copy), 1 W last, 2 b at the decay, 3 W at the decay, 4 fermion, "
+    "5 antifermion (of the W last), 6 b last; Truth_top: 0 the top (pdgId 6) side, 1 the antitop side. "
+    "Part_flags bits: 1 from a b hadron (weakly decaying, onium excluded), 2 from a c hadron, 4 from a tau, 8 production "
+    "vertex stored (farther than vertexMinMm from the origin). "
+    "Part_system bits (OR over the partons of the particle's string or cluster, see labelDefinition): 1 hadronic-W "
+    "decay products, 2 leptonic-W decay products, 4 b of a top decay, 8 radiation off a top before its decay, 16 ISR "
+    "of the hard process, 32 MPI, 64 beam remnant, 128 other; 0 not labelled. "
+    "Part_string: index of the string (Pythia) or cluster (Herwig) within the event, -1 none. "
+    "Junction_kind: Pythia's Event::kindJunction (1 colourless to three colours, 2 to three anticolours, 3-6 with "
+    "incoming colour lines; odd +1, even -1 baryon number); Junction_col0-2 its colour tags. "
+    "Packed particles: unpack as MiniAOD (see packing), including its phi shift sign*(pt<1 ? 0.1*pt : 0.1/pt)*3.2/32767, "
+    "sign +1 for even int(pt*10). genWeight: the generator's event weight; PSWeight: weight of each shower group over "
+    "genWeight (names in psWeightNames); lheWeight: XWGTUP of the LHE event.";
 
 inline std::string fnv1a64(const std::string &s) {
   uint64_t h = 1469598103934665603ull;
@@ -563,6 +582,10 @@ class Writer {
     meta.Branch("sigmaErr_mb", &sigmaErr);
     meta.Branch("weightSum", &sumW);
     meta.Branch("psWeightNames", &names);
+    std::string conv = CONVENTIONS, wsDef = m.weightSumDefinition, labDef = m.labelDefinition;
+    meta.Branch("conventions", &conv);
+    meta.Branch("weightSumDefinition", &wsDef);
+    meta.Branch("labelDefinition", &labDef);
     meta.Branch("truthDefinition", &truthDef);
     meta.Branch("packing", &packing);
     meta.Branch("vertexMinMm", &vtxMin);
@@ -692,14 +715,26 @@ class Watchdog {
 };
 
 // ---- command line: --key value pairs (repeatable keys collect)
+// Command line of --key value and --flag; an unknown key, a flag given a value or a key without its value throws.
 struct Args {
   std::vector<std::pair<std::string, std::string>> kv;
-  Args(int argc, char **argv) {
+  Args(int argc, char **argv, const std::vector<std::string> &flags, const std::vector<std::string> &keys) {
+    auto in = [](const std::vector<std::string> &v, const std::string &s) {
+      return std::find(v.begin(), v.end(), s) != v.end();
+    };
     for (int i = 1; i < argc; ++i) {
       std::string k = argv[i];
       if (k.compare(0, 2, "--") != 0) throw std::runtime_error("unexpected argument " + k);
-      bool flag = i + 1 >= argc || std::string(argv[i + 1]).compare(0, 2, "--") == 0;
-      kv.push_back({k.substr(2), flag ? "1" : argv[++i]});
+      k = k.substr(2);
+      if (in(flags, k)) {
+        kv.push_back({k, "1"});
+      } else if (in(keys, k)) {
+        if (i + 1 >= argc || std::string(argv[i + 1]).compare(0, 2, "--") == 0 || argv[i + 1][0] == '\0')
+          throw std::runtime_error("option --" + k + " needs a value");
+        kv.push_back({k, argv[++i]});
+      } else {
+        throw std::runtime_error("unknown option --" + k);
+      }
     }
   }
   std::string get(const std::string &k, const std::string &dflt = "") const {

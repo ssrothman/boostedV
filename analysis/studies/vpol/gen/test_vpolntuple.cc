@@ -15,9 +15,9 @@ vpol::P4 ptEtaPhi(double pt, double eta, double phi, double m = 0) {
 }
 
 void testBHadron() {
-  for (int id : {511, -521, 531, 5122, -5232, 10511, 553})
+  for (int id : {511, -521, 531, 541, 5122, -5232, 10511, 5332})
     assert(vpol::isBHadron(id));
-  for (int id : {5, -5, 5101, 5503, 21, 411, 4122, 211, 22, 2212})
+  for (int id : {5, -5, 5101, 5503, 553, 10551, 100553, 21, 411, 4122, 211, 22, 2212})
     assert(!vpol::isBHadron(id));
 }
 

@@ -1,0 +1,14 @@
+# Review item 10 test only: H1 with the b on shell at the LHE mass 4.18 (instead of off shell in the shower).
+# H1: Herwig 7.3.0 dipole shower, four flavours, with its own tune (answers_herwig.md section 6); stable particles as in Pythia.
+read snippets/DipoleShowerFourFlavours.in
+set /Herwig/EventHandlers/LesHouchesHandler:CascadeHandler /Herwig/DipoleShower/DipoleShowerHandler
+read snippets/Dipole_AutoTunes_gss.in
+set /Herwig/Particles/b:NominalMass 4.18
+set /Herwig/DipoleShower/DipoleShowerHandler:RestrictPhasespace Yes
+set /Herwig/DipoleShower/DipoleShowerHandler:MaxPtIsMuF Yes
+insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 0 6
+insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 1 -6
+insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 2 24
+insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 3 -24
+set /Herwig/Decays/DecayHandler:MaxLifeTime 10*mm
+set /Herwig/Decays/DecayHandler:LifeTimeOption Average

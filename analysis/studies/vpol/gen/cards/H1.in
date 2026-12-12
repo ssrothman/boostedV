@@ -9,5 +9,9 @@ insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 0 6
 insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 1 -6
 insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 2 24
 insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 3 -24
+# The production LHE (vibegraph) has b quarks at 4.18 GeV, the tune's b is 4.7: the dipole shower aborts on a coloured
+# particle off its nominal mass by more than 1e-5 unless it is listed here (DipoleEventRecord.cc:498).
+insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 4 5
+insert /Herwig/DipoleShower/DipoleShowerHandler:OffShellInShower 5 -5
 set /Herwig/Decays/DecayHandler:MaxLifeTime 10*mm
 set /Herwig/Decays/DecayHandler:LifeTimeOption Average

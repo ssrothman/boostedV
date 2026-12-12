@@ -1441,4 +1441,18 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   reviewer's end-to-end run of the job script (checksums verified, provenance accepted, a tampered input
   refused) and the weight checks on pilot chunks (EFT 6.9×10⁻⁸, PDF and scale 3.6×10⁻⁸). The remaining 1 301 jobs
   follow after the pilots' outputs are inspected and the proxy is renewed (72 h needed).
+- **Pilots inspected, 2026-12-12 09:45** (all 20 jobs done, none held):
+  - counts: boosted σ after the cut 11.82–12.09 pb per chunk (mean 11.93; earlier pilot 11.863 ± 0.029, 1.5σ with
+    the chunks' acceptance error), N_eff/N 0.967–0.990; resolved 161.53 pb, N_eff/N 0.991–0.996; E1 9.44–9.52 pb;
+    E3 11.80–11.90 pb. Resolved chunks 0 and 1 have the same Σw² by coincidence (multiplicities 56/8/0/1 and
+    39/7/0/0/2 both give ΣM(M−1) = 180; the files differ).
+  - files on EOS: one `.lhe.gz` and one `_lhe.npz` per chunk, copied with verified adler32 (9.5 + 4.1 MB boosted,
+    57.7 + 24.3 MB resolved, 21 + 9.7 MB E1 and E3).
+  - read-back with Pythia of one file per sample (`lhePilotReport.py readback`): events, Σw and the `<init>` cross
+    sections equal the pass counts in all four.
+  - cost per job: boosted 1.0 h, resolved 2.25 h, E1 2.0 h, E3 0.65 h; peak memory 751 MB (request 1000). Scaled:
+    about 1 000 + 360 + 165 + 55 = 1 580 CPU-h, inside the recipe's 1 650–1 850.
+  - weight checks on condor (`submit_weights.py`, clusters 31354449–31354452), all 20 chunks: every chunk passes;
+    largest deviation 6.5×10⁻⁸ against the limit 10⁻⁶.
+  - not submitted further: the proxy has under 4 h, the remaining 1 301 jobs need 72 h.
 

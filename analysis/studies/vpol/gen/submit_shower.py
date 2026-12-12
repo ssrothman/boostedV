@@ -10,23 +10,28 @@ Usage:
         [--partons] [--raw] [--records] [--nevents N] [--chunk-events N] [--seed-offset S] [--seed-replica R]
         [--memory MB] [--bin DIR] [--dest EOSDIR | --out NFSDIR] [--dry-run]
     python3 submit_shower.py <card> ... --local DIR          # runs the first job in DIR, here (known-answer runs)
-    python3 submit_shower.py <card> --name NAME --merge records[_<source>] (--dest EOSDIR | --out NFSDIR)
-        [--merge-chunks C ...] [--merge-as SAMPLE] [--records-dir DIR] [--sigma PB]
-        # merged records <NAME>[_<source>]_<kind>.npz; --sigma sets their cross section (collapsed LHE files: the
-        # LHE pass's sigma_pb, since the generator's mean weight is not the cross section there)
+    python3 submit_shower.py <card> --name NAME --merge records[_<source>] --dest EOSDIR --sigma PB
+        [--merge-chunks C ...] [--merge-as SAMPLE] [--records-eos EOSDIR] [--memory MB]
+        # one condor job reads the records tars of --dest one at a time and writes the merged records
+        # <SAMPLE>[_<source>]_<kind>.npz to --records-eos (default the group records area read by records.py), never
+        # over existing files; --sigma, required, is their cross section (the LHE pass's sigma_pb: on collapsed LHE
+        # files the generator's mean weight is not the cross section)
 <card>: P0-P8, H0, H1; for pilot 5.3 H0w (H0 with the shower-scale weights of cards/H0weights.in) and H0mu2,
-H0mu05 (H0 with the shower scales set explicitly). LHE files are local paths (transferred) or root:// URLs
+H0mu05 (H0 with the shower scales set explicitly); for review item 8 H0nohardmec (H0 without the hard matrix-element
+corrections). LHE files are local paths (transferred) or root:// URLs
 (copied by the job with xrdcp; needs --dest for the proxy). The chunk number C is read from
 the file name (last integer). --stamp: the LHE files have no #lheid lines yet (template LHE): the job runs
-lheChain.py on them first (--ptmin passed on), whose cross section Herwig's file records unless --sigma is given. --parts: each chunk is split into K parts (one job each).
+lheChain.py on them first (--ptmin passed on), whose cross section Herwig's file records unless --sigma is given;
+Herwig without --stamp needs --sigma (the job also stops without a cross section). --parts: each chunk is split into K parts (one job each).
 --bin: directory of vpolgen, vpolhepmc, vpolrecluster (default this directory). Outputs: <name>_<C>_<p>.root and with
 --records <name>_<C>_<p>_records.tar (and with --sources, for the format validation, records of the same events
 from the Raw tree, raw@STEP re-quantised to STEP in eta and phi, or indep from the independent packing of
 validate_shower.py: <name>_<C>_<p>_records_<source>.tar; with --guard (Herwig, EOS only) the HepMC file
 <name>_<C>_<p>_events.hepmc.gz and its hepmcTruth.py truth <name>_<C>_<p>_hepmcTruth.npz), in EOS dir --dest (xrootd, needs a grid proxy) or NFS dir --out; logs in
 /uscms_data/d3/srothman/vpolgen/scratch_claude/prod_shower/condor/<name>/ (DIR/condor/<name>/ with --logs DIR).
-Seeds: 1000 (crc32(card) % 900) + --seed-offset + 100 C + p, so P0 and P1 differ and a resubmitted job repeats its
-events. --seed-replica R (Pythia): every event reseeded from its LHE id and R (vpolgen); the two files of a
+Seeds: 1000 (crc32(card) % 900) + --seed-offset + 100 C + p: distinct within a card, different between two cards on
+the same chunk (P0 and P1 differ), and a resubmitted job repeats its events; two cards can share a seed on different
+chunks (different events, never paired). --seed-replica R (Pythia): every event reseeded from its LHE id and R (vpolgen); the two files of a
 colour-singlet pair need the same R and the same job seed. Memory request: --memory, else the program's default or,
 with --records, 2 (425 + 0.10 n) MB for n events per job (--chunk-events / --parts), whichever is larger.
 """
@@ -48,7 +53,8 @@ EOS = 'root://cmseos.fnal.gov/'
 PILOT_EOS = '/store/group/lpcpfnano/srothman/boostedV/20261211_vpolshower-pilot'
 PROD_EOS = '/store/group/lpcpfnano/srothman/boostedV/<YYYYMMDD>_vpolshower'
 LOGS = '/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_shower'
-CARDS = ['P%d' % i for i in range(9)] + ['H0', 'H1', 'H0w', 'H0mu2', 'H0mu05']
+RECORDS_EOS = '/store/group/lpcpfnano/srothman/boostedV/vpolrecords'     # one of records.EOS_DIRS
+CARDS = ['P%d' % i for i in range(9)] + ['H0', 'H1', 'H0w', 'H0mu2', 'H0mu05', 'H0nohardmec', 'H1b418']
 MAX_SECONDS = {'pythia': 120, 'herwig': 300}
 # measured peak RSS x 2 (pilot 5.2; MB); with --records the peak is slim_records': 425 MB + 0.10 MB per event
 MEMORY = {'pythia': 1000, 'herwig': 2000}
@@ -92,10 +98,14 @@ while true; do
     Herwig read --repo=$H/HerwigDefaults.rpo -I $H run.in > herwig_read_$k.log 2>&1
     [ -n "$GUARD" ] || mkfifo events.hepmc
     [ -z "$GUARD" ] || Herwig run LHE.run -N 100000000 -s $((seed + 7919 * k)) > herwig_run_$k.log 2>&1 || true
+    sigma=$SIGMA
+    [ -n "$sigma" ] || [ ! -f stamped_lhe.json ] || \
+      sigma=$(python3 -c "import json; print(json.load(open('stamped_lhe.json'))['sigma_pb'])")
+    [ -n "$sigma" ] || { echo "no cross section for Herwig: submit with --sigma"; exit 3; }
     set +e
     ./vpolhepmc --hepmc events.hepmc --lhe $cur --out $out --chunk $C --seed $((seed + 7919 * k)) \
-      --sigma ${SIGMA:-$(python3 -c "import json; print(json.load(open('stamped_lhe.json'))['sigma_pb'])")} \
-      --settings run.in --program "Herwig 7.3.0 ($card)" --lhe-numbering --max-event-seconds $MAXSEC $FLAGS \
+      --sigma $sigma --settings run.in --program "Herwig $(readlink -f $(which Herwig) | sed -n 's|.*/herwig++/\([^/-]*\)-.*|\1|p') ($card)" --lhe-numbering \
+      --max-event-seconds $MAXSEC $FLAGS \
       > vpolhepmc_$k.log 2>&1 &
     vp=$!
     if [ -z "$GUARD" ]; then
@@ -237,7 +247,7 @@ def herwigCard(card):
     if base.count(anchor) != 1:
         raise SystemExit('herwigLHE.in: expected one "%s"' % anchor.strip())
     names = {'H0w': ['H0.in', 'H0weights.in'], 'H0mu2': ['H0.in', 'H0mu2.in'],
-             'H0mu05': ['H0.in', 'H0mu05.in']}.get(card, [card + '.in'])
+             'H0mu05': ['H0.in', 'H0mu05.in'], 'H0nohardmec': ['H0.in', 'H0nohardmec.in']}.get(card, [card + '.in'])
     extra = ''.join(open(os.path.join(HERE, 'cards', n)).read() for n in names)
     extra += 'set /Herwig/EventHandlers/LesHouchesHandler:EventNumbering LHE\n'
     return base.replace(anchor, extra + anchor)
@@ -343,38 +353,87 @@ def submit(a):
     print('%s: %d jobs%s; logs in %s' % (a.name, len(jobs(a)), ' (dry run)' if a.dry_run else '', logs))
 
 
-def merge(a):
-    """Concatenates the records tars of production a.name (suffix a.merge_kind: records, records_raw, ...) into
-    a.records_dir/<a.name>[_<source>]_<kind>.npz and _meta.json (submit_templates.mergeDir); the tars are copied
-    from EOS (--dest) or read from --out; --merge-chunks keeps only those chunks, --merge-as names the output."""
+def mergeJob(dest, kind, name, out, sigma, recordsEos, chunks=None):
+    """In the condor merge job: the records tars <name>_<C>_<p>_<kind>.tar of EOS dir `dest` (only `chunks` if given)
+    copied and unpacked one at a time, merged by submit_templates.mergeDir (consuming the groups) into records/<out>,
+    sigma_pb set to `sigma`, and every file copied to EOS dir `recordsEos`; refuses to overwrite merged records."""
     from submit_templates import mergeDir
-    work = os.path.join(a.logs, 'merge', a.name + '_' + a.merge_kind)
-    os.makedirs(work, exist_ok=True)
-    pattern = re.compile(r'%s_(\d+)_(\d+)_%s\.tar$' % (re.escape(a.name), re.escape(a.merge_kind)))
-    keep = lambda n: a.merge_chunks is None or int(pattern.search(n).group(1)) in a.merge_chunks
-    if a.dest:
-        names = subprocess.run(['xrdfs', EOS, 'ls', a.dest], check=True, capture_output=True, text=True).stdout.split()
-        tars = [n for n in names if pattern.search(n) and keep(n)]
-        for t in tars:
-            subprocess.run(['xrdcp', '-f', '-s', EOS + t, work], check=True)
-        tars = [os.path.join(work, os.path.basename(t)) for t in tars]
-    else:
-        tars = [os.path.join(a.out, n) for n in os.listdir(a.out) if pattern.search(n) and keep(n)]
+    pattern = re.compile(r'%s_(\d+)_(\d+)_%s\.tar$' % (re.escape(name), re.escape(kind)))
+    names = subprocess.run(['xrdfs', EOS, 'ls', dest], check=True, capture_output=True, text=True).stdout.split()
+    tars = [n for n in names if pattern.search(n) and (chunks is None or int(pattern.search(n).group(1)) in chunks)]
+    if not tars:
+        raise SystemExit('no %s tars of %s in %s' % (kind, name, dest))
+    have = subprocess.run(['xrdfs', EOS, 'ls', recordsEos], capture_output=True, text=True).stdout.split()
+    if any(os.path.basename(h).startswith(out + '_') for h in have):
+        raise SystemExit('%s/%s_* exists: merged records are not overwritten (use --merge-as)' % (recordsEos, out))
+    os.makedirs('groups'), os.makedirs('records')
     for t in tars:
-        subprocess.run(['tar', '-xf', t, '-C', work], check=True)
-        if a.dest:
-            os.remove(t)
-    os.makedirs(a.records_dir, exist_ok=True)
+        subprocess.run(['xrdcp', '-s', EOS + t, 'groups/'], check=True)
+        local = os.path.join('groups', os.path.basename(t))
+        subprocess.run(['tar', '-xf', local, '-C', 'groups'], check=True)
+        os.remove(local)
+    rec = os.path.join('records', out)
+    mergeDir('groups', rec, consume=True)
+    with open(rec + '_meta.json') as f:
+        m = json.load(f)
+    m['sigma_pb'], m['sigmaSource'] = sigma, '--sigma'
+    with open(rec + '_meta.json', 'w') as f:
+        json.dump(m, f, indent=1)
+    subprocess.run(['xrdfs', EOS, 'mkdir', '-p', recordsEos], check=True)
+    for f in sorted(os.listdir('records')):
+        subprocess.run(['xrdcp', '-s', os.path.join('records', f), EOS + recordsEos + '/' + f], check=True)
+    print('%s: %d tars merged into %s/%s_*' % (name, len(tars), recordsEos, out))
+
+
+MERGE_JOB = r'''#!/bin/bash
+# args: the arguments of submit_shower.py --merge-job
+set -e
+source /cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh
+tar -xzf code_merge.tgz
+export PYTHONPATH=$PWD/analysis:$PWD/analysis/studies/vpol:$PWD/analysis/studies/vpol/gen:$PYTHONPATH
+python3 analysis/studies/vpol/gen/submit_shower.py --merge-job "$@"
+touch merge.done     # the only file returned
+'''
+
+
+def merge(a):
+    """Submits the condor job that merges the records tars of production a.name (a.merge_kind: records,
+    records_<source>) from EOS (--dest) into merged records <a.name>[_<source>] (or --merge-as) in EOS dir
+    --records-eos; --sigma is required (the generator's mean weight is not the cross section on collapsed files)."""
+    from utilities.condor import condorSubmit, proxyPath
+    if not a.dest:
+        raise SystemExit('--merge reads the tars from EOS: give --dest')
+    if not a.sigma:
+        raise SystemExit('--merge needs --sigma (pb): the LHE pass\'s sigma_pb')
     suffix = '' if a.merge_kind == 'records' else '_' + a.merge_kind[len('records_'):]
-    out = os.path.join(a.records_dir, a.merge_as or a.name + suffix)
-    mergeDir(work, out)
-    shutil.rmtree(work)
-    if a.sigma:     # collapsed LHE files: the generator's sigma (mean weight) is not the cross section
-        with open(out + '_meta.json') as f:
-            m = json.load(f)
-        m['sigma_pb'], m['sigmaSource'] = a.sigma, '--sigma'
-        with open(out + '_meta.json', 'w') as f:
-            json.dump(m, f, indent=1)
+    out = a.merge_as or a.name + suffix
+    sizes = subprocess.run(['xrdfs', EOS, 'ls', '-l', a.dest], check=True, capture_output=True, text=True).stdout
+    tarBytes = sum(int(l.split()[3]) for l in sizes.splitlines() if l.endswith('_%s.tar' % a.merge_kind))
+    logs = os.path.join(a.logs, 'condor', 'merge_' + out)
+    os.makedirs(logs, exist_ok=True)
+    code = os.path.join(logs, 'code_merge.tgz')
+    subprocess.run(['tar', '-czf', code, '-C', os.path.join(ANALYSIS, '..'), '--exclude=__pycache__', 'utilities',
+                    'analysis/studies/vpol/gen/submit_shower.py', 'analysis/studies/vpol/gen/submit_templates.py',
+                    'analysis/studies/vpol/gen/submit_vpolgen.py', 'analysis/studies/vpol/gen/make_lhe.py'], check=True)
+    job = os.path.join(logs, 'merge.sh')
+    with open(job, 'w') as f:
+        f.write(MERGE_JOB)
+    args = [a.dest, a.merge_kind, a.name, out, repr(a.sigma), a.records_eos] + [str(c) for c in a.merge_chunks or []]
+    jdl = os.path.join(logs, 'merge.jdl')
+    with open(jdl, 'w') as f:
+        f.write('\n'.join([
+            'universe = vanilla', 'executable = %s' % job, 'arguments = %s' % ' '.join(args),
+            'transfer_input_files = %s' % code, 'x509userproxy = %s' % proxyPath(a.proxy_hours),
+            'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT', 'initialdir = %s' % logs,
+            'transfer_output_files = merge.done',
+            'request_memory = %d' % (a.memory or 2000), 'request_cpus = 1',
+            # unpacked groups plus one merged kind
+            'request_disk = %d' % (1.3 * tarBytes / 1024 + 1000000),
+            'output = %s/merge.out' % logs, 'error = %s/merge.err' % logs, 'log = %s/merge.log' % logs, 'queue', '']))
+    if a.dry_run:
+        return print('merge of %s (%.2f GB of tars) into %s/%s_* (dry run): %s' % (a.name, tarBytes / 1e9,
+                                                                               a.records_eos, out, jdl))
+    print(condorSubmit(jdl))
 
 
 def local(a):
@@ -401,6 +460,9 @@ def main():
         return sliceFrom(sys.argv[2], sys.argv[3], int(sys.argv[4]))
     if len(sys.argv) > 1 and sys.argv[1] == '--resume':
         return print(resume(sys.argv[2], sys.argv[3], int(sys.argv[4])))
+    if len(sys.argv) > 1 and sys.argv[1] == '--merge-job':
+        x = sys.argv[2:]
+        return mergeJob(x[0], x[1], x[2], x[3], float(x[4]), x[5], [int(c) for c in x[6:]] or None)
     if len(sys.argv) > 1 and sys.argv[1] == '--herwig-card':
         return print(herwigCard(sys.argv[2]), end='')
     ap = argparse.ArgumentParser()
@@ -432,15 +494,18 @@ def main():
     ap.add_argument('--proxy-hours', type=int, default=12)
     ap.add_argument('--local')
     ap.add_argument('--merge', dest='merge_kind', metavar='KIND', help='merge the records tars of --name (KIND: records '
-                    'or records_<source>) into --records-dir')
+                    'or records_<source>) on condor into --records-eos')
     ap.add_argument('--merge-chunks', type=int, nargs='+')
     ap.add_argument('--merge-as')
-    ap.add_argument('--records-dir', default='/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_shower/records')
+    ap.add_argument('--records-eos', default=RECORDS_EOS, help='EOS dir of the merged records (default %(default)s, '
+                    'read by records.py)')
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
     if a.seed_replica is not None and program(a.card) != 'pythia':
         raise SystemExit('--seed-replica: Pythia cards only')
     sys.path.insert(0, os.path.join(ANALYSIS, '..'))
+    if not a.merge_kind and program(a.card) == 'herwig' and not (a.stamp or a.sigma):
+        raise SystemExit('Herwig needs the cross section: --sigma <pb> (the LHE pass\'s sigma_pb)')
     if a.local:
         return local(a)
     if a.merge_kind:

@@ -284,13 +284,17 @@ tests of a new estimator, correlators at angles below about 10⁻³).
     helicity study) on the pilot events, within 10⁻⁴ relative. Planted defects: the hard-process copies; the old
     reading (82% of events changed, cos θ* by up to 0.65);
   - soft events (m_bX < 5.5 GeV; Pythia, Vincia, Herwig angular-ordered): the 99th percentile of |Δcos θ*| between
-    the two truth levels is below 10⁻⁴ (a correct Pythia record has 0.3% of such events above 10⁻⁴);
+    the two truth levels is below 10⁻⁴ (a correct Pythia record has 0.3% of such events above 10⁻⁴), per W decay;
+    on Herwig angular-ordered hadronic-W sides at most 2% above 10⁻⁴, since its hard matrix-element correction of
+    W → qq̄ puts the hardest emission of the W decay into level (ii) (0.9% measured; 0% with it off;
+    `pilot_shower.md`, review item 8);
   - Herwig dipole, which has no soft events and reshuffles the decay: the W direction in the top frame does not
-    turn between the W's first and last copy (99th percentile of the angle below 10⁻⁴ rad), and top − (b + W), the
-    radiation of the decay vertex, has per W decay a median below 0.2 GeV and 20–50% of sides above 1 GeV (fixed on
-    the 500 guard events, `pilot_shower.md`; the earlier reference, median 0.55 GeV and q90 7.6 GeV on the old
-    records, used another b and W). Planted defects: the angular-ordered reading applied to dipole events (fails the
-    fraction), the hard-process copies (fail the median);
+    turn between the W's first and last copy (99th percentile of the angle below 10⁻⁴ rad), and top − (b + W) has
+    a component above 1 GeV in 20–50% of the sides per W decay (0.29–0.42 on four correct samples, tmpl0 and
+    production events; `pilot_shower.md`). Its median is not tested: in about half of the sides top − (b + W) is a
+    shift along the b axis, so the median jumps (0.03–0.52 GeV on correct samples); the earlier reference, median
+    0.55 GeV and q90 7.6 GeV on the old records, used another b and W. Planted defects: the angular-ordered reading
+    applied to dipole events (fails the fraction); the hard-process copies pass it and fail the guard;
   - the truth lepton lies within ΔR 0.4 of a final-state lepton of the same flavour in all but 1% of the events,
     with Pythia's rate on the same events quoted next to it (the old Herwig reading: 10.5% outside);
   - the parton-system labels (`labelCheck.py`): the truth lepton's match carries lepW (≥ 97%), the b-hadron decay

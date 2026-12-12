@@ -1,0 +1,4 @@
+# Review item 8 only: H0 without the hard matrix-element corrections (MECorrMode 3: soft corrections only; 1, the
+# default, is hard and soft; QTildeShowerHandler.h hardMEC/softMEC), to test whether the hadronic-W soft-event
+# outliers come from the hard correction in W -> q qbar.
+set /Herwig/Shower/ShowerHandler:MECorrMode 3

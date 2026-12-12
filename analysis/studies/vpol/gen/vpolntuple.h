@@ -138,10 +138,12 @@ struct Event {
   void addB(const P4 &p) { bPt.push_back(p.pt()), bEta.push_back(p.eta()), bPhi.push_back(p.phi()), bE.push_back(p.e); }
 };
 
-// PDG numbering: mesons nq2 nq3 nJ, baryons nq1 nq2 nq3 nJ; diquarks (tens digit 0) and quarks are not hadrons.
+// Weakly decaying b hadrons. PDG numbering: mesons nq2 nq3 nJ, baryons nq1 nq2 nq3 nJ; diquarks (tens digit 0) and
+// quarks are not hadrons, bottomonium (meson with nq2 = nq3 = 5) decays strongly or electromagnetically.
 inline bool isBHadron(int pid) {
   int a = std::abs(pid) % 100000;
   if (std::abs(pid) < 100 || (a / 10) % 10 == 0) return false;
+  if ((a / 1000) % 10 == 0 && (a / 100) % 10 == 5 && (a / 10) % 10 == 5) return false;
   return (a / 100) % 10 == 5 || (a / 1000) % 10 == 5;
 }
 

@@ -34,7 +34,10 @@ namespace sh = vpol::shower;
 
 namespace {
 
-// CMS CP5 tune (Configuration/Generator/python/MCTunesRun3ECM13p6TeV/PythiaCP5Settings_cfi.py) and common settings.
+// CMS CP5 tune (Configuration/Generator/python/MCTunesRun3ECM13p6TeV/PythiaCP5Settings_cfi.py), common settings
+// (Pythia8CommonSettings_cfi.py; its ParticleDecays:allowPhotonRadiation of Pythia 8.311 is HadronLevel:QED in 8.317,
+// which refuses the old name) and CMS's tt-bar mMaxGamma (processParameters of the RunIII2024Summer24 TTtoLNu2Q
+// samples, edmProvDump; the release's generic Hadronizer_TuneCP5_13TeV_powhegEmissionVeto2p file has 1.0).
 const std::vector<std::string> BASE = {
     "Tune:pp 14", "Tune:ee 7", "MultipartonInteractions:ecmPow=0.03344", "MultipartonInteractions:bProfile=2",
     "MultipartonInteractions:pT0Ref=1.41", "MultipartonInteractions:coreRadius=0.7634",
@@ -46,7 +49,8 @@ const std::vector<std::string> BASE = {
     "PDF:pSet=LHAPDF6:NNPDF31_nnlo_as_0118",
     "Tune:preferLHAPDF = 2", "Main:timesAllowErrors = 10000", "Check:epTolErr = 0.01",
     "Beams:setProductionScalesFromLHEF = off", "SLHA:minMassSM = 1000.", "ParticleDecays:limitTau0 = on",
-    "ParticleDecays:tau0Max = 10", "Next:numberCount = 0", "Next:numberShowEvent = 0"};
+    "ParticleDecays:tau0Max = 10", "HadronLevel:QED = on", "TimeShower:mMaxGamma = 4.0", "Next:numberCount = 0",
+    "Next:numberShowEvent = 0"};
 
 const char *TRUTH_DEF =
     "Pythia: t = iBotCopyId of the top; b and W at the decay = daughters of that top; W last = iBotCopyId of the W; "
@@ -108,6 +112,12 @@ sh::Particle particle(const Particle &p) {
 sh::Object object(const Particle &p, int role, int top) {
   return {p.id(), role, top, p.px(), p.py(), p.pz(), p.m()};
 }
+
+const char *LABEL_DEF =
+    "Pythia: a parton's system from its mother1 chain: the first ancestor that is a hard-process entry (status "
+    "21-29: a top 8, a W decay product 1 or 2 by flavour, the b of a top decay 4, an incoming parton 16, a W 128), an "
+    "MPI entry (31-39) 32, an ISR branching off a beam (41-49 with mother1 <= 2, or 43) or a beam 16, a remnant (63) "
+    "64; a hadron's the OR over the partons of its string (status 81-89 mothers); flags from its decay chain";
 
 // Origin of a parton-level entry: walk mother1 up to the first hard-process, MPI (31-39), ISR (41-49 off a beam,
 // or a beam) or remnant (63) ancestor.
@@ -241,7 +251,8 @@ void fillPartons(const Event &ev, const std::vector<uint8_t> &sys, std::vector<s
 }  // namespace
 
 int main(int argc, char **argv) {
-  sh::Args a(argc, argv);
+  sh::Args a(argc, argv, {"raw", "partons"},
+            {"lhe", "out", "nevents", "seed", "chunk", "max-event-seconds", "seed-replica", "settings", "nhad", "nlep"});
   const std::string in = a.get("lhe"), out = a.get("out");
   if (in.empty() || out.empty()) {
     std::cerr << "usage: vpolgen --lhe <in.lhe[.gz]> --out <out.root> [options] (see the source header)\n";
@@ -255,7 +266,13 @@ int main(int argc, char **argv) {
 
   Pythia pythia;
   std::string text;
-  for (const auto &s : BASE) pythia.readString(s), text += s + "\n";
+  for (const auto &s : BASE) {
+    if (!pythia.readString(s)) {
+      std::cerr << "vpolgen: Pythia refuses " << s << "\n";
+      return 2;
+    }
+    text += s + "\n";
+  }
   std::string files;
   for (const auto &f : a.all("settings")) {
     if (!pythia.readFile(f)) {
@@ -288,6 +305,9 @@ int main(int argc, char **argv) {
   meta.codeVersion = VPOL_CODE_VERSION;
   meta.settingsFiles = files, meta.settingsText = text, meta.seed = seed, meta.seedPerEvent = replica >= 0, meta.seedReplica = replica, meta.lheFile = in, meta.lheChunk = chunk;
   meta.truthDefinition = TRUTH_DEF, meta.maxEventSeconds = maxSec;
+  meta.weightSumDefinition = "Pythia Info::weightSum() at the end of the run: the sum of Info::weight() (genWeight) "
+                             "over the events next() returned, in Pythia's units for the LHE weight strategy";
+  meta.labelDefinition = LABEL_DEF;
   long nFail = 0;
   auto finish = [&](int timeout) {
     meta.nFailed = nFail, meta.timeout = timeout, meta.lhePassed = matcher.passed();
