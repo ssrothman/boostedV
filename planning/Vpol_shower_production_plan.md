@@ -63,9 +63,9 @@ the nominal's settings including its weight controls, the stored content.
   standalone to 6×10⁻⁸; its decay angles follow LO within 0.0008 (940k; not tested further, by the user's
   decision: an artifact of MadEvent's size, −0.0027, is excluded). The CP-odd excess of 2026-12-10 is electroweak
   qq̄ → tt̄, which vibegraph includes (0.55% of qq̄): a CP-odd control subtracts its prediction or drops those
-  events. One gg excess of 2.8σ in the newest sample stays open: a real effect of that size would give χ² about
-  70 for 16 on the pooled events, which have 23.9; since the weights are exact, a real one could only come from
-  vibegraph's sampling of the decay angles. The production nominal tests it at no cost (4.5, "CP-odd null"). Its
+  events. The gg excess of 2.8σ in one sample is one of 38 tests (P = 0.17), and the weights of that sample
+  equal MadGraph's to 2.6×10⁻⁸. The weighted nulls do not test vibegraph's sampling of the decay angles; the
+  single-W parameters against LO and the symmetry tests of the SM events do (4.5, "Symmetry nulls"). Its
   duplicated records (N_eff/N 0.99) and the doubled Herwig cross section are not bugs.
 - **Arbitrary EFT points are not reachable**: the 86 hypotheses fix the weight along each coefficient and four
   pair diagonals. vibegraph cannot write the per-event polynomial and the quadratic terms alone need 1 092
@@ -324,14 +324,26 @@ tests of a new estimator, correlators at angles below about 10⁻³).
   multiplied by the multiplicity (user, 2026-12-11), so every file holds weighted, distinct events; N_eff =
   (Σw)²/Σw² is reported per sample and the bootstrap resamples records. Planted defect: the event weight
   multiplied but not the systematics weights.
-- **CP-odd null.** On the nominal's gg events the linear CP-odd slopes (Im C_tW, Im C_tG) vanish exactly; in qq̄
-  the electroweak prediction is subtracted (`cpoddNull.py`). Run on the 200k of pilot 5.1 and on the 4M of
-  step 1. Rule, fixed now: a χ² probability below 0.01 at 4M in any of the four gg tests (Im C_tW and Im C_tG,
-  each in the top frame and in the laboratory frame, 16 bins; false-alarm rate about 4%) stops the use of the
-  sample for EFT results until vibegraph's sampling of the decay angles is tested at that precision. A failure
-  in qq̄ against the electroweak prediction is first a question to the prediction (its slopes come from 40k
-  events) and is settled by a larger electroweak-only sample. Planted defect: an injected slope
-  (recovered in the check of 2026-12-11).
+- **Symmetry nulls and stopping rule** (fixed 2026-12-12 before any 4M data; replaces the "CP-odd null", whose
+  16-parameter form per W charge was not a null: the linear weight is odd under the reversal of all momenta, so
+  per charge only the T-even parameters vanish, and the T-odd ones only in the CP-symmetrised combination, in gg;
+  the cut on the hadronic W makes the others non-zero, 6.6σ on pooled earlier samples; derivation, evidence and
+  the full rule: `shower_production/pilot_lhe.md`, "CP-odd null" and "Stopping rule"; review
+  `reviews/20261212-cpodd-null.md`, closed). Applied to the boosted and resolved 4M nominals; an alarm stops the
+  use of the sample for EFT results (of both samples for item 6):
+  1. the T-null total (8 rows, 80 parameters) above its toy 99% quantile;
+  2. the gg CP-null total (4 rows, 32) above its toy 99% quantile;
+  3. any of these 12 rows at p < 0.001;
+  4. any of 10 symmetry tests of the SM events at p < 0.001;
+  5. the single-W parameters against LO at p < 0.001 (boosted: the hadronic W's 8 top-frame parameters, the
+     leptonic W's ρ₀₀ and Δ, and the Legendre moments l = 3..8 of both, which vanish for any spin-1 decay;
+     resolved: all 16 in both frames and the Legendre moments);
+  6. boosted against resolved cut offline at pT(W_had) > 180 GeV: 12 vectors (8 slope rows, 4 means), each at
+     p < 0.001; the only test of the parts that are not nulls.
+  False alarms at most 8.7% for the two samples; at 4M a spurious T-even slope of 1.2–3.6 × 10⁻⁴ (gg) or
+  4.2–8.7 × 10⁻⁴ (qq̄) is detected with 90% probability, and a shift of 0.0043 of one W's ρ₀₀. Open and decided
+  by item 6: the CP-odd part of the C_tWIm slope in gg, top frame, differs between three samples of the same
+  physics (p 0.007). Planted defects: `tests/test_cpoddNull.py`, `tests/test_singleW.py`.
 - **Null.** Reseed minus nominal by LHE chunk: pulls of width 1. Planted defect: an unpaired bootstrap.
 - **Stable particles.** Identical lists of stable species in the Pythia and Herwig files (Vincia with tier 2).
 
@@ -363,7 +375,7 @@ Local runs or a few condor jobs each. The writer and format get a design check b
    the same efficiency); then 200k passing events with all weights: ρ against LO with `singleW.py`, the weight
    checks of 4.5, line order, repeated records, CPU and size per event on several nodes (the same job varied by
    1.8 between nodes); every passing event has htj ≥ pT(W_had), and the lowest pT(q) and ΔR(q, q′) reach below
-   20 GeV and 0.4 (planted defect: `cut_decays = T`); the CP-odd null of 4.5. The restricted-model grids of E2
+   20 GeV and 0.4 (planted defect: `cut_decays = T`); the symmetry nulls of 4.5. The restricted-model grids of E2
    and E3: efficiency, CPU, and their equality with the full model per event (only E1 is measured).
 2. **Format.** The known-answer test of 4.5; one pilot job per generator, read back in the coffea container; the
    number and size of the particles beyond |η| = 6; the precision and size of the production vertex.

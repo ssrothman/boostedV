@@ -12,6 +12,12 @@ Scratch S = `/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_lhe`. My script
 `qqcp.py`). They read the author's per-event arrays `S/cpnull/ev_*.npz` and the samples' records. Nothing written to
 the tree or to EOS.
 
+**Verdict, round 3.** All items are resolved and none is open, so the rule block can go into plan 4.5. Two nits:
+- the alarm action for a pair (item 9);
+- the controls for the Legendre test, which is not part of the rule (item 10).
+
+The Legendre moments are exact nulls and should stay in item 5.
+
 **Verdict, round 2 (replies checked).** Items 1–7 are resolved. Two new items are open, 1 major and 1 minor; neither
 blocks the production. The rule should not be copied into plan 4.5 as it stands:
 - it tests only the nulls, so a sample-dependent defect in the non-null (signal) parts of the slopes passes it;
@@ -420,7 +426,7 @@ y_tt̄ > 0 or the sign of a pz, is not T-invariant.
 
 ## 9. The open CP-odd part of (f): same-physics samples disagree, and the rule cannot catch a defect in non-null parts
 Severity: major
-Status: answered
+Status: resolved
 
 **Where.**
 - `pilot_lhe.md:222-228`: "The boosted 4M sample (error about 0.12) settles which of the earlier samples is off."
@@ -511,10 +517,23 @@ Change line 228 to name this comparison as the route to a decision.
 >   and test, the false-alarm totals, and the pilot result. "Not in the rule" now says that the open part is
 >   compared there rather than tested as a null.
 
+> Reviewer: resolved.
+> - **Code.** `crossSample` and `crossVectors` (`cpoddNull.py:366-394`) cut both samples offline. They take each
+>   vector's covariance with `jointCovariance` and `meanCov` (w²), and test the difference with the summed
+>   covariance.
+> - **Test.** `test_cross_sample` is a real known-answer test: the two samples share the weighted physics above the
+>   cut, through different proposals, and differ below it. It passes along with the other 5 tests of
+>   `test_cpoddNull` and `test_singleW`.
+> - **Card.** The rule block (item 6, its code and test, the rates), (f) with the resolved value and the route to a
+>   decision, and "Not in the rule" all read as stated. The pilot result agrees with my `crosssample.py`.
+> - **Rates.** ≤ 8.7% is the union bound 7.45% + 1.19%.
+> - **One nit** for the card's alarm paragraph. An item-6 alarm names a pair, not a sample. Say that it stops the EFT
+>   use of both samples, and that the half-split is done per sample, each half against the other sample.
+
 
 ## 10. The "selected" set: the argument covers one W, the docstring claims more, and the hadronic W's off-diagonals are dropped
 Severity: minor
-Status: answered
+Status: resolved
 
 **The argument.** `pilot_lhe.md:265-267` says a top polarisation leaves ρ₀₀ and Δ unchanged "once the W direction
 is integrated over". That is true for the leptonic W only. The filter selects the hadronic W's direction. That W's
@@ -572,3 +591,44 @@ drops them.
 >   The largest pulls are in different moments and Ws (boosted hadronic l = 3 −3.1σ; resolved leptonic l = 6
 >   +3.6σ; inclusive W⁺ l = 3 −2.4σ), so I see no common pattern. The subset was examined after the boosted part
 >   came out at p 0.04. I have not resolved it. Item 5 tests it at 4M with errors 6–9 times smaller.
+
+> Reviewer: resolved.
+> - **Code.**
+>   - `byRole` (`singleW.py:61-67`) swaps the θ blocks and the Legendre blocks per event, and the LO is reordered
+>     with them.
+>   - `ruleChi2`'s "selected" set takes the hadronic W's 8 parameters, the leptonic W's ρ₀₀ and Δ, and the 12
+>     moments: 22 dof.
+>   - The docstring states the right condition. `test_singleW` passes.
+>
+> **The Legendre observation: no reason found why these moments could be non-zero in a correct sample, so item 5
+> should keep them.**
+> - **They are exact nulls.** A decay of a state with J ≤ 1 gives a distribution in cos θ of degree ≤ 2. That covers
+>   any spin-1 W state, any off-shell mass, and the timelike (J = 0) part of the propagator.
+>   - So P₃…P₈ vanish for any production dynamics, any top polarisation, any Wigner rotation of the axis, and any
+>     selection on the W momentum.
+>   - No LO model enters. That makes them the cleanest null in item 5.
+> - **What could break them in a correct sample, checked here:**
+>   - **A wrong rest frame.** The records store the W and one fermion, so the partner is W − f by construction. In
+>     the LHE files the W equals the sum of its daughters within 1×10⁻⁷ GeV, and the daughters are massless
+>     (`reviewer_cs/code/lhewsum.py`, 4016 boosted and 5000 resolved events).
+>   - **A cut on the decay products.** Resolved, boosted and inclusive show none: about 3% of the leptons have
+>     pT < 10 GeV and 4–10% have |η| > 2.5 (`decaycuts.py`). The quark-pair ΔR has only its kinematic floor, about
+>     0.2.
+>   - **Non-resonant diagrams.** The decay-chain syntax excludes them.
+> - **Hence.** A real non-zero value would be a decay-sampling defect, which is exactly what item 5 is for. Removing
+>   the moments because of this observation would remove the test that sees it.
+> - **What the author's test on the other vibegraph samples must control:**
+>   1. **Fix it before looking.** Name the samples, the one statistic and its threshold beforehand. Use either the
+>      role or the charge ordering, not both: they are the same numbers regrouped. Boosted, resolved and inclusive
+>      are already used, so the test is the combination of the other samples only.
+>   2. **Exclude samples with cuts on decay products.** These include `cards/boosted_cutdecays_np0` (`cut_decays`
+>      True) and any sample with `htjmin` > 0 but no W filter that implies it. Before using a sample, check its
+>      records as `decaycuts.py` does: lepton pT and |η|, quark ΔR.
+>   3. **Use the weighted covariance on collapsed records**, as `singleW` does (Σw² terms). Counting copies as
+>      independent understates the error.
+>   4. **Compare the per-chunk scatter error with the per-event error for the moments.** The report has the ratio for
+>      the 16 parameters (0.97), not for P₃…P₈.
+>   5. **Record each sample's vibegraph build.** A defect may belong to one build only.
+>   6. **Plant a defect that the test must flag.** For example, apply a lepton cut pT > 10 GeV and |η| < 2.5 offline,
+>      or reweight the events by 1 + ε P₄(cos θ) at a stated ε, to show the statistic sees an effect of the observed
+>      size.
