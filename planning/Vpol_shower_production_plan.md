@@ -344,16 +344,15 @@ tier 1 on the resolved category; hadronisation reruns in tier 2; ISR off and MPI
 particles; NNPDF4.0 and PDF4LHC21 as further weight sets; the faulty Herwig records are replaced by this
 production, not regenerated before; no higher-order decay weight at generation (it is a function of the
 hard-process cos θ* of each W, which every record holds). Open:
-1. **Approval of this plan**, after the user's review of this file. The budget of step 1 is now 6 400–8 100
-   CPU-hours (the vibegraph route costs more than the figures quoted when it was chosen: 3.1, 4.2, 6).
-2. **The three EFT points** of E1–E3 (C_tG = 1, cQj11 = 1, C_tW = 1: my choice).
-3. **Storage**: the group EOS area for these files.
-4. **Herwig tune**: the 7.3.0 default tune in tier 1 with the CMS-like CH3 card in tier 2 (proposed), or the
-   CMS-like card as the tier-1 Herwig (replies to the follow-ups in the review file).
-5. **NLO production**: a tier-2 sample or more; the pilot is done, and its two unexplained effects are being
+1. **Approval of this plan**, after the user's review of this file and the reviewer's second pass.
+2. **NLO production**: a tier-2 sample or more; the pilot is done, and its two unexplained effects are being
    investigated (3.2), without blocking this plan (user).
-6. **Herwig bug**: whether to contact the Herwig authors; the note for the user is
-   `shower_production/herwig_bug_note.md` (nothing has been sent).
+
+Also settled (user, 2026-12-11, after the rewrite for vibegraph): the cost of the vibegraph route (step 1 at
+6 400–8 100 CPU-hours); the three EFT points of E1–E3; the group EOS area for the files ("room for a few TB of
+quantized data"); the Herwig authors' tunes (the 7.3.0 default tune for H0 and the dipole tune for H1; the
+CMS-like CH3 card stays a tier-2 comparison); contact with the Herwig authors is the user's own
+(`shower_production/herwig_bug_note.md`; nothing has been sent).
 
 ## 8. Order of work
 User approval → design check of the writer, format and LHE chain → pilots of section 5 → LHE production →

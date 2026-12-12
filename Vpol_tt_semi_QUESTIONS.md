@@ -254,4 +254,9 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
 - (user, 2026-12-11) "Please investigate the two unexplained effects, but they need not block the plan" (Powheg
   with MadSpin: on-shell against off-shell ρ_wrong, spin correlations). Running, within the pilot's 40 CPU-hours.
   The Powheg pilot records on EOS are kept until then (they are the reference).
+- (user, 2026-12-11) "The extra cost is fine, proceed. The three EFT points you propose sound good, and we should
+  have room for a few TB of quantized data in the group EOS area. Lets use the Herwig author's tune(s), and I
+  will look into contacting the authors separately." My reading: "proceed" is the vibegraph route at its cost,
+  not the approval of the plan (the user's full review is still to come), so nothing is submitted; the CMS-like
+  CH3 Herwig card stays in tier 2 as a comparison, not in tier 1.
 
