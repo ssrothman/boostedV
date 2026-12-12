@@ -390,7 +390,8 @@ def main():
     ap.add_argument('--v3', nargs=2, default=[])
     a = ap.parse_intermixed_args()
     if a.mode in ('projection', 'singlet', 'criterion'):
-        colourFlow.refuseOverwrite([], a.args[:1])
+        colourFlow.refuseOverwrite(a.args[1:] + (a.sigma_c or []) + (a.sigma_qcd or []) + (a.sigma_sm or []) + a.v3
+                                   + [x for x in (a.pairs, a.smset) if x], a.args[:1])
     if a.mode == 'events':
         os.makedirs(a.args[0], exist_ok=True)
         events(os.path.join(a.args[0], 'events.npz'), a.args[1:])

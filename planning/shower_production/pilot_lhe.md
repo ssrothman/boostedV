@@ -105,7 +105,7 @@ Paths: `S` = `/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_lhe`, `EOS` =
 - Batch use: 58.0 CPU-h of the 75 (`S/tools/cpu_used.py`: 55.3, plus resolved chunk 1, 2.7 h on a Xeon E5-2670 v3).
   The CP-odd investigation used no batch (local, about 25 CPU-minutes). Since then:
   - the colour-flow V1 integrations, 0.7 h;
-  - 64 QCD-only chunks, about 3.4 h;
+  - 64 QCD-only chunks, 2.8 h;
   - the code review's test jobs, a few CPU-minutes.
 
 ## CP-odd null (2026-12-12): method card and result
@@ -578,9 +578,10 @@ where the LCG view is named.
     production process; `lib/libmatrix.a` sha256 `5d475ec0793c3b49…`), with its reference card in the repository
     (`gen/cards/smeft_base_card.dat`).
 - **The inputs are frozen at submission.**
-  - `submit_vg.py` copies `lheChain.py` and `lheTruth.py` into `<cards>/condor/<tag>/inputs_<chunk0>/`. It writes
-    there the sha256 of every input (binary, grid, reweight card, systematics argument, notes, both scripts), and
-    each job verifies them before it starts. An edit of the worktree, the grid or the binary during the production
+  - `submit_vg.py` copies `lheChain.py`, `lheTruth.py` and the job script into `<cards>/condor/<tag>/inputs_<chunk0>/`
+    (submissions made before 2026-12-12 evening keep the job script in `<cards>/condor/<tag>/job.sh`, which nothing
+    rewrites any more). It writes there the sha256 of every input (binary, grid, reweight card, systematics
+    argument, notes, both scripts), and each job verifies them before it starts. An edit of the worktree, the grid or the binary during the production
     therefore cannot change later chunks: a job whose inputs differ exits and goes on hold.
   - The submission's arguments and hashes are appended to `<cards>/condor/<tag>/submitted.json`.
 
@@ -618,6 +619,11 @@ python3 submit_vg.py $S/cards/E3       vgE3P       --production --jobs 83  --nev
   - remove its local log and ids;
   - release the held job (`condor_release`); it keeps its submission's frozen inputs. A new submission of the same
     chunk is refused as an overlap.
+  - A job that was removed instead (`condor_rm`, or a hold that cannot be released): after the first two steps,
+    `python3 submit_vg.py $S/cards/<sample> <tag> --production --resubmit C [C ...] --memory <MB>`. The chunks run
+    again with their submission's frozen inputs, which are checked first against its `sha256.txt`. They keep the
+    submission's seed0 + C, nevents, ptmin and outdir. The chunks are recorded in that submission's `resubmitted`
+    list in `submitted.json`, and the merge checks them as before. Never edit `submitted.json` by hand.
 
 **After** (each check names its tool).
 1. Plan 4.5's per-chunk weight checks, on condor, 20 chunks per job:
@@ -653,7 +659,7 @@ qq̄ singlet pair shower (Pythia; the per-event seeding of `vpolgen --seed-repli
 `python3 submit_shower.py P0 --lhe $EOS/vgQQS/vgQQSO_{0..45}.lhe.gz --name qqSO_P0 --seed-replica 0 --records --dest
 <EOS dir>`, and the same with `vgQQSS_` and `--name qqSS_P0`. The job seed depends on card, chunk, part and
 `--seed-offset` only, so the two names get the same seeds. The analysis takes S where u < p, else O, from
-`vgQQSO_<C>_flow.npz` (V1–V4 passed: ⟨p⟩ 0.3977 ± 0.0006 against 1 − σ_QCD/σ = 0.3937 ± 0.0022, closure
+`vgQQSO_<C>_flow.npz` (V1–V4 passed: ⟨p⟩ 0.3977 ± 0.0006 against 1 − σ_QCD/σ = 0.3968 ± 0.0008, closure
 9×10⁻¹⁶, a rerun is byte-identical, a swapped pair is refused).
 
 ## Checks so far
@@ -851,12 +857,20 @@ items.
   initial-state q–q̄ dipole as in Drell–Yan and a t–t̄ final-state dipole), so less central soft activity is expected
   in S; the W-jet observables should move less than the top-jet ones.
 - **Validation** (before the production; each seen to fail on its planted defect):
-  (V1) *known answer at c = 1 and per-event closure*. ⟨p⟩ after the W filter equals 1 − σ_QCD/σ(c), both from
-  independent vibegraph samples (σ_QCD from a 20k-event sample of the QCD-only production through the same filter),
-  test sample about 30k events for an error ≤ 0.002. Per event: |M_QCD|² + |M_EW|² = |M_SM|² within 10⁻⁶ relative
-  (M_EW the pure-EW production standalone, M_SM the full model at c = 0), and 0 ≤ p ≤ 1. Planted: p from the wrong
-  weight (|M(c′)|² at C_Qj11 = 2: ⟨p⟩ ≈ 0.7); |M_SM|² in place of |M_QCD|² (closure fails on every event, ⟨p⟩ shifts
-  by −0.008); the QCD-only standalone at a fixed α_s(m_Z) instead of AQCDUP (closure fails).
+  (V1) *known answer at c = 1 and per-event closure*. ⟨p⟩ after the W filter equals 1 − σ_QCD/σ(c). ⟨p⟩ and σ(c)
+  come from the same sample (`vgQQS`, correlated only through the filter acceptance); σ_QCD comes from an independent
+  sample of the QCD-only production (`vg_cards.py` variant `qqS_qcd`) through the same filter. Per event:
+  |M_QCD|² + |M_EW|² = |M_SM|² within 10⁻⁶ relative (M_EW the pure-EW production standalone, M_SM the full model at
+  c = 0), and 0 ≤ p ≤ 1. The comparison is exact to about 10⁻⁴: on 11 of 8830 events of chunk 0 MadGraph's scale rule
+  −1 gives √ŝ instead of √(m_T,t m_T,t̄), which the QCD-only sample never does (α_s part +5×10⁻⁵ in ⟨p⟩, review
+  item 3). Planted (measured, `colourFlowCheck.py singlet`): p from the wrong weight (|M(c′)|² at C_Qj11 = 2: ⟨p⟩
+  0.521, averaged per event over the c = 1 sample, so not 1 − σ_QCD/σ(2)); |M_SM|² in place of |M_QCD|² (closure
+  fails on every event, ⟨p⟩ shifts by −0.0047); the QCD-only standalone at a fixed α_s(m_Z) instead of AQCDUP
+  (closure fails, largest deviation 1.35).
+  - Result (2026-12-12, after review item 3): both grids integrated anew to a 0.05% target (σ(c) rescaled to its new
+    grid, factor 1.0027) and σ_QCD from 64 chunks of 12 000 records (`vgQQSqcdT`, 768k records): ⟨p⟩ 0.39769 ±
+    0.00061 against 1 − σ_QCD/σ(c) = 0.39676 ± 0.00078 (σ_QCD 0.054% statistical, 0.072% grid; σ(c) 0.058% and
+    0.072%), pull 0.93. The first comparison (3 QCD chunks, default grids) gave 0.3937 ± 0.0022, pull 1.8.
   (V2) *limiting case c = 0*: on SM qq̄ events (the qqS cards at C_Qj11 = 0, same filter) p = ε = |M_EW|²/|M_SM|²,
   and ⟨p⟩ equals 1 − σ_QCD/σ_SM after the filter, from the independent QCD-only and SM samples. Not vibegraph's
   written SM share: measured on 400k SM 2 → 2 qq̄ → tt̄ events (13.6 TeV, no cuts; `S/ewflow/`), the written singlet
@@ -1110,7 +1124,8 @@ stays untouched. Applies to the nominal samples (boosted, resolved) and to E1 an
        not count (a few tens of singlet events each).
   3. **(a) and (b).** On the counting sets and the pilots:
      - (a) the w_flow-weighted singlet fraction equals p_true;
-     - (b) the weighted mean of w_flow is 1 in every bin, gg bins included (where it is exactly 1).
+     - (b) the weighted mean of w_flow is 1 in every bin, gg bins included: the gg events of the pilots' sets,
+       with the production's weight (`colourFlow.sideColumns`), exactly 1 (the counting sets are qq̄ only).
 
      Same binnings and threshold. They follow algebraically from (c) once the weight is applied to the right event,
      so they test the implementation (formula, join, event selection).
@@ -1120,10 +1135,11 @@ stays untouched. Applies to the nominal samples (boosted, resolved) and to E1 an
   - **Not a criterion: the price of the toggle.** It is reported per sample and per hypothesis (table under
     "Outcome"). The weight is unbiased whatever the price is; the reader refuses a toggle whose whole-sample N_eff/N is
     below 0.1.
-- **Outcome (2026-12-11): reliable** [M]. Numbers: `S/flowsets/criterion.json` (script
+- **Outcome (2026-12-11; rerun 2026-12-12 with the reviewed code, all fields equal to 10⁻¹³): reliable** [M].
+  Numbers: `S/review_cf/criterion_new.json` (script
   `colourFlowCheck.py criterion`).
   - (I1): s = 1 on all 4984 events of a pure-EW qq̄ sample (`S/qqEWonly`, σ 17.7 fb) and s = 0 on all 30 085 events
-    of `vgQQSqcd` (`S/tools/label_check.py`). The planted label from the t̄ colour marks all 4984 wrong.
+    of `vgQQSqcd` (`colourFlowCheck.py labels`). The planted label from the t̄ colour marks all 4984 wrong.
   - (I2): closure ≤ 10⁻¹⁵ on every set. (I3): χ² 8.6/10 for the rule against 97.8/10 for the relation.
   - (c), probabilities of the 16 counting tests:
 
@@ -1139,51 +1155,49 @@ stays untouched. Applies to the nominal samples (boosted, resolved) and to E1 an
     10⁻²³, 6.5×10⁻¹¹, 3×10⁻⁴¹ and 4×10⁻¹⁴. In the other binnings the power is low (m_tt̄ 0.03–0.19, flavour
     0.001–0.27, cos θ* 0.95–1.00). The swapped colour factors fail everywhere (p ≈ 0).
   - (a) and (b) pass on every set. The join shifted by one fails at ≤ 10⁻²⁴ on the counting sets. The weight
-    applied to gg events gives |mean − 1| = 0.006 on the pilots' gg events, where the exact answer is 0.
+    applied to gg events (evaluated as uū) fails (b) on the pilots' sets, which hold 80 993 (E3) and 21 438
+    (resolved) gg events, at p ≤ 10⁻³⁶ in every binning (|mean − 1| = 0.006 against the exact 0).
   - Generation point: written singlet share 0.146 ± 0.009% (SM boosted) against p_gen 0.154% and p_true 0.77%.
     Largest weight 8.7 (SM boosted), 8.8 (SM resolved), 8.7 (E1), 8.9 (E3). N_eff loss of the qq̄ events 3.1%,
     3.1%, 4.4%, 2.9%.
   - Pilots, information only: resolved chunk 0 (3482 qq̄, 5 singlet) and E3 (16 299 qq̄, 38 singlet) pass. The writer
     on resolved chunk 0 gives the same 5 singlets and largest weight 7.8 (`S/flowweight/vgResolved`).
-  - Price per hypothesis. Columns: the qq̄ N_eff loss and the largest singlet factor on the 20k SM qq̄ events
-    (`S/proj/hyp_neff.json`, expected over the draw); then the whole-sample N_eff/N, toggle off → on (expected), on
-    chunk 0 of the resolved pilot (24 920 events) and of the boosted pilot (4016 events, 687 qq̄: a rough estimate)
-    (`S/flowsets/pilot*/flow_neff.json`); then the reader's verdict at the worse of the two samples. Rows: the
-    generation point, and every hypothesis with a qq̄ loss above 10% or a whole-sample value below 0.5
-    (`S/tools/price_table.py`); the other 56 hypotheses lose ≤ 10% of the qq̄ N_eff.
+  - Price per hypothesis: the whole-sample N_eff/N, toggle off → on (expected over the draw), on chunk 0 of the
+    resolved pilot (24 920 events) and of the boosted pilot (4016 events, 687 qq̄: a rough estimate), and the
+    reader's verdict at the worse of the two. Made by `gen/flow_validation.sh weight` and `price` (`colourFlow.py
+    hyp`, `side`, `neff`; `S/review_cf/price/`, `price_repro.sh`), equal to the earlier scratch scripts' values to
+    10⁻¹⁵. Rows: the generation point, and every hypothesis whose N_eff/N is below 0.5 or falls by more than 10% in
+    either sample; the other 60 lose less.
 
-    | Hypothesis | qq̄ N_eff loss (SM qq̄ set) | largest p_true/p_gen | resolved N_eff/N off → on | boosted N_eff/N off → on | reader |
-    |---|---|---|---|---|---|
-    | generation | 3.1% | 9 | 0.994 → 0.990 | 0.808 → 0.804 | ok |
-    | ctd1_m1 | 99.9% | 2716 | 0.979 → 0.048 | 0.712 → 0.005 | refused |
-    | ctd1_p1 | 99.9% | 2686 | 0.981 → 0.055 | 0.721 → 0.005 | refused |
-    | ctj1_m1 | 99.8% | 2440 | 0.897 → 0.013 | 0.416 → 0.001 | refused |
-    | ctj1_p1 | 99.8% | 2436 | 0.892 → 0.012 | 0.413 → 0.001 | refused |
-    | cQd1_m1 | 99.7% | 2318 | 0.847 → 0.014 | 0.707 → 0.006 | refused |
-    | cQd1_p1 | 99.7% | 2313 | 0.848 → 0.014 | 0.710 → 0.006 | refused |
-    | ctu1_p1 | 99.6% | 799 | 0.938 → 0.024 | 0.098 → 0.000 | refused |
-    | ctu1_m1 | 99.5% | 798 | 0.946 → 0.028 | 0.101 → 0.000 | refused |
-    | cQj31_p1 | 99.4% | 1923 | 0.909 → 0.030 | 0.327 → 0.001 | refused |
-    | cQj11_p1 | 99.4% | 1887 | 0.918 → 0.034 | 0.330 → 0.001 | refused |
-    | cQj11_m1 | 99.4% | 1923 | 0.920 → 0.034 | 0.345 → 0.001 | refused |
-    | cQj31_m1 | 99.4% | 1887 | 0.929 → 0.039 | 0.348 → 0.001 | refused |
-    | cQu1_p1 | 99.3% | 593 | 0.906 → 0.020 | 0.585 → 0.005 | refused |
-    | cQu1_m1 | 99.3% | 592 | 0.909 → 0.021 | 0.592 → 0.005 | refused |
-    | ctWRe_ctWIm_m2 | 71.4% | 928 | 0.944 → 0.631 | 0.763 → 0.311 | warns |
-    | ctWRe_m2 | 60.5% | 468 | 0.958 → 0.753 | 0.778 → 0.492 | warns |
-    | ctWRe_ctWIm_p2 | 44.8% | 746 | 0.954 → 0.779 | 0.814 → 0.470 | warns |
-    | ctWRe_ctGRe_p2 | 41.0% | 643 | 0.876 → 0.735 | 0.708 → 0.554 | ok |
-    | ctWRe_ctGRe_m2 | 38.1% | 201 | 0.935 → 0.860 | 0.806 → 0.692 | ok |
-    | ctWRe_ctWIm_m1 | 28.5% | 380 | 0.980 → 0.916 | 0.790 → 0.687 | ok |
-    | ctWIm_p2 | 25.4% | 805 | 0.984 → 0.936 | 0.811 → 0.598 | ok |
-    | ctWIm_m2 | 24.8% | 678 | 0.984 → 0.923 | 0.790 → 0.630 | ok |
-    | ctWIm_ctGIm_p2 | 24.0% | 315 | 0.943 → 0.910 | 0.818 → 0.672 | ok |
-    | ctWIm_ctGIm_m2 | 23.4% | 388 | 0.941 → 0.899 | 0.767 → 0.668 | ok |
-    | ctWRe_m1 | 23.2% | 171 | 0.983 → 0.938 | 0.796 → 0.737 | ok |
-    | ctWRe_p2 | 19.4% | 480 | 0.942 → 0.875 | 0.795 → 0.675 | ok |
-    | ctWRe_ctGRe_m1 | 15.6% | 111 | 0.977 → 0.952 | 0.823 → 0.789 | ok |
-    | ctWRe_ctWIm_m05 | 10.5% | 125 | 0.990 → 0.973 | 0.800 → 0.779 | ok |
-    | ctu8_p1 | 2.4% | 9 | 0.981 → 0.977 | 0.486 → 0.485 | warns |
+    | Hypothesis | resolved N_eff/N off → on | boosted N_eff/N off → on | reader |
+    |---|---|---|---|
+    | generation | 0.994 → 0.990 | 0.808 → 0.804 | ok |
+    | ctj1_p1 | 0.892 → 0.012 | 0.413 → 0.001 | refused |
+    | ctj1_m1 | 0.897 → 0.013 | 0.416 → 0.001 | refused |
+    | cQd1_m1 | 0.847 → 0.014 | 0.707 → 0.006 | refused |
+    | cQd1_p1 | 0.848 → 0.014 | 0.710 → 0.006 | refused |
+    | cQu1_p1 | 0.906 → 0.020 | 0.585 → 0.005 | refused |
+    | cQu1_m1 | 0.909 → 0.021 | 0.592 → 0.005 | refused |
+    | ctu1_p1 | 0.938 → 0.024 | 0.098 → 0.000 | refused |
+    | ctu1_m1 | 0.946 → 0.028 | 0.101 → 0.000 | refused |
+    | cQj31_p1 | 0.909 → 0.030 | 0.327 → 0.001 | refused |
+    | cQj11_m1 | 0.920 → 0.034 | 0.345 → 0.001 | refused |
+    | cQj11_p1 | 0.918 → 0.034 | 0.330 → 0.001 | refused |
+    | cQj31_m1 | 0.929 → 0.039 | 0.348 → 0.001 | refused |
+    | ctd1_m1 | 0.979 → 0.048 | 0.712 → 0.005 | refused |
+    | ctd1_p1 | 0.981 → 0.055 | 0.721 → 0.005 | refused |
+    | ctWRe_ctWIm_m2 | 0.944 → 0.631 | 0.763 → 0.311 | warns |
+    | ctWRe_m2 | 0.958 → 0.753 | 0.778 → 0.492 | warns |
+    | ctWRe_ctWIm_p2 | 0.954 → 0.779 | 0.814 → 0.470 | warns |
+    | ctWRe_ctGRe_p2 | 0.876 → 0.735 | 0.708 → 0.554 | ok |
+    | ctWRe_ctGRe_m2 | 0.935 → 0.860 | 0.806 → 0.692 | ok |
+    | ctWRe_p2 | 0.942 → 0.875 | 0.795 → 0.675 | ok |
+    | ctWRe_ctWIm_m1 | 0.980 → 0.916 | 0.790 → 0.687 | ok |
+    | ctWIm_m2 | 0.984 → 0.923 | 0.790 → 0.630 | ok |
+    | ctWIm_p2 | 0.984 → 0.936 | 0.811 → 0.598 | ok |
+    | ctWIm_ctGIm_m2 | 0.941 → 0.899 | 0.767 → 0.668 | ok |
+    | ctWIm_ctGIm_p2 | 0.943 → 0.910 | 0.818 → 0.672 | ok |
+    | ctu8_p1 | 0.981 → 0.977 | 0.486 → 0.485 | warns |
 
     ctu8_p1 warns because of its own EFT weight (0.486 with the toggle off), not because of the toggle. The boosted
     column comes from 687 qq̄ events; the production samples' json replaces it.

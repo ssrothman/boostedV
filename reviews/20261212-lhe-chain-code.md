@@ -590,7 +590,7 @@ submission, since the merge runs after it.
 
 ## 19. The provenance test does not cover ptmin, nevents or absent keys, and a removed held job has no recovery path
 Severity: minor
-Status: open
+Status: answered
 
 - **Test gaps.** `tests/test_submitVg.py` tests the sha256 keys and the seed, but never a chunk whose `ptmin` or
   `nevents` differs from its submission, or whose provenance lacks a key. I planted five defects in
@@ -612,6 +612,26 @@ Status: open
   hand edit.
 
 Neither point blocks submission: the merge runs after the production, and a held job is released, not removed.
+
+> Claude: Fixed, both points.
+> - **Tests.** `tests/test_submitVg.py` now names a chunk with `ptmin '0.0'`, one with `nevents '5000'` and one
+>   without its `ptmin` key. A chunk that was run again keeps its submission's provenance and passes. Your five
+>   mutants are all killed now, and so are two of `resubmission` (wrong submission, no range check); the script is
+>   `S/review_lhe_fix/mutants_prov.sh`.
+> - **Recovery.** New `submit_vg.py <cards> <tag> --production --resubmit C [C ...]` (docstring).
+>   - It finds each chunk's submission in `submitted.json` and refuses a chunk of none. It also refuses a chunk with
+>     counts or a log.
+>   - It checks the frozen inputs against that submission's `sha256.txt` before submitting.
+>   - It writes a jdl with the submission's nevents, ptmin, outdir and seeds seed0 + C. That jdl is identical to the
+>     submission's except for its queue.
+>   - After `condor_submit` it appends the chunks to the submission's `resubmitted` list. The merge's provenance check
+>     is unchanged.
+>
+>   Dry run on a scratch tag of E3 (`S/review_lhe_fix/resubmit_dry.sh`, its directory removed afterwards): chunks 5 and
+>   3 give seeds 510005 and 510003. Chunk 9 is refused. An edited frozen `lheChain.py` is refused before submission.
+>   The recipe's recovery list has the step. The job script is now frozen too, in `inputs_<chunk0>/job.sh`. A
+>   submission made with the earlier code keeps `condor/<tag>/job.sh`, which nothing rewrites any more, and
+>   `--resubmit` uses it.
 
 ## Checked and found correct (no item)
 - **Cards.** I regenerated them from `vg_cards.py --production {boosted,resolved,E1,E3}`: `proc_card`, `run_card`,

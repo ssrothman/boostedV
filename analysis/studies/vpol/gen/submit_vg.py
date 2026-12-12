@@ -6,6 +6,8 @@ Environment: system python3 on an LPC interactive node (the jobs source the LCG_
     python3 submit_vg.py <cards dir> <tag> --jobs N --nevents M [--seed0 S] [--dry-run]                      (WP6)
     python3 submit_vg.py <cards dir> <tag> --production --jobs N --nevents M --ptmin GEV|none --outdir root://...|DIR
                          [--chunk0 C] [--seed0 S] [--proxy-hours H] [--memory MB] [--dry-run]
+    python3 submit_vg.py <cards dir> <tag> --production --resubmit C [C ...] [--proxy-hours H] [--memory MB]
+                         [--dry-run]
     python3 submit_vg.py <cards dir> <tag> --merge
     python3 submit_vg.py <cards dir> <tag> --merge --production --outdir root://...|DIR    (LCG view: xrdfs, xrdcp)
 --integrate: vibegraph integrate of the cards on one node (--cpus threads) to the relative target; writes
@@ -22,9 +24,13 @@ sha256 of the grid, cards, binary and pass scripts, vibegraph's version), as <ta
 an existing file (the job checks both names before generating; the jdl carries a grid proxy with --proxy-hours left).
 Back into <cards dir>/condor/<tag> come only the lheChain counts <tag>_<C>_lhe.json (named so only after the copies
 succeeded), the ids <tag>_<C>_ids.npz and the log <tag>_<C>.log (CPU model, time and peak memory of each step, the
-sizes of the files). The inputs are frozen at submission: the pass scripts are copied into
+sizes of the files). The inputs are frozen at submission: the pass scripts and the job script are copied into
 <cards dir>/condor/<tag>/inputs_<chunk0>/, the sha256 of every input is written there (sha256.txt, which each job
 verifies before it starts) and appended with the submission's arguments to <cards dir>/condor/<tag>/submitted.json.
+A chunk is submitted once; --resubmit runs named chunks of earlier submissions again (a job removed from the queue,
+whose files are not in --outdir and whose log was removed) with their submission's frozen inputs, seeds, nevents,
+ptmin and outdir, after checking the inputs against its sha256.txt, and records them in that submission's
+'resubmitted' list.
 --merge --production refuses unless every submitted chunk has its counts, its two files in --outdir (the LHE file of
 the logged size) and a provenance equal to its submission's (inputs, ptmin, nevents, seed = seed0 + C); it writes the
 summed counts <tag>_lhe.json there; the records stay per chunk.
@@ -178,6 +184,49 @@ def provenanceProblems(counts, submissions):
     return problems
 
 
+def resubmission(submissions, chunks):
+    """{index of the submission: its chunks among `chunks`}; SystemExit for a chunk of no submission."""
+    out = {}
+    for c in chunks:
+        k = [i for i, s in enumerate(submissions) if s['chunk0'] <= c < s['chunk0'] + s['jobs']]
+        if not k:
+            raise SystemExit('chunk %d is in no submission: submit it with --chunk0' % c)
+        out.setdefault(k[0], []).append(c)
+    return out
+
+
+def frozenInputs(cards, frozen, binary):
+    """The paths of the inputs named in <frozen>/sha256.txt; SystemExit unless each has its recorded sha256."""
+    where = {'vibegraph': binary, 'grid.bin.zst': os.path.join(cards, 'grid', 'grid.bin.zst'),
+             'lheChain.py': os.path.join(frozen, 'lheChain.py'), 'lheTruth.py': os.path.join(frozen, 'lheTruth.py')}
+    paths = []
+    with open(os.path.join(frozen, 'sha256.txt')) as f:
+        for line in f:
+            h, name = line.split()
+            path = where.get(name, os.path.join(cards, name))
+            if sha256(path) != h:
+                raise SystemExit('%s differs from the submission (%s)' % (path, os.path.join(frozen, 'sha256.txt')))
+            paths.append(path)
+    return paths + [os.path.join(frozen, 'sha256.txt')]
+
+
+def productionJdl(path, common, job, logs, inputs, tag, nevents, ptmin, outdir, chunkSeeds, proxyHours):
+    outputs = ['$(tag)_$(chunk)%s' % s for s in ('_lhe.json', '_ids.npz', '.log')]
+    if not outdir.startswith('root://'):
+        outputs += ['$(tag)_$(chunk).lhe.gz', '$(tag)_$(chunk)_lhe.npz']
+    remaps = ['%s = %s/%s' % (o, outdir if o.endswith(('.lhe.gz', '_lhe.npz')) else logs, o) for o in outputs]
+    extra = ['x509userproxy = %s' % proxyPath(proxyHours)] if outdir.startswith('root://') else []
+    jdl(path, common + extra + [
+        'executable = %s' % job,
+        'arguments = $(chunk) $(seed) %d %s %s %s' % (nevents, tag, ptmin, outdir),
+        'transfer_input_files = %s' % ','.join(os.path.abspath(x) for x in inputs),
+        'transfer_output_files = %s' % ','.join(outputs).replace('$(tag)', tag),
+        'transfer_output_remaps = "%s"' % '; '.join(remaps).replace('$(tag)', tag),
+        'output = %s/$(chunk).out' % logs, 'error = %s/$(chunk).err' % logs,
+        'request_cpus = 1', 'request_disk = 3000000'],
+        ['queue chunk, seed from (', '\n'.join('%d, %d' % cs for cs in chunkSeeds), ')'])
+
+
 def mergeProduction(logs, tag, outdir):
     """The summed lheChain counts of the chunks (one grid), after checking that every submitted chunk has its counts
     with the submission's provenance and its LHE file and record in outdir with the LHE file's logged size; written
@@ -246,6 +295,7 @@ def main():
     ap.add_argument('--integrate', action='store_true')
     ap.add_argument('--production', action='store_true')
     ap.add_argument('--merge', action='store_true')
+    ap.add_argument('--resubmit', type=int, nargs='+', metavar='C')
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
     cards = os.path.abspath(a.cards)
@@ -285,6 +335,31 @@ def main():
             'output = %s/integrate.out' % logs, 'error = %s/integrate.err' % logs,
             'request_cpus = %d' % a.cpus, 'request_disk = 2000000'], ['queue'])
         print('integration of %s on %d cores to %g, jdl %s' % (cards, a.cpus, a.target, path))
+    elif a.production and a.resubmit:
+        done = [c for c in a.resubmit if any(os.path.exists(os.path.join(logs, '%s_%d%s' % (a.tag, c, x)))
+                                             for x in ('_lhe.json', '.log'))]
+        if done:
+            raise SystemExit('chunks with counts or a log (remove the log of a failed chunk first): %s' % done)
+        record = os.path.join(logs, 'submitted.json')
+        with open(record) as f:
+            subs = json.load(f)
+        plan = resubmission(subs, sorted(set(a.resubmit)))
+        for k, chunks in plan.items():
+            sub = subs[k]
+            frozen = os.path.join(logs, 'inputs_%d' % sub['chunk0'])
+            job = os.path.join(frozen, 'job.sh')
+            job = job if os.path.exists(job) else os.path.join(logs, 'job.sh')
+            n = len(sub.get('resubmitted', []))
+            path = os.path.join(logs, 'resubmit_%d_%d.jdl' % (sub['chunk0'], n))
+            productionJdl(path, common, job, logs, frozenInputs(cards, frozen, a.binary), a.tag, sub['nevents'],
+                          sub['ptmin'], sub['outdir'], [(c, sub['seed0'] + c) for c in chunks], a.proxy_hours)
+            print('chunks %s again with the inputs of submission %d (seeds %s), jdl %s' % (
+                chunks, sub['chunk0'], [sub['seed0'] + c for c in chunks], path))
+            if not a.dry_run:
+                print(condorSubmit(path))
+                sub.setdefault('resubmitted', []).append(chunks)
+                with open(record, 'w') as f:
+                    json.dump(subs, f, indent=1)
     elif a.production:
         if a.ptmin is None or a.outdir is None:
             raise SystemExit("--production needs --ptmin (GeV, or 'none') and --outdir")
@@ -297,9 +372,6 @@ def main():
             raise SystemExit('chunks with counts or a log already (a failed chunk: check its files in the outdir, '
                              'then remove its log): %s' % done)
         outdir = a.outdir
-        job = os.path.join(logs, 'job.sh')
-        with open(job, 'w') as f:
-            f.write(PRODUCTION_JOB)
         record = os.path.join(logs, 'submitted.json')
         subs = []
         if os.path.exists(record):
@@ -311,6 +383,9 @@ def main():
         os.makedirs(frozen, exist_ok=True)
         for script in ('lheChain.py', 'lheTruth.py'):
             shutil.copy(os.path.join(HERE, '..', script), frozen)
+        job = os.path.join(frozen, 'job.sh')
+        with open(job, 'w') as f:
+            f.write(PRODUCTION_JOB)
         inputs = [a.binary, os.path.join(cards, 'grid', 'grid.bin.zst'), os.path.join(cards, 'reweight_card.dat'),
                   os.path.join(frozen, 'lheChain.py'), os.path.join(frozen, 'lheTruth.py')]
         for extra in ('systematics.txt', 'notes.txt'):
@@ -322,21 +397,9 @@ def main():
         inputs.append(os.path.join(frozen, 'sha256.txt'))
         subs.append(dict(chunk0=a.chunk0, jobs=a.jobs, seed0=a.seed0, nevents=a.nevents, ptmin=a.ptmin,
                          outdir=outdir, sha256={k: v for k, v in sums.items() if k != 'notes.txt'}))
-        outputs = ['$(tag)_$(chunk)%s' % s for s in ('_lhe.json', '_ids.npz', '.log')]
-        if not outdir.startswith('root://'):
-            outputs += ['$(tag)_$(chunk).lhe.gz', '$(tag)_$(chunk)_lhe.npz']
-        remaps = ['%s = %s/%s' % (o, outdir if o.endswith(('.lhe.gz', '_lhe.npz')) else logs, o) for o in outputs]
-        extra = ['x509userproxy = %s' % proxyPath(a.proxy_hours)] if outdir.startswith('root://') else []
         path = os.path.join(logs, 'submit_%d.jdl' % a.chunk0)
-        jdl(path, common + extra + [
-            'executable = %s' % job,
-            'arguments = $(chunk) $(seed) %d %s %s %s' % (a.nevents, a.tag, a.ptmin, outdir),
-            'transfer_input_files = %s' % ','.join(os.path.abspath(x) for x in inputs),
-            'transfer_output_files = %s' % ','.join(outputs).replace('$(tag)', a.tag),
-            'transfer_output_remaps = "%s"' % '; '.join(remaps).replace('$(tag)', a.tag),
-            'output = %s/$(chunk).out' % logs, 'error = %s/$(chunk).err' % logs,
-            'request_cpus = 1', 'request_disk = 3000000'],
-            ['queue chunk, seed from (', '\n'.join('%d, %d' % (c, a.seed0 + c) for c in chunks), ')'])
+        productionJdl(path, common, job, logs, inputs, a.tag, a.nevents, a.ptmin, outdir,
+                      [(c, a.seed0 + c) for c in chunks], a.proxy_hours)
         print('%d jobs of %d events (chunks %d..%d, seeds %d..), jdl %s' % (a.jobs, a.nevents, chunks[0], chunks[-1],
                                                                            a.seed0 + chunks[0], path))
     else:
@@ -361,7 +424,7 @@ def main():
                 'request_memory = 2000', 'request_cpus = 1', 'request_disk = 2000000', '',
                 'queue seed from (', '\n'.join(str(s) for s in seeds), ')']) + '\n')
         print('%d jobs of %d events, jdl %s' % (a.jobs, a.nevents, path))
-    if not a.dry_run:
+    if not a.dry_run and not (a.production and a.resubmit):
         print(condorSubmit(path))
         if a.production:
             with open(record, 'w') as f:

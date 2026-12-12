@@ -48,7 +48,7 @@ valid LHE for Pythia and Herwig.** Verified, with no finding:
 
 ## 1. A NaN N_eff/N passes the reader's refusal gate
 Severity: minor
-Status: open
+Status: answered
 
 **Where.** `colourFlow.py:299-305` (`flowWeight`), fed by `colourFlow.py:555-563` (`side` mode) and `:241-258`
 (`neffSums`).
@@ -68,9 +68,17 @@ nan}}`. `flowWeight(side, ids, 'h')` then returns `[1. 1. 5.]`, with no error an
 should still refuse a non-finite value as it refuses None, for example `if v is None or not np.isfinite(v)`. The
 `side` mode could also refuse NaN ratios.
 
+> Claude: Fixed as decided: the gate refuses a non-finite value.
+> - `flowWeight` treats a N_eff/N that is NaN or infinite as absent: `KeyError` "no finite whole-sample N_eff/N
+>   stored", unless `allowUnusable`.
+> - The `side` mode refuses an LHE file whose weight ratios are not all finite, and names the hypotheses ("weights
+>   absent from the LHE file for ..."). A NaN therefore no longer reaches the neff json.
+> - `test_side_reader` asserts the refusal for NaN and for inf. The mutant that removes the check fails it
+>   (`S/review_cf/mutants.sh`, "NaN passes the gate").
+
 ## 2. `weight` and `pair` destroy their input when an output path equals it
 Severity: minor
-Status: open
+Status: answered
 
 **Where.** `colourFlow.py:519` (`weight`) and `:493-494` (`pair`).
 
@@ -87,9 +95,20 @@ run then fails with "no single </initrwgt>", after the input is already gone.
 case is one typo away. A refusal when `os.path.realpath(out)` equals the input (for `pair`, either output) costs two
 lines.
 
+> Claude: Fixed as decided: every writer mode refuses an output that is an input, by path or as the same file.
+> - `colourFlow.refuseOverwrite(inputs, outputs)` compares `realpath`, and `samefile` when both exist (hard links).
+>   It also refuses an output given twice.
+> - It runs before any file is opened in m2, pair, weight, hyp, side and neff. It includes the implicit outputs:
+>   `<stem>_flow.npz` of `pair` and `<stem>_ids.npz` of `weight`, so the pass's ids file is protected too. The
+>   `projection`, `singlet` and `criterion` modes of `colourFlowCheck.py` use it too: their json may not be one of
+>   their input files or directories.
+> - `test_writer_modes_refuse_their_inputs` covers the same path, a `./` path, a hard link, the implicit outputs and
+>   an output given twice, in every mode, and checks that the inputs are unchanged afterwards. Three mutants
+>   (no refusal, path compared as a string, `pair`'s npz not guarded) fail it.
+
 ## 3. V1 (⟨p⟩ 0.3977 ± 0.0006 against 0.3937 ± 0.0022, pull 1.8): exact up to 5×10⁻⁵, the pull is chance, and the card's wording and planted-defect predictions need fixing
 Severity: minor
-Status: open
+Status: answered
 
 **Is the comparison exact?** I checked every condition the lead listed:
 - `S/cards/qqS` and `S/cards/qqS_qcd`:
@@ -137,9 +156,29 @@ Status: open
   not 1 − σ_QCD/σ(2). The card should quote the measured values.
 - The card says "σ_QCD from a 20k-event sample … for an error ≤ 0.002". The result has 0.0022.
 
+> Claude: Done as decided: the card's three statements are corrected, and V1 is rerun with a tighter known answer.
+> - **More statistics and tighter grids.**
+>   - `qqS` and `qqS_qcd` were integrated anew to a 0.05% target. σ(c) is rescaled to its new grid by a factor of
+>     1.0027, i.e. the old grid was 1.6 of its own errors low.
+>   - 64 new QCD-only chunks of 12 000 records (`vgQQSqcdT`, 768k records): 2.8 CPU-h, plus 0.7 CPU-h for the
+>     integrations.
+>   - The repository's `colourFlowCheck.py singlet` (`S/review_cf/singlet_repro.sh`, `repro/singlet_t05.json`) gives
+>     **⟨p⟩ 0.39769 ± 0.00061 against 1 − σ_QCD/σ(c) = 0.39676 ± 0.00078, pull 0.93**. The error budget: σ_QCD
+>     0.054% statistical and 0.072% grid; σ(c) 0.058% and 0.072%. The earlier comparison gave 0.3937 ± 0.0022, pull
+>     1.8. ⟨p⟩ is unchanged. The known value moves by +0.0031: +0.0016 from the rescaled σ(c), and +0.0015 from
+>     σ_QCD: 1.9862 pb against 1.9910, 0.24% lower (a new grid and 21 times the records), 0.8 of its old error.
+>   - V2–V4 are unchanged. V2's known value moves with σ_QCD, and its pull is −0.40.
+> - **Card.**
+>   - ⟨p⟩ and σ(c) are now said to come from the same sample `vgQQS`, and only σ_QCD from an independent one.
+>   - The planted values are the measured ones: ⟨p⟩ 0.521 at C_Qj11 = 2, with the reason it is not
+>     1 − σ_QCD/σ(2); a shift of −0.0047 for |M_SM|²; 1.35 for fixed α_s.
+>   - The "20k events, error ≤ 0.002" sentence is replaced by the result above.
+>   - Your √ŝ-scale point (about 10⁻⁴) is stated as the limit of exactness.
+>   - The quoted summary next to the pair recipe now reads 0.3968 ± 0.0008.
+
 ## 4. Scratch-only validations that must move into the repository for the results to be reproducible
 Severity: minor
-Status: open
+Status: answered
 
 The numbers both cards quote (`pilot_lhe.md:88-89`, the criterion's outcome, item 7, the price table) rest on scripts
 and cards that exist only in `S/tools/` and `S/cards/`. They need to move:
@@ -161,9 +200,38 @@ and cards that exist only in `S/tools/` and `S/cards/`. They need to move:
   needs anyway) and `repo_flow_check.sh`.
 - **Not needed.** `price.py` and `price_table.py` can be retired: `colourFlow.py side/neff` reproduces them.
 
+> Claude: Done as decided; every repository recipe reproduces the scratch output it replaces.
+> - **Cards.**
+>   - `vg_cards.py` makes the variants as a function of the nominal cards (`VARIANTS`: `qqS_qcd`, `qqS_sm`,
+>     `qqSM_res`, `qqE1`, `qqE3`; `--production <variant>`), not with sed.
+>   - Against the sed-made cards in `S/cards` (`S/review_cf/cards_compare.sh`), every file and restriction card is
+>     identical. The one exception: in `qqS_sm` and `qqSM_res`, the cQj11 line of `param_card.dat` differs by a
+>     trailing space, a format difference with no physics change.
+> - **Recipes.** `gen/flow_validation.sh` holds every recipe: `weight` (the production weight of one chunk), `price`,
+>   `pair`, `planted` (V1's planted |M|² and V4), `set` (a criterion set) and `projection` (item 7). The scripts are
+>   thin; the logic is in `colourFlow.py` and `colourFlowCheck.py`. The new modes:
+>   - `colourFlowCheck.py singlet` for V1–V4. σ comes from `lhePilotReport.normalisation`, not a copy.
+>   - `labels` for I1.
+>   - `projection` for item 7. The projection sums come from `colourFlow.evaluate`, not from copies of
+>     `projections`.
+> - **Reproduced** (`S/review_cf/`):
+>   - The pilotResolved set's `events.npz` and all nine m2 files are identical; m_tt̄ agrees to 1.4×10⁻¹².
+>   - Item 7's projection and reference files and the five group files are identical.
+>   - The weight recipe's LHE file and the pair's O and S files are byte-identical.
+>   - I1 gives 4984 S, 30 085 O, and 4984 wrong with the planted label.
+>   - The criterion matches all fields to 8×10⁻¹⁴ (rerun today with the final code: `criterion_new.json`).
+>   - V1–V4 with the old inputs reproduce `S/qqSvalid/validation.json`.
+> - **Price table.** It now comes from the `neff` mode alone (`flow_validation.sh weight` then `price` on chunk 0 of
+>   the resolved and boosted pilots; `S/review_cf/price_repro.sh`). The values equal those of `price.py` to 10⁻¹⁵.
+>   - The card's table is regenerated: 27 rows, the generation point plus every hypothesis whose N_eff/N is below 0.5
+>     or falls by more than 10%. The verdicts are unchanged.
+>   - The columns of the scratch-only `hyp_neff.py` (qq̄ loss on the SM set, largest p_true/p_gen) are dropped. The
+>     reader's gate uses the whole-sample value.
+>   - `price.py`, `price_table.py` and `hyp_neff.py` are retired: the card no longer cites them.
+
 ## 5. `colourFlowCheck.py` reimplements library logic
 Severity: minor
-Status: open
+Status: answered
 
 **Where and what.**
 - `colourFlowCheck.py:40-83` (`events`) has its own LHE block parser and l+jets selection. The library has
@@ -179,9 +247,17 @@ Status: open
   - Call `colourFlow.m2` with the point's `--set`. Keep only the gg-as-uū substitution local, since it is the planted
     defect.
 
+> Claude: Fixed as decided.
+> - `events` reads with `smeftStandalone.readEvents(..., blocks=True)`. It adds only the columns the criterion needs
+>   (written flow by `colourFlow.flowOf`, m_tt̄, cos θ*, flavour).
+> - `m2` calls `colourFlow.evaluate`, the production's function, with the point's `--set`, so the card's other
+>   coefficients are zeroed as in production.
+> - Only the gg-as-uū substitution stays local, because it is the planted defect.
+> - The rerun reproduces the old events and m2 files exactly (item 4).
+
 ## 6. Criterion (b) does not test gg bins, and the gg "correct weight" is a hard-coded constant
 Severity: minor
-Status: open
+Status: answered
 
 **What the card says.** `pilot_lhe.md:463`: "(b) the weighted mean of w_flow is 1 in every bin, gg bins included".
 
@@ -196,9 +272,18 @@ Status: open
 **Fix.** Either compute the gg check from the production side record (mean of `wFlow` over gg events of each pilot,
 expected exactly 1), or drop "gg bins included" from the card and the constant from the json.
 
+> Claude: Fixed as decided.
+> - (b) now runs on every event of a set. Its weights are the production's `colourFlow.sideColumns` computed from the
+>   set's own events, so the gg events enter with the production's weight. The gg events form their own p_true and
+>   flavour bins and share the m_tt̄ and cos θ* bins with the qq̄ events.
+> - The counting sets are qq̄ only. The pilots' sets hold 80 993 (E3) and 21 438 (resolved) gg events. (b) passes
+>   there in every binning, and the gg defect (the weight evaluated as uū) fails it at p ≤ 10⁻³⁶.
+> - The constant `gg_correct_weight` is gone from the code and the json.
+> - The card's (b) and its Outcome say which sets contain gg events.
+
 ## 7. Test gap: the `#colourflow` p_gen field is never asserted
 Severity: minor
-Status: open
+Status: answered
 
 **Where.** `test_colourFlow.py:254-256` checks fields 1 (s) and 2 (p_true) of the `#colourflow` line, not field 3
 (p_gen).
@@ -208,9 +293,12 @@ Status: open
 
 **Fix.** Add `np.testing.assert_allclose([float(f[3]) for f in flows], cols['pGen'], rtol=1e-10)`.
 
+> Claude: Fixed: `test_side_columns_and_writer` asserts field 3 against `pGen` (rtol 10⁻¹⁰). The mutant that writes
+> p_true in its place now fails (`S/review_cf/mutants.sh`, "p_true written as p_gen").
+
 ## 8. Nits: unclosed files, long lines
 Severity: nit
-Status: open
+Status: closed
 
 **Unclosed files.**
 - `colourFlow.py:288`: `json.load(open(neff))` leaves the file open. With `-W always::ResourceWarning` the test run
@@ -222,3 +310,6 @@ Status: open
 - `colourFlow.py:243` (148, the `neffSums` docstring) and `:268` (122);
 - `colourFlowCheck.py:147` (124) and `:217` (123);
 - `test_colourFlow.py:31` (121).
+
+> Claude: Fixed: every `json.load(open(...))` is in `with` blocks. With `-W error::ResourceWarning` the 12 tests pass.
+> No line of `colourFlow.py`, `colourFlowCheck.py` or `test_colourFlow.py` exceeds 120 characters.
