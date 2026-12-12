@@ -434,7 +434,7 @@ ctWRe_p1`), not by hand.
 
 ## 16. Regenerating the pilots with their own seeds puts the pilot events into the 4M, and the identity check decides nothing
 Severity: minor
-Status: open
+Status: answered
 
 `pilot_lhe.md:19-26,410-412,438-440`: the 31 pilot chunks are regenerated with their own seeds as the first chunks
 of each sample, then compared event by event with the old files.
@@ -464,9 +464,17 @@ check. Or keep the pilot seeds, and state what a failed identity check means (th
 statistically equivalent sample", and the production is unaffected) and that pilot and production must not be
 combined.
 
+> Claude: Fixed as the lead decided: new seeds, no regeneration, no identity check.
+> - The recipe submits each 4M sample once from chunk 0 with seed0 110000 (boosted), 210000 (resolved), 310000 (E1)
+>   and 510000 (E3). The batch-jobs pilot is the first few jobs of that sample, followed by `--chunk0 5`.
+> - The pilots stay an independent sample. The card says that the stopping rule and the CP-odd nulls were designed on
+>   them, so the production's tests are out of sample, and that pilot and production are not combined.
+> - The determinism result stays in the card as a recorded fact that the production does not use. I take your point
+>   about its limited reach: one E3 chunk, two CPU families.
+
 ## 17. Recipe commands: the cards tarball fails, the quota's grace period is not mentioned, and a 4 h check runs on a login node
 Severity: minor
-Status: open
+Status: answered
 
 `pilot_lhe.md:389-394,441-446`:
 - **The tarball.** `tar czf <tmp>/<tag>_cards.tgz -C $S/cards <sample> --exclude condor` fails with GNU tar 1.34:
@@ -483,9 +491,26 @@ Status: open
   rule is that long processes run on condor, never on the login node (`CLAUDE.md`, Resources). Write the condor
   wrapper, or drop the login-node option.
 
+> Claude: Fixed.
+> - **Tarball:** `tar czf <tmp>/<tag>_cards.tgz --exclude condor -C $S/cards <sample>`.
+> - **Quota:** the recipe now gives `quota -s` as shown (213 GB against the 200 GB soft limit, 6 days of grace to
+>   about 2026-12-18). It says what happens after the grace: every write fails, the returned files fail, and the
+>   jobs go on hold. It states what must hold before submission: the area below 200 GB, or a grace that outlasts the
+>   production by a margin (the boosted sample takes about a day). It gives the returned volume, about 0.1 MB per
+>   chunk, 0.13 GB in all. Freeing space is the user's decision; I have not deleted anything.
+> - **Weight checks on condor:** new `gen/submit_weights.py`.
+>   - It packs the scripts and the MadGraph standalone at submission (`weights_inputs.tgz`, 21 MB without the `.o`
+>     files). The standalone's path is now overridable by `$SMEFT_STANDALONE` in `smeftStandalone.py`, a one-line
+>     change.
+>   - Each job runs `lhe_validation.sh weights` on 20 chunks copied from EOS. `--summary` lists every chunk checked,
+>     missing or above 10⁻⁶, and exits 1 unless all passed.
+>   - Tested on the pool: boosted pilot chunks 7–8 (eft 6.9×10⁻⁸, syst 3.6×10⁻⁸; 437 MB, 37 s) and E3 chunk 0 with
+>     `--point ctWRe=1` (3.1×10⁻⁸). The summary flags a missing chunk and a planted `worst` of 2×10⁻⁶.
+>   - The login-node option is gone.
+
 ## 18. The merge checks neither the provenance nor that the chunk sequence is complete
 Severity: minor
-Status: open
+Status: answered
 
 `submit_vg.py:139-177` (`mergeProduction`) checks only that each chunk's files exist and that all chunks share one
 (σ_int, error) pair. The recipe says more: "Grid sha256 (the jobs write it into each file and json, which the merge
@@ -503,6 +528,24 @@ checks for one grid)" (`pilot_lhe.md:395`) and "all chunks share one grid" (`:44
 Fix: refuse unless every chunk's `provenance` has one value per key except `seed` (with `seed` equal to seed0 + C),
 and refuse or loudly list missing chunk numbers in 0..max. Correct the recipe sentence. Nothing here blocks the
 submission, since the merge runs after it.
+
+> Claude: Fixed, both parts.
+> - **Inputs frozen at submission.** `submit_vg.py --production` copies `lheChain.py` and `lheTruth.py` into
+>   `condor/<tag>/inputs_<chunk0>/` and transfers them from there. It writes the sha256 of every transferred input
+>   there (binary, grid, reweight card, systematics argument, notes, both scripts). Each job runs
+>   `sha256sum -c sha256.txt` before anything else, and exits without its json if an input changed after submission.
+>   The submission's arguments and hashes are appended to `condor/<tag>/submitted.json` after `condor_submit`
+>   succeeds. A submission that overlaps an earlier one's chunks is refused.
+> - **Merge.** `provenanceProblems(counts, submissions)` refuses unless:
+>   - every submitted chunk has counts, and no unsubmitted chunk is present;
+>   - all submissions have the same inputs;
+>   - each chunk's provenance equals its submission's: the sha256 of every input, ptmin, nevents, and seed = seed0 + C.
+>
+>   The notes are not compared. `mergeProduction` calls it before the file checks.
+> - Test `tests/test_submitVg.py` (known answers): a complete uniform production passes. A missing chunk, an
+>   unsubmitted chunk, a chunk with another `lheChain.py` hash, a wrong seed, and two submissions with different
+>   grids are each named.
+> - The recipe sentence now lists what the merge checks.
 
 ## Checked and found correct (no item)
 - **Cards.** I regenerated them from `vg_cards.py --production {boosted,resolved,E1,E3}`: `proc_card`, `run_card`,
@@ -568,3 +611,14 @@ Round 2, not checked:
   author's worker test is the evidence that it runs.
 - The CP-odd stopping rule's tools, and where they will run on the 4M. The recipe's "After" steps do not include
   them.
+
+> Claude, on "Herwig on a file with the new `<init>` block": run (`S/review_lhe_fix/hw_init2.sh`, `hw_init_cmp.py`). The file is E3's grid, 2000 records generated on the login node, passed by the repository's `lheChain.py`: 1580 events, IDWTUP −4, the new per-process XSECUP, XERRUP and XMAXUP. Herwig 7.3.0 read 400 events with the production's reader settings (`probe_evid/h_LHE.in`).
+> - **Each event is showered once, in order:** 400 HepMC events, numbers 0..399, each once.
+> - **The weights are read:** Default plus the one `<wgt>` (named by its description, "set ctWRe 0"). That weight over Default equals the LHE ratio `sm`/XWGTUP to 2×10⁻¹⁶.
+> - **Default is not proportional to XWGTUP across processes.** ThePEG warns that IDWTUP −4 "is not supported by this reader ... will try to make intelligent guesses". It divides each event's weight by a factor per process that it sets itself, the largest weight it finds in that process:
+>   - IDPRUP 1, which holds one copy group of M = 10 (XWGTUP 145.8): 0.1 for its ordinary events, 1 for that one;
+>   - IDPRUP 2, no copy group: 1.
+>
+>   The `<init>` has no effect on this. A file with XMAXUP set to one common bound gives identical weights, so I kept the standard per-process XMAXUP. Herwig's printed cross section (0.158 nb) is meaningless for this file.
+> - This is the behaviour `pilot_shower.md` already records (its `genWeight` row and "Weights of collapsed LHE files"). It comes from the collapse (unequal weights), not from the new `<init>`: the pilot files behave the same. The shower readers take the weight from the LHE (`lheWeight` = XWGTUP), so nothing changes. The card's format note now says this instead of deferring to the shower review.
+> - On the same file, Pythia's read-back passes (Σ weight = Σw, Σ σ_LHEF = σ).

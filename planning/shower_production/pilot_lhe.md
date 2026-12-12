@@ -16,24 +16,26 @@ Paths: `S` = `/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_lhe`, `EOS` =
   - the json is named only after a checksum-verified copy;
   - the provenance (sha256 of grid, cards, binary and pass scripts; vibegraph's version) is in every file header and
     json.
-- **The pilot chunks are regenerated, not reused.** Their `<totfact>` carries the multiplicity and their `<init>` is
-  vibegraph's. vibegraph's raw output was never kept (the job deletes it), so they cannot be passed again.
-  - The recipe regenerates them as the first chunks of each production sample, with the same seeds and grids, under
-    new names.
-  - vibegraph is deterministic for a seed and grid [M]: E3 chunk 0's seed and grid, 2000 records regenerated and
-    passed again, give the first 1580 written events of `vgE3_0` identical in every particle line, weight and id
-    (`lheChain.py --same`). A worker-node job with the final job script gives the same 1580 events, and writes E3's
-    width note into the header (`S/review_lhe_fix/t3_check.sh`).
-  - The old pilot files stay on EOS until the user decides:
+- **The pilots stay an independent sample; the production starts afresh** (the lead's decision after the review's
+  item 16).
+  - The 4M samples use new seeds from chunk 0: boosted 110000, resolved 210000, E1 310000, E3 510000, plus C.
+  - The pilot files keep their pilot format: `<totfact>` × M, vibegraph's `<init>`. They stay on EOS until the user
+    decides:
     - boosted `vgBoosted` 0–24 (100 500 events);
     - resolved `vgResolved` 0–1 (24 920 and 24 922);
     - E1 `vgE1` 0–1 (97 854), E3 `vgE3` 0–1 (97 292).
-
-    The numbers below come from them; regeneration does not change the events.
+  - The numbers below come from them. The stopping rule and the CP-odd nulls were designed on them, so the
+    production's tests are out of sample.
+  - **Pilot and production are not combined.** They are separate draws of the same grids, and their files and event
+    ids are distinct (the tags differ).
+  - vibegraph is deterministic for a seed and grid [M]. E3 chunk 0's seed and grid were regenerated with 2000
+    records and passed again, on the login node and on a worker with the final job script. Both runs give the first
+    1580 written events of `vgE3_0` identical in every particle line, weight and id (`lheChain.py --same`,
+    `S/review_lhe_fix/t3_check.sh`). This is not needed by the production and is recorded only as a fact.
   - Six of them went through two passes: boosted 0, resolved 0, E1 0–1 and E3 0–1. The collapse then ran on the
     already filtered file. `S/tools/fix_repass.py` restored the counts of the first pass (`records_in`, `groups_in`,
     `sigma_pb`) and mapped `genIndex` to vibegraph's output. Their json carries `collapsed_from_pass`. Their content
-    was checked against the collapse rules (the review's "Checked" list). They are among the regenerated chunks.
+    was checked against the collapse rules (the review's "Checked" list).
   - The qq̄ colour-singlet pair `vgQQS` O/S 0–45 (403 499 events each, with `vgQQSO_<C>_flow.npz`) is a validation
     sample, not a production sample. It keeps its files.
 - **Boosted pilot** [M] (`S/physics/boosted_summary.json`, 25 chunks):
@@ -536,42 +538,64 @@ The lead asked to settle the excess of the observation above on every vibegraph 
   - MadGraph + MadSpin (1.5M events): 7.9/12.
   - Boosted 21.8/12, resolved 20.3/12, inclusive 12.0/12, as before (with copies merged now).
 
-### Production recipe (revised 2026-12-12 after the code review; the lead submits)
-Code: `analysis/studies/vpol/gen/submit_vg.py` (jobs), `gen/lhe_validation.sh` (checks), `lhePilotReport.py`
-(normalisation, read-back).
+### Production recipe (revised 2026-12-12 after both rounds of the code review; the lead submits)
+Code (all under `analysis/studies/vpol/`):
+- `gen/submit_vg.py`: the generation jobs and the merge;
+- `gen/submit_weights.py`: the per-chunk weight checks on condor;
+- `lhePilotReport.py`: the read-back.
 
-**Before.**
-- A grid proxy with at least 72 h left (`voms-proxy-init -voms cms -valid 192:00`); `--proxy-hours` checks it.
-- `eosquota -g lpcpfnano` (96.2% used, 13 TB free on 2026-12-12) and `quota -s` (`/uscms_data` 213 of 220 GB).
-  Only the json, ids and log of each chunk come back there, 0.1 MB per chunk.
-- The cards and grid of each sample are copied to EOS next to its files, once:
-  `tar czf <tmp>/<tag>_cards.tgz -C $S/cards <sample> --exclude condor`, then `xrdcp -s --posc <tmp>/<tag>_cards.tgz
-  $EOS/<tag>/`.
-- Grid sha256 (the jobs write it into each file and json, which the merge checks for one grid):
+`$S` and `$EOS` as at the top of this card. Run from `analysis/studies/vpol/gen` with the system python3, except
+where the LCG view is named.
 
-  | Sample | Grid sha256 |
-  |---|---|
-  | boosted | `70bb885dcb1355302984490c47dfbc631dfbefbb4f8013edc0df06f68c5e9195` |
-  | resolved | `fbaa8237136c86630a40281f42af7a5363fc9f3a7603fd9da661861b90ace9f2` |
-  | E1 | `1acd8002cbd65e439492812e760814a098b173cc588aa06dd5cfb66fffdce1ad` |
-  | E3 | `c08daaebcf1711e980a5104a137da632d72bfce0d610fc6e54b47ff70c336ba4` |
+**Before submission.**
+- A grid proxy with at least 72 h left: `voms-proxy-init -voms cms -valid 192:00`. `--proxy-hours` checks it.
+- **`/uscms_data` must stay writable to the end of the production.**
+  - The jobs return their json, ids and log there, about 0.1 MB per chunk: 0.13 GB for the 1321 chunks.
+  - On 2026-12-12 `quota -s` shows 213 GB against the 200 GB soft limit, with 6 days of grace (to about
+    2026-12-18). After the grace every write fails, so the returned files fail and the jobs go on hold.
+  - So before submission the area must be below 200 GB, or the grace must outlast the production by a margin. The
+    boosted sample's 995 jobs take about a day on the pool. Deleting data is the user's decision.
+- `eosquota -g lpcpfnano`: 96.2% used, 13 TB free on 2026-12-12. The production writes about 32 GB.
+- The cards and grid of each sample go to EOS next to its files, once:
 
-- The binary: vibegraph 762c7ed (`vpolgen/tools/bin/vibegraph`, sha256 `323decd801a3a27d…`).
-- The weight checks' standalone: `vpolgen/standalone/TTsemi_smeftsim` (MadGraph 3.6.4 `output standalone` of the
-  production process; `lib/libmatrix.a` sha256 `5d475ec0793c3b49…`). Its reference card is in the repository
-  (`gen/cards/smeft_base_card.dat`).
+  ```
+  tar czf <tmp>/<tag>_cards.tgz --exclude condor -C $S/cards <sample>
+  xrdcp -s --posc <tmp>/<tag>_cards.tgz $EOS/<tag>/        # LCG view
+  ```
 
-**Submission** (from `analysis/studies/vpol/gen`, system python3).
-- Chunk C uses seed seed0 + C. The seeds are the pilots', so chunks 0–24, 0–1, 0–1, 0–1 reproduce the pilot events.
-- First submit the regenerated pilot chunks as the pilot batch (`--jobs 25`, 2, 2, 2). Check them (step 1 below).
-  Then submit the rest with `--chunk0` 25, 2, 2, 2 and the remaining job counts.
+- The inputs:
+  - grids, by sha256:
+
+    | Sample | Grid sha256 |
+    |---|---|
+    | boosted | `70bb885dcb1355302984490c47dfbc631dfbefbb4f8013edc0df06f68c5e9195` |
+    | resolved | `fbaa8237136c86630a40281f42af7a5363fc9f3a7603fd9da661861b90ace9f2` |
+    | E1 | `1acd8002cbd65e439492812e760814a098b173cc588aa06dd5cfb66fffdce1ad` |
+    | E3 | `c08daaebcf1711e980a5104a137da632d72bfce0d610fc6e54b47ff70c336ba4` |
+
+  - the binary: vibegraph 0.4.0 (762c7ed), `vpolgen/tools/bin/vibegraph`, sha256 `323decd801a3a27d…`;
+  - the weight checks' standalone: `vpolgen/standalone/TTsemi_smeftsim` (MadGraph 3.6.4 `output standalone` of the
+    production process; `lib/libmatrix.a` sha256 `5d475ec0793c3b49…`), with its reference card in the repository
+    (`gen/cards/smeft_base_card.dat`).
+- **The inputs are frozen at submission.**
+  - `submit_vg.py` copies `lheChain.py` and `lheTruth.py` into `<cards>/condor/<tag>/inputs_<chunk0>/`. It writes
+    there the sha256 of every input (binary, grid, reweight card, systematics argument, notes, both scripts), and
+    each job verifies them before it starts. An edit of the worktree, the grid or the binary during the production
+    therefore cannot change later chunks: a job whose inputs differ exits and goes on hold.
+  - The submission's arguments and hashes are appended to `<cards>/condor/<tag>/submitted.json`.
+
+**Submission: one per sample, new seeds, chunks from 0.**
 
 ```
-python3 submit_vg.py $S/cards/boosted  vgBoostedP  --production --jobs 995 --nevents 5000  --seed0 100000 --ptmin 180  --outdir $EOS/vgBoostedP  --memory 1000
-python3 submit_vg.py $S/cards/resolved vgResolvedP --production --jobs 161 --nevents 25000 --seed0 200000 --ptmin none --outdir $EOS/vgResolvedP --memory 1000
-python3 submit_vg.py $S/cards/E1       vgE1P       --production --jobs 82  --nevents 60000 --seed0 300000 --ptmin 180  --outdir $EOS/vgE1P       --memory 200
-python3 submit_vg.py $S/cards/E3       vgE3P       --production --jobs 83  --nevents 60000 --seed0 500000 --ptmin 180  --outdir $EOS/vgE3P       --memory 200
+python3 submit_vg.py $S/cards/boosted  vgBoostedP  --production --jobs 995 --nevents 5000  --seed0 110000 --ptmin 180  --outdir $EOS/vgBoostedP  --memory 1000
+python3 submit_vg.py $S/cards/resolved vgResolvedP --production --jobs 161 --nevents 25000 --seed0 210000 --ptmin none --outdir $EOS/vgResolvedP --memory 1000
+python3 submit_vg.py $S/cards/E1       vgE1P       --production --jobs 82  --nevents 60000 --seed0 310000 --ptmin 180  --outdir $EOS/vgE1P       --memory 200
+python3 submit_vg.py $S/cards/E3       vgE3P       --production --jobs 83  --nevents 60000 --seed0 510000 --ptmin 180  --outdir $EOS/vgE3P       --memory 200
 ```
+
+- Batch-jobs pilot: a sample may first be submitted with a few jobs (`--jobs 5`), its outputs inspected (counts,
+  log, the files on EOS, one read-back), and then the rest with `--chunk0 5 --jobs <N − 5>`. `submitted.json` then
+  holds both submissions, and the merge checks that they have the same inputs.
 
 | Sample | Events per job | Jobs (4M) | CPU-h | On EOS (LHE + records) |
 |---|---|---|---|---|
@@ -582,29 +606,45 @@ python3 submit_vg.py $S/cards/E3       vgE3P       --production --jobs 83  --nev
 
 - The memory requests follow the measured peaks: 735 MB (boosted, resolved; lheTruth) and 118 MB (E1, E3).
 - Every jdl excludes node cmswn2269.
-- The total, about 1650–1850 CPU-h, exceeds the plan's production budget (resolved 240 alone; regeneration of the
-  pilots about 41 CPU-h): the lead's or the user's decision.
-- The job refuses to start when either output file of its chunk is already on EOS. `submit_vg.py` refuses chunks
-  that have counts or a log in the logs directory. A failed job goes on hold without its json.
-- Recovery of a failed chunk: check its files on EOS (deletion is the user's decision); remove its local log and ids;
-  resubmit it with `--chunk0 C --jobs 1`.
+- The total, about 1650–1850 CPU-h, exceeds the plan's production budget (resolved 240 alone): the lead's or the
+  user's decision.
+- Guards:
+  - the job refuses to start when either output file of its chunk is already on EOS;
+  - `submit_vg.py` refuses chunks that have counts or a log in the logs directory, or that overlap an earlier
+    submission;
+  - a failed job goes on hold without its json.
+- Recovery of a failed chunk:
+  - check its files on EOS (deletion is the user's decision);
+  - remove its local log and ids;
+  - release the held job (`condor_release`); it keeps its submission's frozen inputs. A new submission of the same
+    chunk is refused as an overlap.
 
-**After** (each check names its tool; LCG view).
-1. Identity of the regenerated pilot chunks with the old files, every event:
-   `gen/lhe_validation.sh same $EOS/vgBoostedP/vgBoostedP_<C>.lhe.gz $EOS/vgBoosted/vgBoosted_<C>.lhe.gz` (local
-   copies), for boosted 0–24, resolved 0–1, E1 0–1 and E3 0–1.
-2. Plan 4.5's per-chunk weight checks:
-   `gen/lhe_validation.sh weights $EOS/<tag> <tag> $S/cards/<sample>/reweight_card.dat 0 <last> <tag>_weights.jsonl`
-   - add `--point ctGRe=1` (E1) or `--point ctWRe=1` (E3);
-   - each chunk runs `eft --n 5` and, for the nominal samples, `syst --n 5`; each line's `worst` must be ≤ 10⁻⁶;
-   - cost: about 10 s of CPU per chunk plus the copy, about 4 h for the 1321 chunks. The lead chooses: run it
-     per sample under `nice` on a login node, or as a condor job (not written).
-3. Normalisation: `python3 submit_vg.py $S/cards/<sample> <tag> --merge --production --outdir $EOS/<tag>` (LCG view).
-   It checks that every chunk's two files are on EOS, the LHE file with its logged size, and that all chunks share
-   one grid. It writes `<tag>_lhe.json` (σ, the integration σ and its error, N_eff) to EOS. The records stay per
-   chunk.
-4. Read-back: `python3 lhePilotReport.py readback <one chunk .lhe.gz> <its json>`. Pythia reads every event; the
-   weights sum to Σw and the `<init>` cross sections to σ.
+**After** (each check names its tool).
+1. Plan 4.5's per-chunk weight checks, on condor, 20 chunks per job:
+
+   ```
+   python3 submit_weights.py $S/weights/vgBoostedP  $EOS/vgBoostedP  vgBoostedP  $S/cards/boosted/reweight_card.dat  0 994
+   python3 submit_weights.py $S/weights/vgResolvedP $EOS/vgResolvedP vgResolvedP $S/cards/resolved/reweight_card.dat 0 160
+   python3 submit_weights.py $S/weights/vgE1P       $EOS/vgE1P       vgE1P       $S/cards/E1/reweight_card.dat       0 81 --point ctGRe=1
+   python3 submit_weights.py $S/weights/vgE3P       $EOS/vgE3P       vgE3P       $S/cards/E3/reweight_card.dat       0 82 --point ctWRe=1
+   python3 submit_weights.py $S/weights/<tag> --summary <tag> 0 <last> [--point ...]   # exits 1 unless every chunk passed
+   ```
+
+   - Each chunk runs `eft --n 5` and, for the nominal samples, `syst --n 5`. Every `worst` must be ≤ 10⁻⁶.
+   - Cost: about 10 s of CPU per chunk plus the copy, about 4 CPU-h in all (67 jobs).
+   - The scripts and the standalone are packed at submission (`weights_inputs.tgz`).
+2. Normalisation: `python3 submit_vg.py $S/cards/<sample> <tag> --merge --production --outdir $EOS/<tag>` (LCG
+   view). It refuses unless:
+   - every submitted chunk has its counts;
+   - no chunk outside the submissions is present;
+   - every chunk's provenance equals its submission's: the sha256 of all inputs, ptmin, nevents, and seed = seed0 + C;
+   - both of every chunk's files are on EOS, the LHE file at its logged size.
+
+   It writes `<tag>_lhe.json` (σ, the integration σ and its error, N_eff) to EOS. The records stay per chunk.
+3. Read-back: `python3 lhePilotReport.py readback <one chunk .lhe.gz> <its json>` (LCG view). Pythia reads every
+   event; the weights sum to Σw and the `<init>` cross sections to σ.
+4. The stopping rule on the 4M nominals (`cpoddNull.py --events/--rule/--cross`, `singleW.py`) reads the records,
+   which stay on EOS. A condor wrapper for it is not written yet.
 
 Flow weight (after the code review): steps 1–4 of the card ("production steps"), writing new files next to the
 existing ones. Cost: 0.03 CPU-h per 4M sample for the generation-point weight and about 1.5 CPU-h for the 86 p_true(h).
@@ -708,7 +748,10 @@ The pass writes, in every event it keeps, two lines directly after the last part
   vibegraph's unfiltered output; `group` = `index` and `copy` = 1 kept for compatibility).
 - The shower writers should take the event weight from XWGTUP (Pythia: the LHEF event weight; Herwig with
   `WeightOption VarNegWeight`). Pythia's event weight equals XWGTUP on the collapsed files: the read-back sums them
-  to Σw. Herwig's treatment of weights above XMAXUP belongs to the shower review.
+  to Σw. Herwig 7.3 (IDWTUP −4 "not supported ... intelligent guesses") showers every event once and divides its
+  weight by the largest weight it finds in each process, so its Default weight is not proportional to XWGTUP across
+  processes whatever XMAXUP says (tested on a passed E3 file of 1580 events, 400 showered, with per-process and with
+  common XMAXUP; its `<wgt>` ratios equal the LHE ratios to 2×10⁻¹⁶). Hence the shower readers' `lheWeight`.
 
 ## Method card (design check closed 2026-12-11, all 7 items): the colour-singlet cross-check sample
 User decisions (2026-12-11, relayed by the lead): E2 is dropped as a 4M tier-1 sample; in its place a small qq̄

@@ -15,8 +15,8 @@ the per-event vector v of the measured estimators, of its LO with the b mass and
 product of v - LO), each weighted by the event weight 'weight', and n2, sy2, syy2
 (the same with the squared weight, for the error); v is (theta of the W+, theta of the W-) and in the top frame also
 (P_3..P_8 of the W+, of the W-); frame 'role' is the top frame ordered by role (the hadronic W, the leptonic W, then
-their Legendre moments); and '<sample>|dupkey' a hash of each event's top momenta for the duplicate check. The report prints all samples and
-each group of sample names; with --witness (per-sample sums of wwState.py --sums) also the witness statistics with
+their Legendre moments); and '<sample>|dupkey' a hash of each event's top momenta for the duplicate check. The
+report prints all samples and each group of sample names; with --witness (per-sample sums of wwState.py --sums) also the witness statistics with
 their per-sample scatter.
 """
 import argparse

@@ -5,7 +5,8 @@ the prototype of planning/shower_production/answers_hardprocess.md section 6, wh
 weights to 6e-8). The standalone must run with the top width at (near) zero: it keeps the width of space-like top
 propagators, which MadEvent and vibegraph zero (1.2e-3 at the physical width).
 
-Environment: LCG_109 view (the standalone's Python modules are built for its Python). Usage:
+Environment: LCG_109 view (the standalone's Python modules are built for its Python); the standalone's directory is
+$SMEFT_STANDALONE if set (a copy on a batch node), else the one on /uscms_data. Usage:
     python3 smeftStandalone.py <lhe> <reweight card> <out.npz> [--n N] [--every K] [--point c=v,...] [--wt WT]
         [--standalone DIR] [--basecard CARD]
 Writes <out.npz>: 'ids' (hypotheses), 'ratio' (events x hypotheses: |M(hyp)|^2 / |M(base)|^2, the base point being
@@ -22,7 +23,7 @@ import time
 
 import numpy as np
 
-STANDALONE = '/uscms_data/d3/srothman/vpolgen/standalone/TTsemi_smeftsim'
+STANDALONE = os.environ.get('SMEFT_STANDALONE', '/uscms_data/d3/srothman/vpolgen/standalone/TTsemi_smeftsim')
 BASECARD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gen', 'cards', 'smeft_base_card.dat')
 COEF = re.compile(r'^(\s+\d+\s+)(\S+)(\s+#\s*(c\w+))')
 WGT = re.compile(r"<wgt id=['\"]([^'\"]+)['\"]>\s*(\S+)\s*</wgt>")
