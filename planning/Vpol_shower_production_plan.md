@@ -105,11 +105,12 @@ is read. Tier **3**: not run unless tiers 1 and 2 call for a spot check.
 | P7, P8 | CP5 up, down | R | the CMS underlying-event variation of the tune (MPI and reconnection range) |
 | H0 | Herwig 7.3.0, angular-ordered shower, default tune | R | alternative shower and cluster hadronisation |
 | H1 | Herwig dipole shower with its tune (`Dipole_AutoTunes_gss`) | R | second Herwig shower (its tune is a hybrid: 7.2 dipole tune on 7.3 clusters) |
-| E1 | generated at C_tG = 1, nominal shower | P | colour flow in gg, which weights cannot carry |
-| E2 | small cross-check, not a 4M sample: 400k qq̄ events at cQj11 = 1, each showered twice, with the colour flow as generated and with the singlet flow assigned by our own rule | P | vibegraph (like MadGraph, being confirmed) gives contact diagrams no colour flow, so a sample generated at the point carries the QCD flow; the pair measures the effect of the flow alone; both sides are showered with the same seed, reset at every event from the event id, so events with an unchanged flow are identical (user, 2026-12-11; method card and design check before code, `shower_production/pilot_lhe.md`) |
+| E1 | generated at C_tG = 1, nominal shower | P | colour flow in gg, which weights cannot carry. It measures the change of the flow within MadGraph's rule for choosing it (which vibegraph follows); the shift depends on that rule by about 25% (0.015 against 0.019 in the most backward bin under the leading-colour rule) |
+| E2 | small cross-check, not a 4M sample: 400k qq̄ events at cQj11 = 1, each showered twice with the same per-event seed, once with every event in the octet flow and once with every event in the singlet flow, both written by our own pass | P | vibegraph and MadGraph (measured in both) give contact diagrams no colour flow, so a sample generated at the point carries the QCD flow. The pair gives the effect of the flow alone; the sample at any coefficient value follows by choosing per event with the singlet probability p = 1 − |M_QCD|²/|M|². It resolves effects above about 0.03 in ρ₀₀ of qq̄ events (user, 2026-12-11; method card and design check `reviews/20261211-colour-singlet-crosscheck.md` before code) |
 | E3 | generated at C_tW = 1, nominal shower | P | top width and line shape |
 
-E1–E3 (user, 2026-12-11) are cross-checks of the reweighting, compared with P0 reweighted to the same point.
+E1 and E3 (user, 2026-12-11) are cross-checks of the reweighting, compared with P0 reweighted to the same point;
+E2 is the paired flow test described in its row.
 Their sharp content is the hard-process comparison of pilot 5.5 (rate, colour-flow fractions, line shape). At
 shower level they are separate events, so the comparison is unpaired (σ of a ρ₀₀ difference about 0.006 at 4M):
 a null result there bounds an effect only at about 0.012, which excludes gross failures and not the effects of
@@ -298,6 +299,8 @@ tests of a new estimator, correlators at angles below about 10⁻³).
   full-model standalone ratio at the generation point equals 1 within 10⁻⁶, event by event (how the restriction
   was validated for C_tG), and the required differences of pilot 5.5. Planted defects: a grid without the EFT
   diagrams; the coefficient at 0.5.
+  The colour-singlet pair (E2): the validations V1–V5 of its method card (`shower_production/pilot_lhe.md`), each
+  with its planted defect.
   Shower weights: a weight with N_eff/N below 0.1 is declared unusable.
 - **Repeated records.** vibegraph writes overweight events as copies (0.1–1.5% of records; N_eff/N 0.81 on the
   first E2 chunk, with one group of 59). The LHE pass collapses each group into one record with its weight
@@ -357,7 +360,7 @@ Local runs or a few condor jobs each. The writer and format get a design check b
    each, in which the predicted differences are required and nothing else is allowed: the cross section of each
    E sample equals the nominal's mean weight at that point times the width factor (0.7724 ± 0.0023 against
    0.7734 in the test at C_tG = 1; an SM sample fails by 23%); E1 shows the colour-flow shift of 0.017 in the
-   outer cos θ* bins (about 7σ); E2 has the singlet flow in about 10% of its qq̄ events (SM: 0.5%); E3 moves ρ₀₀
+   outer cos θ* bins (about 7σ); E3 moves ρ₀₀
    by about +0.064 (linear +0.061 and the quadratic term), has the narrower top line shape of Γ_t = 1.114 GeV
    against 1.32 in the reweighted nominal (a required difference: the reason E3 exists), and its rate carries
    the width factor (1.32/1.114)² = 1.404; ρ, m_tt̄ and pT(t) otherwise agree with the reweighted nominal. Planted defects: a grid
@@ -379,8 +382,8 @@ scaled by the measured factor 3.6).
 | records of step 1 | 11 | 310 | 0.12 TB |
 | boosted step 1, pilots included | 11 | 3 200–4 100 | 0.35 TB |
 | resolved category, tier 1 at 4M inclusive (no generation cut, no W filter), LHE (240) and records included | 11 | 2 450–2 800 | 0.35 TB |
-| dedicated EFT samples E1–E3, 4M each, boosted: generation 165–300 each, nominal shower and records 60 each | 3 | 700–1 100 | 0.1 TB |
-| **step 1 total** | 25 | **6 350–8 000** | **0.8 TB** |
+| dedicated EFT samples E1 and E3, 4M each, boosted (generation to be taken from the pilot; E2's first chunk ran at 0.02 s per event), nominal shower and records 60 each; the E2 pair at 400k (about 15) | 3 | 300–750 | 0.07 TB |
+| **step 1 total** | 25 | **5 950–7 650** | **0.8 TB** |
 | step 2, if to 12M: 8M more, boosted (resolved: 5 000–5 800; the EFT samples are not extended) | 11 | 6 000–7 900 | 0.7 TB |
 | tier 2 at 12M, boosted: 16 Pythia, 2 Vincia, 11 Herwig, 1 Powheg (with [E] 100–200 for hvq and the MadSpin decays with the pre-filter) | 30 | 17 500–29 500 | 2.6 TB |
 
@@ -405,7 +408,7 @@ hard-process cos θ* of each W, which every record holds). Open:
 2. **NLO production**: a tier-2 sample or more; the pilot and its investigation are done (3.2).
 
 Also settled (user, 2026-12-11, after the rewrite for vibegraph): the cost of the vibegraph route (step 1 at
-6 350–8 000 CPU-hours); the three EFT points of E1–E3; the group EOS area for the files ("room for a few TB of
+5 950–7 650 CPU-hours); the three EFT points of E1–E3; the group EOS area for the files ("room for a few TB of
 quantized data"); the Herwig authors' tunes (the 7.3.0 default tune for H0 and the dipole tune for H1; the
 CMS-like CH3 card stays a tier-2 comparison); contact with the Herwig authors is the user's own
 (`shower_production/herwig_bug_note.md`; nothing has been sent).
