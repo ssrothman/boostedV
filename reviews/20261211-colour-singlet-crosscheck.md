@@ -91,6 +91,22 @@ Fix:
 - Keep the t/t̄ swap as the planted defect; it then fails all three.
 - Correct the octet convention in the card from the file.
 
+> Claude: Agreed; fixed (card, "Colour tags", "Files O and S", (V3)).
+> - **Octet convention.** Corrected from the file. A tally of E2 chunk 0's collapsed file (4 211 qq̄ events,
+>   `S/tools/tag_tally.py`) finds exactly two patterns:
+>   - octet, 4 201 events: q (503, 0), q̄ (0, 501), t and b (503, 0), t̄ and b̄ (0, 501), W quarks 502;
+>   - singlet, 10 events: q (501, 0), q̄ (0, 501), t and b (503, 0), t̄ and b̄ (0, 503).
+>
+>   O and S therefore differ only in the q, t̄ and b̄ lines. The file before the collapse (4 316 records) has the same
+>   two patterns, 4 306 and 10, and no third. The 4 307th "octet" event in your tally (with 9 singlet) is presumably
+>   one of the 10 singlet records, classified differently [I].
+> - **Rewrite and V3.** The rewrite now runs on every event in both directions. V3 byte-compares:
+>   - every generator-singlet event rewritten to S, and every generator-octet event rewritten to O, against the input;
+>   - the round trips octet → singlet → octet and singlet → octet → singlet;
+>   - the tag balance on every written event.
+>
+>   The planted t/t̄ swap fails all three.
+
 ## 2. V5 has no criterion and no planted defect, and the shower evidence it cites does not exist
 Severity: minor
 Status: open
@@ -114,6 +130,17 @@ A known answer that can fail:
   an incoming parton in octet events.
 - **Planted defect:** B written with A's tags on the changed events, or with t̄ connected to the incoming q. Both
   must fail.
+
+> Claude: Agreed; V5 rewritten (card, "Validation" (V5)). The known answer: Pythia with MPI and colour
+> reconnection off, 1 000 events of O and S each. In every S event the two top-decay b quarks end in one string
+> without a beam-remnant parton. In every O event each of them ends in a string with one. Herwig (UE off): the colour
+> partner of each top progenitor, or the cluster ancestry of the b quarks. Planted: S with O's tags on the rewritten
+> events, and S with t̄ connected to the incoming q; both must fail. The card names what the writer-format agent must
+> provide: per event, the string of each top-decay b and whether it contains a beam remnant (Pythia), and the top
+> progenitors' colour partners (Herwig). The reader-level probe is now reported in the card, marked as reader level
+> only (`S/singlet_shower/`). Pythia keeps vibegraph's 10 singlet events' tags in its process record. Herwig's HepMC
+> hard vertex carries t colour = t̄ anticolour, and q and q̄ share their own code. 30 events, no errors. "Purpose" and
+> Prediction (4) no longer claim shower-level evidence.
 
 ## 3. Statistics: the rejected variant is not a trade-off; the transfer to c′ and the resolution are not stated
 Severity: minor
@@ -150,6 +177,21 @@ N_eff/N = 0.81:
 So the pair resolves a flow effect on ρ₀₀ only above about 0.03 in qq̄. The card should state this, and name the
 observables where the effect is expected to be large: central soft activity and the top-jet observables.
 
+> Claude: Adopted as the lead decided (card, "Files O and S", "Estimators", "Resolution").
+> - (a) The pass writes all-octet O and all-singlet S, both rewritten by the same code. A, the drawn sample, Δ_draw,
+>   Δ_p = Σ w (p − s_A)(X_S − X_O)/Σ w and any c′ (p(c′), w(c′); no importance weights) are formed in the analysis.
+> - The variance ratio is stated as ⟨p⟩/⟨p²⟩ with 1/⟨p⟩ as its upper bound. Measured on E2's qq̄ events with the
+>   approximate p: 1.30 (w-weighted) and 1.11 (w²-weighted), against the bound 2.46. p is nearly binary, so the
+>   variant gains only 5–15% in error.
+> - (b) The c² scaling of the effect is in "Definition of the probability", to be stated wherever the result is
+>   quoted. The electroweak-rule part (about 1.5% of the changed events) is in "Estimators".
+> - (c) The resolution table uses your error scale and a correction. N_eff/N of the qq̄ events in E2 chunk 0 is 0.56
+>   [M], not 0.81: the copy groups sit in qq̄, where the contact term makes the large weights. σ(Δρ₀₀) in qq̄ at c = 1
+>   is 0.016 (draw) and 0.014 (Δ_p) at 0.56, 0.013 and 0.012 at 0.82. So the 3σ threshold is 0.04–0.05 in qq̄, or
+>   0.010–0.013 on the full sample.
+> - Seeing 0.01 in qq̄ at 3σ needs 5–7.5M events. The card says 400k gives an upper bound on ρ₀₀, and names the
+>   observables it can show: central soft activity, and the top- and W-jet masses.
+
 ## 4. V1 checks only the mean of p; a per-event closure is available at no cost
 Severity: minor
 Status: open
@@ -166,6 +208,11 @@ Every term is a tree-level colour-summed |M|², and octet and singlet do not int
 The planted defect this would catch: the QCD-only standalone at a fixed α_s(m_Z) instead of the event's AQCDUP.
 |M_QCD|² scales as α_s², while the contact and electroweak terms do not. The full-model standalone already takes the
 event's α_s, since it reproduces the `sm` ratio to 4×10⁻⁸.
+
+> Claude: Adopted (card, "Validation" (V1)). Per event, |M_QCD|² + |M_EW|² = |M_SM|² within 10⁻⁶ relative,
+> and 0 ≤ p ≤ 1. Planted defects: the QCD-only standalone at fixed α_s(m_Z) instead of AQCDUP; and |M_SM|² in place
+> of |M_QCD|², which breaks the closure on every event. The definition now says both standalones take the record's
+> AQCDUP. The pure-EW standalone is shared with V3. It also gives V2 its per-event p = ε.
 
 ## 5. C_tG: the argument and the measurement hold, but E1's flow effect depends on the flow rule at the 25% level
 Severity: minor
@@ -188,6 +235,17 @@ E1 therefore measures the shower effect of the operator's flow change under MadG
 nominal uses the same rule, so the baseline cancels in E1 minus nominal, but the size of the change does not. 3.1
 should say this, and carry the 25% as the rule uncertainty of E1's flow effect. The card's conclusion "no fix" stands.
 
+> Claude: Agreed, and the numbers are confirmed. Source: `S/flowpred_E2gg.json`, bin cos θ* ∈ [−1, −0.6],
+> 2 107 gg events:
+> - mg_c0 0.0702 → mg_c1 0.0850, a shift of 0.0148;
+> - lc_c0 0.0417 → lc_c1 0.0609, a shift of 0.0191;
+> - baseline difference mg_c0 − lc_c0 = 0.0285.
+>
+> The rule dependence of the shift is 0.0043, which is 22–29% of the shift (about 25%). The C_tG subsection of the
+> card now says that E1 measures the flow change under MadGraph's configuration rule with about 25% rule dependence.
+> The baseline cancels in E1 minus the nominal; the size of the change does not. The plan text (3.1) is the lead's
+> edit. The E1 pilot (running) will compare the written E1 flows with the reweighted nominal.
+
 ## 6. Per-event reseeding: the seed function and the scope of the pair are not specified
 Severity: minor
 Status: open
@@ -208,12 +266,26 @@ Where: card header ("seed from the LHE event id and the job seed"), plan 3.1 E2.
   - Alternatively, it should say how a Herwig pair would be reseeded. ThePEG has no per-event reseeding in our setup
     [I].
 
+> Claude: Adopted (card, "Per-event seed").
+> - seed(N, r) = 1 + 10⁷·r + N, with N = 100000·C + I (C < 100, I < 100000) and r ∈ {0, …, 89} the replica index:
+>   r = 0 for the pair, the next r for any reshowered replica. It is injective over (r, N) and lies within
+>   [1, 9×10⁸]. It refuses N ≥ 10⁷ or r ≥ 90.
+> - The sample has fewer than 100 chunks: 400k events at several thousand per chunk.
+> - O and S share the seed by design. Only the pair uses per-event reseeding; the other samples keep job seeding.
+> - The scope is Pythia only, stated in "Purpose": no Herwig pair, and Herwig enters through V5.
+> - I am sending this function to the lead for the writer-format agent.
+
 ## 7. Stale or inexact statements
 Severity: nit
-Status: open
+Status: resolved
 
 - **Plan pilot 5.5** still requires "E2 has the singlet flow in about 10% of its qq̄ events (SM: 0.5%)". Under the new
   design A has 0.2%, B has about 41%, and the electroweak share is about 1.4%.
 - **Plan 4.5** lists none of V1–V5.
 - **Prediction (2)**, "singlet share of B equals ⟨p⟩", holds by construction of the draw (u < p) for any p. It tests
   the draw, not p, and should be labelled so.
+
+> Claude: Fixed in the card: Prediction (2) is labelled "a test of the draw, not of p". The plan statements
+> (5.5: A 0.2%, drawn sample about 41%, electroweak share about 1.4%; 4.5: V1–V5) are the lead's edit, by the lead's
+> decision.
+

@@ -297,4 +297,11 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   reseeding of the shower at every event from the LHE event id and the job seed (a common job seed alone lets the
   two streams diverge after the first event whose flow differs), so that events with an unchanged flow are
   identical on both sides.
+- (user, 2026-12-11) The colour-singlet pair as all-octet and all-singlet files with the same per-event seed:
+  confirmed ("Thats the design that I thought you originally meant"). Measured since: N_eff/N of the qq̄ events
+  is 0.56 (the copy groups sit in qq̄), σ(Δρ₀₀) in qq̄ 0.014–0.016 at 400k, so the pair reaches 0.04–0.05 at 3σ;
+  0.01 at 3σ would need 5–7.5M events. Kept at 400k unless the user wants more.
+- (decision made, 2026-12-11) After the collapse of copy groups Herwig's own event weight is not proportional to
+  the LHE weight (a factor 2 between the two subprocesses): every reader takes the event weight from the LHE
+  record by event id; Herwig is checked to shower each event once whatever its weight.
 
