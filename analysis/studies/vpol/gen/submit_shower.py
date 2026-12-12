@@ -18,7 +18,8 @@ Usage:
         # files the generator's mean weight is not the cross section)
 <card>: P0-P8, H0, H1; for pilot 5.3 H0w (H0 with the shower-scale weights of cards/H0weights.in) and H0mu2,
 H0mu05 (H0 with the shower scales set explicitly); for review item 8 H0nohardmec (H0 without the hard matrix-element
-corrections). LHE files are local paths (transferred) or root:// URLs
+corrections); for review item 13 H1offshellb (H1 with the tune's b mass and the LHE b off shell). H1 is set for the
+b mass of the production LHE (4.18 GeV; cards/H1.in). LHE files are local paths (transferred) or root:// URLs
 (copied by the job with xrdcp; needs --dest for the proxy). The chunk number C is read from
 the file name (last integer). --stamp: the LHE files have no #lheid lines yet (template LHE): the job runs
 lheChain.py on them first (--ptmin passed on), whose cross section Herwig's file records unless --sigma is given;
@@ -54,7 +55,7 @@ PILOT_EOS = '/store/group/lpcpfnano/srothman/boostedV/20261211_vpolshower-pilot'
 PROD_EOS = '/store/group/lpcpfnano/srothman/boostedV/<YYYYMMDD>_vpolshower'
 LOGS = '/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_shower'
 RECORDS_EOS = '/store/group/lpcpfnano/srothman/boostedV/vpolrecords'     # one of records.EOS_DIRS
-CARDS = ['P%d' % i for i in range(9)] + ['H0', 'H1', 'H0w', 'H0mu2', 'H0mu05', 'H0nohardmec', 'H1b418']
+CARDS = ['P%d' % i for i in range(9)] + ['H0', 'H1', 'H0w', 'H0mu2', 'H0mu05', 'H0nohardmec', 'H1offshellb']
 MAX_SECONDS = {'pythia': 120, 'herwig': 300}
 # measured peak RSS x 2 (pilot 5.2; MB); with --records the peak is slim_records': 425 MB + 0.10 MB per event
 MEMORY = {'pythia': 1000, 'herwig': 2000}

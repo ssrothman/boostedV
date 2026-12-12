@@ -104,7 +104,8 @@ is read. Tier **3**: not run unless tiers 1 and 2 call for a spot check.
 | P6 | early resonance decays on | R | the only setting in which reconnection touches the W decay products |
 | P7, P8 | CP5 up, down | R | the CMS underlying-event variation of the tune (MPI and reconnection range) |
 | H0 | Herwig 7.3.0, angular-ordered shower, default tune | R | alternative shower and cluster hadronisation |
-| H1 | Herwig dipole shower with its tune (`Dipole_AutoTunes_gss`) | R | second Herwig shower (its tune is a hybrid: 7.2 dipole tune on 7.3 clusters) |
+| H0r | H0 reseeded (`--seed-offset 50`) on 100 of the boosted chunks (lead, 2026-12-12) | R | the Herwig error scale on production events and the retest of the Re D reseed shift of pilot 5.6 (4.5, Null) |
+| H1 | Herwig dipole shower with its tune (`Dipole_AutoTunes_gss`), b at the LHE's 4.18 GeV (`cards/H1.in`) | R | second Herwig shower (its tune is a hybrid: 7.2 dipole tune on 7.3 clusters) |
 | E1 | generated at C_tG = 1, nominal shower | P | colour flow in gg, which weights cannot carry. It measures the change of the flow within MadGraph's rule for choosing it (which vibegraph follows); the shift depends on that rule by about 25% (0.015 against 0.019 in the most backward bin under the leading-colour rule) |
 | E2 | small cross-check, not a 4M sample: 400k qq̄ events at cQj11 = 1, each showered twice with the same per-event seed, once with every event in the octet flow and once with every event in the singlet flow, both written by our own pass | P | vibegraph and MadGraph (measured in both) give contact diagrams no colour flow, so a sample generated at the point carries the QCD flow. The pair gives the effect of the flow alone; the sample at any coefficient value follows by choosing per event with the singlet probability p = 1 − |M_QCD|²/|M|². Showered with Pythia only (the nominal card). At 400k it resolves effects above 0.04–0.05 in ρ₀₀ of qq̄ events at 3σ (N_eff/N of the qq̄ events is 0.56) (user, 2026-12-11; method card and design check `reviews/20261211-colour-singlet-crosscheck.md` before code) |
 | E3 | generated at C_tW = 1, nominal shower | P | top width and line shape |
@@ -228,7 +229,11 @@ Per event, written by the C++ generator program, one file per job, on EOS (group
   kept) with colours and junctions;
 - truth, identical in definition for every program: (i) the hard process as in the LHE record, before any shower
   (t, W, b, decay products; the reference of ρ and of the pairing guard); (ii) the last copy of t, W and b before
-  their decay or hadronisation, after all shower recoil, with the program's own status in the file header;
+  their decay or hadronisation, after all shower recoil, with the program's own status in the file header. The
+  truth the records' reader uses by default (`records.loadHP`, through `withVariantsOne(hp=True)` in
+  `pairBenchmark.py`) is the hard-process decay: the LHE W and fermion in the lab helicity frame, the same for every
+  program; level (ii) stays as the `_shower` columns. Herwig's level (ii) on hadronic sides holds the hard-MEC
+  emission of W → qq̄ (ρ₀₀ −0.0054 ± 0.0020), so it is not used as the truth (lead, 2026-12-12);
 - the weakly decaying B hadrons, the LHE event id (chunk, index; written into each LHE event by the reordering
   pass and read back by every program, never counted: Herwig drops about one event in 2000 and reads the next),
   the shower's own weights with names (the LHE weights, the event weight included, are not copied: a record
@@ -283,7 +288,8 @@ tests of a new estimator, correlators at angles below about 10⁻³).
     products equal, event by event, those of an independent reader of the HepMC record (the parser of the
     helicity study) on the pilot events, within 10⁻⁴ relative. Planted defects: the hard-process copies; the old
     reading (82% of events changed, cos θ* by up to 0.65);
-  - soft events (m_bX < 5.5 GeV; Pythia, Vincia, Herwig angular-ordered): the 99th percentile of |Δcos θ*| between
+  - soft events (m_bX² − m_b² < 8.2 GeV², m_b the hard-process b mass: m_bX < 5.5 GeV for the templates' 4.7-GeV b,
+    5.07 GeV for the production's 4.18; Pythia, Vincia, Herwig angular-ordered): the 99th percentile of |Δcos θ*| between
     the two truth levels is below 10⁻⁴ (a correct Pythia record has 0.3% of such events above 10⁻⁴), per W decay;
     on Herwig angular-ordered hadronic-W sides at most 2% above 10⁻⁴, since its hard matrix-element correction of
     W → qq̄ puts the hardest emission of the W decay into level (ii) (0.9% measured; 0% with it off;
@@ -349,6 +355,10 @@ tests of a new estimator, correlators at angles below about 10⁻³).
   by item 6: the CP-odd part of the C_tWIm slope in gg, top frame, differs between three samples of the same
   physics (p 0.007). Planted defects: `tests/test_cpoddNull.py`, `tests/test_singleW.py`.
 - **Null.** Reseed minus nominal by LHE chunk: pulls of width 1. Planted defect: an unpaired bootstrap.
+  H0r against H0 (100 chunks), written before it runs: per-chunk pulls of width 1 (rms within the null band) and
+  zero shift of every parameter of the nominal set; for Re D, σ ≈ 0.010 (lead's estimate) and expected shift 0. A
+  shift beyond 3σ repeats the pilot's −0.049 ± 0.016 (h40, `pilot_shower.md` 5.6) and is investigated before any
+  Herwig number is quoted.
 - **Stable particles.** Identical lists of stable species in the Pythia and Herwig files (Vincia with tier 2).
 
 ### 4.6 Reuse

@@ -571,6 +571,24 @@ Options, the lead's choice:
 Either way, the pilot statement must be corrected. With (1), the guard, labels and dipole checks must be rerun on one
 1000-event production job (about 21 min), and H1 must not be submitted before that.
 
+> Claude: Option (1), the lead's decision; the pilot statement is corrected. `cards/H1.in` is now the production card
+> with `b:NominalMass 4.18` and no b listed off shell (its comment says why and that LHE files with another b mass need
+> the line changed); the listing is kept as the test card `cards/H1offshellb.in`, whose header names the 3.47-GeV b;
+> `cards/H1b418.in` is merged into `H1.in`; `submit_shower.py` updated. `pilot_shower.md` (Herwig on the production
+> LHE) now states the 3.474 GeV, your formula, and the fix.
+> Run on one 1000-event job of production chunk `vgBoosted_0` with the production card (prodH1c, `--guard --records
+> --sigma 11.863`; 1360 ms per event):
+> - b quarks entering clusters (81) in the HepMC (`tools/hepmc_bmass.py`): 2036 from a top and 316 others, all at
+>   4.085 GeV. The same tool on prodH1b (the listing, first 100 events): the 204 from a top at 3.473-3.477, the 26 others
+>   at 4.085, as you found.
+> - guard 14 roles, 0 over 1e-4, 1000 paired; ids 0 mismatches; lost events 0 unaccounted, 0 missing; lepton 0%
+>   outside; momentum flag 0; W sums ≤ 8e-8; W turn q99 3e-7 rad; dipole fraction above 1 GeV 31% and 42% (passes;
+>   medians 0.087 and 0.58 GeV, reported only, item 10); labels pass against prodP0 (lepton lepW 100%, bTop 86.3% of
+>   b-hadron products against 2/⟨n_B⟩ = 85.2%, hadW 45.2, lepW 2.2, other 0 per event).
+> - The soft-event check (item 14 window) does not apply to the dipole (plan 4.5): 599 of 649 soft sides above 1e-4, the
+>   dipole's reshuffling of the decay (plan 4.4).
+> H1 can be submitted with the recipe (its chunk-0 pilot first).
+
 ## 14. The soft-event window is a fixed m_bX, but the production b mass is 4.18 GeV: the cause of decision (b)
 Severity: minor
 Status: open
@@ -602,6 +620,16 @@ H0 puts its b at 5.0 GeV after the shower on both samples. With this window, H0'
 between m_bX 5.000 and 5.07 GeV. That still contains every side without radiation, but the counts of item 8 change and
 should be recounted.
 
+> Claude: Fixed as proposed. `showerval.softEvents(ev, dm2=8.2)`: soft means m_bX² − m_b(i)² < 8.2 GeV² with m_b(i) the
+> `Hard_` b mass of the same side (docstring: 8.2 is m_bX < 5.5 GeV for a 4.7-GeV b); `validate_shower.py truth`
+> calls it with the default; plan 4.5 and `pilot_shower.md` restated, the 5.2-GeV option dropped.
+> Reproduced (`tools/soft_window.py`, the library function on the same files): prodP0 0 of 516 and 3 of 449 sides above
+> 1e-4 (3 of 965), q99 1.48e-5 and 1.45e-5; prodP0old 2 of 964 (2 + 0). Planted wrong matching (the W at the decay read
+> as the last W, through the library function): 1470 of 2000 and 1533 of 2000 sides above 1e-4, q99 0.16 and 0.17, fails.
+> Herwig recount with the new window: the counts do not change, since every soft H0 side has m_bX = 5.000 (inside both
+> windows): mec2H0 2628 hadronic (23 above) and 2679 leptonic (0 above), mec2H0nohardmec 2712 and 2750 (0 and 0),
+> prodH0 339 and 319 soft sides as before.
+
 ## Round 2: the open decisions of `pilot_shower.md` and the submission
 `pilot_shower.md` letters four decisions, (a)-(d); I take (e) to be the deletion of the records tars after the merge,
 which the cost section names as the user's.
@@ -623,6 +651,31 @@ which the cost section names as the user's.
 Submission: P0-P8 and H0 can go with the recipe. H1 waits for item 13. In the recipe, the comment asks for a pilot
 on chunk 0 first, but the P1-P8, H0 and H1 loops submit chunks 0-994 at once and only P0 has `--dry-run`: run the
 pilot chunk as its own command before the loops.
+
+> Claude: The lead's decisions, applied:
+> - (a) mMaxGamma 4.0 stays.
+> - (b) Item 14: window relative to the b mass, no 5.2-GeV cut.
+> - (c) One truth for every program, from the hard-process decay. The reader's default already is one: `records.loadHP`
+>   (used by `pairBenchmark.py` via `withVariantsOne(hp=True)`) sets `thetaStar`, `phiStar`, `cosTheta` from the LHE
+>   W and fermion (lab helicity frame) and keeps level (ii) as `*_shower`; `tests/test_recordsSelection.py LoadHP`
+>   asserts both. Your test of the "last W's frame" transport, on prodP0 (2000 events, lab helicity frame, against
+>   Pythia's (ii); `tools/truth_frames.py`, `truth_frames2.py`): it does not reproduce (ii). The hard angles differ by a
+>   median |Δcos θ| of 4.8-8.2e-3 (q99 0.12-0.32); the fermion's rest-frame vector moved into the last W's rest frame
+>   (pure boosts) by 1.4-1.7e-2, and moved through the top frames by 1.3-1.5e-2; 96-99% of the sides above 1e-4 in all
+>   three. The shower's recoil moves the lab helicity frame, so no transport without the shower's own Lorentz
+>   transformation can match (ii); and the pure-boost transport changes the angles under a rotation of the W system
+>   about the beam, which leaves its decay unchanged. I kept the default (the LHE angles) and implemented no transport;
+>   stated in plan 4.3 and `pilot_shower.md`, with the table. For the lead: confirm the LHE angles as the records'
+>   truth, or name the transport.
+> - (d) H0r: an H0 reseed (`--seed-offset 50`) on chunks 0-99 is in tier 1 (plan 3.1 row H0r; recipe). Its prediction is
+>   written in plan 4.5 (Null) before it runs: per-chunk pulls of width 1, zero shift of every nominal parameter, Re D σ ≈
+>   0.010 (the lead's estimate) with expected shift 0; beyond 3σ repeats the pilot's −0.049 ± 0.016 and is investigated
+>   before any Herwig number is quoted.
+> - (e) The records tars are kept (the cost section and recipe say so; a deletion is the user's).
+> - Recipe rewritten (`pilot_shower.md`): step 1 is chunk 0 of every sample as its own command (P0-P8, H0 and H1 with
+>   `--guard`, H0r), step 2 the chunk ranges 1-994 (H0r 1-99), each first with `--dry-run`; step 3 the qqSO/qqSS pair
+>   (P0 card, `--seed-replica 0`, no `--seed-offset`, so identical job and per-event seeds; chunk 0 of both first, then
+>   1-45); step 4 the merges with `--sigma`. The vgBoostedP chunks beyond 0-4 do not exist yet (stated).
 
 ## Checked and found correct (no item)
 - Packing against CMSSW_15_0_22 source, line by line: `float32to16round` and `filltables`

@@ -235,17 +235,18 @@ def cosThetaStar(W, f, top):
     return np.cos(th)
 
 
-def softEvents(ev, mbx=5.5):
+def softEvents(ev, dm2=8.2):
     """Per side: |cos theta*(ii) - cos theta*(i)| (helicity frame in the top rest frame, the fermion) for the soft
-    events, whose b plus decay radiation (top - W, level ii, as helicity_after_shower.md) has a mass below mbx; whether
+    events, whose b plus decay radiation (top - W, level ii, as helicity_after_shower.md) has m_bX^2 - m_b(i)^2 below
+    dm2 GeV^2, m_b(i) the hard-process b mass (8.2 is m_bX < 5.5 GeV for the 4.7-GeV b of the templates); whether
     each such side's W decays hadronically (had<side>); and the soft fraction."""
     hard = hardLevel(ev)
     out = {}
     for s in (0, 1):
         t, w = p4s(ev, 'top', s), p4s(ev, 'W_last', s)
-        bx = t - w
-        m = np.sqrt(np.maximum(bx[0] ** 2 - (bx[1:] ** 2).sum(axis=0), 0))
-        soft = m < mbx
+        bx, b1 = t - w, hard['b%d' % s]
+        m2 = bx[0] ** 2 - (bx[1:] ** 2).sum(axis=0)
+        soft = m2 - (b1[0] ** 2 - (b1[1:] ** 2).sum(axis=0)) < dm2
         c2 = cosThetaStar(w, p4s(ev, 'fermion', s), t)
         c1 = cosThetaStar(hard['W%d' % s], hard['f%d' % s], hard['top%d' % s])
         out['dcos%d' % s] = np.abs(c2 - c1)[soft]

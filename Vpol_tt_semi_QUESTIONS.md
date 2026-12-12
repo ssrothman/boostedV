@@ -351,8 +351,9 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   EOS until the user decides.
 - **2026-12-12, shower chain after its review round 2 (decided by Claude; reversible, both levels and all files
   stay stored).** (a) `TimeShower:mMaxGamma = 4.0`, the value in the provenance of CMS's RunIII2024Summer24
-  TTtoLNu2Q samples. (b) The records' truth of the W decay is, for every program, the hard-process decay direction
-  taken into the last W's frame: Herwig's level (ii) contains the gluon of its hard matrix-element correction in
+  TTtoLNu2Q samples. (b) The records' truth of the W decay is, for every program, the angles of the hard-process (LHE) W decay in
+  the lab helicity frame, which the reader already uses (`records.loadHP`); no transport into the showered W's
+  frame is defined, since none reproduces the showered level (plan 4.3): Herwig's level (ii) contains the gluon of its hard matrix-element correction in
   W → qq̄ and would differ in definition by −0.0054 ± 0.0020 in ρ₀₀. (c) H1 (Herwig dipole) runs with the b quark
   on shell at the LHE's 4.18 GeV; listing the b as off shell sent it into the hadronisation at 3.47 GeV instead of
   the tune's 4.085. (d) Tier 1 includes a reseed of H0 on 100 chunks (40–55 CPU-h): it measures the Herwig error
