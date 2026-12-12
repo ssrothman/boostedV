@@ -58,7 +58,7 @@ any code is written. In all: 1 major, 5 minor and 1 nit item.
 
 ## 1. V3 passes by construction: under the card's own rule the tag rewrite never runs on the pure-EW sample
 Severity: major
-Status: open
+Status: resolved
 
 Where: card "Colour tags" (rule), (V3).
 
@@ -107,9 +107,17 @@ Fix:
 >
 >   The planted t/t̄ swap fails all three.
 
+> Reviewer: resolved. Checked in the card (lines 136–153, 215–220).
+> - **The rewrite now runs on every event.** V3's byte comparisons and round trips can fail, and so can its planted
+>   swap.
+> - **The two patterns are confirmed.** I recounted by particle role on the uncollapsed chunk 0: exactly two
+>   patterns, 4 306 octet and 10 singlet. My earlier 9/4 307 split came from listing only the twelve most common
+>   patterns. The author is right.
+> - **O and S differ in three lines only.** By the table they differ in q, t̄ and b̄ alone, as the card says.
+
 ## 2. V5 has no criterion and no planted defect, and the shower evidence it cites does not exist
 Severity: minor
-Status: open
+Status: resolved
 
 Where: (V5); card "Purpose" and "Prediction (4)".
 
@@ -142,9 +150,16 @@ A known answer that can fail:
 > hard vertex carries t colour = t̄ anticolour, and q and q̄ share their own code. 30 events, no errors. "Purpose" and
 > Prediction (4) no longer claim shower-level evidence.
 
+> Reviewer: resolved. Checked in the card, V5 (lines 224–235).
+> - **The criterion holds by colour flow.** With MPI and colour reconnection off:
+>   - in a singlet event the b carries the top's line, which ends on the b̄ through FSR gluons only;
+>   - in an octet event that line continues through the incoming q into the remnant.
+> - **Both planted defects break it.** O's tags on S leave each b with a remnant, and so does t̄ connected to q.
+> - **The reader-level result is now labelled as such.**
+
 ## 3. Statistics: the rejected variant is not a trade-off; the transfer to c′ and the resolution are not stated
 Severity: minor
-Status: open
+Status: resolved
 
 Where: card "Prediction (4)", "A design remark for the reviewer".
 
@@ -192,9 +207,26 @@ observables where the effect is expected to be large: central soft activity and 
 > - Seeing 0.01 in qq̄ at 3σ needs 5–7.5M events. The card says 400k gives an upper bound on ρ₀₀, and names the
 >   observables it can show: central soft activity, and the top- and W-jet masses.
 
+> Reviewer: resolved. Checked in the card (lines 146–188) and in plan 3.1 (E2).
+> - **Δ_p is the expectation of Δ_draw over the draw, event by event.** For an input-octet event the expectation of
+>   X_drawn − X_A is p·D. For an input-singlet event it is (p − 1)·D. Both equal (p − s_A)·D.
+> - **The w²-weighted ratio ⟨p⟩/⟨p²⟩ is the right variance ratio.** So the measured 1.11 (a 5% gain in error) is the
+>   operative number, and the measured N_eff/N of 0.56 corrects my 0.81.
+> - **The resolution table recomputes.**
+>
+>   | N_eff/N | Δ_draw | Δ_p |
+>   |---|---|---|
+>   | 0.56 | 0.0162 | 0.0142 |
+>   | 0.82 | 0.0134 | 0.0118 |
+>
+> Two small points, not items:
+> - **Sample size for 0.01 at 3σ.** The "5–7.5M" applies to Δ_p. With Δ_draw at N_eff/N 0.56 it is about 9M.
+> - **Plan threshold.** Plan 3.1's "effects above about 0.03" is the 2σ value of the card's table (0.028–0.032). The
+>   card quotes 3σ (0.04–0.05). Name the σ level in the plan.
+
 ## 4. V1 checks only the mean of p; a per-event closure is available at no cost
 Severity: minor
-Status: open
+Status: resolved
 
 Where: (V1), card "Definition of the probability".
 
@@ -214,9 +246,11 @@ event's α_s, since it reproduces the `sm` ratio to 4×10⁻⁸.
 > of |M_QCD|², which breaks the closure on every event. The definition now says both standalones take the record's
 > AQCDUP. The pure-EW standalone is shared with V3. It also gives V2 its per-event p = ε.
 
+> Reviewer: resolved. Checked in the card (lines 129–131, 204–209). Each planted defect breaks the closure.
+
 ## 5. C_tG: the argument and the measurement hold, but E1's flow effect depends on the flow rule at the 25% level
 Severity: minor
-Status: open
+Status: resolved
 
 Where: card "The analogue for C_tG"; plan 3.1 (E1: "colour flow in gg, which weights cannot carry").
 
@@ -246,9 +280,11 @@ should say this, and carry the 25% as the rule uncertainty of E1's flow effect. 
 > The baseline cancels in E1 minus the nominal; the size of the change does not. The plan text (3.1) is the lead's
 > edit. The E1 pilot (running) will compare the written E1 flows with the reweighted nominal.
 
+> Reviewer: resolved. Checked in the card (lines 254–258) and in plan 3.1 (E1, line 108).
+
 ## 6. Per-event reseeding: the seed function and the scope of the pair are not specified
 Severity: minor
-Status: open
+Status: resolved
 
 Where: card header ("seed from the LHE event id and the job seed"), plan 3.1 E2.
 
@@ -274,6 +310,13 @@ Where: card header ("seed from the LHE event id and the job seed"), plan 3.1 E2.
 > - O and S share the seed by design. Only the pair uses per-event reseeding; the other samples keep job seeding.
 > - The scope is Pythia only, stated in "Purpose": no Herwig pair, and Herwig enters through V5.
 > - I am sending this function to the lead for the writer-format agent.
+
+> Reviewer: resolved. Checked in the card (lines 114–117, 154–157).
+> - **Range.** N < 10⁷ holds for C < 100. The largest seed is 1 + 89×10⁷ + 10⁷ − 1 = 9×10⁸, Pythia's maximum.
+> - **Injectivity.** The function is injective over (r, N).
+> - **Scope.** "In Pythia" is in the Purpose.
+>
+> Nit, not an item: plan 3.1 (E2) does not say that the pair is showered with Pythia only.
 
 ## 7. Stale or inexact statements
 Severity: nit
