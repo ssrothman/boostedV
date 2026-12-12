@@ -414,17 +414,127 @@ detects at p < 0.001 with probability 90%. Its size, the median over the paramet
     +3.6σ; inclusive W⁺ l = 3 −2.4σ. A common defect would repeat.
   - The subset was looked at after the boosted part came out at p 0.04, so the combination is a post-hoc
     selection.
-  - It is not resolved here. Item 5 tests it at 4M with errors 6–9 times smaller, where an effect of this size
-    would be far above the threshold.
+  - Settled by the test below on 12 other samples: a fluctuation.
 
 **An alarm** stops the use of the sample for EFT results until the cause is known. The first step splits the chunks
-into two halves: a defect appears in both halves, a fluctuation in one. The lead or the user decides what follows.
+into two halves: a defect appears in both halves, a fluctuation in one. An item-6 alarm points at the pair: it stops
+the EFT use of both samples, and the split into halves is done per sample, each half against the other sample. The
+lead or the user decides what follows.
 
 **Not in the rule:**
 - the qq̄ CP tests (not a null in pp);
 - the plain 16-parameter rows (the filter effect);
 - qq̄ C_tWIm against the EW prediction (QCD through the filter);
 - the open CP-odd part of (f) as a null; item 6 compares it between the samples.
+
+### Legendre moments l = 3..8 of the W decays (2026-12-12)
+The lead asked to settle the excess of the observation above on every vibegraph sample at hand, not at 4M.
+
+**Method card** (written before the code).
+- *Definition.* For each W, θ is the angle of its fermion (pdgId > 0) in the W rest frame. The frame is reached by
+  pure boosts laboratory → tt̄ → parent top → W from the LHE four-vectors of the records (`lheTruth`). The z axis
+  is the W direction in the top rest frame (`ttspin.kinematics`, `frameTriads('top')`, as in `singleW`).
+  - The fermion is ν for W⁺ → ℓ⁺ν, ℓ⁻ for W⁻ → ℓ⁻ν̄, the up-type quark for a hadronic W⁺ and the down-type quark
+    for a hadronic W⁻.
+  - So the four categories role × charge are also the four decay types.
+  - Moments: m_l = Σ w P_l(cos θ) / Σ w, for l = 3..8 and each category: 24 per sample.
+- *Copies and covariance.*
+  - Records with identical momenta (vibegraph's copies in uncollapsed files) are merged into one event with the
+    summed weight. A collapsed file already carries M × w.
+  - The covariance is that of a ratio estimator over the merged events,
+    Σ_i z_i z_iᵀ with z_ki = w_i I_ki (P_l(c_i) − m_k) / Σ_j w_j I_kj (I: the event has category k).
+  - The bootstrap of merged events and the scatter of chunk means check it.
+- *Prediction: zero in every sample, for every l ≥ 3.*
+  - Reason: the fermion pair comes from a single vector boson. Its spin-1 part and, off shell, its time-like spin-0
+    part give an angular distribution in the d¹ functions of θ, so only l ≤ 2. This holds for any polarisation,
+    production process, EFT point, W virtuality, fermion mass and selection on the W momenta.
+  - Conditions:
+    - every diagram goes through the W (decay-chain syntax);
+    - nothing selects on the decay products (`cut_decays = F` in every run card of the samples: checked);
+    - the frame is the rest frame of the stored W momentum, equal to the sum of its daughters;
+    - the axis does not depend on the decay (a rotation keeps l).
+- *What could fake a non-zero value.*
+  - heavy weight tails, making the χ² not χ²: N_eff/N and the largest weight's share, plus the bootstrap;
+  - copies counted as independent: the merge;
+  - a stored W momentum that is not the sum of its daughters: checked on the LHE files;
+  - the boost sequence: a pure-boost chain, so the axis is only rotated, which is harmless;
+  - fermion masses: harmless (above), so the missing τ and the e/μ masses do not matter;
+  - a selection on the W mass window (`bwcutoff`) or on the W momentum (the filter): harmless;
+  - a hidden cut on decay products: the run cards, and the planted cut below.
+- *Validation.*
+  - Planted moment: each event is reweighted by 1 + ε P₄(cos θ) of the hadronic W⁺, with ε sized to move the
+    pooled l = 4 moment by 1σ and by 5σ. The recovered shift, in units of its error, must equal the injection.
+  - Planted cut on a decay product: pT(ℓ) > 30 GeV on the leptonic W. It must give l ≥ 3 moments far from zero.
+  - The no-information control is MadGraph + MadSpin events (`madspin6M`), where the same theorem holds.
+- *Reuse.* `wwState.events`, `ttspin`, `singleW.byRole`. The per-event moments, the merge and the ratio
+  covariance go into `studies/vpol/legendreCheck.py`, thin over those.
+- *Cost.* Local, about 15 CPU-minutes under `nice` on about 3.5M vibegraph and 1.5M MadGraph events. No batch.
+
+**The test, fixed before looking** (2026-12-12, after the reviewer's controls; `legendreCheck.TEST`).
+- *Statistic.* The sum over the test samples of each sample's χ² of its 12 role-ordered moments (hadronic W, l =
+  3..8; leptonic W, l = 3..8), each with its own per-event covariance on merged records. It is compared with
+  χ²(12 S).
+- *Threshold.* p < 0.01 means a defect of the decay sampling: the production stops and the lead goes to the user.
+  p ≥ 0.01 means a fluctuation. Every other number (other orderings, subsets by l, combined moments, pulls) is
+  descriptive.
+- *Test samples.* Boosted, resolved and inclusive already produced the observation, so they are not test samples.
+  The test samples are the other vibegraph samples with records:
+  - old (`vg/prod`, 940k, no filter);
+  - E1, E2 and E3 pilots;
+  - the qq̄ singlet pair (`vgQQS`, O file only: S has the same events);
+  - the two QCD-only qq̄ samples (`vgQQSqcd`, `vgQQSqcdT`, own grids);
+  - the qq̄ counting sets `vgQQSsm`, `vgQQE1` and `vgQQE3`;
+  - `vg_checks` qqA (qq̄ full) and qqEW (qq̄ electroweak only).
+
+  The pure-EW `qqEWonly` set has no records and is not used.
+- *Exclusion.* A sample is dropped if its records show a cut on decay products: an edge at lepton pT 10 GeV or
+  |η| 2.5, or at quark-pair ΔR 0.4 (`legendreCheck.py records`, run before the moments). By the cards:
+  - `cut_decays = F` everywhere except `boosted_cutdecays_np0`, which is not used;
+  - `htjmin = 180` only in samples with the W filter at 180, which implies it (H_T ≥ pT(q₁) + pT(q₂) ≥ pT(W_had)).
+- *Planted defects the test must flag.* (1) Reweight by 1 + ε P₄(cos θ) of the hadronic W, ε = 0.02 (expected
+  combined shift about ε/9 = 0.0022, against an error of about 0.0002). (2) The offline selection lepton pT > 10 GeV
+  and |η| < 2.5.
+- *Controls reported apart.* Boosted, resolved and inclusive (descriptive), and MadGraph + MadSpin events
+  (`madspin6M`, 10 of 40 files).
+
+**Result [M]** (`S/review_lhe_fix/legendre/report.json`; `legendre_report.sh`, `legendre_cut.py`,
+`legendre_lhe.sh`).
+- **Verdict: a fluctuation.** The fixed test over the 12 test samples (3.41M events) gives 159.8/144, p 0.17. The
+  observation on boosted, resolved and inclusive does not repeat.
+- Descriptive, on the same 12 samples:
+  - the combined moments are 9.3/12 (p 0.68) by role, 8.8/12 by charge and 21.7/24 in the full ordering, so there is
+    no common distortion;
+  - the 144 pulls have mean −0.06 and standard deviation 1.06 (KS p 0.59), with 1 beyond 3σ against 0.39 expected;
+  - per sample, 4.7 to 23.7 per 12 dof; the lowest are qq̄ singlet 23.7 (p 0.022) and qq̄ EW 22.6 (p 0.031), 2 below
+    0.05 against 0.6 expected;
+  - of the 58 descriptive statistics (orderings × subsets, summed and combined), the lowest are role l = 8 (40.8/24, p 0.018) and the full
+    ordering's total (330.4/288, p 0.043), expected from the count.
+- **Errors are right.**
+  - The bootstrap (200 resamplings of merged events) over the analytic error is 0.997 on average (0.89–1.11, the
+    bootstrap's own 5% noise).
+  - The scatter of the per-file moments against their per-event errors agrees, e.g. old 607/552 (p 0.05), qqS
+    580/540, qqSqcdT 734/756, qqA 155/156.
+  - Weights are mild everywhere: N_eff/N 0.98–1.00, except E2 at 0.82 (one chunk, largest weight 0.4% of the sum).
+- **Conditions checked.**
+  - Records: no sample has an edge on decay products (`records`). In every sample 3.2–4.8% of the charged leptons
+    are below pT 10 GeV, 4–14% beyond |η| 2.5, and 0.1–11% of the quark pairs below ΔR 0.4.
+  - LHE files: the stored W equals the sum of its daughters to 9×10⁻¹¹ of its energy. Checked on 7 files of the
+    production chain (boosted, resolved, E1, E2, E3, qq̄ E1, QCD-only), up to 20 000 events each; the daughters are
+    massless.
+  - Build: every sample's jobs used `vpolgen/tools/bin/vibegraph` (0.4.0, sha256 `323decd801a3a27d…`). It was last
+    modified 2026-12-09 22:51, before the earliest of these samples (old, submitted 23:55 that day).
+- **Planted defects.**
+  - (1) Reweighting by 1 + 0.02 P₄(cos θ) of the hadronic W gives 281.4/144 (p 6×10⁻¹¹): flagged.
+  - (2) The lepton selection pT > 10 GeV and |η| < 2.5 gives 175.9/144 (p 0.036): **not flagged**.
+    - The test is weakly sensitive to mild cuts on decay products. The leptons below 10 GeV sit at backward
+      cos θ_ℓ, but in a smooth distribution (≈ 0.32, 0.21, 0.15, … over ten bins). Removing them changes mostly
+      l ≤ 2, and ⟨P₄⟩ only by 7×10⁻⁴ (2.5σ on the old sample).
+    - pT > 20 GeV moves it less; pT > 30 GeV is flagged (659.8/144, p 5×10⁻⁶⁷; old's leptonic l = 4 moves by 18σ).
+    - The test therefore detects defects that distort the decay distribution sharply in cos θ, such as a sampling
+      defect. The records check above, not this test, rules out decay-product cuts.
+- **Controls.**
+  - MadGraph + MadSpin (1.5M events): 7.9/12.
+  - Boosted 21.8/12, resolved 20.3/12, inclusive 12.0/12, as before (with copies merged now).
 
 ### Production recipe (revised 2026-12-12 after the code review; the lead submits)
 Code: `analysis/studies/vpol/gen/submit_vg.py` (jobs), `gen/lhe_validation.sh` (checks), `lhePilotReport.py`

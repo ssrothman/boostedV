@@ -22,11 +22,16 @@ sha256 of the grid, cards, binary and pass scripts, vibegraph's version), as <ta
 an existing file (the job checks both names before generating; the jdl carries a grid proxy with --proxy-hours left).
 Back into <cards dir>/condor/<tag> come only the lheChain counts <tag>_<C>_lhe.json (named so only after the copies
 succeeded), the ids <tag>_<C>_ids.npz and the log <tag>_<C>.log (CPU model, time and peak memory of each step, the
-sizes of the files). --merge --production checks that every chunk's two files are in --outdir with the logged size
-of the LHE file and writes the summed counts <tag>_lhe.json there; the records stay per chunk.
+sizes of the files). The inputs are frozen at submission: the pass scripts are copied into
+<cards dir>/condor/<tag>/inputs_<chunk0>/, the sha256 of every input is written there (sha256.txt, which each job
+verifies before it starts) and appended with the submission's arguments to <cards dir>/condor/<tag>/submitted.json.
+--merge --production refuses unless every submitted chunk has its counts, its two files in --outdir (the LHE file of
+the logged size) and a provenance equal to its submission's (inputs, ptmin, nevents, seed = seed0 + C); it writes the
+summed counts <tag>_lhe.json there; the records stay per chunk.
 """
 import argparse
 import glob
+import hashlib
 import json
 import os
 import shutil
@@ -60,6 +65,7 @@ set -e
 chunk=$1; seed=$2; n=$3; tag=$4; ptmin=$5; out=$6
 log=${tag}_${chunk}.log
 grep -m1 'model name' /proc/cpuinfo > $log
+sha256sum -c --quiet sha256.txt >> $log 2>&1 || { echo "inputs differ from the submission" | tee -a $log; exit 1; }
 chmod +x vibegraph
 LCG=/cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh
 files=(${tag}_${chunk}.lhe.gz ${tag}_${chunk}_lhe.npz)
@@ -136,15 +142,55 @@ def remoteSize(url):
     return int(m[0]) if r.returncode == 0 and m else None
 
 
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for block in iter(lambda: f.read(1 << 20), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def provenanceProblems(counts, submissions):
+    """What disagrees between the chunks' counts and the submissions that made them: missing or unsubmitted chunks,
+    and per chunk every provenance entry other than the notes that differs from its submission (inputs' sha256,
+    ptmin, nevents, seed = seed0 + chunk). Empty when the production is complete and uniform."""
+    problems, expect = [], {}
+    for sub in submissions:
+        for c in range(sub['chunk0'], sub['chunk0'] + sub['jobs']):
+            want = {'sha256_' + k: v for k, v in sub['sha256'].items()}
+            want.update(seed=str(sub['seed0'] + c), nevents=str(sub['nevents']), ptmin=str(sub['ptmin']))
+            expect[c] = want
+    if len({json.dumps(s['sha256'], sort_keys=True) for s in submissions}) > 1:
+        problems.append('submissions with different inputs')
+    have = {c['chunk']: c for c in counts}
+    missing = sorted(set(expect) - set(have))
+    if missing:
+        problems.append('missing chunks: %s' % missing)
+    extra = sorted(set(have) - set(expect))
+    if extra:
+        problems.append('chunks not in any submission: %s' % extra)
+    for c in sorted(set(have) & set(expect)):
+        prov = have[c].get('provenance', {})
+        wrong = sorted(k for k, v in expect[c].items() if prov.get(k) != v)
+        if wrong:
+            problems.append('chunk %d: %s' % (c, ', '.join('%s %s (submitted %s)' % (k, prov.get(k), expect[c][k])
+                                                           for k in wrong)))
+    return problems
+
+
 def mergeProduction(logs, tag, outdir):
-    """The summed lheChain counts of the chunks (one grid), after checking that each chunk's LHE file and record are in
-    outdir with the LHE file's logged size; written as <tag>_lhe.json into outdir (xrdcp for root://, never over an
-    existing file)."""
+    """The summed lheChain counts of the chunks (one grid), after checking that every submitted chunk has its counts
+    with the submission's provenance and its LHE file and record in outdir with the LHE file's logged size; written
+    as <tag>_lhe.json into outdir (xrdcp for root://, never over an existing file)."""
     counts = []
     for fn in glob.glob(os.path.join(logs, '%s_*_lhe.json' % tag)):
         with open(fn) as f:
             counts.append(json.load(f))
     counts.sort(key=lambda c: c['chunk'])
+    with open(os.path.join(logs, 'submitted.json')) as f:
+        problems = provenanceProblems(counts, json.load(f))
+    if problems:
+        raise SystemExit('the production is not complete and uniform:\n' + '\n'.join(problems))
     bad = []
     for c in counts:
         name = '%s_%d' % (tag, c['chunk'])
@@ -252,12 +298,30 @@ def main():
                              'then remove its log): %s' % done)
         outdir = a.outdir
         job = os.path.join(logs, 'job.sh')
-        open(job, 'w').write(PRODUCTION_JOB)
+        with open(job, 'w') as f:
+            f.write(PRODUCTION_JOB)
+        record = os.path.join(logs, 'submitted.json')
+        subs = []
+        if os.path.exists(record):
+            with open(record) as f:
+                subs = json.load(f)
+        if any(set(range(s['chunk0'], s['chunk0'] + s['jobs'])) & set(chunks) for s in subs):
+            raise SystemExit('chunks %d..%d overlap an earlier submission (%s)' % (chunks[0], chunks[-1], record))
+        frozen = os.path.join(logs, 'inputs_%d' % a.chunk0)
+        os.makedirs(frozen, exist_ok=True)
+        for script in ('lheChain.py', 'lheTruth.py'):
+            shutil.copy(os.path.join(HERE, '..', script), frozen)
         inputs = [a.binary, os.path.join(cards, 'grid', 'grid.bin.zst'), os.path.join(cards, 'reweight_card.dat'),
-                  os.path.join(HERE, '..', 'lheChain.py'), os.path.join(HERE, '..', 'lheTruth.py')]
+                  os.path.join(frozen, 'lheChain.py'), os.path.join(frozen, 'lheTruth.py')]
         for extra in ('systematics.txt', 'notes.txt'):
             if os.path.exists(os.path.join(cards, extra)):
                 inputs.append(os.path.join(cards, extra))
+        sums = {os.path.basename(x): sha256(x) for x in inputs}
+        with open(os.path.join(frozen, 'sha256.txt'), 'w') as f:
+            f.write(''.join('%s  %s\n' % (v, k) for k, v in sums.items()))
+        inputs.append(os.path.join(frozen, 'sha256.txt'))
+        subs.append(dict(chunk0=a.chunk0, jobs=a.jobs, seed0=a.seed0, nevents=a.nevents, ptmin=a.ptmin,
+                         outdir=outdir, sha256={k: v for k, v in sums.items() if k != 'notes.txt'}))
         outputs = ['$(tag)_$(chunk)%s' % s for s in ('_lhe.json', '_ids.npz', '.log')]
         if not outdir.startswith('root://'):
             outputs += ['$(tag)_$(chunk).lhe.gz', '$(tag)_$(chunk)_lhe.npz']
@@ -299,6 +363,9 @@ def main():
         print('%d jobs of %d events, jdl %s' % (a.jobs, a.nevents, path))
     if not a.dry_run:
         print(condorSubmit(path))
+        if a.production:
+            with open(record, 'w') as f:
+                json.dump(subs, f, indent=1)
 
 
 if __name__ == '__main__':
