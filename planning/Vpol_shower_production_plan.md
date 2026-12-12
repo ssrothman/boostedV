@@ -165,7 +165,7 @@ programs (on hold).
 
 ### 4.1 Definition
 - **Nominal shower**: Pythia 8.317, CP5, recoil-to-top, the CMS common settings (`tau0Max` 10 mm, CMS's QED
-  setting and `mMaxGamma`). Weight controls as CMS (oversampling 10, threshold factor 20; 50 ms per event), not
+  setting, in 8.317 `HadronLevel:QED = on`, and CMS's tt̄ `TimeShower:mMaxGamma = 4.0`). Weight controls as CMS (oversampling 10, threshold factor 20; 50 ms per event), not
   CMS's weights on MPI showers (245 ms per event). The weight controls change the event sequence and cannot be
   changed later. Variations run without weights (25 ms per event).
 - **Every variation** showers the same LHE events as the nominal, chunk by chunk, so that shifts are paired.
@@ -285,11 +285,16 @@ tests of a new estimator, correlators at angles below about 10⁻³).
   - soft events (m_bX < 5.5 GeV; Pythia, Vincia, Herwig angular-ordered): the 99th percentile of |Δcos θ*| between
     the two truth levels is below 10⁻⁴ (a correct Pythia record has 0.3% of such events above 10⁻⁴);
   - Herwig dipole, which has no soft events and reshuffles the decay: the W direction in the top frame does not
-    turn between the W's first and last copy (99th percentile of the angle below 10⁻⁴ rad), and top − (b + W) stays within the distribution measured on the
-    existing records (median 0.55 GeV, 90% below 7.6 GeV), fixed before the production. Planted defect: the
-    angular-ordered reading applied to dipole events;
+    turn between the W's first and last copy (99th percentile of the angle below 10⁻⁴ rad), and top − (b + W), the
+    radiation of the decay vertex, has per W decay a median below 0.2 GeV and 20–50% of sides above 1 GeV (fixed on
+    the 500 guard events, `pilot_shower.md`; the earlier reference, median 0.55 GeV and q90 7.6 GeV on the old
+    records, used another b and W). Planted defects: the angular-ordered reading applied to dipole events (fails the
+    fraction), the hard-process copies (fail the median);
   - the truth lepton lies within ΔR 0.4 of a final-state lepton of the same flavour in all but 1% of the events,
-    with Pythia's rate on the same events quoted next to it (the old Herwig reading: 10.5% outside).
+    with Pythia's rate on the same events quoted next to it (the old Herwig reading: 10.5% outside);
+  - the parton-system labels (`labelCheck.py`): the truth lepton's match carries lepW (≥ 97%), the b-hadron decay
+    products carry bTop in the share 2/⟨n_B⟩ of the top b quarks (±0.03), hadW and lepW populations within 30% of P0.
+    Planted defect: Herwig's label walk before the review of 2026-12-12.
 - **Line order.** Every LHE file W-first; Herwig momentum flag 0 in the pilot. Planted defect: a b-first file
   (must be flagged at 1.6%).
 - **Lost events.** Events skipped or flagged in any sample are dropped from that sample and the nominal together,
@@ -374,7 +379,7 @@ Local runs or a few condor jobs each. The writer and format get a design check b
    outer cos θ* bins (about 7σ); E3 moves ρ₀₀
    by about +0.064 (linear +0.061 and the quadratic term), has the narrower top line shape of Γ_t = 1.114 GeV
    against 1.32 in the reweighted nominal (a required difference: the reason E3 exists), and its rate carries
-   the width factor (1.32/1.114)² = 1.404; ρ, m_tt̄ and pT(t) otherwise agree with the reweighted nominal. Planted defects: a grid
+   the width factor 1.4032 (the squared ratio of the cards' top widths, `vg_cards.widthFactor`; 1.404 from the rounded 1.32 and 1.114); ρ, m_tt̄ and pT(t) otherwise agree with the reweighted nominal. Planted defects: a grid
    without the EFT diagrams; the coefficient at 0.5.
 6. **Error scale.** Nominal and reseed at 400k on the production LHE: σ per event for every parameter and
    estimator set against the 0.004-at-4M assumption; a Herwig row against H0; and the open point of `answers_herwig.md` (its reseed
