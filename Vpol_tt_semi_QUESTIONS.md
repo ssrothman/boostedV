@@ -304,4 +304,18 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
 - (decision made, 2026-12-11) After the collapse of copy groups Herwig's own event weight is not proportional to
   the LHE weight (a factor 2 between the two subprocesses): every reader takes the event weight from the LHE
   record by event id; Herwig is checked to shower each event once whatever its weight.
+- (user, 2026-12-11) Colour flow of electroweak against QCD exchange in SM qq̄ events (the generator labels the
+  singlet topology about 4.5 times too rarely; cross section and kinematics are unaffected): "If the cost is only
+  ~0.2% of the total cost, lets add some additional weights with the appropriate correction factors (if we can
+  calculate them reliably). Make sure these are stored as extra weights so we can toggle on/off this correction
+  as needed." A named extra weight per event, default weight untouched; reliability criteria fixed before the
+  measurement (the weighted singlet fraction equals the exact probability in bins, the mean weight is 1 in every
+  kinematic bin, the generator's own probability reproduces the unweighted fraction); if they fail, only the
+  exact probability and the flow label are stored. Method card and design check before use.
+- (measured, 2026-12-11) The singlet deficit is not the colour factors alone: on 400k SM qq̄ → tt̄ events the
+  written singlet share is 0.125 ± 0.006% against an exact 0.662 ± 0.001%; the pure colour-factor relation gives
+  0.148% and is excluded (χ² 97.8 for 10 bins), while the generator's configuration rule evaluated exactly (γ and
+  Z as separate configurations, no colour sums, no interference) gives 0.121% and describes every bin (χ² 8.6).
+  The correction weight therefore uses that rule for the generator's probability. My earlier "about 4.5 times"
+  and "1.4%" are replaced by these numbers (1.4% was an inference for a different phase space).
 

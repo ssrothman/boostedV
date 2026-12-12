@@ -121,6 +121,10 @@ Weights, at no extra sample:
   terms, ISR μ_R and non-singular terms (the 44 CMS groups); hadronisation weights at ±1–3% (stored; the flavour
   weights are biased with popcorn on and are flagged so);
 - in the LHE: the 7-point μ_R, μ_F scales and the PDF members of three sets (section 4.2); the 86 EFT hypotheses;
+  a colour-flow correction weight for qq̄ events (the generator's rule labels electroweak singlet exchange too rarely: 0.125 ± 0.006%
+  of SM qq̄ → tt̄ events written as singlet against an exact 0.662%, because the rule leaves out the colour sums
+  and the γ–Z interference; user, 2026-12-11), stored only if it passes its reliability criteria
+  (`shower_production/pilot_lhe.md`), with the exact singlet probability next to it;
 - in H0: Herwig's shower-scale weights if the reader passes pilot 5.3.
 
 ### 3.2 Tier 2 (the expanded set, [E] 30 samples)
