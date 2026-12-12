@@ -485,7 +485,8 @@ as `vgBoostedP/vgBoostedP_<C>.lhe.gz`, with σ in `vgBoostedP_lhe.json` (`sigma_
 2026-12-12 only chunks 0–4 exist. The colour-singlet pair (tier 1 row E2) showers `vgQQS/vgQQSO_<C>` and
 `vgQQSS_<C>` (46 chunks each). Binaries: `bash build.sh <dir> test` in the LCG_109 view, then `--bin <dir>`; the
 code and cards travel with the job (`code.tgz` is rewritten at each submission: no code change between the pilot
-and the rest). Before each submission: `eosquota -g lpcpfnano` (0.56 TB below) and the proxy (`voms-proxy-init`,
+and the rest, or the pilot's records are remade as `<name>_<C>_<p>_records.r<N>.tar`, which the merge takes in place
+of the job's tar). Before each submission: `eosquota -g lpcpfnano` (0.56 TB below) and the proxy (`voms-proxy-init`,
 `--proxy-hours` covering the longest job).
 
 ```
@@ -552,7 +553,8 @@ done
 - Memory: 2 × (425 + 0.10 · 4100) = 1670 MB for Pythia, 2000 MB for Herwig; measured peaks on full production
   chunks 582–810 MB (P1, P5, P4), 340 (H0, 1000 events), 438 (H1). Disk: 3 GB requested, at most 0.35 GB used.
 - Merge: one job per sample, about 1 h for 995 tars [I: 2 min for 34 tars of h40H0], disk request 1.3 × the tars
-  (about 19 GB), memory 2000 MB (99–158 MB used). The tars stay on EOS (a deletion is the user's).
+  (about 19 GB), memory 2000 MB (99–158 MB used). The tars stay on EOS (a deletion is the user's); of a chunk with
+  remade records (`.r<N>.tar`) the merge reads the highest N only.
 - Seeds: distinct within a card, different between two cards on the same chunk; t1H0r differs from t1H0 by 50.
   Logs: `scratch_claude/prod_shower/condor/<name>/` (small; the outputs go to EOS only).
 
@@ -575,9 +577,72 @@ Total about 2 480–3 100 CPU-h against the plan's 2 200–2 550 (tier 1 and rec
 are 3.5 kB per event (production events carry the 297 LHE weights), against 2.9 kB on tmpl0. The colour-singlet
 pair (400k events each, P0 at 148 ms) adds about 2 × 18 CPU-h and 2 × 5 GB.
 
+## Tier-1 pilots (step 1, Pythia)
+
+Chunk 0 of `vgBoostedP` (4047 events) for P0–P8 by step 1 of the recipe (`t1P<k>`, lead, 2026-12-12; build3), all
+nine jobs ended normally. Inspection on the files read back from EOS (S `t1_inspect.sh`, `t1_table.py`): ids against
+the LHE chunk, truth (soft window relative to the b mass), `labelCheck.py` (P1–P8 against t1P0, t1P0 against
+prodP0), records (rows, alignment, event ids, LHE weights), TIMING lines, condor peaks, EOS sizes.
+
+| | ids mismatch / lost | sums max | soft q99 (worst W decay); sides > 10⁻⁴ | lepton out | labels: lepW, bTop / expected | jet rows; PS groups | ms/event; records s | peak MB | kB/event: file, tar |
+|---|---|---|---|---|---|---|---|---|---|
+| P0 | 0 / 0 | 9.3e-8 | 6.4e-6; 4/1855 | 0.22% | 1.00, 0.950/0.938 | 4257; 59 | 96; 45 | 681 | 8.12, 3.90 |
+| P1 | 0 / 0 | 9.9e-8 | 1.7e-6; 5/1848 | 0.32% | 1.00, 0.947/0.935 | 4246; 0 | 47; 56 | 724 | 5.35, 3.60 |
+| P2 | 0 / 0 | 1.0e-7 | 2.8e-5; 2/1876 | 0.35% | 1.00, 0.948/0.937 | 4164; 0 | 58; 67 | 792 | 5.40, 3.56 |
+| P3 | 0 / 0 | 1.0e-7 | 1.1e-5; 3/1810 | 0.35% | 1.00, 0.945/0.931 | 4229; 0 | 49; 58 | 748 | 5.41, 3.59 |
+| P4 | 0 / 0 | 9.0e-8 | 3.8e-6; 3/1830 | 0.35% | 1.00, 0.940/0.934 | 4235; 0 | 76; 40 | 839 | 5.42, 3.60 |
+| P5 | 0 / 0 | 9.1e-8 | 1.3e-5; 5/1909 | 0.40% | 1.00, 0.948/0.932 | 4234; 0 | 49; 42 | 689 | 5.35, 3.60 |
+| P6 | 0 / 0 | 1.1e-7 | 8.8e-6; 1/1745 | 0.40% | 1.00, 0.950/0.937 | 4198; 0 | 31; 42 | 722 | 5.36, 3.58 |
+| P7 | 0 / 0 | 9.6e-8 | 1.8e-5; 4/1877 | 0.35% | 1.00, 0.947/0.934 | 4280; 0 | 37; 43 | 642 | 5.48, 3.62 |
+| P8 | 0 / 0 | 9.2e-8 | 4.8e-5; 12/1857 | 0.07% | 1.00, 0.949/0.938 | 4198; 0 | 57; 58 | 785 | 5.30, 3.58 |
+
+Every criterion of the validations table passes on every sample (momentum flag 0, labels pass, tt = lhe = events =
+4047 rows, jet kinds aligned, 297 LHE weights finite, PS groups as the cards: 59 for P0, none for P1–P8). Against the
+cost table: 556 CPU-h of generation and 130 of records at 4M for the nine (table: about 700–800); 205 GB of shower
+files (209) and 131 GB of tars (126), so the EOS total stays at about 0.56 TB; peaks 642–839 MB of 1670 requested,
+disk 68–77 MB of 3 GB.
+
+**Infinite finite-boost forms (fixed).** t1P4 row 3016 (event 2895, jet 0, unmatched) had `E3d__P2x`, `sDx` = −inf:
+a 276-GeV muon jet (four constituents; FastJet mass 0.1058 GeV, m/E = 1.34 × 10⁻⁴ in double precision) whose m/E,
+recomputed by `make_variants.variants` from the float32 constituents as √max(E² − p², 0)/E, came out 0: E² − p² =
+−0.031 GeV² for m² = 0.011, the muon's own e² − p² from its float32 (e, pT, η) being −0.042 GeV² instead of +0.011
+(a rounding of about 10⁻⁷ E²; S `moe_cause.py`). The same construction gives the decl2 forms (`eventRecords.ak8Variants`) and the W
+candidates of `top3` (`mergedVariants`, a pair of subjets). Fix: `bvana.polar.massOverE(m², E)` returns NaN where m²
+< 10⁻⁵ E² (m/E < 3.2 × 10⁻³), used at the three places. NaN, not the jet's own double-precision mass: the finite-boost
+forms divide by (m/E)², and a jet without a resolved mass (one massless particle, a lepton or photon jet) has no boost
+to define them; computing m/E more exactly would turn −inf into large finite noise for such jets, and the W-candidate
+pairs have no stored mass. Above the cut the stored m/E agrees with the jet mass to 0.4% on every records file below;
+the cut and the jet mass classify every row alike. Known-answer test `tests/test_massOverE.py`: a boosted W → qq̄
+from float32 constituents gives m/E to 10⁻³ and P2x = P₂(cos θ*) to 10⁻³; the muon jet (rounding larger than m²,
+asserted) and a one-photon jet give NaN, the E-weighted forms stay finite; it fails on the old line (jet_mOverE 0).
+
+Rows below the cut: in the nine pilots 3 jets (P4 the muon jet, P7 a 0.5-MeV photon jet whose old m/E was 94 times
+the true one, P8 a 1.7-GeV jet) and 5 W candidates of `top3` (pair masses 0.07–0.39 GeV); within a factor 10 of the
+muon jet (m/E < 1.34 × 10⁻³) only the first two. In the 400k pilot records (old code): s56P0 51 rows within a
+factor 10, 59 below the cut (18 with m/E 0 and −inf), s56P1 33 / 43 (8), s56H0 18 / 21 (6), s56H0r 9 / 14 (5),
+s56P0c6 7 / 9 (1), fmtP0 2 / 2. None of these rows is matched to a V but one of s56H0, and none can pass the reader's
+soft-drop window (65–105 GeV): no analysed row changes. The nine pilot records remade with the fixed code from
+their shower files (vpolrecluster and slim_records as in the job, LCG_109; the old code reproduces the job's t1P4 tar
+bit for bit) are bit-identical to the jobs' tars in every column of every kind except those rows: P0, P2, P5, P6
+unchanged; P1, P3, P4, P7, P8 differ only in the P2x and sDx columns of the rows above (S `rec_diff.py`,
+`rec_diff_rows.py`). Their remade records are on EOS as `t1P<k>_0_0_records.r1.tar` (k = 1, 3, 4, 7, 8; read back
+byte-identical), next to the job's tars, which are kept; `submit_shower.py --merge` takes the highest `.r<N>` of a
+chunk instead of its job tar (checked on a mocked listing, S `merge_select.py`). Nothing on EOS was overwritten or
+deleted.
+
+**P8 soft-event tail: reseed test.** Prediction, written before the jobs ran: the other eight samples have 27 of
+14 950 soft sides above 10⁻⁴ (0.18%), so a reseeded P8 on chunk 0 and P8 on chunks 1–4 should give about 0.2%,
+i.e. about 3–4 of about 1850 soft sides per chunk (Poisson 95% range 0–8); a P8 effect would repeat at about 0.65%
+(about 12 per chunk) on every chunk. Jobs `p8r` (`--seed-offset 50`, chunks 0–4, no records) under the pilot
+directory, 0.2 CPU-h. Result: 0/1802, 4/1741, 3/1878, 2/1831, 0/1796 (chunks 0–4; q99 ≤ 1.0 × 10⁻⁵; ids 0
+mismatches, 0 lost): 9 of 9048 (0.10%) against 16 expected at 0.18% and 59 under a P8 effect. The P8 effect is
+excluded; t1P8's 12 was a fluctuation of the seed (chunk 0 with another seed: 0), and all P8 together give 21 of
+10 905 (0.19%), the rate of the other samples. [I: the reseed sum is 1.8σ below 0.18%, P(≤ 9) = 0.04; consistent
+with the pooled rate of all 48 of 25 855.]
+
 ## Batch use and files
 
-118.3 CPU-hours (condor logs, `S/cpu_total.py`). Before the review 66.0 of the 90 budgeted: s56P0 27.3 (including
+118.3 CPU-hours (condor logs, `S/cpu_total.py`), plus 0.2 for the P8 reseed of the tier-1 pilots. Before the review 66.0 of the 90 budgeted: s56P0 27.3 (including
 the attempts held at 1000 MB), s56P1 9.4, s56H0 6.4, s56H0r 6.1, fmtP1 6.0, s53 9.1, the rest 1.9. For the review
 52.3: the Herwig reseed of item 6 (h40H0 16.4, h40H0r 27.8, authorised at about 40; h40H0r took 1.7 times longer,
 four of its jobs ran 3.5–4.5 h on slow nodes cmswn2245 and cmswn2254), s56P1new 4.8, the rest 3.3 (production-chunk

@@ -58,8 +58,12 @@ def _subjets(c, label, n, nSub):
     return P
 
 
+def _mass2(P):
+    return P[..., 0] ** 2 - P[..., 1] ** 2 - P[..., 2] ** 2 - P[..., 3] ** 2
+
+
 def _mass(P):
-    return np.sqrt(np.clip(P[..., 0] ** 2 - P[..., 1] ** 2 - P[..., 2] ** 2 - P[..., 3] ** 2, 0, None))
+    return np.sqrt(np.clip(_mass2(P), 0, None))
 
 
 def _etaPhiPt(P):
@@ -99,7 +103,7 @@ def ak8Variants(files, rows, c, ak4):
     s = lambda v, idx=o: np.bincount(idx, weights=v, minlength=n)
     Ejet = s(c['e'])
     P = np.sqrt(s(c['px']) ** 2 + s(c['py']) ** 2 + s(c['pz']) ** 2)
-    mOverE, beta = np.sqrt(np.clip(Ejet ** 2 - P ** 2, 0, None)) / Ejet, P / Ejet
+    mOverE, beta = polar.massOverE(Ejet ** 2 - P ** 2, Ejet), P / Ejet
     out = {}
 
     def put(name, g, keys):
@@ -210,7 +214,7 @@ def mergedVariants(files, rows, c, tt):
         th, ph = polar.labCoordinates(wpt[o], weta[o], wphi[o], c['px'], c['py'], c['pz'])
         Pw = np.linalg.norm(W[:, 1:], axis=1)
         E = np.where(W[:, 0] > 0, W[:, 0], 1.0)
-        g = make_variants.estimators(c, n, inW, c['e'], th, ph, mOverE=_mass(W) / E, beta=Pw / E)
+        g = make_variants.estimators(c, n, inW, c['e'], th, ph, mOverE=polar.massOverE(_mass2(W), E), beta=Pw / E)
         gq = make_variants.estimators(c, n, inW, c['e'], th, ph, charge=c['q'], kappa=0.5)
         for k in make_variants.EVEN + make_variants.EXACT:
             out['%s__%s' % (name, k)] = g[k].astype(np.float32)

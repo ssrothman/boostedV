@@ -84,6 +84,16 @@ def boostedPair(theta, phi, m, pt, eta, vphi):
 
 ESTIMATORS = ['P2', 'cos2phi', 'sin2phi', 'D_cos', 'D_sin', 'sDcos', 'sDsin']
 CHARGE_ESTIMATORS = ['Qz', 'Qdip_cos', 'Qdip_sin', 'sQdip_cos', 'sQdip_sin']
+# m^2/E^2 below which a summed four-vector defines no boost: E^2 - p^2 of float32-stored particles carries a
+# rounding of about 1e-7 E^2, so m/E above the cut (3.2e-3) is good to 0.4%
+M2_OVER_E2_MIN = 1e-5
+
+
+def massOverE(m2, E):
+    """m/E of summed four-vectors from m^2 = E^2 - p^2 and E; NaN where m^2 < M2_OVER_E2_MIN E^2 (a single massless
+    particle, or a mass below the rounding of the stored particles): the finite-boost forms of jetEstimators are
+    then undefined (NaN) rather than infinite or rounding noise."""
+    return np.where(m2 >= M2_OVER_E2_MIN * E ** 2, np.sqrt(np.clip(m2, 0, None)) / E, np.nan)
 
 
 def jetEstimators(z, theta, phi, charge=None, kappa=1.0, offsets=None, mOverE=None, beta=None):

@@ -4,7 +4,9 @@ pT thresholds, core cuts, the finite-boost forms, charge-weight exponents, and a
 
 Environment: mambaforge dev (PYTHONPATH=analysis). Usage: python make_variants.py [samples...] [--dir DIR]
 Inputs DIR/ntuples/<sample>/*.root and DIR/records/<sample>_jets.npz (row order checked: same rows as vpolio.records);
-output DIR/records/<sample>_variants.npz, float32 columns <variant>__<estimator>, row-aligned with _jets.npz.
+output DIR/records/<sample>_variants.npz, float32 columns <variant>__<estimator>, row-aligned with _jets.npz;
+jet_mOverE and the finite-boost forms are NaN for a jet whose mass the stored constituents do not resolve
+(bvana.polar.massOverE).
 """
 import argparse
 import glob
@@ -69,7 +71,7 @@ def variants(rows, c):
     o = c['owner']
     s = lambda v: np.bincount(o, weights=v, minlength=n)
     E, P = s(c['e']), np.sqrt(s(c['px']) ** 2 + s(c['py']) ** 2 + s(c['pz']) ** 2)
-    mOverE = np.sqrt(np.clip(E ** 2 - P ** 2, 0, None)) / E
+    mOverE = polar.massOverE(E ** 2 - P ** 2, E)
     beta = P / E
     th3, ph3 = polar.labCoordinates(rows['pt'][o], rows['eta'][o], rows['phi'][o], c['px'], c['py'], c['pz'])
     thep, phep = polar.etaPhiCoordinates(rows['eta'][o], rows['phi'][o], c['eta'], c['phi'])

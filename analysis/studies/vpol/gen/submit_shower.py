@@ -355,13 +355,21 @@ def submit(a):
 
 
 def mergeJob(dest, kind, name, out, sigma, recordsEos, chunks=None):
-    """In the condor merge job: the records tars <name>_<C>_<p>_<kind>.tar of EOS dir `dest` (only `chunks` if given)
-    copied and unpacked one at a time, merged by submit_templates.mergeDir (consuming the groups) into records/<out>,
-    sigma_pb set to `sigma`, and every file copied to EOS dir `recordsEos`; refuses to overwrite merged records."""
+    """In the condor merge job: the records tars <name>_<C>_<p>_<kind>.tar of EOS dir `dest` (only `chunks` if given;
+    of a (C, p) with remade records <name>_<C>_<p>_<kind>.r<N>.tar the highest N instead) copied and unpacked one at a
+    time, merged by submit_templates.mergeDir (consuming the groups) into records/<out>, sigma_pb set to `sigma`, and
+    every file copied to EOS dir `recordsEos`; refuses to overwrite merged records."""
     from submit_templates import mergeDir
-    pattern = re.compile(r'%s_(\d+)_(\d+)_%s\.tar$' % (re.escape(name), re.escape(kind)))
+    pattern = re.compile(r'%s_(\d+)_(\d+)_%s(?:\.r(\d+))?\.tar$' % (re.escape(name), re.escape(kind)))
     names = subprocess.run(['xrdfs', EOS, 'ls', dest], check=True, capture_output=True, text=True).stdout.split()
-    tars = [n for n in names if pattern.search(n) and (chunks is None or int(pattern.search(n).group(1)) in chunks)]
+    best = {}
+    for n in names:
+        m = pattern.search(n)
+        if m and (chunks is None or int(m.group(1)) in chunks):
+            key, rev = (int(m.group(1)), int(m.group(2))), int(m.group(3) or 0)
+            if key not in best or rev > best[key][0]:
+                best[key] = (rev, n)
+    tars = [best[k][1] for k in sorted(best)]
     if not tars:
         raise SystemExit('no %s tars of %s in %s' % (kind, name, dest))
     have = subprocess.run(['xrdfs', EOS, 'ls', recordsEos], capture_output=True, text=True).stdout.split()
