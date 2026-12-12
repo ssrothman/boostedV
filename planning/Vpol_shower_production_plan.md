@@ -400,7 +400,7 @@ tier 1 on the resolved category; hadronisation reruns in tier 2; ISR off and MPI
 particles; NNPDF4.0 and PDF4LHC21 as further weight sets; the faulty Herwig records are replaced by this
 production, not regenerated before; no higher-order decay weight at generation (it is a function of the
 hard-process cos θ* of each W, which every record holds). Open:
-1. **Approval of this plan**, after the user's review of this file and the reviewer's second pass.
+1. **Approved** by the user on 2026-12-11 ("go for the main plan"), after the reviewer's second pass was closed.
 2. **NLO production**: a tier-2 sample or more; the pilot and its investigation are done (3.2).
 
 Also settled (user, 2026-12-11, after the rewrite for vibegraph): the cost of the vibegraph route (step 1 at

@@ -259,4 +259,10 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   will look into contacting the authors separately." My reading: "proceed" is the vibegraph route at its cost,
   not the approval of the plan (the user's full review is still to come), so nothing is submitted; the CMS-like
   CH3 Herwig card stays in tier 2 as a comparison, not in tier 1.
+- (user, 2026-12-11) "As a separate task we should investigate this firther [why Powheg's own decays disagree
+  with LO]. Go ahead and spawn an agent to work on it. In parallel go for the main plan." **Taken as the approval
+  of `planning/Vpol_shower_production_plan.md`** (budget of step 1: 6 350–8 000 CPU-hours, 0.8 TB on the group
+  EOS area). Order as in its section 8: implementation with design checks, the pilots of section 5, then the LHE
+  production, a nominal pilot job, step 1. The Powheg-decay study is separate and gets the 12 CPU-hours left of
+  the Powheg pilot's 40 (my choice; more needs asking).
 
