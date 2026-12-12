@@ -200,7 +200,9 @@ programs (on hold).
 - **EFT weights**: the 86 hypotheses, exact (`--reweight-exact`), 0.11–0.25 s per written event. Limits of
   weights on showered SM events, stated with every EFT result: the rate
   carries a width factor for the operators in the decay (correctable per hypothesis) and the Breit–Wigner line
-  shape of the top stays SM; the colour flow stays SM
+  shape of the top stays SM; the colour flow stays SM (for qq̄ events the flow-correction weight, once
+  validated, moves the singlet share to the exact one of each stored hypothesis; contact diagrams and gg flows
+  are outside its reach)
   (C_tG: about 1% of the gg events get another flow at c = 1, a 4σ difference in the forward and backward bins
   between a sample generated there and reweighted SM events; the colour-singlet four-quark operators: [E] about
   1% of all events at c = 1); the shower's
@@ -228,7 +230,9 @@ Per event, written by the C++ generator program, one file per job, on EOS (group
   their decay or hadronisation, after all shower recoil, with the program's own status in the file header;
 - the weakly decaying B hadrons, the LHE event id (chunk, index; written into each LHE event by the reordering
   pass and read back by every program, never counted: Herwig drops about one event in 2000 and reads the next),
-  all weights with names, a momentum-conservation
+  the shower's own weights with names (the LHE weights, the event weight included, are not copied: a record
+  user takes them from the LHE side record by event id, because Herwig's event weight is wrong on files with
+  non-unit weights; the join is new library code), a momentum-conservation
   flag; per file: schema and code versions, settings file and hash, seed, LHE chunk.
 Herwig and Vincia through the same writer. Precision (user, 2026-12-11: quantised): the particles are packed as
 in MiniAOD (pT relative 4.9×10⁻⁴, η step 1.8×10⁻⁴, φ step 9.8×10⁻⁵; 4.5 kB per event against 11.8 kB in
@@ -305,6 +309,9 @@ tests of a new estimator, correlators at angles below about 10⁻³).
   diagrams; the coefficient at 0.5.
   The colour-singlet pair (E2): the validations V1–V5 of its method card (`shower_production/pilot_lhe.md`), each
   with its planted defect.
+  The flow-correction weight: the ordered checks and the combined criterion of its method card (same file;
+  design check `reviews/20261211-flow-correction-weight.md`), tested with 90% power on qq̄-only sets at the SM,
+  E1 and E3 points; if it fails, the weight is not written and only the probabilities and the flow label are.
   Shower weights: a weight with N_eff/N below 0.1 is declared unusable.
 - **Repeated records.** vibegraph writes overweight events as copies (0.1–1.5% of records; N_eff/N 0.81 on the
   first E2 chunk, with one group of 59). The LHE pass collapses each group into one record with its weight

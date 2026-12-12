@@ -318,4 +318,10 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   Z as separate configurations, no colour sums, no interference) gives 0.121% and describes every bin (χ² 8.6).
   The correction weight therefore uses that rule for the generator's probability. My earlier "about 4.5 times"
   and "1.4%" are replaced by these numbers (1.4% was an inference for a different phase space).
+- (decisions made, 2026-12-11, flow-correction weight after its design check) The exact singlet probability is
+  stored for all 86 EFT hypotheses, so the toggle is defined for each (about 17 CPU-h per 4M sample [E]; asked
+  again above 40). Its loss of effective sample size (3% of the qq̄ events on the prototype, about 0.5% of a
+  sample; weights at most 9) is a price of the toggle, not a reliability criterion. The rule at the E1 and E3
+  points is measured on qq̄-only sets, not only read from the source. Pilot files on EOS are not overwritten:
+  files with the weight are written beside them under a new name.
 
