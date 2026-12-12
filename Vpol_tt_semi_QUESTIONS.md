@@ -274,4 +274,16 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   (3) keep it as a check of the restricted model only. E2 generation is on hold; everything else continues.
   The same rule affects the ggtt̄ contact vertex of C_tG in E1 (being quantified). The plan's statements on
   colour flow (4.2) are restated when this is settled.
+- (user, 2026-12-11) "Can we replace the repeated vibegraph events with single up-weighted events (making it
+  easier to track the effective statistical power of each dataset)?" Decided by me: yes, in the readers. The
+  files keep each copy with its own shower (nothing is lost, and copies carry independent shower information);
+  the default view is one row per hard event with weight m, observables averaged over the copies, N_eff from the
+  weights. Collapsing in the LHE files instead would be simpler but would throw the extra showers away for good.
+- (user, 2026-12-11) Singlet colour flow: "What will it take to assign our own singlet color flow? If the
+  complexity is on par with an update to madgraph/vibegraph then we should just write a short note that we can
+  pass to the vibegraph devs". My assessment (not yet a method card): for the singlet four-quark operators it is
+  small (a probability per qq̄ event from two squared amplitudes and a rewrite of four colour tags), much less
+  than a generator change; for the ggtt̄ contact vertex of C_tG it is not small. Both are being written up: a
+  method card for our own assignment, and a draft note for the vibegraph developers
+  (`planning/shower_production/vibegraph_contact_flow_note.md`, for the user to pass on; nothing is sent).
 
