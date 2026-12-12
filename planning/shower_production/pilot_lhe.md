@@ -4,27 +4,89 @@ Sub-agent lhe-chain, 2026-12-11. Plan: `planning/Vpol_shower_production_plan.md`
 Paths: `S` = `/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_lhe`, `EOS` =
 `root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261211_vpolshower-lhe`.
 
-## Verdict (interim: handed back early, a result contradicts the plan)
-- **E2 does not carry the singlet colour flow, so as configured it repeats the reweighted nominal.** Pilot 5.5
-  requires "the singlet flow in about 10% of its qq̄ events (SM: 0.5%)". Measured on E2 chunk 0 (16 588 events
-  passing the W cut): singlet share of the qq̄ events 0.23 ± 0.07%, although C_Qj11 makes 40% of the qq̄ rate there
-  (mean in-run `sm` weight 0.601 on qq̄). Even where the contact term is above 90% of |M|² (`sm` weight < 0.1, 917
-  events) the share is 0.22%; an event at `sm` weight 0.0065 is written with the octet flow (top colour from the
-  quark, `S/tools/show_event.py`) [M]. Cause [D]: vibegraph draws the colour flow inside the event's integration
-  configuration, and four-point contact diagrams get no configuration ("nothing can be drawn to it and its colour
-  structures never mask a flow", `research/kb/amplitudes/per-diagram-amp2.md` and `guide/05-color.md` of the
-  vibegraph clone). vibegraph states this is MadGraph's `get_amp2_lines` rule; not run in MadGraph [I]. With
-  C_Qj11 outside the decay (width unchanged) E2 then differs from the reweighted nominal in nothing. Options are
-  in the hand-back report; the choice is the lead's or the user's.
-- Built and tested: the LHE pass (`lheChain.py`), the weight checks (`lheWeights.py`, `smeftStandalone.py`,
-  `checkLheWeights.py`), the pilot checks (`lhePilot.py`, `lhePilotReport.py`), the production cards and the
-  condor production mode of `gen/submit_vg.py`. Every weight check passes on production-configuration files and
-  fails on each planted defect (table below).
-- Not done yet (deliverables 4–6): the boosted pilot (grid integrating on condor), the resolved pilot, E1 and E3
-  pilots, the comparisons of 5.5, the production recipe.
-- Cost of a dedicated EFT sample far below the plan's 0.15–0.27 s per passing event: E2 0.021 CPU-s per passing
-  event on a worker (Xeon E5-2670 v3), all steps included [M]. E1 and E3 not measured on a worker; from the
-  unweighting efficiencies (E3 1.9×10⁻³, E1 5.6×10⁻⁴ against E2 2.6×10⁻³) about 0.03 and 0.1 s [I].
+## Verdict (2026-12-12)
+- **The LHE chain is ready for production; the lead submits.** Every weight check passes on production files and
+  fails on its planted defect (table below). The pilots ran the final configuration and are the first production
+  chunks (group EOS, collapsed):
+  - boosted `vgBoosted` 0–24 (100 500 events);
+  - resolved `vgResolved` 0 (24 920; chunk 1 running, cluster 86808973);
+  - E1 `vgE1` 0–1 (97 854), E3 `vgE3` 0–1 (97 292);
+  - qq̄ colour-singlet pair `vgQQS` O/S 0–45 (403 499 events each) with `vgQQSO_<C>_flow.npz`.
+- **Boosted pilot** [M] (`S/physics/boosted_summary.json`, 25 chunks):
+  - σ = 11.863 ± 0.018 pb after the W cut (pass fraction 0.813); N_eff/N 0.952; repeated records 1.36%; largest
+    copy group 27;
+  - ρ₀₀ 0.6999 ± 0.0029 against LO 0.6973. The 16 single-W parameters against LO: χ² 17.1/16 (top frame), 15.0/16
+    (lab);
+  - ρ₀₀ slope in C_tW 0.0612 ± 0.0006 (hadronic W), 0.0609 (leptonic), against the plan's +0.0608;
+  - htj ≥ pT(W_had) on all events; lowest pT(q) 0.19 GeV (11.9% below 20), smallest ΔR(q,q′) 0.13 (1.6% below 0.4);
+  - qq̄ singlet share 0.19 ± 0.03%;
+  - CPU 1.00 s per written event (0.72–1.33 by chunk, Xeon E5-2670 v3), peak 735 MB, 2.34 kB per event.
+- **Pilot 5.5** [M] (`S/physics/E{1,3}_compare.json`; nominal = the boosted pilot reweighted):
+  - E1 against ctGRe_p1:
+    - rate ratio 1.0038 ± 0.0021 (pull 1.8);
+    - flow A share in the outer cos θ* bins +0.0184 ± 0.0032 and −0.0188 ± 0.0033 (5.7σ, 5.6σ). The plan expects
+      0.017, the configuration-rule prediction is 0.015 (section "The analogue for C_tG"), so the difference is 0.4σ
+      and 1.1σ;
+    - ρ₀₀ pulls −0.5, −1.3; shape probabilities m_tt̄ 0.72, pT(t_had) 0.90, cos θ* 0.98.
+    E1 still tests what the plan says: the shower effect of C_tG's colour-flow change under MadGraph's configuration
+    rule, about 25% of which depends on the rule.
+  - E3 against ctWRe_p1, with the width factor 1.404:
+    - rate ratio 0.9995 ± 0.0021;
+    - ρ₀₀ 0.7594 / 0.7695 (hadronic/leptonic W) against the SM's 0.7024 / 0.6975: +0.057 and +0.072, +0.064 on
+      average;
+    - against the reweighted nominal: pulls −1.2, +1.4;
+    - top line-shape IQR 1.072 against 1.285 GeV (ratio 0.834; Γ ratio 1.114/1.32 = 0.844);
+    - shape probabilities 0.96, 0.70, 0.45.
+- **Surprise, not resolved** [M]: the CP-odd linear null (`S/physics/vgBoosted_cpodd.txt`) fails for C_tGIm on gg
+  in the lab frame.
+  - Gluon-fusion results: χ² 34.9/16 (p 0.004) in the lab frame; the other three gg tests pass (C_tGIm top frame
+    p 0.84, C_tWIm lab 0.50, top 0.42).
+  - The deviation sits in the W⁻ estimators Re D (−2.8σ) and Im S (−4.2σ). It has the same sign in both halves of
+    the 25 chunks (p 0.09 and 0.02), so it is not one event.
+  - Not explained. Whether a lab-frame single-W slope in C_tGIm must vanish on gg with a finite top width is not
+    derived [I]. The test that settles it is the same null on events reweighted by the MadGraph standalone instead of
+    vibegraph's in-run weights (`checkLheWeights.py eft` agrees to 7×10⁻⁸ per event, so a weight bug is unlikely).
+  - In qq̄, C_tWIm fails in both frames (p < 10⁻³) without the EW subtraction; the subtraction was not rerun on
+    this pilot.
+- **EFT-only N_eff/N of the nominal** (toggle off, `S/proj/eftneff_*.json`):
+  - boosted pilot (100 500 events): all 86 hypotheses ≥ 0.257, SM 0.952. Twelve singlet four-quark ones lie between
+    0.1 and 0.5: ctj1 ±1 0.26; cQj11, cQj31 0.35–0.39; cQu1, ctd1, ctu1 0.41–0.43. The other 74 are ≥ 0.5.
+  - ctu1 at 0.098 on chunk 0 alone was one heavy event.
+  - resolved chunk 0: all ≥ 0.847.
+  - The nominal is usable (plan 4.5) for all 86 at the pilot size. The ratio can fall with sample size if the weights
+    have a heavy tail; the production json is the final word.
+- **Maxima scans** (`S/maxima/`):
+  - Boosted: a 10× scan halves the overweight share (2.5% → 1.3%) at 4× the CPU. Recommendation: keep the default.
+  - E3: the 10× scan costs no efficiency (1.90 against 1.94×10⁻³) and cuts the largest w/w_max from 58 to 7.3.
+  - E1: the 10× scan is 3.9× more efficient, with overweight share 1.3% against 0.8%.
+  - Option for E1/E3 production, the lead's choice; the pilots used the default.
+- Batch use: 55.3 CPU-h finished of the 75 (`S/tools/cpu_used.py`), plus the running resolved chunk 1 (about 1.5).
+
+## Production recipe (the lead submits; `gen/submit_vg.py <card dir> <tag> --production`, outdir
+`root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261211_vpolshower-lhe/<tag>`)
+Check `eosquota -g lpcpfnano` before each sample: 96.2% used (13 TB free) on 2026-12-12. Chunk C uses seed seed0 + C.
+The pilot chunks are the first production chunks.
+
+| Sample | Cards | Records per job | Events per job | Jobs (after the pilots) | --chunk0 | --seed0 | Memory | CPU-h | Storage |
+|---|---|---|---|---|---|---|---|---|---|
+| boosted 4M | `S/cards/boosted` | 5000 | 4020 | 970 | 25 | 100000 | 1000 MB | ≈ 1110 (1.0 s per event; jobs 0.9–1.5 h) | 9.4 GB |
+| resolved 4M | `S/cards/resolved` | 25000 | 24 920 | 159 | 2 | 200000 | 1000 MB | ≈ 245 (0.22 s per event; 1.5 h per job) | 9.3 GB |
+| E1 per 100k | `S/cards/E1` | 60000 | 48 900 | 2 per 100k | 2 | 500000 | 200 MB | ≈ 5.6 (0.20 s) | 0.04 GB (431 B per event) |
+| E3 per 100k | `S/cards/E3` | 60000 | 48 650 | 2 per 100k | 2 | 300000 | 200 MB | ≈ 1.1 (0.04 s) | 0.04 GB |
+
+Memory comes from the measured peaks: 735 MB (boosted, resolved; lheTruth) and 118 MB (E1, E3). Exclude node
+cmswn2269 (as the pilots did). The boosted and resolved CPU far exceeds the 75 CPU-h of this work package: it is the
+production budget of the plan, the lead's to approve.
+
+Flow weight (after the code review): steps 1–4 of the card ("production steps"), writing new files next to the
+existing ones. Cost: 0.03 CPU-h per 4M sample for the generation-point weight and about 1.5 CPU-h for the 86 p_true(h).
+
+qq̄ singlet pair shower (Pythia; the per-event seeding of `vpolgen --seed-replica` makes O and S shower alike):
+`python3 submit_shower.py P0 --lhe $EOS/vgQQS/vgQQSO_{0..45}.lhe.gz --name qqSO_P0 --seed-replica 0 --records --dest
+<EOS dir>`, and the same with `vgQQSS_` and `--name qqSS_P0`. The job seed depends on card, chunk, part and
+`--seed-offset` only, so the two names get the same seeds. The analysis takes S where u < p, else O, from
+`vgQQSO_<C>_flow.npz` (V1–V4 passed: ⟨p⟩ 0.3977 ± 0.0006 against 1 − σ_QCD/σ = 0.3937 ± 0.0022, closure
+9×10⁻¹⁶, a rerun is byte-identical, a swapped pair is refused).
 
 ## Checks so far
 | Check | Known answer / criterion | Result [M] | Planted defect → result |
