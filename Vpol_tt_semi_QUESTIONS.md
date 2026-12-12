@@ -265,4 +265,13 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   EOS area). Order as in its section 8: implementation with design checks, the pilots of section 5, then the LHE
   production, a nominal pilot job, step 1. The Powheg-decay study is separate and gets the 12 CPU-hours left of
   the Powheg pilot's 40 (my choice; more needs asking).
+- **Open (2026-12-11), dedicated EFT sample E2 (cQj11 = 1)**: vibegraph writes its events with the octet colour
+  flow (measured: singlet share of qq̄ events 0.23 ± 0.07%, as in SM events, although the contact term is 40% of
+  the qq̄ rate), because four-point contact diagrams get no colour-flow configuration (vibegraph's documentation;
+  said to be MadGraph's rule, being checked). E2 as generated therefore equals the reweighted nominal and tests
+  nothing. Options for the user: (1) drop E2; (2) assign the singlet flow in our LHE pass (exact up to 1/N_c
+  terms; new method, design check first; allows a paired test by showering the same qq̄ events with each flow);
+  (3) keep it as a check of the restricted model only. E2 generation is on hold; everything else continues.
+  The same rule affects the ggtt̄ contact vertex of C_tG in E1 (being quantified). The plan's statements on
+  colour flow (4.2) are restated when this is settled.
 
