@@ -93,7 +93,7 @@ the nominal's settings including its weight controls, the stored content.
 parton level. Tier **1**: the minimal set, proposed for production. Tier **2**: the expanded set, run after tier 1
 is read. Tier **3**: not run unless tiers 1 and 2 call for a spot check.
 
-### 3.1 Tier 1 (11 shower samples and 3 dedicated EFT samples; list fixed by the user)
+### 3.1 Tier 1 (11 shower samples, 2 dedicated EFT samples and a small colour-singlet cross-check; list fixed by the user)
 | # | Sample | How | Why |
 |---|---|---|---|
 | P0 | Pythia 8.317, CP5, recoil-to-top: the nominal | — | carries all weights and the pre-hadronisation partons |
@@ -106,7 +106,7 @@ is read. Tier **3**: not run unless tiers 1 and 2 call for a spot check.
 | H0 | Herwig 7.3.0, angular-ordered shower, default tune | R | alternative shower and cluster hadronisation |
 | H1 | Herwig dipole shower with its tune (`Dipole_AutoTunes_gss`) | R | second Herwig shower (its tune is a hybrid: 7.2 dipole tune on 7.3 clusters) |
 | E1 | generated at C_tG = 1, nominal shower | P | colour flow in gg, which weights cannot carry |
-| E2 | generated at cQj11 = 1 (colour-singlet four-quark), nominal shower | P | a colour flow that SM events have only through electroweak production (0.07%) |
+| E2 | small cross-check, not a 4M sample: 400k qq̄ events at cQj11 = 1, each showered twice, with the colour flow as generated and with the singlet flow assigned by our own rule | P | vibegraph (like MadGraph, being confirmed) gives contact diagrams no colour flow, so a sample generated at the point carries the QCD flow; the pair measures the effect of the flow alone (user, 2026-12-11; method card and design check before code, `shower_production/pilot_lhe.md`) |
 | E3 | generated at C_tW = 1, nominal shower | P | top width and line shape |
 
 E1–E3 (user, 2026-12-11) are cross-checks of the reweighting, compared with P0 reweighted to the same point.
@@ -299,10 +299,11 @@ tests of a new estimator, correlators at angles below about 10⁻³).
   was validated for C_tG), and the required differences of pilot 5.5. Planted defects: a grid without the EFT
   diagrams; the coefficient at 0.5.
   Shower weights: a weight with N_eff/N below 0.1 is declared unusable.
-- **Repeated records.** vibegraph writes overweight events as flagged copies (0.1–0.9% of records; 0.9% on the cut
-  grid). The copy flag is carried through the event-id pass: a copy group is one unit of the bootstrap
-  (`shiftWithError` resamples groups), the event id stays per record for the pairing guard, and N_eff/N is
-  reported per sample.
+- **Repeated records.** vibegraph writes overweight events as copies (0.1–1.5% of records; N_eff/N 0.81 on the
+  first E2 chunk, with one group of 59). The LHE pass collapses each group into one record with its weight
+  multiplied by the multiplicity (user, 2026-12-11), so every file holds weighted, distinct events; N_eff =
+  (Σw)²/Σw² is reported per sample and the bootstrap resamples records. Planted defect: the event weight
+  multiplied but not the systematics weights.
 - **CP-odd null.** On the nominal's gg events the linear CP-odd slopes (Im C_tW, Im C_tG) vanish exactly; in qq̄
   the electroweak prediction is subtracted (`cpoddNull.py`). Run on the 200k of pilot 5.1 and on the 4M of
   step 1. Rule, fixed now: a χ² probability below 0.01 at 4M in any of the four gg tests (Im C_tW and Im C_tG,

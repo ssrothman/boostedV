@@ -286,4 +286,10 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   than a generator change; for the ggtt̄ contact vertex of C_tG it is not small. Both are being written up: a
   method card for our own assignment, and a draft note for the vibegraph developers
   (`planning/shower_production/vibegraph_contact_flow_note.md`, for the user to pass on; nothing is sent).
+- (user, 2026-12-11) "Lets prefer to collapse the LHE files." One record per copy group with the weight multiplied
+  by its multiplicity, in the LHE pass; this replaces my reader-side view. "Okay lets make only a small sample of
+  qqbar color singlet events so we can use them as a cross-check": E2 as a 4M tier-1 sample is dropped; in its
+  place a small qq̄ sample with our own singlet-flow assignment. My choices, open to the user: 400k qq̄ events
+  passing the W cut at cQj11 = 1, written twice with identical kinematics (flow as generated, flow assigned) and
+  showered as a pair; design check of the method card before any code. The open E2 question above is closed.
 
