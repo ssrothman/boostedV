@@ -83,9 +83,7 @@ class Weights(unittest.TestCase):
                 self.assertAlmostEqual(own['down'], ref.errminus, delta=1e-7 * ref.errminus)
                 self.assertGreater(abs(lw.replicaUncertainty(v) - ref.errplus), 0.5 * ref.errplus)
 
-    def test_neff_and_compare(self):
-        # groups of 1, 3, 1 records: N_eff = 25 / 11
-        self.assertAlmostEqual(lw.neffOverN([1, 3, 3, 3, 1]), 5 / 11)
+    def test_compare(self):
         per, worst = lw.compareRatios([[1.0, 2.0], [1.5, 1.0]], [[1.0, 2.0 * (1 + 1e-3)], [1.5, 1.0]])
         self.assertAlmostEqual(worst, 1e-3 / (1 + 1e-3))
         self.assertEqual(per[0], 0.0)

@@ -2,16 +2,28 @@
 of `gen/submit_vg.py --production` (<tag>_<C>_lhe.npz of lheTruth.py, <tag>_<C>_lhe.json of lheChain.py, <tag>_<C>.log).
 
 Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol). Usage:
-    python3 lhePilotReport.py summary <dir> <tag> [--ptmin GEV]
+    python3 lhePilotReport.py summary <dir> <tag> [--ptmin GEV] [--sigma-int PB ERR]
         counts and normalisation (sigma, N_eff/N, repeated records), cost per chunk (CPU model, CPU s per written
         and per generated event, peak memory, bytes per event), the generation-cut guard (htj >= pT(W_had)), the W
         quarks (lowest pT, smallest Delta R, shares below 20 GeV and 0.4), the colour flow, the top line shape (IQR
         of the hadronic and leptonic top mass), rho_00 in the top frame at the SM and, with the ctWRe hypotheses,
         its slope and value at ctWRe = 1
     python3 lhePilotReport.py compare <dir> <tag> <nominal dir> <nominal tag> --hyp ID [--width-factor F]
+                              [--sigma-int PB ERR] [--nominal-sigma-int PB ERR]
         a dedicated EFT sample against the nominal reweighted to hypothesis ID: the rate (sigma of the sample
-        against the nominal's sigma x mean weight x F), the colour flow per bin, the qq singlet share, the line
-        shape, rho_00, and the shape chi2 of m_tt, pT(t_had) and cos theta* (the sample's 'sm' weight is not used)
+        against the nominal's sigma x mean weight x F; F defaults to (Gamma_t / Gamma_t(ID))^2 of vg_cards), the colour
+        flow per bin, the qq singlet share, the line shape, rho_00, and the shape chi2 of m_tt, pT(t_had) and
+        cos theta* (the sample's 'sm' weight is not used)
+    python3 lhePilotReport.py collapse <records before> <records after>
+        the lheTruth records of a chunk before and after the collapse: sum w and sum w x unchanged, every rw_ ratio
+        and momentum of an event equal to its group's first record, the weight = M x the record's
+    python3 lhePilotReport.py eftneff <out.json> <lhe.gz>...
+        whole-sample N_eff/N of every EFT hypothesis with the flow toggle off (colourFlow.neffSums, neffTable)
+    python3 lhePilotReport.py readback <file.lhe.gz> <its _lhe.json>
+        Pythia 8 (LCG view) reads the file: every event, the sum of its weights and the <init> cross sections against
+        the counts of the pass
+The sigma errors include the grid's integration error (from the counts; --sigma-int for counts written before they
+carried it).
 Every check uses the event weights of the collapsed files (a copy group of M records is one event of weight M);
 N_eff/N = (sum w)^2 / sum w^2 / N. Prints JSON.
 """
@@ -68,14 +80,24 @@ def load(d, tag):
     return data, counts, logs, recs
 
 
-def normalisation(counts):
-    """Summed counts of the chunks; sigma = sum w / records generated, its error from the copy groups as independent
-    draws (a group not kept contributes 0): sqrt(sum w^2 - (sum w)^2 / groups) / records."""
+def normalisation(counts, sigmaInt=None):
+    """Summed counts of the chunks; sigma = sum w / records generated, its statistical error from the copy groups as
+    independent draws (a group not kept contributes 0): sqrt(sum w^2 - (sum w)^2 / groups) / records, and the total
+    with the grid's relative integration error, common to every chunk. sigmaInt = (sigma, error) of the grid, else
+    taken from the counts (one grid required); without either the total error is None."""
     s = {k: sum(c[k] for c in counts) for k in ('records_in', 'groups_in', 'records_out', 'events_out', 'sum_w',
                                                  'sum_w2')}
     s['chunks'] = sorted(c['chunk'] for c in counts)
     s['sigma_pb'] = s['sum_w'] / s['records_in']
-    s['sigma_err_pb'] = float(np.sqrt(s['sum_w2'] - s['sum_w'] ** 2 / s['groups_in']) / s['records_in'])
+    s['sigma_stat_err_pb'] = float(np.sqrt(s['sum_w2'] - s['sum_w'] ** 2 / s['groups_in']) / s['records_in'])
+    if sigmaInt is None:
+        grids = {(c.get('sigma_int_pb'), c.get('sigma_int_err_pb')) for c in counts}
+        if len(grids) > 1:
+            raise ValueError('chunks of different grids: %s' % sorted(grids, key=str))
+        sigmaInt = grids.pop() if None not in next(iter(grids), (None,)) else None
+    s['sigma_int_rel'] = sigmaInt[1] / sigmaInt[0] if sigmaInt else None
+    s['sigma_err_pb'] = (float(np.hypot(s['sigma_stat_err_pb'], s['sigma_int_rel'] * s['sigma_pb'])) if sigmaInt
+                         else None)
     s['pass_fraction'] = s['records_out'] / s['records_in']
     s['repeated_record_rate'] = 1 - s['groups_in'] / s['records_in']
     s['neff'] = s['sum_w'] ** 2 / s['sum_w2']
@@ -140,11 +162,87 @@ def ctwSlope(d, m, nboot=50):
     return out
 
 
+def normalised(counts, sigmaInt):
+    s = normalisation(counts, tuple(sigmaInt) if sigmaInt else None)
+    if s['sigma_err_pb'] is None:
+        raise SystemExit('the counts carry no integration sigma: give --sigma-int (the header of the LHE files)')
+    return s
+
+
+def pythiaReadback(path):
+    """(events, sum of the event weights, [sigma of each <init> process]) as Pythia 8 reads an LHE file (no shower,
+    no hadronisation)."""
+    import pythia8
+    p = pythia8.Pythia('', False)
+    for x in ('Beams:frameType = 4', 'Beams:LHEF = %s' % path, 'PartonLevel:all = off', 'HadronLevel:all = off',
+              'Check:event = off', 'Next:numberCount = 0', 'Next:numberShowEvent = 0', 'Next:numberShowProcess = 0',
+              'Next:numberShowInfo = 0'):
+        p.readString(x)
+    p.init()
+    info = p.infoPython()
+    n, sw = 0, 0.0
+    while p.next():
+        n, sw = n + 1, sw + info.weight()
+    return n, sw, [info.sigmaLHEF(i) for i in range(info.nProcessesLHEF())]
+
+
+def readback(a):
+    with open(a.tag) as f:
+        c = json.load(f)
+    n, sw, xs = pythiaReadback(a.dir)
+    out = {'events': n, 'events_out': c['events_out'], 'sum_weight': sw, 'sum_w': c['sum_w'], 'sigma_init_pb': xs,
+           'sigma_pb': c['sigma_pb']}
+    out['pass'] = bool(n == c['events_out'] and abs(sw / c['sum_w'] - 1) < 1e-8 and
+                       abs(sum(xs) / c['sigma_pb'] - 1) < 1e-8)
+    print(json.dumps(out))
+    if not out['pass']:
+        raise SystemExit(1)
+
+
+def collapseCheck(old, new):
+    """Records of one chunk before (copy groups as records, 'lheCopy') and after the collapse: the largest relative
+    changes of sum w x (x = 1 and three momenta), of the rw_ ratios and of the momenta against each group's first
+    record, and whether each weight is M x the first record's."""
+    first = old['lheCopy'] == 1
+    out = {'records': len(old['weight']), 'events': len(new['weight']), 'groups': int(first.sum())}
+    out['sum_wx'] = max(abs(new['weight'] @ (np.ones(len(new['weight'])) if x == 'one' else new[x]) /
+                            (old['weight'] @ (np.ones(len(old['weight'])) if x == 'one' else old[x])) - 1)
+                        for x in ('one', 'Wh_px', 'th_pz', 'tl_E'))
+    out['ratios'] = max(float(np.max(np.abs(new[k] / old[k][first] - 1))) for k in new if k.startswith('rw_'))
+    out['momenta'] = max(float(np.max(np.abs(new[k] - old[k][first]))) for k in ('Wh_px', 'th_pz', 'tl_E'))
+    out['weight_is_M_times'] = bool(np.allclose(new['weight'] / old['weight'][first], old['lheNcopies'][first],
+                                                rtol=1e-9))
+    return out
+
+
+def eftNeff(files):
+    """{'events', 'neff_over_n_off': {h: N_eff/N}} of the EFT weights alone over the collapsed LHE files of a
+    sample (only l+jets e/mu events, as all are)."""
+    import colourFlow
+    import lheChain
+    import smeftStandalone
+    hyps = [h for h, _ in colourFlow.hypothesesOf()]
+    sums, n = [], 0
+    for f in files:
+        rows = smeftStandalone.readEvents(f, hyps)
+        with lheChain.openText(f) as fin:
+            w = np.array([float(b[0].split()[2]) for b in lheChain.readBlocks(fin)[1]])
+        if len(w) != len(rows):
+            raise SystemExit('%s: %d events, %d l+jets (e, mu)' % (f, len(w), len(rows)))
+        r = np.array([x[3] for x in rows])
+        z = np.zeros(len(w))
+        sums.append(colourFlow.neffSums(w, {h: r[:, k] for k, h in enumerate(hyps)}, z, z, {h: z for h in hyps}))
+        n += len(w)
+    return {'files': files, 'events': n,
+            'neff_over_n_off': {h: v['off'] for h, v in colourFlow.neffTable(sums).items()}}
+
+
 def summary(a):
     d, counts, logs, recs = load(a.dir, a.tag)
     m = d['weight'] / np.mean(d['weight'])
-    out = {'tag': a.tag, 'files': len(recs), 'events': len(m), 'normalisation': normalisation(counts),
-           'neff_over_n': float(m.sum() ** 2 / np.sum(m ** 2) / len(m)), 'largest_copy_group': int(d['lheNcopies'].max()), 'cost': cost(logs, counts) if logs else None,
+    out = {'tag': a.tag, 'files': len(recs), 'events': len(m), 'normalisation': normalised(counts, a.sigma_int),
+           'neff_over_n': float(m.sum() ** 2 / np.sum(m ** 2) / len(m)),
+           'largest_copy_group': int(d['lheNcopies'].max()), 'cost': cost(logs, counts) if logs else None,
            'quarks': quarkChecks(d, a.ptmin), 'flow': flowTable(d, m), 'line_shape_iqr': lineShape(d, m),
            'rho00': lhePilot.rho00(d, m), 'ctWRe': ctwSlope(d, m)}
     print(json.dumps(out, default=float))
@@ -156,7 +254,9 @@ def compare(a):
     me, mn = e['weight'] / np.mean(e['weight']), n['weight'] / np.mean(n['weight'])
     r = n['rw_' + a.hyp].astype(float)
     w = r * mn
-    sE, sN = normalisation(ce), normalisation(cn)
+    sE, sN = normalised(ce, a.sigma_int), normalised(cn, a.nominal_sigma_int)
+    if a.width_factor is None:
+        a.width_factor = vg_cards.widthFactor(a.hyp)
     mw = float(np.sum(w) / np.sum(mn))
     mwErr = float(np.sqrt(np.sum(mn ** 2 * (r - mw) ** 2)) / np.sum(mn))
     pred = sN['sigma_pb'] * mw * a.width_factor
@@ -192,16 +292,31 @@ def compare(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=('summary', 'compare'))
+    ap.add_argument('mode', choices=('summary', 'compare', 'readback', 'collapse', 'eftneff'))
     ap.add_argument('dir')
     ap.add_argument('tag')
-    ap.add_argument('nominal_dir', nargs='?')
-    ap.add_argument('nominal_tag', nargs='?')
+    ap.add_argument('rest', nargs='*', help='compare: <nominal dir> <nominal tag>; eftneff: more LHE files')
     ap.add_argument('--ptmin', type=float)
     ap.add_argument('--hyp')
-    ap.add_argument('--width-factor', type=float, default=1.0)
+    ap.add_argument('--width-factor', type=float)
+    ap.add_argument('--sigma-int', type=float, nargs=2)
+    ap.add_argument('--nominal-sigma-int', type=float, nargs=2)
     a = ap.parse_args()
-    {'summary': summary, 'compare': compare}[a.mode](a)
+    if a.mode == 'collapse':
+        print(json.dumps(collapseCheck(np.load(a.dir), np.load(a.tag))))
+        return
+    if a.mode == 'eftneff':
+        out = eftNeff([a.tag] + a.rest)
+        with open(a.dir, 'w') as f:
+            json.dump(out, f, indent=1)
+        v = out['neff_over_n_off']
+        print('%d events; N_eff/N off: min %.3f (%s); below 0.1: %s; 0.1-0.5: %s' % (
+            out['events'], min(v.values()), min(v, key=v.get), sorted(h for h, x in v.items() if x < 0.1),
+            sorted(h for h, x in v.items() if 0.1 <= x < 0.5)))
+        return
+    if a.mode == 'compare':
+        a.nominal_dir, a.nominal_tag = a.rest
+    {'summary': summary, 'compare': compare, 'readback': readback}[a.mode](a)
 
 
 if __name__ == '__main__':

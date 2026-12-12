@@ -4,9 +4,10 @@ integrates their grids.
 Environment: system python3 on an LPC interactive node (the jobs source the LCG_109 view for numpy). Usage:
     python3 submit_vg.py <cards dir> <tag> --integrate [--cpus 4] [--target 0.002] [--memory MB] [--dry-run]
     python3 submit_vg.py <cards dir> <tag> --jobs N --nevents M [--seed0 S] [--dry-run]                      (WP6)
-    python3 submit_vg.py <cards dir> <tag> --production --jobs N --nevents M [--chunk0 C] [--seed0 S] [--ptmin GEV]
-                         [--outdir DIR|root://...] [--memory MB] [--dry-run]
-    python3 submit_vg.py <cards dir> <tag> --merge [--production]
+    python3 submit_vg.py <cards dir> <tag> --production --jobs N --nevents M --ptmin GEV|none --outdir root://...|DIR
+                         [--chunk0 C] [--seed0 S] [--proxy-hours H] [--memory MB] [--dry-run]
+    python3 submit_vg.py <cards dir> <tag> --merge
+    python3 submit_vg.py <cards dir> <tag> --merge --production --outdir root://...|DIR    (LCG view: xrdfs, xrdcp)
 --integrate: vibegraph integrate of the cards on one node (--cpus threads) to the relative target; writes
 <cards dir>/grid/grid.bin.zst and <cards dir>/integrate.log (logs in <cards dir>/condor/integrate).
 Generation inputs: <cards dir>/grid/grid.bin.zst, reweight_card.dat, systematics.txt if present (the --systematics
@@ -15,18 +16,23 @@ cheaper than the joint polynomial for this card, 0.23 against 0.36 CPU s per eve
 writes <cards dir>/condor/<tag>/vg_<seed>.npz (lheTruth.py records with the 'rw_<id>' weight ratios; the LHE file is
 not kept) and --merge concatenates them in seed order into /uscms_data/d3/srothman/vpolgen/records/<tag>_lhe.npz with a
 'seed' column. With --production job k writes LHE chunk C = chunk0 + k from seed seed0 + C: the vibegraph file passed
-through lheChain.py (filter pT(W_had) > ptmin, W-first check, event ids), as <tag>_<C>.lhe.gz into --outdir (default
-<cards dir>/condor/<tag>; root:// URLs are written with xrdcp and need a grid proxy), and into <cards dir>/condor/<tag>
-its lheChain counts <tag>_<C>_lhe.json and ids <tag>_<C>_ids.npz, its lheTruth record <tag>_<C>_lhe.npz and its
-generation log <tag>_<C>.log (CPU model, time and peak memory of each step); --merge --production concatenates the
-records in chunk order into RECORDS/<tag>_lhe.npz (with 'chunk') and sums the counts into RECORDS/<tag>_lhe.json.
+through lheChain.py (filter pT(W_had) > ptmin, or none: given explicitly; W-first check; event ids; the provenance:
+sha256 of the grid, cards, binary and pass scripts, vibegraph's version), as <tag>_<C>.lhe.gz with its lheTruth record
+<tag>_<C>_lhe.npz into --outdir. A root:// outdir is written from the job with a checksum-verified xrdcp that refuses
+an existing file (the job checks both names before generating; the jdl carries a grid proxy with --proxy-hours left).
+Back into <cards dir>/condor/<tag> come only the lheChain counts <tag>_<C>_lhe.json (named so only after the copies
+succeeded), the ids <tag>_<C>_ids.npz and the log <tag>_<C>.log (CPU model, time and peak memory of each step, the
+sizes of the files). --merge --production checks that every chunk's two files are in --outdir with the logged size
+of the LHE file and writes the summed counts <tag>_lhe.json there; the records stay per chunk.
 """
 import argparse
 import glob
 import json
 import os
 import shutil
+import subprocess
 import sys
+import tempfile
 
 import numpy as np
 
@@ -55,27 +61,45 @@ chunk=$1; seed=$2; n=$3; tag=$4; ptmin=$5; out=$6
 log=${tag}_${chunk}.log
 grep -m1 'model name' /proc/cpuinfo > $log
 chmod +x vibegraph
+LCG=/cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh
+files=(${tag}_${chunk}.lhe.gz ${tag}_${chunk}_lhe.npz)
+if [[ "$out" == root://* ]]; then
+  host=${out%%//store*}; path=/store${out#*//store}
+  for f in "${files[@]}"; do
+    if (source $LCG; xrdfs $host stat $path/$f > /dev/null 2>&1); then echo "$out/$f exists" | tee -a $log; exit 1; fi
+  done
+fi
 sys=(); [ -f systematics.txt ] && sys=(--systematics "$(cat systematics.txt)")
+{ echo "vibegraph $(./vibegraph --version | head -1)"; echo "seed $seed"; echo "nevents $n"; echo "ptmin $ptmin"
+  for f in vibegraph grid.bin.zst reweight_card.dat systematics.txt lheChain.py lheTruth.py; do
+    if [ -f $f ]; then echo "sha256_$f $(sha256sum $f | cut -d' ' -f1)"; fi
+  done; [ -f notes.txt ] && cat notes.txt; true; } > provenance.txt
 /usr/bin/time -o time.txt -f 'generate %U s user %S s sys %e s wall %M kB' ./vibegraph generate grid.bin.zst \\
   --nevents "$n" --seed "$seed" -o ev.lhe --no-network --no-tui -y -j 1 --reweight-card reweight_card.dat \\
   --reweight-exact "${sys[@]}" > gen.log 2>&1 || { tail -30 gen.log; exit 1; }
 grep -v 'INFO enumerate\\|diagrams for\\|INFO compile' gen.log | tail -15 >> $log
 cat time.txt >> $log
 echo "lhe bytes $(stat -c %s ev.lhe)" >> $log
-source /cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh
+source $LCG
 cut=(); [ "$ptmin" != none ] && cut=(--ptmin "$ptmin")
 /usr/bin/time -o time.txt -f 'lheChain %U s user %e s wall %M kB' python3 lheChain.py ev.lhe ${tag}_${chunk}.lhe.gz \\
-  --chunk "$chunk" "${cut[@]}" >> $log
+  --chunk "$chunk" "${cut[@]}" --provenance provenance.txt >> $log
 cat time.txt >> $log
+mv ${tag}_${chunk}_lhe.json counts.json
 rm ev.lhe
 echo "lhe.gz bytes $(stat -c %s ${tag}_${chunk}.lhe.gz)" >> $log
 /usr/bin/time -o time.txt -f 'lheTruth %U s user %e s wall %M kB' python3 lheTruth.py ${tag}_${chunk}_lhe.npz \\
   ${tag}_${chunk}.lhe.gz
 cat time.txt >> $log
+echo "lhe.npz bytes $(stat -c %s ${tag}_${chunk}_lhe.npz)" >> $log
 if [[ "$out" == root://* ]]; then
-  xrdcp -f -s -p ${tag}_${chunk}.lhe.gz "$out/${tag}_${chunk}.lhe.gz"
-  rm ${tag}_${chunk}.lhe.gz
+  for f in "${files[@]}"; do
+    xrdcp -s -p --posc --cksum adler32 $f "$out/$f"
+    rm $f
+  done
+  echo "copied with verified adler32 to $out" >> $log
 fi
+mv counts.json ${tag}_${chunk}_lhe.json
 '''
 
 INTEGRATE_JOB = '''#!/bin/bash
@@ -102,20 +126,55 @@ def merge(logs, out):
     print('%d files, %d events -> %s' % (len(files), len(cols['seed']), out))
 
 
-def mergeProduction(logs, tag, out):
-    """Records of the chunks in chunk order with a 'chunk' column, and the summed lheChain counts."""
-    counts = sorted((json.load(open(f)) for f in glob.glob(os.path.join(logs, '%s_*_lhe.json' % tag))),
-                    key=lambda c: c['chunk'])
-    parts = [dict(np.load(os.path.join(logs, '%s_%d_lhe.npz' % (tag, c['chunk'])))) for c in counts]
-    cols = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
-    cols['chunk'] = np.concatenate([np.full(len(p['weight']), c['chunk']) for p, c in zip(parts, counts)])
-    np.savez_compressed(out + '_lhe.npz', **cols)
+def remoteSize(url):
+    """Size in bytes of a file at a root:// url or a local path, None if absent."""
+    if not url.startswith('root://'):
+        return os.path.getsize(url) if os.path.exists(url) else None
+    host, path = url.split('//store', 1)
+    r = subprocess.run(['xrdfs', host, 'stat', '/store' + path], capture_output=True, text=True)
+    m = [line.split()[1] for line in r.stdout.splitlines() if line.startswith('Size:')]
+    return int(m[0]) if r.returncode == 0 and m else None
+
+
+def mergeProduction(logs, tag, outdir):
+    """The summed lheChain counts of the chunks (one grid), after checking that each chunk's LHE file and record are in
+    outdir with the LHE file's logged size; written as <tag>_lhe.json into outdir (xrdcp for root://, never over an
+    existing file)."""
+    counts = []
+    for fn in glob.glob(os.path.join(logs, '%s_*_lhe.json' % tag)):
+        with open(fn) as f:
+            counts.append(json.load(f))
+    counts.sort(key=lambda c: c['chunk'])
+    bad = []
+    for c in counts:
+        name = '%s_%d' % (tag, c['chunk'])
+        with open(os.path.join(logs, name + '.log')) as f:
+            logged = [int(line.split()[-1]) for line in f if line.startswith('lhe.gz bytes')]
+        if not logged or remoteSize('%s/%s.lhe.gz' % (outdir, name)) != logged[-1] or remoteSize(
+                '%s/%s_lhe.npz' % (outdir, name)) is None:
+            bad.append(c['chunk'])
+    if bad:
+        raise SystemExit('chunks without their files in %s (or of another size than logged): %s' % (outdir, bad))
+    grids = {(c.get('sigma_int_pb'), c.get('sigma_int_err_pb')) for c in counts}
+    if len(grids) != 1:
+        raise SystemExit('chunks of different grids: %s' % sorted(grids, key=str))
     tot = {k: sum(c[k] for c in counts) for k in ('records_in', 'groups_in', 'records_out', 'events_out', 'sum_w',
                                                    'sum_w2')}
     tot.update(chunks=[c['chunk'] for c in counts], xwgtup_values=sorted({c['xwgtup'] for c in counts}),
-               sigma_pb=tot['sum_w'] / tot['records_in'], neff=tot['sum_w'] ** 2 / tot['sum_w2'])
-    json.dump(tot, open(out + '_lhe.json', 'w'), indent=1)
-    print('%d chunks, %d records -> %s_lhe.npz; %s' % (len(counts), len(cols['chunk']), out, json.dumps(tot)))
+               sigma_pb=tot['sum_w'] / tot['records_in'], neff=tot['sum_w'] ** 2 / tot['sum_w2'],
+               sigma_int_pb=counts[0].get('sigma_int_pb'), sigma_int_err_pb=counts[0].get('sigma_int_err_pb'))
+    dest = '%s/%s_lhe.json' % (outdir, tag)
+    if remoteSize(dest) is not None:
+        raise SystemExit('%s exists' % dest)
+    with tempfile.TemporaryDirectory() as tmp:
+        f = os.path.join(tmp, os.path.basename(dest))
+        with open(f, 'w') as fo:
+            json.dump(tot, fo, indent=1)
+        if dest.startswith('root://'):
+            subprocess.run(['xrdcp', '-s', '--posc', f, dest], check=True)
+        else:
+            shutil.copy(f, dest)
+    print('%d chunks -> %s; %s' % (len(counts), dest, json.dumps(tot)))
 
 
 def jdl(path, lines, queue):
@@ -131,10 +190,11 @@ def main():
     ap.add_argument('--nevents', type=int)
     ap.add_argument('--seed0', type=int, default=1001)
     ap.add_argument('--chunk0', type=int, default=0)
-    ap.add_argument('--ptmin', type=float)
+    ap.add_argument('--ptmin', help="GeV, or 'none' for no filter; required with --production")
     ap.add_argument('--outdir')
     ap.add_argument('--memory', type=int, default=2000)
     ap.add_argument('--cpus', type=int, default=4)
+    ap.add_argument('--proxy-hours', type=int, default=72)
     ap.add_argument('--target', type=float, default=0.002)
     ap.add_argument('--binary', default='/uscms_data/d3/srothman/vpolgen/tools/bin/vibegraph')
     ap.add_argument('--integrate', action='store_true')
@@ -146,7 +206,9 @@ def main():
     logs = os.path.join(cards, 'condor', 'integrate' if a.integrate else a.tag)
     if a.merge:
         if a.production:
-            return mergeProduction(logs, a.tag, os.path.join(RECORDS, a.tag))
+            if not a.outdir:
+                raise SystemExit('--merge --production needs the --outdir of the production')
+            return mergeProduction(logs, a.tag, a.outdir)
         return merge(logs, os.path.join(RECORDS, a.tag + '_lhe.npz'))
     os.makedirs(logs, exist_ok=True)
     common = ['universe = vanilla', 'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT',
@@ -178,27 +240,33 @@ def main():
             'request_cpus = %d' % a.cpus, 'request_disk = 2000000'], ['queue'])
         print('integration of %s on %d cores to %g, jdl %s' % (cards, a.cpus, a.target, path))
     elif a.production:
+        if a.ptmin is None or a.outdir is None:
+            raise SystemExit("--production needs --ptmin (GeV, or 'none') and --outdir")
+        if a.ptmin != 'none':
+            a.ptmin = float(a.ptmin)
         chunks = range(a.chunk0, a.chunk0 + a.jobs)
-        done = [c for c in chunks if os.path.exists(os.path.join(logs, '%s_%d_lhe.json' % (a.tag, c)))]
+        done = [c for c in chunks if any(os.path.exists(os.path.join(logs, '%s_%d%s' % (a.tag, c, x)))
+                                         for x in ('_lhe.json', '.log'))]
         if done:
-            raise SystemExit('chunks with a record already (the same seed gives the same events): %s' % done)
-        outdir = a.outdir or logs
+            raise SystemExit('chunks with counts or a log already (a failed chunk: check its files in the outdir, '
+                             'then remove its log): %s' % done)
+        outdir = a.outdir
         job = os.path.join(logs, 'job.sh')
         open(job, 'w').write(PRODUCTION_JOB)
         inputs = [a.binary, os.path.join(cards, 'grid', 'grid.bin.zst'), os.path.join(cards, 'reweight_card.dat'),
                   os.path.join(HERE, '..', 'lheChain.py'), os.path.join(HERE, '..', 'lheTruth.py')]
-        if os.path.exists(os.path.join(cards, 'systematics.txt')):
-            inputs.append(os.path.join(cards, 'systematics.txt'))
-        outputs = ['$(tag)_$(chunk)%s' % s for s in ('_lhe.json', '_ids.npz', '_lhe.npz', '.log')]
+        for extra in ('systematics.txt', 'notes.txt'):
+            if os.path.exists(os.path.join(cards, extra)):
+                inputs.append(os.path.join(cards, extra))
+        outputs = ['$(tag)_$(chunk)%s' % s for s in ('_lhe.json', '_ids.npz', '.log')]
         if not outdir.startswith('root://'):
-            outputs.append('$(tag)_$(chunk).lhe.gz')
-        remaps = ['%s = %s/%s' % (o, outdir if o.endswith('.lhe.gz') else logs, o) for o in outputs]
-        extra = ['x509userproxy = %s' % proxyPath(12)] if outdir.startswith('root://') else []
+            outputs += ['$(tag)_$(chunk).lhe.gz', '$(tag)_$(chunk)_lhe.npz']
+        remaps = ['%s = %s/%s' % (o, outdir if o.endswith(('.lhe.gz', '_lhe.npz')) else logs, o) for o in outputs]
+        extra = ['x509userproxy = %s' % proxyPath(a.proxy_hours)] if outdir.startswith('root://') else []
         path = os.path.join(logs, 'submit_%d.jdl' % a.chunk0)
         jdl(path, common + extra + [
             'executable = %s' % job,
-            'arguments = $(chunk) $(seed) %d %s %s %s' % (a.nevents, a.tag, 'none' if a.ptmin is None else a.ptmin,
-                                                          outdir),
+            'arguments = $(chunk) $(seed) %d %s %s %s' % (a.nevents, a.tag, a.ptmin, outdir),
             'transfer_input_files = %s' % ','.join(os.path.abspath(x) for x in inputs),
             'transfer_output_files = %s' % ','.join(outputs).replace('$(tag)', a.tag),
             'transfer_output_remaps = "%s"' % '; '.join(remaps).replace('$(tag)', a.tag),

@@ -23,7 +23,7 @@ import time
 import numpy as np
 
 STANDALONE = '/uscms_data/d3/srothman/vpolgen/standalone/TTsemi_smeftsim'
-BASECARD = '/uscms_data/d3/srothman/vpolgen/scratch_claude/answers_hard/q6/base_card.dat'
+BASECARD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gen', 'cards', 'smeft_base_card.dat')
 COEF = re.compile(r'^(\s+\d+\s+)(\S+)(\s+#\s*(c\w+))')
 WGT = re.compile(r"<wgt id=['\"]([^'\"]+)['\"]>\s*(\S+)\s*</wgt>")
 
@@ -76,8 +76,9 @@ def processOrder(rows):
     return [pid[i] for i in order], P
 
 
-def readEvents(path, ids, nmax=None, every=1):
-    """[(pdgs, P, alpha_s, stored ratios for ids, lheEvent)] of the l+jets (e, mu) events, every `every`-th."""
+def readEvents(path, ids, nmax=None, every=1, blocks=False):
+    """[(pdgs, P, alpha_s, stored ratios for ids, lheEvent)] of the l+jets (e, mu) events, every `every`-th; with
+    blocks, each tuple ends with the event's lines (without the <event> tags)."""
     events, blk, k = [], None, -1
     op = gzip.open if path.endswith('.gz') else open
     for line in op(path, 'rt'):
@@ -99,7 +100,7 @@ def readEvents(path, ids, nmax=None, every=1):
             lid = [int(x.split()[2]) for x in b if x.startswith('#lheid')]
             pdgs, P = processOrder(rows)
             events.append((pdgs, P, float(head[5]), [float(w[i]) / xw if i in w else np.nan for i in ids],
-                           lid[0] if lid else -1))
+                           lid[0] if lid else -1) + ((b,) if blocks else ()))
             if nmax and len(events) >= nmax:
                 break
             continue

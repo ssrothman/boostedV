@@ -240,9 +240,10 @@ def addFlowWeight(lines, write, side):
 
 def neffSums(w, rw, singlet, pGen, pTrue):
     """Per hypothesis the sums of one chunk from which neffTable forms the whole-sample N_eff/N: n, sum of x = w rw_h
-    (and of x w_flow, flows as written), and sum of x^2 with the toggle off, on (flows as written) and on averaged over the flow draw (E[w_flow^2] =
-    p_true^2/p_gen + (1-p_true)^2/(1-p_gen) on qq~ events). w: event weights; rw: {h: weight ratio to w}, with
-    'generation' (ratio 1) for the generation point; pTrue: {h: p_true(h)}; gg events have pGen = 0 and factor 1."""
+    (and of x w_flow, flows as written), and sum of x^2 with the toggle off, on (flows as written) and on averaged
+    over the flow draw (E[w_flow^2] = p_true^2/p_gen + (1-p_true)^2/(1-p_gen) on qq~ events). w: event weights; rw:
+    {h: weight ratio to w}, with 'generation' (ratio 1) for the generation point; pTrue: {h: p_true(h)}; gg events
+    have pGen = 0 and factor 1."""
     s = np.asarray(singlet, bool)
     pg = np.asarray(pGen, float)
     qq = pg > 0
@@ -265,8 +266,8 @@ def neffTable(chunks):
     out = {}
     for h in hyps:
         n = sum(c[h]['n'] for c in chunks)
-        out[h] = {k: sum(c[h]['sum_on' if k == 'on' else 'sum'] for c in chunks) ** 2 / (n * sum(c[h][k] for c in chunks))
-                  for k in ('off', 'on', 'expected')}
+        out[h] = {k: sum(c[h]['sum_on' if k == 'on' else 'sum'] for c in chunks) ** 2 /
+                  (n * sum(c[h][k] for c in chunks)) for k in ('off', 'on', 'expected')}
     return out
 
 
@@ -285,7 +286,8 @@ def readSide(paths, neff=None):
     order = np.argsort(side['eventId'], kind='stable')
     side = {k: v[order] for k, v in side.items()}
     if neff is not None:
-        side['neffOverN'] = {h: v['expected'] for h, v in json.load(open(neff)).items()}
+        with open(neff) as f:
+            side['neffOverN'] = {h: v['expected'] for h, v in json.load(f).items()}
     return side
 
 
@@ -293,12 +295,13 @@ def flowWeight(side, ids, hypothesis=None, allowUnusable=False):
     """Flow-correction factor for the events `ids` (LHE event ids): at the generation point (column 'wFlow'), or for
     EFT hypothesis h the target p_true(h) (column 'pTrue_<h>') against the generation point's pGen. Multiply the
     event's weight (XWGTUP, or the hypothesis weight rw_h) by it. Refuses ids absent from the side record, hypotheses
-    without a stored p_true, and (plan 4.5) a toggle whose whole-sample N_eff/N is unknown or below 0.1 unless
-    allowUnusable; warns between 0.1 and 0.5."""
+    without a stored p_true, and (plan 4.5) a toggle whose whole-sample N_eff/N is unknown (absent or not finite) or
+    below 0.1 unless allowUnusable; warns between 0.1 and 0.5."""
     key = hypothesis or 'generation'
     v = side.get('neffOverN', {}).get(key)
+    v = None if v is None or not np.isfinite(v) else v
     if v is None and not allowUnusable:
-        raise KeyError('no whole-sample N_eff/N stored for %s (readSide(..., neff=))' % key)
+        raise KeyError('no finite whole-sample N_eff/N stored for %s (readSide(..., neff=))' % key)
     if v is not None and v < 0.1 and not allowUnusable:
         raise ValueError('flow toggle at %s: N_eff/N = %.3g < 0.1, unusable (plan 4.5)' % (key, v))
     if v is not None and v < 0.5:
@@ -400,58 +403,66 @@ def comparePair(pathO, pathS):
     return n
 
 
-def m2(lhe, standalone, card, values, alphas=None):
-    """(|M|^2 per l+jets event in file order, lheEvent) from a MadGraph standalone (allmatrix2py) at the parameter
-    card `card` with `values` set; alpha_s the event's AQCDUP unless `alphas` is given; 0 for gg events (the
-    standalones are qq~ only)."""
+def evaluate(events, standalone, card, hypotheses, projection=False, alphas=None):
+    """{h: |M|^2 (n,)} of events [(pdgs, P, alpha_s, ...)] (smeftStandalone.readEvents order) from a MadGraph
+    standalone, for hypotheses [(h, {coefficient: value})] at the card (every other SMEFT coefficient zero, the card's
+    widths); alpha_s the event's unless `alphas` is given; 0 for gg events (the standalones are qq~ only). With
+    projection (a standalone patched by gen/patch_projection.py) also {h: singlet projection sums (n, 3)}."""
     import os
     import smeftStandalone
-    events = smeftStandalone.readEvents(lhe, [])
-    here = os.getcwd()
-    tmp = os.path.abspath('colourFlow_%d.card' % os.getpid())
-    open(tmp, 'w').write(smeftStandalone.paramCard(card, values))
-    os.chdir(os.path.join(standalone, 'Cards'))
-    sys.path.insert(0, os.path.join(standalone, 'SubProcesses'))
-    try:
-        import allmatrix2py as M
-        M.initialise(tmp)
-        out = np.array([M.smatrixhel(pdgs, -1, P, alphas if alphas else aqcd, 0.0, -1) if pdgs[0] != 21 else 0.0
-                        for pdgs, P, aqcd, _, _ in events])
-    finally:
-        os.chdir(here)
-        os.remove(tmp)
-    return out, np.array([e[4] for e in events])
-
-
-def projections(lhe, standalone, card, hypotheses):
-    """({h: singlet projection sums (n, 3)} per l+jets event in file order, zeros for gg events; lheEvent) from a
-    standalone patched by gen/patch_projection.py, for hypotheses [(h, {coefficient: value})] at the card (every other
-    SMEFT coefficient zero, the card's widths); alpha_s the event's AQCDUP."""
-    import os
-    import smeftStandalone
-    events = smeftStandalone.readEvents(lhe, [])
     here = os.getcwd()
     tmp = os.path.abspath('colourFlow_%d.card' % os.getpid())
     os.chdir(os.path.join(standalone, 'Cards'))
     sys.path.insert(0, os.path.join(standalone, 'SubProcesses'))
-    out = {}
+    m2, prj = {}, {}
     try:
         import allmatrix2py as M
         for h, values in hypotheses:
-            open(tmp, 'w').write(smeftStandalone.paramCard(card, values))
+            with open(tmp, 'w') as f:
+                f.write(smeftStandalone.paramCard(card, values))
             M.initialise(tmp)
-            prj = np.zeros((len(events), 3))
-            for k, (pdgs, P, aqcd, _, _) in enumerate(events):
-                if pdgs[0] != 21:
+            m2[h], prj[h] = np.zeros(len(events)), np.zeros((len(events), 3))
+            for k, (pdgs, P, aqcd) in enumerate(e[:3] for e in events):
+                if pdgs[0] == 21:
+                    continue
+                if projection:
                     M.resetprj()
-                    M.smatrixhel(pdgs, -1, P, aqcd, 0.0, -1)
-                    prj[k] = M.getprj()
-            out[h] = prj
+                m2[h][k] = M.smatrixhel(list(pdgs), -1, np.asarray(P), alphas if alphas else aqcd, 0.0, -1)
+                if projection:
+                    prj[h][k] = M.getprj()
     finally:
         os.chdir(here)
         if os.path.exists(tmp):
             os.remove(tmp)
-    return out, np.array([e[4] for e in events])
+    return (m2, prj) if projection else m2
+
+
+def m2(lhe, standalone, card, values, alphas=None):
+    """(|M|^2 per l+jets event in file order, lheEvent) of an LHE file (evaluate at one point `values`)."""
+    import smeftStandalone
+    events = smeftStandalone.readEvents(lhe, [])
+    return evaluate(events, standalone, card, [('', values)], alphas=alphas)[''], np.array([e[4] for e in events])
+
+
+def projections(lhe, standalone, card, hypotheses):
+    """({h: singlet projection sums (n, 3)} per l+jets event in file order; lheEvent) of an LHE file (evaluate)."""
+    import smeftStandalone
+    events = smeftStandalone.readEvents(lhe, [])
+    return evaluate(events, standalone, card, hypotheses, projection=True)[1], np.array([e[4] for e in events])
+
+
+def refuseOverwrite(inputs, outputs):
+    """SystemExit if an output path names an input file (same path or same file) or another output."""
+    import os
+    seen = {}
+    for p in outputs:
+        r = os.path.realpath(p)
+        if r in seen:
+            raise SystemExit('output %s given twice (%s)' % (p, seen[r]))
+        seen[r] = p
+        for q in inputs:
+            if r == os.path.realpath(q) or (os.path.exists(p) and os.path.exists(q) and os.path.samefile(p, q)):
+                raise SystemExit('output %s is the input %s' % (p, q))
 
 
 def hypothesesOf(coefficients=None):
@@ -478,6 +489,13 @@ def main():
     ap.add_argument('--z')
     ap.add_argument('--hyp', nargs='*', default=[])
     a = ap.parse_args()
+    f, n = a.files, {'m2': 3, 'pair': 1, 'weight': 2, 'hyp': 3, 'side': 2}.get(a.mode)
+    if a.mode != 'check':
+        inp, out = (f[1:], f[:1]) if a.mode == 'neff' else (f[:n], f[n:])
+        if a.mode in ('pair', 'weight') and out:
+            stem = out[0][:-len('.lhe.gz')] if out[0].endswith('.lhe.gz') else out[0]
+            out = out + [stem + ('_flow.npz' if a.mode == 'pair' else '_ids.npz')]
+        refuseOverwrite(inp + [p for p in (a.qcd, a.full, a.ew, a.sm, a.g, a.a, a.z) if p] + a.hyp, out)
     if a.mode == 'm2':
         lhe, standalone, card, out = a.files
         values = {k: float(v) for k, v in (x.split('=') for x in a.set)}
@@ -526,7 +544,8 @@ def main():
     elif a.mode == 'hyp':
         import os
         lhe, standalone, card, out = a.files
-        hyps = hypothesesOf(open(os.path.join(standalone, 'coefficients.txt')).read().split())
+        with open(os.path.join(standalone, 'coefficients.txt')) as fi:
+            hyps = hypothesesOf(fi.read().split())
         prj, ids = projections(lhe, standalone, card, hyps)
         cols = {}
         for h, p in prj.items():
@@ -558,17 +577,26 @@ def main():
         with lheChain.openText(src) as fin:
             w = np.array([float(b[0].split()[2]) for b in lheChain.readBlocks(fin)[1]])
         ratio = np.array([r[3] for r in rows]).reshape(len(rows), len(hyps))
+        if not np.all(np.isfinite(ratio)):
+            raise SystemExit('weights absent from the LHE file for %s' % sorted(
+                {hyps[k] for k in np.where(~np.isfinite(ratio))[1]})[:5])
         rw = {'generation': np.ones(len(w)), **{h: ratio[:, k] for k, h in enumerate(hyps)}}
         pt = {'generation': side['pTrue'], **{h: side['pTrue_' + h] for h in hyps}}
         sums = neffSums(w, rw, side['flowSinglet'], side['pGen'], pt)
         np.savez(outIds, **side)
-        json.dump(sums, open(outSums, 'w'), indent=1)
+        with open(outSums, 'w') as fo:
+            json.dump(sums, fo, indent=1)
         print('%d events, %d hypotheses -> %s, %s' % (len(w), len(hyps), outIds, outSums))
     elif a.mode == 'neff':
         out, *chunks = a.files
-        tab = neffTable([json.load(open(c)) for c in chunks])
-        json.dump(tab, open(out, 'w'), indent=1)
-        low = sorted(h for h, v in tab.items() if v['expected'] < 0.1)
+        parts = []
+        for c in chunks:
+            with open(c) as fi:
+                parts.append(json.load(fi))
+        tab = neffTable(parts)
+        with open(out, 'w') as fo:
+            json.dump(tab, fo, indent=1)
+        low = sorted(h for h, v in tab.items() if not v['expected'] >= 0.1)
         print('%d chunks, %d entries -> %s; N_eff/N below 0.1 (refused): %s' % (len(chunks), len(tab), out, low))
     else:
         print('%d events: O and S differ only in the tags of the q, t~, b~ lines' % comparePair(*a.files))

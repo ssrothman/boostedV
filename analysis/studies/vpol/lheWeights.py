@@ -2,7 +2,7 @@
 the scale, PDF and alpha_s weights recomputed from the parton densities (systematicsRatio), the PDF+alpha_s
 uncertainty of a cross section from member weights by the Hessian formula in LHAPDF's convention of separate up and
 down errors (hessianUncertainty), the EFT ratios against an independent matrix element (compareRatios; the MadGraph
-standalone is smeftStandalone.py), and N_eff of the copy groups.
+standalone is smeftStandalone.py).
 
 Environment: any Python with numpy; the PDF objects passed in are LHAPDF's (LCG view) or anything with xfxQ(pid, x, Q)
 and alphasQ(Q). Inputs: LHE files as written by vibegraph with --systematics and a reweight card, optionally through
@@ -106,9 +106,3 @@ def compareRatios(stored, reference):
     d = np.abs(np.asarray(stored, float) / np.asarray(reference, float) - 1)
     return d.max(axis=0), float(d.max())
 
-
-def neffOverN(ncopies):
-    """N_eff / N of records written as copy groups: (sum m)^2 / sum m^2 over the groups, divided by the records;
-    ncopies holds M for every record (each group appears M times)."""
-    m = np.asarray(ncopies, float)
-    return float(len(m) / np.sum(m))

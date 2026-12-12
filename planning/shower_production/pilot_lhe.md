@@ -5,33 +5,71 @@ Paths: `S` = `/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_lhe`, `EOS` =
 `root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261211_vpolshower-lhe`.
 
 ## Verdict (2026-12-12)
-- **The LHE chain is ready for production; the lead submits.** Every weight check passes on production files and
-  fails on its planted defect (table below). The pilots ran the final configuration and are the first production
-  chunks (group EOS, collapsed):
-  - boosted `vgBoosted` 0–24 (100 500 events);
-  - resolved `vgResolved` 0–1 (24 920 and 24 922);
-  - E1 `vgE1` 0–1 (97 854), E3 `vgE3` 0–1 (97 292);
-  - qq̄ colour-singlet pair `vgQQS` O/S 0–45 (403 499 events each) with `vgQQSO_<C>_flow.npz`.
+- **The LHE chain is ready for production with the recipe below (revised after the code review
+  `reviews/20261212-lhe-chain-code.md`); the lead submits.** Every weight check passes on production files and fails
+  on its planted defect (table below). The review's fixes:
+  - no job output of size returns to `/uscms_data`: the LHE file and its record go to EOS from the job;
+  - `--ptmin` is required;
+  - σ errors include the grid's integration error;
+  - `<totfact>` is kept;
+  - the `<init>` block describes the written events;
+  - the json is named only after a checksum-verified copy;
+  - the provenance (sha256 of grid, cards, binary and pass scripts; vibegraph's version) is in every file header and
+    json.
+- **The pilot chunks are regenerated, not reused.** Their `<totfact>` carries the multiplicity and their `<init>` is
+  vibegraph's. vibegraph's raw output was never kept (the job deletes it), so they cannot be passed again.
+  - The recipe regenerates them as the first chunks of each production sample, with the same seeds and grids, under
+    new names.
+  - vibegraph is deterministic for a seed and grid [M]: E3 chunk 0's seed and grid, 2000 records regenerated and
+    passed again, give the first 1580 written events of `vgE3_0` identical in every particle line, weight and id
+    (`lheChain.py --same`). A worker-node job with the final job script gives the same 1580 events, and writes E3's
+    width note into the header (`S/review_lhe_fix/t3_check.sh`).
+  - The old pilot files stay on EOS until the user decides:
+    - boosted `vgBoosted` 0–24 (100 500 events);
+    - resolved `vgResolved` 0–1 (24 920 and 24 922);
+    - E1 `vgE1` 0–1 (97 854), E3 `vgE3` 0–1 (97 292).
+
+    The numbers below come from them; regeneration does not change the events.
+  - Six of them went through two passes: boosted 0, resolved 0, E1 0–1 and E3 0–1. The collapse then ran on the
+    already filtered file. `S/tools/fix_repass.py` restored the counts of the first pass (`records_in`, `groups_in`,
+    `sigma_pb`) and mapped `genIndex` to vibegraph's output. Their json carries `collapsed_from_pass`. Their content
+    was checked against the collapse rules (the review's "Checked" list). They are among the regenerated chunks.
+  - The qq̄ colour-singlet pair `vgQQS` O/S 0–45 (403 499 events each, with `vgQQSO_<C>_flow.npz`) is a validation
+    sample, not a production sample. It keeps its files.
 - **Boosted pilot** [M] (`S/physics/boosted_summary.json`, 25 chunks):
-  - σ = 11.863 ± 0.018 pb after the W cut (pass fraction 0.813); N_eff/N 0.952; repeated records 1.36%; largest
-    copy group 27;
+  - σ = 11.863 ± 0.029 pb after the W cut: 0.018 statistical and 0.022 from the grid's integration (0.19%, common
+    to all chunks; `S/review_lhe_fix/physics/boosted_summary.json`). Pass fraction 0.813; N_eff/N 0.952; repeated
+    records 1.36%; largest copy group 27;
   - ρ₀₀ 0.6999 ± 0.0029 against LO 0.6973. The 16 single-W parameters against LO: χ² 17.1/16 (top frame), 15.0/16
-    (lab);
+    (lab). Of the 44 entries, three lie at 2σ or more, about the 2 expected: W⁺ Re D in the top frame −2.0σ, W⁻ Im D
+    in the lab frame +2.1σ, and the W⁻ Legendre moment l = 4 +2.4σ (totals p ≥ 0.26);
   - ρ₀₀ slope in C_tW 0.0612 ± 0.0006 (hadronic W), 0.0609 (leptonic), against the plan's +0.0608;
   - htj ≥ pT(W_had) on all events; lowest pT(q) 0.19 GeV (11.9% below 20), smallest ΔR(q,q′) 0.13 (1.6% below 0.4);
   - qq̄ singlet share 0.19 ± 0.03%;
   - CPU 1.00 s per written event (0.72–1.33 by chunk, Xeon E5-2670 v3), peak 735 MB, 2.34 kB per event.
-- **Pilot 5.5** [M] (`S/physics/E{1,3}_compare.json`; nominal = the boosted pilot reweighted):
+- **Pilot 5.5** [M] (`S/physics/E{1,3}_compare.json`, rates `S/review_lhe_fix/physics/E{1,3}_compare.json`;
+  nominal = the boosted pilot reweighted; the rate errors include both grids' integration errors):
   - E1 against ctGRe_p1:
-    - rate ratio 1.0038 ± 0.0021 (pull 1.8);
-    - flow A share in the outer cos θ* bins +0.0184 ± 0.0032 and −0.0188 ± 0.0033 (5.7σ, 5.6σ). The plan expects
-      0.017, the configuration-rule prediction is 0.015 (section "The analogue for C_tG"), so the difference is 0.4σ
-      and 1.1σ;
+    - rate ratio 1.0038 ± 0.0034 (pull 1.1);
+    - flow A share, E1 minus the reweighted nominal, per cos θ* bin from −1 to 1:
+
+      | | −1 to −0.6 | −0.6 to −0.2 | −0.2 to 0.2 | 0.2 to 0.6 | 0.6 to 1 |
+      |---|---|---|---|---|---|
+      | measured | +0.0184 ± 0.0032 | +0.0073 ± 0.0046 | −0.0020 ± 0.0054 | −0.0140 ± 0.0045 | −0.0188 ± 0.0033 |
+      | configuration rule (`S/flowpred_E2gg.json`) | +0.0148 | +0.0043 | −0.0002 | −0.0041 | −0.0157 |
+      | pull | +1.1 | +0.7 | −0.3 | **−2.2** | −0.9 |
+
+      χ² 7.5/5 (p 0.19, the prediction's own statistical error neglected). The fourth bin is 2.2σ below the
+      prediction, a surprise at the project's level. It is not followed up here: the shower study of E1 measures
+      the flow effect itself.
     - ρ₀₀ pulls −0.5, −1.3; shape probabilities m_tt̄ 0.72, pT(t_had) 0.90, cos θ* 0.98.
     E1 still tests what the plan says: the shower effect of C_tG's colour-flow change under MadGraph's configuration
     rule, about 25% of which depends on the rule.
-  - E3 against ctWRe_p1, with the width factor 1.404:
-    - rate ratio 0.9995 ± 0.0021;
+  - E3 against ctWRe_p1, with the width factor (1.32/1.114323)² = 1.40322 (`vg_cards.widthFactor`):
+    - rate ratio 1.0001 ± 0.0034;
+    - E3's in-run weight `sm` (back to C_tW = 0) keeps E3's top width, 1.114 GeV. E3 × w_sm is the SM with a 16%
+      narrower top: rate 1.403 times the nominal's, E3's line shape. It is not the nominal's SM. The note is in
+      every E3 file header and json (`note_sm_weight`).
     - ρ₀₀ 0.7594 / 0.7695 (hadronic/leptonic W) against the SM's 0.7024 / 0.6975: +0.057 and +0.072, +0.064 on
       average;
     - against the reweighted nominal: pulls −1.2, +1.4;
@@ -63,7 +101,10 @@ Paths: `S` = `/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_lhe`, `EOS` =
   - E1: the 10× scan is 3.9× more efficient, with overweight share 1.3% against 0.8%.
   - Option for E1/E3 production, the lead's choice; the pilots used the default.
 - Batch use: 58.0 CPU-h of the 75 (`S/tools/cpu_used.py`: 55.3, plus resolved chunk 1, 2.7 h on a Xeon E5-2670 v3).
-  The CP-odd investigation used no batch (local, about 25 CPU-minutes).
+  The CP-odd investigation used no batch (local, about 25 CPU-minutes). Since then:
+  - the colour-flow V1 integrations, 0.7 h;
+  - 64 QCD-only chunks, about 3.4 h;
+  - the code review's test jobs, a few CPU-minutes.
 
 ## CP-odd null (2026-12-12): method card and result
 Tools and outputs: `S/cpnull/` (`events.py`, `analyse.py`, `pool.py`, `collect.py`, `ewpred.py`, `sa_images.py`,
@@ -340,22 +381,75 @@ into two halves: a defect appears in both halves, a fluctuation in one. The lead
 - qq̄ C_tWIm against the EW prediction (QCD through the filter);
 - the open CP-odd part of (f).
 
-### Production recipe
-(the lead submits; `gen/submit_vg.py <card dir> <tag> --production`, outdir
-`root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261211_vpolshower-lhe/<tag>`)
-Check `eosquota -g lpcpfnano` before each sample: 96.2% used (13 TB free) on 2026-12-12. Chunk C uses seed seed0 + C.
-The pilot chunks are the first production chunks.
+### Production recipe (revised 2026-12-12 after the code review; the lead submits)
+Code: `analysis/studies/vpol/gen/submit_vg.py` (jobs), `gen/lhe_validation.sh` (checks), `lhePilotReport.py`
+(normalisation, read-back).
 
-| Sample | Cards | Records per job | Events per job | Jobs (after the pilots) | --chunk0 | --seed0 | Memory | CPU-h | Storage |
-|---|---|---|---|---|---|---|---|---|---|
-| boosted 4M | `S/cards/boosted` | 5000 | 4020 | 970 | 25 | 100000 | 1000 MB | ≈ 1110 (1.0 s per event; jobs 0.9–1.5 h) | 9.4 GB |
-| resolved 4M | `S/cards/resolved` | 25000 | 24 920 | 159 | 2 | 200000 | 1000 MB | ≈ 245 (0.22 s per event; 1.5 h per job) | 9.3 GB |
-| E1 per 100k | `S/cards/E1` | 60000 | 48 900 | 2 per 100k | 2 | 500000 | 200 MB | ≈ 5.6 (0.20 s) | 0.04 GB (431 B per event) |
-| E3 per 100k | `S/cards/E3` | 60000 | 48 650 | 2 per 100k | 2 | 300000 | 200 MB | ≈ 1.1 (0.04 s) | 0.04 GB |
+**Before.**
+- A grid proxy with at least 72 h left (`voms-proxy-init -voms cms -valid 192:00`); `--proxy-hours` checks it.
+- `eosquota -g lpcpfnano` (96.2% used, 13 TB free on 2026-12-12) and `quota -s` (`/uscms_data` 213 of 220 GB).
+  Only the json, ids and log of each chunk come back there, 0.1 MB per chunk.
+- The cards and grid of each sample are copied to EOS next to its files, once:
+  `tar czf <tmp>/<tag>_cards.tgz -C $S/cards <sample> --exclude condor`, then `xrdcp -s --posc <tmp>/<tag>_cards.tgz
+  $EOS/<tag>/`.
+- Grid sha256 (the jobs write it into each file and json, which the merge checks for one grid):
 
-Memory comes from the measured peaks: 735 MB (boosted, resolved; lheTruth) and 118 MB (E1, E3). Exclude node
-cmswn2269 (as the pilots did). The boosted and resolved CPU far exceeds the 75 CPU-h of this work package: it is the
-production budget of the plan, the lead's to approve.
+  | Sample | Grid sha256 |
+  |---|---|
+  | boosted | `70bb885dcb1355302984490c47dfbc631dfbefbb4f8013edc0df06f68c5e9195` |
+  | resolved | `fbaa8237136c86630a40281f42af7a5363fc9f3a7603fd9da661861b90ace9f2` |
+  | E1 | `1acd8002cbd65e439492812e760814a098b173cc588aa06dd5cfb66fffdce1ad` |
+  | E3 | `c08daaebcf1711e980a5104a137da632d72bfce0d610fc6e54b47ff70c336ba4` |
+
+- The binary: vibegraph 762c7ed (`vpolgen/tools/bin/vibegraph`, sha256 `323decd801a3a27d…`).
+- The weight checks' standalone: `vpolgen/standalone/TTsemi_smeftsim` (MadGraph 3.6.4 `output standalone` of the
+  production process; `lib/libmatrix.a` sha256 `5d475ec0793c3b49…`). Its reference card is in the repository
+  (`gen/cards/smeft_base_card.dat`).
+
+**Submission** (from `analysis/studies/vpol/gen`, system python3).
+- Chunk C uses seed seed0 + C. The seeds are the pilots', so chunks 0–24, 0–1, 0–1, 0–1 reproduce the pilot events.
+- First submit the regenerated pilot chunks as the pilot batch (`--jobs 25`, 2, 2, 2). Check them (step 1 below).
+  Then submit the rest with `--chunk0` 25, 2, 2, 2 and the remaining job counts.
+
+```
+python3 submit_vg.py $S/cards/boosted  vgBoostedP  --production --jobs 995 --nevents 5000  --seed0 100000 --ptmin 180  --outdir $EOS/vgBoostedP  --memory 1000
+python3 submit_vg.py $S/cards/resolved vgResolvedP --production --jobs 161 --nevents 25000 --seed0 200000 --ptmin none --outdir $EOS/vgResolvedP --memory 1000
+python3 submit_vg.py $S/cards/E1       vgE1P       --production --jobs 82  --nevents 60000 --seed0 300000 --ptmin 180  --outdir $EOS/vgE1P       --memory 200
+python3 submit_vg.py $S/cards/E3       vgE3P       --production --jobs 83  --nevents 60000 --seed0 500000 --ptmin 180  --outdir $EOS/vgE3P       --memory 200
+```
+
+| Sample | Events per job | Jobs (4M) | CPU-h | On EOS (LHE + records) |
+|---|---|---|---|---|
+| boosted | 4020 | 995 | ≈ 1140 (1.0 s per event; jobs 0.8–1.5 h) | 9.4 + 4.0 GB |
+| resolved | 24 920 | 161 | 240–440 (0.22–0.39 s per event; jobs 1.5–2.7 h) | 9.3 + 3.9 GB |
+| E1 | 48 900 | 82 | ≈ 225 (2.2–3.3 h per job) | 1.7 + 0.8 GB |
+| E3 | 48 650 | 83 | ≈ 45 (0.5–0.6 h per job) | 1.7 + 0.8 GB |
+
+- The memory requests follow the measured peaks: 735 MB (boosted, resolved; lheTruth) and 118 MB (E1, E3).
+- Every jdl excludes node cmswn2269.
+- The total, about 1650–1850 CPU-h, exceeds the plan's production budget (resolved 240 alone; regeneration of the
+  pilots about 41 CPU-h): the lead's or the user's decision.
+- The job refuses to start when either output file of its chunk is already on EOS. `submit_vg.py` refuses chunks
+  that have counts or a log in the logs directory. A failed job goes on hold without its json.
+- Recovery of a failed chunk: check its files on EOS (deletion is the user's decision); remove its local log and ids;
+  resubmit it with `--chunk0 C --jobs 1`.
+
+**After** (each check names its tool; LCG view).
+1. Identity of the regenerated pilot chunks with the old files, every event:
+   `gen/lhe_validation.sh same $EOS/vgBoostedP/vgBoostedP_<C>.lhe.gz $EOS/vgBoosted/vgBoosted_<C>.lhe.gz` (local
+   copies), for boosted 0–24, resolved 0–1, E1 0–1 and E3 0–1.
+2. Plan 4.5's per-chunk weight checks:
+   `gen/lhe_validation.sh weights $EOS/<tag> <tag> $S/cards/<sample>/reweight_card.dat 0 <last> <tag>_weights.jsonl`
+   - add `--point ctGRe=1` (E1) or `--point ctWRe=1` (E3);
+   - each chunk runs `eft --n 5` and, for the nominal samples, `syst --n 5`; each line's `worst` must be ≤ 10⁻⁶;
+   - cost: about 10 s of CPU per chunk plus the copy, about 4 h for the 1321 chunks. The lead chooses: run it
+     per sample under `nice` on a login node, or as a condor job (not written).
+3. Normalisation: `python3 submit_vg.py $S/cards/<sample> <tag> --merge --production --outdir $EOS/<tag>` (LCG view).
+   It checks that every chunk's two files are on EOS, the LHE file with its logged size, and that all chunks share
+   one grid. It writes `<tag>_lhe.json` (σ, the integration σ and its error, N_eff) to EOS. The records stay per
+   chunk.
+4. Read-back: `python3 lhePilotReport.py readback <one chunk .lhe.gz> <its json>`. Pythia reads every event; the
+   weights sum to Σw and the `<init>` cross sections to σ.
 
 Flow weight (after the code review): steps 1–4 of the card ("production steps"), writing new files next to the
 existing ones. Cost: 0.03 CPU-h per 4M sample for the generation-point weight and about 1.5 CPU-h for the 86 p_true(h).
@@ -372,14 +466,14 @@ qq̄ singlet pair shower (Pythia; the per-event seeding of `vpolgen --seed-repli
 |---|---|---|---|
 | scale, PDF, α_s weights vs LHAPDF (`checkLheWeights.py syst`), 100 events of an inclusive file with the 211 weights (`vg_checks/cost/bench_out/bench/syst_sys_eft86x_300.lhe.gz`, the production cards of `resolved`) | ≤ 10⁻⁶ | 4.4×10⁻⁸ (20 700 comparisons, all four kinds) | member index +1: 1.48; central α_s for every member: 0.039 |
 | same, E2 chunk 0 (83 events, `--every 200`; the E samples carry vibegraph's default 147 weights of the generation set) | ≤ 10⁻⁶ | 4.0×10⁻⁸ | — |
-| Hessian PDF+α_s uncertainty, own formula vs LHAPDF `uncertainty` (`hessian`, unit test on all three sets) | ≤ 10⁻⁷ relative | 4.4×10⁻⁹ | replica formula: −0.87 relative |
+| Hessian PDF+α_s uncertainty, own formula vs LHAPDF `uncertainty` (`hessian`, unit test `test_hessian_against_lhapdf` on all three sets; runs in the LCG view, where `tests` is now a regular package, and is skipped in the dev env without lhapdf) | ≤ 10⁻⁷ relative | 4.4×10⁻⁹ | replica formula: −0.87 relative |
 | same vs MadGraph 3.6.4 systematics module on the same 300-event file (3 digits printed) | within rounding | NNPDF3.1 +2.648/−2.586 % (MG 2.65/2.59), NNPDF4.0 +1.414/−1.583 (1.41/1.58), PDF4LHC21 +2.450/−1.956 (2.45/1.96): all within rounding | replica: 0.354 % against 2.65, flagged |
 | 86 EFT ratios vs MadGraph standalone, top width 0 (`eft`), 50 events | ≤ 10⁻⁶ | 6.7×10⁻⁸ | physical width 1.32: 9.2×10⁻⁴ (43 hypotheses above 10⁻⁶); two labels swapped: 3.3; NP=0 grid: 10.7 (all 86) |
-| E product check: in-run `sm` weight vs full-model standalone at the generation point (`eft --point c=1`), 50 events per grid (`S/planted/planted_e.txt`) | ≤ 10⁻⁶ | E1 4.0×10⁻⁸, E2 3.8×10⁻⁸, E3 4.1×10⁻⁸; E2 chunk 0 (166 events): 4.0×10⁻⁸ | NP=0 grid: 0.34, 0.40, 0.47; coefficient 0.5: 0.20, 2.80, 0.27 |
+| E product check: in-run `sm` weight vs full-model standalone at the generation point (`eft --point c=1`), 50 events per grid (`gen/lhe_validation.sh planted-e`; planted grids from `vg_cards.py --production E<k>_np0`, `E<k>_half`; `S/planted/planted_e.txt`) | ≤ 10⁻⁶ | E1 4.0×10⁻⁸, E2 3.8×10⁻⁸, E3 4.1×10⁻⁸; E2 chunk 0 (166 events): 4.0×10⁻⁸ | NP=0 grid: 0.34, 0.40, 0.47; coefficient 0.5: 0.20, 2.80, 0.27 |
 | copy groups as bootstrap units (unit test: 120 experiments, every event written twice) | group ids: error = spread; record ids: error × √2 = spread | passes | — (the record-id case is the planted one) |
 | line order (`lheChain.py --order`), E2 chunk 0 | every top W-first | 33 176 W-first, 0 b-first | b-first record: refused by the pass, counted by `--order` (unit test) |
 | htj ≥ pT(W_had), E2 chunk 0 | 0 violations | 0 of 16 588 | — |
-| W quarks reach below the decay cuts, E2 chunk 0 | lowest pT(q) < 20, ΔR(q,q′) < 0.4 | 0.34 GeV (12.5% below 20), 0.055 (3.7% below 0.4) | `cut_decays = T` (400 events, `S/planted/cutdecays`): 20.09 GeV and 0.410, no event below |
+| W quarks reach below the decay cuts, E2 chunk 0 | lowest pT(q) < 20, ΔR(q,q′) < 0.4 | 0.34 GeV (12.5% below 20), 0.055 (3.7% below 0.4) | `cut_decays = T` (400 events, `gen/lhe_validation.sh cutdecays`, cards `boosted_cutdecays_np0`; `S/planted/cutdecays`): 20.09 GeV and 0.410, no event below |
 | ρ₀₀ slope in C_tW | +0.0608 | not yet (needs the nominal) | NP=0 grid: slope exactly 0 (`cutdecays` sample) |
 
 ## Measured so far
@@ -397,7 +491,7 @@ qq̄ singlet pair shower (Pythia; the per-event seeding of `vpolgen --seed-repli
   Decision: the resolved sample uses the 0.5% grid, whose efficiency is 2.9 times higher (the unweighting is exact
   either way; σ agrees, 0.6σ).
 - E2 chunk 0 (condor 86808265, seed 400000, 20 000 generated, `EOS/vgE2/vgE2_0.lhe.gz`): pass fraction 0.829,
-  σ after the filter 13.24 ± 0.10 pb, repeated records 1.5%, N_eff/N 0.81 (the largest copy group 59 records; a 10× larger
+  σ after the filter 13.24 ± 0.10 pb (the grid's 0.19% integration error included), repeated records 1.5%, N_eff/N 0.81 (the largest copy group 59 records; a 10× larger
   maxima scan halves the overweight share but costs 4× in efficiency, `S/maxima/summary.txt`), 1.41 kB per kept
   event (gzipped), peak memory 170 MB (lheTruth), generation 354 s.
 - Batch use: 0.70 CPU-h finished (resolved grid 0.60, E2 chunk 0 0.10); the boosted grid running.
@@ -405,13 +499,30 @@ qq̄ singlet pair shower (Pythia; the per-event seeding of `vpolgen --seed-repli
 ## Event-id format and collapsed copy groups (fixed; read by the shower writers)
 **Changed 2026-12-11 (user decision): the LHE files are collapsed.** vibegraph writes an overweight event as M
 identical consecutive records (`#vibegraph copy K of M` on the 2nd…Mth). The LHE pass
-(`analysis/studies/vpol/lheChain.py`) writes ONE record per such group, with every absolute weight multiplied by M:
-XWGTUP, every `<wgt>` of `<rwgt>` (EFT hypotheses and, in the nominal samples, the scale/PDF/α_s weights: all are
-absolute in vibegraph's files, e.g. `sm`/XWGTUP is the in-run ratio) and `<totfact>` of `<mgrwt>` (the absolute
-factor MadGraph's systematics module rebuilds weights from). Every weight ratio of the record therefore equals that
-of each copy, and Σw and Σw·x over a file are unchanged. vibegraph's `#vibegraph copy` line is dropped. The file
-stays IDWTUP = −4 (weighted); the event weights are no longer all equal, so **the mean weight of a file is not its
-cross section**: the normalisation is the pass's `<sample>_<C>_lhe.json` (`sigma_pb`, `sum_w`).
+(`analysis/studies/vpol/lheChain.py`) writes ONE record per such group, with its weights multiplied by M: XWGTUP and
+every `<wgt>` of `<rwgt>` (EFT hypotheses and, in the nominal samples, the scale/PDF/α_s weights: all are absolute in
+vibegraph's files, e.g. `sm`/XWGTUP is the in-run ratio).
+- Every weight ratio of the record therefore equals that of each copy, and Σw and Σw·x over a file are unchanged.
+- `<totfact>` of `<mgrwt>` is kept. vibegraph writes the product of the two parton densities there (rewgt × f₁f₂ ×
+  α_s^n without matching), not a weight. MadGraph's systematics module does not read it at LO.
+- The pilot files (2026-12-11) carry `<totfact>` × M on collapsed records (recoverable with M from `#lheid`); the
+  production regenerates them.
+- vibegraph's `#vibegraph copy` line is dropped.
+- **`<init>` describes the written events.** The file is weighted: IDWTUP = −4, and each event is used with its
+  weight. Each process line holds, for its IDPRUP:
+  - XSECUP = Σw / records generated, the cross section after the filter;
+  - XERRUP = its error, statistical and the grid's integration error;
+  - XMAXUP = the largest weight written.
+
+  The event weights are not all equal, so **the mean weight of a file is not its cross section**. The cross section
+  is the sum of XSECUP, equal to the json's `sigma_pb`. Pythia's `info.sigmaLHEF` reads it, and its event weights
+  sum to the json's `sum_w` (`lhePilotReport.py readback`; worker-node test chunks of 244 and 1580 events pass).
+- **Provenance.** A header comment `lheChain provenance` and the json's `provenance` record:
+  - vibegraph's version, the seed, nevents and ptmin;
+  - the sha256 of the binary, grid, reweight card, systematics argument and both pass scripts;
+  - E3's width note.
+
+  The json also stores the grid's integration σ and its error (`sigma_int_pb`, `sigma_int_err_pb`).
 
 The pass writes, in every event it keeps, two lines directly after the last particle line (before `<mgrwt>` and
 `<rwgt>`):
@@ -441,8 +552,8 @@ The pass writes, in every event it keeps, two lines directly after the last part
   kept event `<sample>_<C>_ids.npz` (`index`, `ncopies` = M, `genIndex` = position of the group's first record in
   vibegraph's unfiltered output; `group` = `index` and `copy` = 1 kept for compatibility).
 - The shower writers should take the event weight from XWGTUP (Pythia: the LHEF event weight; Herwig with
-  `WeightOption VarNegWeight`). Whether each program's per-event weight stays proportional to XWGTUP on a file with
-  unequal weights is checked below ("Collapsed files in Pythia and Herwig").
+  `WeightOption VarNegWeight`). Pythia's event weight equals XWGTUP on the collapsed files: the read-back sums them
+  to Σw. Herwig's treatment of weights above XMAXUP belongs to the shower review.
 
 ## Method card (design check closed 2026-12-11, all 7 items): the colour-singlet cross-check sample
 User decisions (2026-12-11, relayed by the lead): E2 is dropped as a 4M tier-1 sample; in its place a small qq̄

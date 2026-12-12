@@ -1,7 +1,7 @@
 """Known-answer tests of analysis/studies/vpol/lheChain.py (the LHE pass of the shower production) on a hand-made
 vibegraph-like file: the pT(W_had) filter, the collapse of copy groups into weighted events (sum w, sum w x and every
-weight ratio unchanged), the event ids, the counts for the normalisation, the refusal of a b-first top decay, the
-line-order count, and lheTruth's reading of the ids
+weight ratio unchanged, <totfact> kept), the event ids, the counts for the normalisation, the rewritten <init> block
+and the provenance, the refusal of a b-first top decay, the line-order count, and lheTruth's reading of the ids
 (python -m unittest tests.test_lheChain from analysis/, dev env)."""
 import gzip
 import io
@@ -16,12 +16,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import lheChain  # noqa: E402
 import lheTruth  # noqa: E402
 
-HEAD = ['<LesHouchesEvents version="3.0">\n', '<header>\n', '</header>\n', '<init>\n',
-        '2212 2212 6.8e3 6.8e3 0 0 325300 325300 -4 1\n', '1.5e1 1.0e-2 1.5e1 1\n', '</init>\n']
+HEAD = ['<LesHouchesEvents version="3.0">\n', '<header>\n', '<!--\n', 'integration sigma 1.5e1 +- 3.0e-2 pb\n',
+        '-->\n', '</header>\n', '<init>\n', '2212 2212 6.8e3 6.8e3 0 0 325300 325300 -3 2\n',
+        '7.5e0 1.0e-2 1.5e1 1\n', '7.5e0 1.0e-2 1.5e1 2\n', '<generator name="vibegraph" version="0.4.0"></generator>\n',
+        '</init>\n']
 W = 1.5e1
 
 
-def event(px, bFirst=False, copy=None, colours=None, quarks=False):
+def event(px, bFirst=False, copy=None, colours=None, quarks=False, process=1):
     """g g -> t t~ (u u~ with quarks), t -> W+ (-> c s~) b, t~ -> W- (-> e- ve~) b~, W-first as vibegraph writes it;
     the W+ has transverse momentum (px, 0). bFirst lists the top's b before its W (Herwig's bad order); colours
     (+z parton, -z parton, t, t~) as (colour, anticolour) pairs, zero by default."""
@@ -38,7 +40,7 @@ def event(px, bFirst=False, copy=None, colours=None, quarks=False):
         # swap the lines of the top's W (4) and b (9): the W+ daughters now name line 9 as mother
         rows[3], rows[8] = rows[8], rows[3]
         rows = [r if r[2] != 4 else (r[0], r[1], 9, 9) + r[4:] for r in rows]
-    lines = ['%d 1 %+.7e 1.8e2 7.5e-3 1.1e-1\n' % (len(rows), W)]
+    lines = ['%d %d %+.7e 1.8e2 7.5e-3 1.1e-1\n' % (len(rows), process, W)]
     lines += ['%d %d %d %d %d %d %+.6e %+.6e %+.6e %.6e 0.0 0.0 9.0\n' % (r[:4] + c + (r[4], r[5], r[6], 1000.0))
               for r, c in zip(rows, col)]
     if copy:
@@ -59,9 +61,9 @@ RECORDS = [event(250), event(100), event(300), event(300, copy=(2, 3)), event(30
            event(150, copy=(2, 2)), event(181)]
 
 
-def run(records, chunk=7, ptmin=180.0):
+def run(records, chunk=7, ptmin=180.0, provenance=None):
     out = io.StringIO()
-    counts, ids = lheChain.process(lheText(records), out.write, chunk, ptmin)
+    counts, ids = lheChain.process(lheText(records), out.write, chunk, ptmin, provenance)
     return counts, ids, out.getvalue()
 
 
@@ -108,7 +110,7 @@ class LheChain(unittest.TestCase):
 
     def test_collapse_keeps_weighted_sums_and_ratios(self):
         def weights(text):
-            """Per event: XWGTUP, pT of the W+, the <wgt> values and <totfact>, read back from the text."""
+            """Per event: XWGTUP, pT of the W+, the <wgt> values, <totfact>, read back from the text."""
             out = []
             for blk in text.split('<event>')[1:]:
                 lines = blk.strip().splitlines()
@@ -116,7 +118,7 @@ class LheChain(unittest.TestCase):
                 px = float(lines[4].split()[6])
                 wg = [float(x.split('>')[1].split('<')[0]) for x in lines if x.startswith('<wgt')]
                 tf = [float(x.split('>')[1].split('<')[0]) for x in lines if x.startswith('<totfact>')]
-                out.append((w, px, wg + tf))
+                out.append((w, px, wg, tf))
             return out
         records = RECORDS + [event(200), event(200, copy=(2, 4)), event(200, copy=(3, 4)), event(200, copy=(4, 4))]
         before = weights(''.join(line for r in records for line in r))
@@ -130,6 +132,8 @@ class LheChain(unittest.TestCase):
         first = [before[i] for i in (0, 1, 2, 5, 7, 8)]
         for b, a in zip(first, after):
             np.testing.assert_allclose(ratio(a), ratio(b), rtol=1e-10)
+            # <totfact> is the product of the parton densities: not a weight, not scaled
+            self.assertEqual(a[3], b[3])
         # id lines of an earlier pass in the input are replaced, not duplicated
         stamped = [r[:14] + ['<event num> %d </event num>\n' % (99 + i), '#lheid 0 %d 0 1 1\n' % i] + r[14:]
                    for i, r in enumerate(records)]
@@ -137,6 +141,28 @@ class LheChain(unittest.TestCase):
         # its own (weighted) output is refused as input
         with self.assertRaises(ValueError):
             lheChain.process(text.splitlines(True), io.StringIO().write, 7, None)
+
+    def test_init_block_and_provenance(self):
+        # process 2: a group of 2 at 250 (kept) and one record at 120 (dropped); process 1 as RECORDS
+        records = RECORDS + [event(250, process=2), event(250, copy=(2, 2), process=2), event(120, process=2)]
+        counts, _, text = run(records, provenance={'grid_sha256': 'abc', 'vibegraph': 'vibegraph 762c7ed'})
+        lines = text.splitlines()
+        k = lines.index('<init>')
+        self.assertEqual(lines[k + 1].split()[8:], ['-4', '2'])
+        nIn, gIn, rel = 11, 7, 3.0e-2 / 1.5e1
+        for line, sw, sw2, mx in ((lines[k + 2], 5 * W, 11 * W * W, 3 * W), (lines[k + 3], 2 * W, 4 * W * W, 2 * W)):
+            x, err, xmax, proc = line.split()
+            np.testing.assert_allclose(float(x), sw / nIn, rtol=1e-9)
+            np.testing.assert_allclose(float(err), np.hypot(np.sqrt(sw2 - sw * sw / gIn) / nIn, rel * sw / nIn),
+                                       rtol=1e-9)
+            np.testing.assert_allclose(float(xmax), mx, rtol=1e-9)
+        self.assertEqual(lines[k + 4], '<generator name="vibegraph" version="0.4.0"></generator>')
+        self.assertAlmostEqual(sum(float(lines[k + j].split()[0]) for j in (2, 3)), counts['sigma_pb'])
+        self.assertEqual((counts['sigma_int_pb'], counts['sigma_int_err_pb']), (15.0, 0.03))
+        self.assertEqual(counts['provenance']['vibegraph'], 'vibegraph 762c7ed')
+        h = lines.index('</header>')
+        self.assertEqual(lines[h - 4:h], ['lheChain provenance', 'grid_sha256 abc', 'vibegraph vibegraph 762c7ed',
+                                          '-->'])
 
     def test_b_first_is_refused_and_counted(self):
         with self.assertRaises(ValueError):

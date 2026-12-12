@@ -4,7 +4,8 @@ the tag balance (a t/t~ swap is refused, a balanced but wrong connection is refu
 writer and its comparison (a reordered S file is refused), the flow draw from the event id, the singlet probability
 and the per-event seed; for the flow-correction weight: the generator's probability on analytic points, the singlet
 projection of pure gluon and pure photon JAMPs, the bound w <= 9 and its approach, the unit mean at fixed kinematics,
-and the side-record reader (shuffled ids, unknown ids and hypotheses refused)
+the side-record reader (shuffled ids, unknown ids and hypotheses, a non-finite N_eff/N refused), the #colourflow
+fields of the writer, and the refusal of every writer mode to write over its input
 (python -m unittest tests.test_colourFlow from analysis/, dev env)."""
 import io
 import json
@@ -28,7 +29,8 @@ def event(flow, qFirst=True, lheid=(3, 0), tags=None):
     q, qb = (501, 0) if flow == 'S' else (503, 0), (0, 501)
     tb = (0, 503) if flow == 'S' else (0, 501)
     rows = [(2, -1, 0, 0) + q + (0, 0, 500.0), (-2, -1, 0, 0) + qb + (0, 0, -400.0),
-            (-6, 2, 1, 2) + tb + (-50, 10, -300), (-24, 2, 3, 3, 0, 0, -40, 5, -200), (6, 2, 1, 2, 503, 0, 50, -10, 400),
+            (-6, 2, 1, 2) + tb + (-50, 10, -300), (-24, 2, 3, 3, 0, 0, -40, 5, -200),
+            (6, 2, 1, 2, 503, 0, 50, -10, 400),
             (24, 2, 5, 5, 0, 0, 40, -5, 300), (4, 1, 6, 6, 502, 0, 20, 1, 150), (-3, 1, 6, 6, 0, 502, 20, -6, 150),
             (5, 1, 5, 5, 503, 0, 10, -5, 100), (11, 1, 4, 4, 0, 0, -20, 2, -100), (-12, 1, 4, 4, 0, 0, -20, 3, -100),
             (-5, 1, 3, 3) + tb + (-10, 5, -100)]
@@ -88,11 +90,11 @@ class ColourFlow(unittest.TestCase):
                                                         event('S', False, lheid=(3, 2))])))
         with tempfile.TemporaryDirectory() as tmp:
             po, ps, pb = (os.path.join(tmp, x) for x in ('o.lhe', 's.lhe', 'b.lhe'))
-            open(po, 'w').write(fo.getvalue())
-            open(ps, 'w').write(fs.getvalue())
-            self.assertEqual(colourFlow.comparePair(po, ps), 3)
             swapped = text([event('S', lheid=(3, 0)), event('S', False, lheid=(3, 2)), event('S', False, lheid=(3, 1))])
-            open(pb, 'w').writelines(swapped)
+            for path, content in ((po, fo.getvalue()), (ps, fs.getvalue()), (pb, ''.join(swapped))):
+                with open(path, 'w') as f:
+                    f.write(content)
+            self.assertEqual(colourFlow.comparePair(po, ps), 3)
             with self.assertRaises(ValueError):
                 colourFlow.comparePair(po, pb)
         with self.assertRaises(ValueError):          # one probability too few
@@ -179,8 +181,9 @@ class FlowWeight(unittest.TestCase):
                 paths.append(os.path.join(tmp, 'vgX_%d_ids.npz' % c))
                 np.savez(paths[-1], **d)
             neff = os.path.join(tmp, 'vgX_flow_neff.json')
-            json.dump({h: {'expected': v} for h, v in (('generation', 0.9), ('h', 0.6), ('other', 0.9), ('low', 0.05),
-                                                       ('mid', 0.3))}, open(neff, 'w'))
+            with open(neff, 'w') as f:
+                json.dump({h: {'expected': v} for h, v in (('generation', 0.9), ('h', 0.6), ('other', 0.9),
+                                                           ('low', 0.05), ('mid', 0.3))}, f)
             side = colourFlow.readSide(paths[::-1], neff=neff)
             ids = np.array([700001, 300000, 300003, 300002, 700000, 300001])
             np.testing.assert_allclose(colourFlow.flowWeight(side, ids), [3.0, 5.0, 0.5 / 0.9, 1.0, 0.99 / 0.998,
@@ -202,6 +205,10 @@ class FlowWeight(unittest.TestCase):
             with warnings.catch_warnings():
                 warnings.simplefilter('error')
                 colourFlow.flowWeight(side, ids, 'h')
+            for bad in (np.nan, np.inf):                  # N_eff/N not finite: unknown
+                side['neffOverN']['h'] = bad
+                with self.assertRaises(KeyError):
+                    colourFlow.flowWeight(side, ids, 'h')
             del side['neffOverN']
             with self.assertRaises(KeyError):            # no N_eff/N stored
                 colourFlow.flowWeight(side, ids)
@@ -254,6 +261,7 @@ class FlowWeight(unittest.TestCase):
         flows = [x.split() for x in res.splitlines() if x.startswith('#colourflow')]
         self.assertEqual([int(f[1]) for f in flows], [1, 0, 0])
         np.testing.assert_allclose([float(f[2]) for f in flows], cols['pTrue'], rtol=1e-10)
+        np.testing.assert_allclose([float(f[3]) for f in flows], cols['pGen'], rtol=1e-10)
         # removing the two added lines of every event and the group gives back the input
         back = [x for x in res.splitlines(True) if not x.startswith(("<wgt id='flow_ew'>", '#colourflow'))]
         k = back.index(colourFlow.FLOW_GROUP[0])
@@ -270,3 +278,36 @@ class FlowWeight(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Overwrite(unittest.TestCase):
+    def test_writer_modes_refuse_their_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j = lambda n: os.path.join(tmp, n)  # noqa: E731
+            for n in ('x.lhe.gz', 'y_ids.npz', 'q.npz', 'c.json'):
+                with open(j(n), 'w') as f:
+                    f.write(n)
+            os.link(j('x.lhe.gz'), j('hard.lhe.gz'))
+            calls = [['m2', j('x.lhe.gz'), tmp, j('card'), j('x.lhe.gz')],
+                     ['pair', j('x.lhe.gz'), j('hard.lhe.gz'), j('s.lhe.gz'), '--qcd', j('q.npz')],
+                     ['pair', j('x.lhe.gz'), j('o.lhe.gz'), j('o.lhe.gz'), '--qcd', j('q.npz')],
+                     ['pair', j('x.lhe.gz'), j('q.lhe.gz'), j('s.lhe.gz'), '--qcd', j('q_flow.npz')],
+                     ['weight', j('x.lhe.gz'), j('y_ids.npz'), j('y.lhe.gz'), '--full', j('q.npz')],
+                     ['weight', j('x.lhe.gz'), j('y_ids.npz'), os.path.join(tmp, '.', 'x.lhe.gz')],
+                     ['hyp', j('x.lhe.gz'), tmp, j('card'), j('hard.lhe.gz')],
+                     ['side', j('x.lhe.gz'), j('y_ids.npz'), j('y_ids.npz'), j('s.json')],
+                     ['side', j('x.lhe.gz'), j('y_ids.npz'), j('z.npz'), j('s.json'), '--hyp', j('s.json')],
+                     ['neff', j('c.json'), j('c.json')]]
+            argv = sys.argv
+            try:
+                for args in calls:
+                    sys.argv = ['colourFlow.py'] + args
+                    with self.assertRaises(SystemExit, msg=args) as cm:
+                        colourFlow.main()
+                    self.assertIn('output', str(cm.exception.code), args)
+            finally:
+                sys.argv = argv
+            for n in ('x.lhe.gz', 'y_ids.npz', 'q.npz', 'c.json'):
+                with open(j(n)) as f:
+                    self.assertEqual(f.read(), n)
+            colourFlow.refuseOverwrite([j('x.lhe.gz')], [j('new.lhe.gz'), j('new_ids.npz')])   # distinct paths pass
