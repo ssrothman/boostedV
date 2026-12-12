@@ -1,6 +1,19 @@
 # Substance review: shower writer, packed format, readers and tier-1 cards (before the 4M tier-1 production)
 
-Verdict: **not ready to submit as written.** The packing is MiniAOD's to the bit, the truth guard works for both Herwig
+Verdict, round 2 (2026-12-12): **tier 1 can be submitted with the recipe for P0-P8 and H0; H1 waits for item 13.**
+Items 1-12 are resolved: each fix was read in the code at HEAD, and the main ones were re-run (tests, a planted
+defect in `shiftWithError`, the soft criterion of 4.5 against two wrong Herwig matchings, the CMS provenance). Two new
+items:
+- **13 (major).** H1's b off-shell listing sends the top-decay b into the hadronisation at 3.47 GeV instead of the
+  tune's constituent mass of 4.085 GeV. The pilot report says the opposite, and H1 is the costliest sample.
+- **14 (minor).** The soft-event window is a fixed m_bX, but the production b mass is 4.18 GeV and not 4.7. This is
+  the cause of decision (b), and the window should be restated relative to the b mass.
+
+Decision (c) is reversible after the production. My views on (a)-(e) are at the end. Round-2 scratch: `/tmp/rv2/` on
+the login node (scripts `softmut.py`, `hepmcTruth_mut.py`, `mbx.py`, `bmass.py`, `bhad.py`, `bchain.py`, `nodes.py`;
+files fetched from EOS by xrootd).
+
+Verdict, round 1: **not ready to submit as written.** The packing is MiniAOD's to the bit, the truth guard works for both Herwig
 showers (also on vibegraph-format events), and the restart, pairing and event-weight paths I exercised are correct.
 Four things must be settled before the jobs run, because they are written once and cannot be repaired afterwards:
 items 2 (the nominal's Pythia settings differ from plan 4.1), 3 (Herwig's parton-system labels are wrong), 4 (Herwig
@@ -11,7 +24,7 @@ scripts in `/uscms/home/srothman/.claude/jobs/dcf05aa0/tmp/`.
 
 ## 1. The recipe's merge writes about 130 GB of records to an NFS area that is already over its soft quota
 Severity: blocking (for the merge step of the recipe; submitting the shower jobs does not depend on it)
-Status: open
+Status: resolved
 
 `submit_shower.py:346-376` (`merge`), default `--records-dir` at `:438`, and the recipe in `pilot_shower.md:365-366`.
 The merge copies every records tar from EOS into `<logs>/merge/<name>_<kind>` on NFS, unpacks it there, and writes the
@@ -35,9 +48,13 @@ rule "long processes run on condor". The production needs the condor merge into 
 > login-node merge `records/s56H0` (`tools/same_records.py`: jets 106, variants 113, wide 104, tt 76, lhe 38, ak4 9,
 > top3 44, pairs 65 columns, all identical), meta 59 991 events, `sigma_pb` 13.49589, `sigmaSource` `--sigma`.
 
+> Reviewer: resolved. I read `mergeJob` and `merge` (`submit_shower.py:356-427`). The tars are read from EOS one at
+> a time, the output goes only to `--records-eos`, existing `<out>_*` files are refused, and `--sigma` is required
+> (`:406`). Nothing touches NFS except the logs. I did not run a merge myself; the s56H0eos comparison stands.
+
 ## 2. The nominal Pythia settings omit two settings that plan 4.1 puts in the nominal
 Severity: major
-Status: open
+Status: resolved
 
 `vpolgen.cc:38-49` (`BASE`), `cards/nominal.cmnd`. Plan 4.1 defines the nominal as "Pythia 8.317, CP5,
 recoil-to-top, the CMS common settings (`tau0Max` 10 mm, CMS's QED setting and `mMaxGamma`)", and it lists the
@@ -84,9 +101,16 @@ nominal leaves them out. Once P0 to P8 are written this cannot be changed withou
 >   are 9 against 6, not a significant difference; the criterion's 1% tail is at the m_bX edge on production events.]
 >   Decision for the lead: keep the criterion and accept the side at 1.3e-4, or fix the soft cut at m_bX < 5.2 GeV now.
 
+> Reviewer: resolved. `BASE` (`vpolgen.cc:52`) now has both settings. I confirmed the value from the provenance dump:
+> `scratch_claude/showercat/web/prov_nom.txt:2749`, a RunIII2024Summer24 TTtoLNu2Q sample (hvq gridpack path at
+> `:2716`), has `processParameters = {'POWHEG:nFinal = 2','TimeShower:mMaxGamma = 4.0'}`. Its common settings (`:2751`)
+> include `ParticleDecays:allowPhotonRadiation = on`. The ERD, CR1 and CR2 dumps carry the same line. The soft-event
+> outliers on production events have a cause that is neither "accept" nor "5.2 GeV": the production LHE's b mass.
+> That is new item 14.
+
 ## 3. Herwig's parton-system labels (`Part_system`) are wrong: ISR is never set, and the dipole shower loses the top-decay b and the leptonic W
 Severity: major
-Status: open
+Status: resolved
 
 `vpolhepmc.cc:197-234` (`Labeller::system`), `:59-62` (`parent` = first incoming particle). Mean number of
 final-state particles per event carrying each bit (`tmp/sys_bits.py`; P0 300 events of tmpl0, H0 1000 and H1 500 guard
@@ -138,9 +162,14 @@ rates as above, or stop writing the labels for Herwig and record that in `Meta`.
 > why its bTop share is lower, and the check predicts it. The H0 hadW population (45 against 35.5) sits near the 30%
 > band; it rose with fix (c), which ORs over larger cluster families. Also on the production-chunk pilots (item 8).
 
+> Reviewer: resolved. I read the new `parent()`, `mother()` and ISR set (`vpolhepmc.cc:61-99`). The criteria have
+> known answers (lepton match, the 2/⟨n_B⟩ share), and the old walk fails them. One fragile point, not an item: H0's
+> hadW sits at +27% against a ±30% band, so a production pilot can fail it by fluctuation or by node. If it does,
+> widen the band with a stated reason; do not read that as a defect.
+
 ## 4. Herwig shower files get σ = 1 pb silently on the recipe's path (no `--stamp`, no `--sigma` at submission)
 Severity: major
-Status: open
+Status: resolved
 
 `submit_shower.py:97`: `--sigma ${SIGMA:-$(python3 -c "...json.load(open('stamped_lhe.json'))...")}`. Without
 `--stamp`, `stamped_lhe.json` does not exist (the job only links the LHE file, and the chunk json is not transferred).
@@ -164,9 +193,16 @@ submission for Herwig), and make `Args` refuse a value-taking key followed by `-
 > `vgBoosted_0.lhe.gz` by root://, no `--stamp`, `--sigma 11.863`, `--records`, `--dest`, plus `--guard --nevents
 > 1000` (item 8): Meta `sigmaGen_mb` × 10⁹ = 11.863 pb, `program` "Herwig 7.3.0p1 (H0)", schema 2.
 
+> Reviewer: resolved. I read all four places in the code:
+> - `Args` (`vpolshower.h:718-736`) throws on a missing value and on an unknown key;
+> - the job (`submit_shower.py:101-104`) exits 3 when no σ source exists, before `vpolhepmc` runs. It cannot be
+>   mistaken for the timeout path, because `resume` is never reached;
+> - the submission refuses Herwig without `--sigma` or `--stamp` (`:507`);
+> - the merge requires `--sigma` (`:406`).
+
 ## 5. No test catches an unweighted `shiftWithError`; the event-weight test covers only the loader
 Severity: major
-Status: open
+Status: resolved
 
 `records.py:502,514`; `tests/test_records.py` `EventWeights`; `tests/test_shiftError.py` (all rows `w = 1`). I planted,
 in a scratch copy, a `shiftWithError` that ignores the event weights entirely: `wn, wv = ones` for the central fit and
@@ -190,9 +226,14 @@ take the weights or say that it does not.
 > test_records, 1 failure each); the unmutated code passes all 13. `nullByChunk.pairedPull` now takes the event
 > weights (weighted mean of the paired differences, error sqrt(Σw²(d - m)²)/Σw), and the call passes `d['w']`.
 
+> Reviewer: resolved. Reproduced:
+> - unmutated code: `tests.test_records`, `test_showerio`, `test_shiftError` and `test_hepmcTruth` pass (21 tests);
+> - my original mutant, unit weights at `records.py:502` in a `/tmp` copy, makes `test_shiftError` fail (1 failure
+>   of 4).
+
 ## 6. Herwig error scale: the per-chunk test has no power, and tier 1 has no Herwig reseed to settle it
 Severity: major
-Status: open
+Status: resolved
 
 `pilot_shower.md:336-343`; `test/s56/null_H0_H0r.txt`, `null_H0_H0r_planted.txt`, `bench_H0_H0r.txt`. The direct test
 of the brief (shiftWithError pulls per chunk) gives ρ₀₀ pulls −1.69, +1.25, −0.81, −0.20, +1.93, −1.89: rms 1.44 on 6
@@ -234,9 +275,31 @@ H1 are the largest systematic rows. Cheap remedy: an H0 reseed on about 40 produ
 >   to measure the same on production events (100 chunks: about 40-55 CPU-h), is listed in the recipe as the lead's
 >   decision.
 
+> Reviewer: resolved for the error scale, which was this item. The 40-chunk test has power: the planted unpaired
+> bootstrap falls below the band. k < 1.22 follows from rms 0.99, and I recomputed the combined value as
+> √((34·0.89² + 6·1.44²)/40) = 0.99. On the Re D shift, the five questions:
+> - **Trial factor.** The p = 0.02 comes from `pairBenchmark.pullControl`, a simulation of the largest |pull| among
+>   the 70 correlated pulls of this one comparison. It is therefore the trial factor within the comparison. As a
+>   check, treating the 7.8 effective pulls as independent gives 0.017 for |z| = 3.07 and 0.006 for 3.38. The pilot
+>   looked at about five such control sets (s56P0/P1, s56H0/H0r, fmtP1, s56P1/P1new, h40). Over all of them, the
+>   chance of a 3.07 somewhere is about 0.08, so "2.3σ after the trial factor" is, if anything, on the strong side.
+> - **Per-chunk against full sample.** The two statements are consistent, but they are one observation, not two. The
+>   mean per-chunk pull, −0.45 × √34, gives −2.6σ, against −3.07σ for the full-sample fit, which weights the chunks
+>   differently. "A shift common to the chunks" is what a fluctuation of the full sample looks like when it is cut
+>   into chunks; it is not separate evidence of a cause.
+> - **Cause.** The two samples have identical inputs and differ only in their seeds, so they are exchangeable and the
+>   expected shift is exactly zero. The only non-exchangeable difference I could find is the worker nodes. I mapped
+>   h40H0r's condor clusters to chunks, checked against the `.done` times. The four slow jobs (chunks 6, 7, 17 and 19,
+>   2.8-4.4 h) have a mean Re D pull of −0.44, and the other 30 chunks −0.45, so the nodes do not explain it.
+> - **Verdict.** It is a fluctuation unless shown otherwise. Nothing is built on it: the per-chunk Re D σ is right
+>   (rms 1.01).
+> - **What settles it.** Decision (d), an H0 reseed on 100 production chunks, about 80k W jets. Its σ(Re D) is about
+>   0.016·√(31.8k/80k) ≈ 0.010, so a real −0.049 would show at about 5σ, and the same run measures the error scale on
+>   production events. It is better value than a third reseed of tmpl0.
+
 ## 7. Herwig files copy all LHE weights into `PSWeight`, against plan 4.3, and the size estimate leaves them out
 Severity: minor
-Status: open
+Status: resolved
 
 `vpolhepmc.cc:285-288, 311-313`. ThePEG passes the LHE `<wgt>` weights to HepMC as named weights, and the converter
 stores every HepMC weight after the first as a "shower weight". On the collapsed E2 chunk (`test/seed/E2cH0`), H0 has
@@ -254,9 +317,11 @@ in H0 and H1 now), or drop the weights with an LHE id.
 > empty, `nPSWeight` 0 in every event; file 4.6 kB per event. The 5.2 sizes were measured without weights, so they
 > stand; the report's size table says so, and the Herwig PSWeight row of the format note states the rule.
 
+> Reviewer: resolved (read `variationNames`, `vpolhepmc.cc:180`ff.; a missing declared variation stops the job).
+
 ## 8. The H0 soft-event check fails on vibegraph-format events, and the recipe's pilot covers neither H0 nor the guard
 Severity: minor (major if left untested before the H0 submission)
-Status: open
+Status: resolved
 
 I ran H0 locally with `--guard` on the 200 collapsed, W-first vibegraph events of `E2c_0.lhe.gz`
 (`review_shower/guardE2c`). The guard passes (14 roles, 0 over 1e-4, `nIdMismatch` 0), the lepton check gives 0%,
@@ -304,9 +369,34 @@ criterion and Herwig's truth (ii) have not been confronted on production-format 
 >   restated for 4.5: soft events, q99 below 1e-4 on leptonic sides for every program and on hadronic sides for
 >   Pythia; Herwig hadronic sides above 1e-4 at most 2% (measured 0.9%), each explained by the hard MEC.
 
+> Reviewer: resolved: the item asked for the pilot and an explanation, and both are done. The H1 b-mass fix is
+> taken up as new item 13. On the questions:
+> - **Attribution.** It is established. `ShowerHandler:MECorrMode 3` turns off only the hard corrections
+>   (`QTildeShowerHandler.h:269-278`: `hardMEC()` needs mode 1 or 2, `softMEC()` mode 1 or > 2). The on/off counts are
+>   26/2937 against 0/3043 on the same events, and the event-level record pins the hard gluon on the W quark.
+>   Strictly, mode 3 turns off the hard MEC of t → bW as well, but the leptonic sides are 0 in both runs and every
+>   outlier has the W-quark gluon.
+> - **Does the restated criterion still fail a wrong matching?** Yes. I planted two in a `/tmp` copy of
+>   `hepmcTruth.py` and ran it on the guard pilot's `events_H0.hepmc`, with level (i) from `nominal_H0.root`
+>   (`/tmp/rv2/softmut.py`):
+>
+>   | Fermions read as | Hadronic soft sides above 1e-4 |
+>   |---|---|
+>   | unmutated (reproduces the writer) | 1 of 157 and 1 of 173 |
+>   | end-vertex particles at step 0, the hard-process momenta | 157 of 157 and 173 of 173 |
+>   | last same-id copies | 110 of 157 (70%) and 136 of 173 (79%) |
+>
+>   The 2% allowance is far from both. The leptonic criterion alone would not catch the second: side 0 had 0 of 165
+>   above.
+> - **Is level (ii) with the MEC gluon the right truth?** Not as the records' truth. Plan 4.3 requires "identical in
+>   definition for every program". Herwig's hadronic (ii) now contains the hardest W-decay emission, and Pythia's does
+>   not, although Pythia also corrects that emission. The −0.0054 ± 0.0020 is larger than the 4M σ of a shift (0.004),
+>   so it is not negligible in a Herwig − Pythia difference. Since `Hard_` and `Truth_` are both stored, the choice can
+>   be made after the production. My view is under (c) at the end.
+
 ## 9. The FSR `q2qg`/`x2xg` cNS groups are 1 because of the matrix-element corrections, not `cNSpTmin`; no card change helps
 Severity: minor
-Status: open
+Status: resolved
 
 `pilot_shower.md:257-261` leaves the cause open, with "[I: ... cNSpTmin; test: a run with cNSpTmin 0]". I ran
 that test on 300 tmpl0 events (`tmp/cns_runs.sh`, `cns_ana.py`):
@@ -331,9 +421,11 @@ shifts not reproduced). Producing H0 without them loses nothing.
 > change recovers it while the nominal keeps its MECs; an FSR cNS variation of the W jets would need an explicit run,
 > which none is planned. The verdict paragraph says the same.
 
+> Reviewer: resolved (`pilot_shower.md` verdict item 2 and 5.3 read).
+
 ## 10. The dipole check top − (b + W) has lost its criterion
 Severity: minor
-Status: open
+Status: resolved
 
 `pilot_shower.md:123`; plan 4.5 ("stays within the distribution measured on the existing records (median 0.55 GeV,
 90% below 7.6 GeV), fixed before the production"). The new values are median 0.027 GeV (leptonic) and 0.071
@@ -369,9 +461,18 @@ from the new reading (and say why the old reference differs) or drop it from 4.5
 > plan already requires for the dipole, so 4.5 names it there. The W-turn check catches neither defect (q99 ≤ 4e-7
 > rad on all); it stays as a property of the reading.
 
+> Reviewer: resolved.
+> - **Discrimination.** The fraction criterion separates the one defect that reaches it: the angular-ordered reading
+>   gives 0.09 and 0.14, against 0.29-0.42 on correct samples. The other defect, the hard-process copies, is left to
+>   the guard, which 4.5 requires for the dipole. This is a weak, secondary check, and 4.5 now says so.
+> - **Recomputation.** With `showerval.truthSums`, the hadronic fraction above 1 GeV is 0.419 (prodH1b), 0.417
+>   (dipH1b418), 0.388 (dipH1t) and 0.390 (guard pilot `nominal_H1.root`), matching the table.
+> - **The explanation.** The b–W shift along their axis is a description, backed by cos(r, b) ≈ −1 and a spacelike
+>   residual. It is not a cause, and the reply does not claim one.
+
 ## 11. The files do not carry their own units and codes
 Severity: minor
-Status: open
+Status: resolved
 
 `vpolshower.h:522-575`. `Meta` records the packing rule, `vertexMinMm`, `momFlagGeV` and the truth definitions. It does
 not record the momentum unit (GeV), the vertex unit beyond the branch name, the `Truth_role` codes, the `Part_flags`
@@ -386,9 +487,11 @@ tables costs nothing now and cannot be added later.
 > `genWeight`, `PSWeight`, `lheWeight`. Per program also `labelDefinition` (the label walk, item 3) and
 > `weightSumDefinition` (item 12). Read back from the prodP0 file of item 8.
 
+> Reviewer: resolved (`vpolshower.h:34, 340-350, 585-587`).
+
 ## 12. Smaller points
 Severity: nit
-Status: open
+Status: resolved
 
 - Seeds: `pilot_shower.md:372` and `submit_shower.py:28` say "distinct per card and chunk". With 240 chunks, `100 C`
   spans 24 000, while P7 and P0 bases differ by 19 000 (568 000, 587 000), so P7 chunk c + 190 has P0 chunk c's seed.
@@ -417,6 +520,110 @@ Status: open
 > - `weightSum`: unchanged values, meaning now stated per file in `Meta.weightSumDefinition` (Pythia:
 >   `Info::weightSum()`; Herwig: Σ genWeight of the written events) and in the format note: neither normalises.
 
+> Reviewer: resolved. I checked `isBHadron` (`vpolntuple.h:143-148`) by hand: 553, 10551 and 100553 are out; 541
+> and 5332 are in.
+
+## 13. H1's off-shell b listing sends the top-decay b into the hadronisation at 3.47 GeV, not at the tune's 4.085
+Severity: major
+Status: open
+
+`cards/H1.in` (`OffShellInShower` entries 4 and 5, the fix of item 8). `pilot_shower.md` (Herwig on the production LHE)
+says the listing "keeps the tune's b for the hadronisation" and changes "nothing that the checks see". The first claim
+is wrong.
+
+The tune `Dipole_AutoTunes_gss.in` sets `b:NominalMass 4.700501` and `b:ConstituentMass 4.084889`. The last b copy
+(`Truth_` role b_last) is the parton that enters the clusters. Its mass in each sample:
+
+| Sample | b_last mass |
+|---|---|
+| prodH1b (H1 with the listing, 1000 production events) | 3.474 GeV (q10-q90 3.473-3.477) |
+| dipH1t (the same card on tmpl0, LHE b at 4.7) | 4.085 |
+| guard pilot `nominal_H1.root` | 4.085 |
+| dipH1b418 (`b:NominalMass 4.18`, the same production events) | 4.085 |
+
+3.474 GeV is exactly √(4.0849² − 4.7005² + 4.18²): the reshuffle to constituent masses subtracts the nominal−constituent
+difference in m² from the b's actual 4.18 GeV instead of setting 4.085.
+
+The HepMC record confirms it. On the first 60 events of `prodH1b_0_0_events.hepmc.gz` (`/tmp/rv2/bchain.py`), the 120
+top-descended b quarks enter cluster (81) vertices at 3.47-3.48 GeV, while the b quarks from g → bb̄ elsewhere enter
+at 4.08.
+
+H0 is not affected: its b_last is 5.0 GeV on both tmpl0 and production events.
+
+I see no effect on the observables I could measure on these events:
+
+| Quantity | H1 with the listing | b418 |
+|---|---|---|
+| B-hadron energy over b_decay energy, matched within cos > 0.99 | 0.821 ± 0.005 | 0.822 ± 0.007 |
+| charged particles within ΔR 0.8 of the W, 499 common events | 20.66 ± 0.34 | 20.77 ± 0.35 |
+
+So the size at 4M is unknown and probably small. It is a major item for two reasons:
+- H1 is the costliest sample (1390 CPU-h) and cannot be redone cheaply. An artefact in the hadronisation input of
+  the top-decay b becomes part of every H1 − H0 and H1 − P0 difference.
+- The report states the opposite of what the files show.
+
+Options, the lead's choice:
+- (1) Take `cards/H1b418.in`, which `pilot_shower.md` already reports as giving the same dipole residuals. It
+  produces a regular hadronisation input; the cost is the shower's b mass at 4.18 for all b quarks (g → bb̄ included).
+  That is a small departure from the tune, and the same mass the hard b gets in Pythia.
+- (2) Keep the listing and state the 3.47-GeV b and its measured non-effect in the report and in `Meta`.
+
+Either way, the pilot statement must be corrected. With (1), the guard, labels and dipole checks must be rerun on one
+1000-event production job (about 21 min), and H1 must not be submitted before that.
+
+## 14. The soft-event window is a fixed m_bX, but the production b mass is 4.18 GeV: the cause of decision (b)
+Severity: minor
+Status: open
+
+`showerval.softEvents` (`mbx=5.5`) and plan 4.5 (soft events, m_bX < 5.5 GeV). The criterion and its reference ("a
+correct Pythia record has 0.3% of such events above 1e-4") were calibrated on tmpl0, whose LHE b has 4.700 GeV
+(`Hard_` b mass in `locP0_3_0.root` and the H1 guard pilot). The production LHE's b has 4.180 GeV in every event
+(`Hard_` b mass of prodP0, prodP0old, prodH0 and prodH1b). Pythia keeps that mass, so m_bX starts at 4.18 GeV in
+events without radiation. The window m_bX < 5.5 GeV therefore admits radiation up to m_bX² − m_b² = 12.8 GeV² on
+production events, against 8.2 GeV² on tmpl0: 57% more phase space, which is where the outliers sit.
+
+Recomputed on prodP0 and prodP0old (`/tmp/rv2/mbx.py`, the same 2000 events):
+
+| Window | prodP0 sides above 1e-4 | q99 (side 0, side 1) | prodP0old sides above 1e-4 |
+|---|---|---|---|
+| m_bX < 5.5 GeV | 3 of 524 and 6 of 456 | 7.3e-5, 1.3e-4 | 3 and 3 |
+| m_bX² − m_b(i)² < 8.2 GeV² (the tmpl0 window) | 0 of 516 and 3 of 449 (0.3%, the tmpl0 rate) | 1.5e-5, 1.45e-5 | 2 of 964 |
+
+The outliers have m_bX² − m_b² of 4.6-12.7 GeV², and the largest ones are those above 8.2. A 5.2-GeV cut (9.6 GeV²) is
+close to the tmpl0 window by accident and would be wrong again for any other b mass.
+
+At 4M, the present criterion sits at its threshold: 9 of 980 sides, 0.92% against the 1% of a q99, so it would pass
+or fail on noise.
+
+Fix: define the soft window relative to the hard-process b mass (`Hard_`), m_bX² − m_b(i)² < 8.2 GeV², which equals
+m_bX < 5.5 GeV for a 4.7-GeV b. Then restate the 4.5 text.
+
+H0 puts its b at 5.0 GeV after the shower on both samples. With this window, H0's soft sides on production events lie
+between m_bX 5.000 and 5.07 GeV. That still contains every side without radiation, but the counts of item 8 change and
+should be recounted.
+
+## Round 2: the open decisions of `pilot_shower.md` and the submission
+`pilot_shower.md` letters four decisions, (a)-(d); I take (e) to be the deletion of the records tars after the merge,
+which the cost section names as the user's.
+- **(a) mMaxGamma: 4.0.** It is what CMS's RunIII2024Summer24 tt̄ samples ran with (provenance read, item 2) and
+  what plan 4.1 now states. Its effect on every ρ parameter is null at the reseed scale.
+- **(b) Soft cut: neither option as posed.** Restate the window relative to the b mass (item 14). A fixed 5.2 GeV
+  only happens to fit 4.18 GeV. This is a validation criterion, not a production setting, so it does not hold up the
+  Pythia submissions.
+- **(c) Herwig hadronic truth: do not keep level (ii) with the MEC gluon as the records' truth.** It breaks 4.3's
+  "identical in definition", by −0.0054 ± 0.0020, which is above the 4M σ of a shift. Prefer one definition for every
+  program: the hard-process decay direction carried into the last W's frame. For Pythia this should reproduce the
+  present (ii) [I: test: per-event Δcos θ* between the two on P0, expected below 1e-4]. The choice can be made
+  after the production (both levels are stored), but before any Herwig number is quoted.
+- **(d) H0 reseed in tier 1: yes,** on 100 production chunks (40-55 CPU-h, about 2% of tier 1). It measures the
+  Herwig error scale on production events and retests the Re D shift with σ ≈ 0.010 (item 6).
+- **(e) Deleting the tars after the merge:** acceptable once each merged sample is read back from EOS and its row
+  counts match the tars. The shower files stay, so the records can be remade from them.
+
+Submission: P0-P8 and H0 can go with the recipe. H1 waits for item 13. In the recipe, the comment asks for a pilot
+on chunk 0 first, but the P1-P8, H0 and H1 loops submit chunks 0-994 at once and only P0 has `--dry-run`: run the
+pilot chunk as its own command before the loops.
+
 ## Checked and found correct (no item)
 - Packing against CMSSW_15_0_22 source, line by line: `float32to16round` and `filltables`
   (`libminifloat.h:24-36`, `libminifloat.cc:20-82`), `pack`/`unpack` (`PackedCandidate.cc:17-22, 60-70`), in the writer
@@ -442,3 +649,10 @@ The LHE-chain code (out of scope); H1's card against the Herwig authors' recomme
 (locally P4 took about twice P2's time on 300 events); the 4.5 weight checks of the LHE side; the per-event-seed checks
 beyond reading the code; whether `VariationFrag:z/pT = on` (documented as storage for post-hoc reweighting) accounts for
 part of P0's 102 ms.
+
+Round 2, not checked:
+- the condor merge was not run by me;
+- the label walk was not checked on the dipole HepMC record beyond the author's table;
+- the QED check (`qed_check.py`) was not rerun;
+- the size of the b-mass artefact (item 13) at 4M precision is unknown;
+- whether H1b418 passes the guard and label checks.

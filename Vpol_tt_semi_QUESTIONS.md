@@ -349,4 +349,14 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   chunks are not part of them and stay an independent sample (the CP-odd rule was designed and calibrated on the
   pilots, so including them would make its test partly in-sample; it costs the same). The old pilot files stay on
   EOS until the user decides.
+- **2026-12-12, shower chain after its review round 2 (decided by Claude; reversible, both levels and all files
+  stay stored).** (a) `TimeShower:mMaxGamma = 4.0`, the value in the provenance of CMS's RunIII2024Summer24
+  TTtoLNu2Q samples. (b) The records' truth of the W decay is, for every program, the hard-process decay direction
+  taken into the last W's frame: Herwig's level (ii) contains the gluon of its hard matrix-element correction in
+  W → qq̄ and would differ in definition by −0.0054 ± 0.0020 in ρ₀₀. (c) H1 (Herwig dipole) runs with the b quark
+  on shell at the LHE's 4.18 GeV; listing the b as off shell sent it into the hadronisation at 3.47 GeV instead of
+  the tune's 4.085. (d) Tier 1 includes a reseed of H0 on 100 chunks (40–55 CPU-h): it measures the Herwig error
+  scale on production events and settles the Re D shift of −0.049 ± 0.016 seen between H0 and its reseed in the
+  pilot (expected zero; σ ≈ 0.010 with 100 chunks). (e) The Pythia soft-event window is stated relative to the b
+  mass (m_bX² − m_b² < 8.2 GeV²), not by a cut tuned to pass.
 
