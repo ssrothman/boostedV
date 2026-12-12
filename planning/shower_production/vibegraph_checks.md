@@ -41,17 +41,30 @@ sample of 2026-12-10 (`vpolgen/vg/prod/condor/TTsemi_vg/vg_<seed>.npz`, seeds 10
 - **Arbitrary EFT points: not from the current card.** Points off the stored lines are reproduced only where the
   card fixes every term they need; the full polynomial in the 23 coefficients has 58 063 terms per event, its
   second-order truncation 299 (§4).
-- **Cost** (§3; one LPC worker, Xeon E5-2670 v3; per inclusive l+jets event): 0.10 s without weights, 0.20 s with
-  the 86 hypotheses of the production card (exact; the polynomial path is slower, 0.27 s, plus 7 minutes and 1.4 GB
-  of setup per job), +0.003 s for the 211 PDF/scale weights [M]. Per event with pT(W_had) > 180 GeV: 1.3 s
-  inclusive (7.3% pass) and 2.7 s with the 86 hypotheses; with `htjmin = 180` on the existing, hand-stopped grid
-  0.6–0.9 s and 1.3 s (80% pass, but an unweighting efficiency of 0.25–0.5% against 2.6% inclusive), a gain of only
-  1.5–2× [M]. The reweighting cost grows with the sampling trials, not with the written events, so the cut's low
-  efficiency costs the weights too [M]. A converged `htjmin` grid is needed before a production estimate [I].
-  N_eff/N = 0.990–0.993 from repeated records [M]. LHE per event: 1.8 kB without weights (0.41 kB gzipped),
-  5.6 kB (0.87) with the 86 hypotheses, 10.1 kB (1.8) with the 211 PDF/scale weights, 14.0 kB (2.4) with both [M].
+- **Cost** (§3.5; CPU-hours for 4M events on the E5-2670 v3 LPC workers, login-equivalent in brackets).
+  - **What sets the cost** [M]: the production model's integrand (23 coefficients free, `NP<=1`). It is 25–33× slower
+    per trial than the SM diagrams, which give the same values and the same events. It is paid on every trial; the
+    reweighting adds only 0.11–0.25 s per written event. The earlier finding that reweighting scales with the trials
+    was a node-load artifact and is withdrawn.
+  - **The `htjmin = 180` grid**: converged (70 iterations), it keeps 0.33% efficiency [M]. Converging is not the fix:
+    the cut on decay products limits it [I].
+  - **(a) 4M boosted nominal with 86 + 211 weights**: 820–1 410 (410–700) in-run [M for the costs, I for trials per
+    event]. Second route: SM-diagram generation with MadGraph-standalone weights on the passing events only,
+    700–1 230 (340) [I on the worker]. Neither is cheap.
+  - **(b) 4M resolved inclusive with the same weights**: 240 (120), in-run [M].
+  - **(c) one 4M boosted dedicated sample at ctGRe = 1, no weights**: 165–300 (83), provided it is generated from a
+    model restricted to its own coefficient [M on the login node]. That restriction is validated against the full
+    model to 4×10⁻⁸ per event. With the full model it would cost about 4 000.
+  - **Trap** [M]: a grid without the EFT diagrams (`NP=0`) writes every EFT weight as exactly 1, and its audit passes.
+  - vibegraph cannot reweight an existing LHE file [D].
+  - Bytes: 1.8 kB per event without weights (0.41 kB gzipped), 14.0 kB (2.4) with 86 + 211 [M]. N_eff/N = 0.99.
 - **Fit to be the single generator?** For the weights, yes: PDF/scale weights are MadGraph-identical, the EFT
   weights are MadGraph-identical per event and the CP-odd test is clean once the electroweak physics is included.
+  For the cost:
+  - dedicated non-SM samples are cheap with restricted models;
+  - the resolved inclusive nominal is cheap in-run;
+  - the boosted nominal with 86 weights costs about as much as MadGraph + MadSpin with standalone weights, or up to
+    twice that in-run.
   What remains unverified: the decay angles at MadSpin's precision (±0.0002; vibegraph has ±0.0008), the binned W⁺
   numbers flagged in the journal (2026-12-10), cross terms of the EFT polynomial beyond the stored pairs, the
   showering of vibegraph files at production scale (only 1000 Pythia and 200 Herwig events so far, `design_inputs.md`
@@ -60,7 +73,7 @@ sample of 2026-12-10 (`vpolgen/vg/prod/condor/TTsemi_vg/vg_<seed>.npz`, seeds 10
 ## Contents
 1. [PDF, scale and α_s weights](#1-pdf-scale-and-α_s-weights)
 2. [CP-odd linear null test](#2-cp-odd-linear-null-test)
-3. [Cost table](#3-cost-table)
+3. [Cost](#3-cost)
 4. [Arbitrary EFT points](#4-arbitrary-eft-points)
 5. [Reproduction](#5-reproduction)
 6. [Batch use and files](#6-batch-use-and-files)
@@ -204,56 +217,157 @@ The EFT weights need no correction. An analysis that uses the CP-odd null as a c
 electroweak qq̄ events (a QCD-only production line, which drops C_tG and the four-quark operators) or subtract the
 electroweak prediction, as above. The effect is of order 10⁻⁴ per unit Im C_tW in the single-W parameters.
 
-## 3. Cost table
-**Setup** [M: bench jobs `S/cost/bench.jdl` and `S/cost/bench2.jdl`, both on an Intel Xeon E5-2670 v3 (2.3 GHz) LPC
-worker, one core, `-j 1`; logs in `S/cost/bench_out/bench/` and `S/cost/bench2_out/bench2/`]. Grids: the production
-grid (NNPDF2.3 LO, `incl`), its NNPDF3.1 copy with `use_syst` (`syst`), and the `htjmin = 180` grid of
-`design_inputs.md` §4.2 (`cut`; integration stopped by hand at 0.33%, no stored maxima, so every run scans them).
-CPU is user time. The second bench runs each configuration twice with the same seed, without and with the weights:
-the two runs draw the same events (identical trial counts), so their difference is the cost of the weights alone,
-and two event counts separate the per-event cost from the fixed setup.
+## 3. Cost
+Two rounds of measurement. The first bench (`S/cost/bench.jdl`, `S/cost/bench2.jdl`) gave the per-event table of
+§3.4. The follow-up (`S/cost/fu/`) asked what a properly prepared production costs. It found that the EFT model's
+integrand, not the reweighting, sets the cost (§3.2), and that converging the `htjmin` grid does not raise its
+efficiency (§3.3). The bottom line is §3.5. CPU is user time on one core (`-j 1`). Every worker job ran on an Intel
+Xeon E5-2670 v3 (2.3 GHz) LPC node; the login node is an AMD EPYC.
 
-**What sets the cost** [M]: per sampling trial, not per written event. Generation without weights costs 2.4 ms per
-trial (`incl`: 38.8 trials per event, efficiency 2.6%) plus 34 s per job. The 86 exact hypotheses add 2.6 ms per
-trial plus 33 s per job; this one model, fitted on the inclusive pair, predicts the cut grid's paired difference
-(198 trials per event) to 7%, and the first bench's two reweighted runs (other seeds) to 2% and 13%. A per-event model fails by a factor
-4.7. vibegraph's code reweights only accepted points (`vibegraph-lib/src/generate/source.rs`, the reweighter is
-called when an accepted point is labelled) [D], so the per-trial cost is not the ratios themselves [I]. A candidate:
-with a reweight card the integrand runs on the EFT model's evaluators (memory 360 → 610 MB). The 4-hypothesis card,
-which moves only two coefficients, adds far less (43 s on the same 1 500 events, against 187 s). Test: one hypothesis
-that moves all 23 coefficients against the 86.
+### 3.1 What vibegraph offers [D: `docs/src/cli/reference.md`; `vibegraph-lib/src/cuts.rs`]
+- **Integration control**:
+  - `--target-rel` (default 10⁻³; the stop reads the error widened to the iterations' scatter);
+  - `--neval` per iteration, `--min-iters`, `--max-iters`, `--max-points`;
+  - `--fixed-budget` (with `--niter`; the reproducible mode, and it excludes `--target-rel`);
+  - `--allocate` (Neyman by default under a target).
+- **Maxima**: `integrate` scans the unweighting maxima after the last iteration and stores them, truncated at 0.3%
+  of each channel's cross section; `--no-maxima-scan` skips this. A run stopped by hand stores none, so every
+  `generate` from it rescans.
+- **Maxima at generation**: `--scan-points`, `--max-truncation`, `--rescan` and `--max-scale` control them. Any
+  truncation other than the stored 0.003 rescans.
+- **Generation cuts**: only MadGraph's run-card cuts. `pt_min_pdg` acts on outgoing legs only, and in our decay-chain
+  process t and W are intermediate, so there is no cut on the top or W pT. Cuts on the W quarks' pT are not supersets
+  of pT(W) > 180 GeV. `htjmin` (the scalar pT sum of the two W quarks, a superset) is the best run-card cut
+  (`design_inputs.md` §4.2) [D, I].
+- **Reweighting an existing LHE file: not offered.** The commands are integrate, generate, check-events, inspect,
+  enumerate, run-card and parameters; weights are made only during `generate`.
 
-| configuration (inclusive grid unless named) | CPU per event | setup per job | memory | LHE per event, raw / gzip |
+### 3.2 What sets the cost: the EFT model's integrand
+- **The EFT model's integrand is 25–33× slower than the SM diagrams, with identical values** [M]:
+  - Same seed, inclusive grid, both runs drawing 39 967 trials:
+    - production model (`-top` restriction, 23 coefficients free, `NP<=1`): 1.24 ms per trial on the login node,
+      144 s for 1 000 events on a worker;
+    - the same model with `NP=0` (SM diagrams only): 38.6 µs per trial on the login node, 5 s on the worker.
+  - The two integrations give the same σ to every printed digit (161.53 ± 0.34 pb). Generation with the same seed
+    writes the same events: 100 events agree to 2×10⁻¹¹, the last printed digit.
+  - Evaluator size per subprocess: 4 586–5 225 operations against 77–92 (SM diagrams, or the ctGRe-only
+    restriction).
+  - At ctGRe = 1, a restriction card keeping only ctGRe free gives the same integrand values as the full model
+    (3 iterations identical to 7 digits) at 16 µs per evaluation, against 394 µs (24×).
+  - The slowness is in the integrand, so it is paid on every trial.
+- **Reweighting costs per written event** [M, interleaved paired seeds in one job, `S/cost/fu/out/P1a`, `P1b`]:
+  - The 86 exact hypotheses add 0.113 s per event (1.3 ms per hypothesis and event) on the inclusive grid, and
+    0.17–0.25 s per event on the `htjmin` grid.
+  - Repeats in one job agree to 1% (inclusive) and 10% (cut).
+  - The card's coefficients do not set the cost, the number of hypotheses does: in the C1 job one hypothesis that
+    moves all 23 coefficients cost no more than one that moves one, within the node noise.
+- **Correction to the earlier finding.** The first round's conclusion that reweighting scales with the sampling
+  trials is withdrawn. It came from runs whose node load changed between them: the same run (`incl_nw_1500`, same
+  seed) took 177 s on one E5-2670 v3 node and 321 s on another, and node loads were 23–36 on these jobs.
+- **Trap: an `NP=0` artifact reweights silently to 1** [M]. With an `NP=0` grid, all 86 hypotheses are written
+  with ratio 1.000 on every event. The run's own audit passes (card-point |M|² deviation 0), while the MadGraph
+  standalone gives ratios 0.6–1.5 on the same events. The reweighter compiles only the artifact's diagrams. So
+  generating with SM diagrams and reweighting in the same run is wrong, and nothing refuses it.
+- **Cheapest correct routes**:
+  - **Dedicated sample at a non-SM point**: a restriction card that keeps only the sample's coefficients free.
+    - Test at ctGRe = 1 (`S/grids/build_ctgr`, `restrict_ctg.dat` = `restrict_top.dat` with every other
+      coefficient zero), 200 events:
+      - the restricted model's |M(SM)|²/|M(ctGRe = 1)|² (an in-run reweight back to the SM);
+      - times the full-model MadGraph standalone's |M(ctGRe = 1)|²/|M(SM)|²;
+      - gives 1 to 3.9×10⁻⁸, with per-event ratios from 0.61 to 1.46 [M].
+    - The same comparison of the `NP=0` run's 86 weights with the standalone fails by up to a factor 9.5.
+  - **Nominal with 86 + 211 weights**, two routes:
+    - A: in-run with the production model (§3.5).
+    - B: generate with SM diagrams (identical events, about 30× cheaper), then weight only the events that pass
+      pT(W_had) > 180 GeV in a second pass with the MadGraph standalone (`answers_hard/q6/smeft_lhe_rw.py`).
+      It agrees with vibegraph's weights to 3×10⁻⁸ for all 86 (§2.4). It costs 3.4 ms per hypothesis and event on
+      the login node, 0.30 s for 86 [M: 300 events].
+    - Route B's reweighting on a worker is not measured [I].
+
+### 3.3 The `htjmin = 180` grid: converging it does not raise the efficiency
+- **Converged grid** [M: `S/grids/build_cutnp0`]. I converged it with SM diagrams, which give the EFT model's
+  integrand values (§3.2) at about 1/30 of the cost:
+  - cards: NNPDF3.1 NNLO, `use_syst = T`, `htjmin = 180`, `--target-rel 0.002`;
+  - 70 iterations, 8.4M evaluations, 95 s on the login node;
+  - σ = 14.591 ± 0.028 pb;
+  - effective sample size 5% of the weighted points, against 33% inclusive.
+- **Efficiency**:
+  - stored maxima predict 0.332%;
+  - three seeds of 4 000 events give 0.325, 0.330 and 0.332% [M];
+  - the hand-stopped grid (0.33%, maxima rescanned in every run) gave 0.24–0.50%.
+  - The limit is the cut on decay products, which the phase-space channels do not follow [I].
+- **EFT-model version not integrated**. Converging it would cost about 8.4M × 2.5 ms ≈ 6 CPU-hours; the two jobs I
+  started for this were stopped after 12 minutes. Its efficiency is taken equal to the SM-diagram grid's, because
+  the integrands are equal [I, supported by the identical inclusive integrations].
+- **Pass fraction**: pT(W_had) > 180 GeV in 81.75 ± 0.61% of the events (200 GeV: 54.95%), 4 000 events.
+- **Other settings**:
+  - `--max-truncation 0.01` rescans and gives 0.17%: worse.
+  - Repeated records: 0.9%.
+- **At ctGRe = 1** [M: login node, restricted model, `S/grids/build_ctgr/cards/gridc`]:
+  - 78 iterations; σ = 11.614 ± 0.022 pb, 0.80 of the SM;
+  - efficiency 0.0549% (stored maxima predict 0.0557%): 6× below the SM grid. The stored maxima equal the largest
+    weights seen, so a few large-weight points dominate [I: the channels follow the SM shape];
+  - pass fraction 82.8 ± 0.6%;
+  - 61.7 ms per event.
+
+### 3.4 Measured CPU per event
+**Speed factor worker / login node** [M, same events]:
+- EFT-model integrand: 2.0 (144.1 s against 73.2 s for 1 000 events).
+- SM-diagram and restricted-model code: 3.6–3.7 (101.3 against 27.96 s, and 25.3 against 6.9 s).
+- Between E5-2670 v3 jobs the same run varied by up to 1.8×. Seeds move the efficiency by 2%. The node, not the
+  seed, sets the range.
+
+| configuration | worker, per event | login, per event | source |
+|---|---|---|---|
+| inclusive, production model, no weights | 0.10 s | 0.050 s | P1a, bench 2, login runs |
+| + 211 PDF/scale weights | +0.003 s | | bench 1, P1a |
+| + 86 exact hypotheses | +0.11 s | | P1a, bench 2 |
+| + 86 hypotheses through the polynomial path | +0.16 s, 7 min and 1.46 GB of setup | | bench 1 |
+| inclusive, SM diagrams | 5 ms | 1.5 ms | P1a, P2, login runs |
+| `htjmin`, production model, no weights | 1.6–2.6 ms per trial (0.49–0.79 s at 303 trials per event) | 1.24 ms per trial | P1b, bench 1, bench 2 |
+| `htjmin`, + 86 exact hypotheses | +0.17–0.25 s | | P1b |
+| `htjmin`, SM diagrams, 211 weights | 26 ms | 7 ms | P2, login runs |
+| `htjmin`, ctGRe = 1, restricted model | 0.12–0.22 s [I: ×2.0–3.6] | 61.7 ms | login run |
+
+### 3.5 Bottom line for the plan (CPU-hours for 4M events)
+"Worker" means the E5-2670 v3 nodes all these jobs ran on; "login-equivalent" divides by the measured speed factor.
+Grid integrations are one-off and small, except a converged EFT-model `htjmin` grid (about 6 CPU-hours).
+
+| sample | route | worker CPU-h | login-equivalent | measured / extrapolated |
 |---|---|---|---|---|
-| no weights | 0.096 s (0.111 s in the first bench) | 34 s | 0.36 GB | 1.81 / 0.41 kB |
-| 4 CP-odd hypotheses, exact (the CP-odd samples) | 0.10–0.13 s; 0.142 s in the production jobs (mixed nodes, gzip and `lheTruth.py` included) | | 0.43 GB | 1.99 / 0.44 kB |
-| 86 hypotheses, exact | 0.199 s | 67 s | 0.61 GB | 5.56 / 0.87 kB |
-| 86 hypotheses, polynomial (`--reweight-couplings`, all 23) | 0.271 s | 7 min | 1.46 GB | 5.57 / 0.87 kB |
-| 211 PDF/scale weights (`syst` grid) | +0.0029 s | | 0.49 GB | 10.1 / 1.84 kB |
-| 211 PDF/scale weights and 86 hypotheses (`syst`, 300 events) | 0.56 s at 300 events, setup included | | 0.75 GB | 14.0 / 2.36 kB |
-| `cut`, no weights | 0.52–0.72 s (198–407 trials per event) | 34–67 s | 0.36 GB | 1.81 / 0.41 kB |
-| `cut`, 86 hypotheses, exact | 1.0 s (198 trials per event) | 67 s | 0.61 GB | 5.57 / 0.88 kB |
+| (a) 4M boosted nominal (passing pT(W_had) > 180), 86 + 211 weights | A: in-run, production model, `htjmin` | 820–1 410 (0.74–1.27 s per passing event) | 410–700 | per-trial and reweighting costs [M]; trials per event from the SM-diagram grid [I: equal integrands] |
+| same | B: SM-diagram generation + standalone weights on passing events | 700–1 230 | 340 | generation [M]; standalone on a worker [I: ×2.0–3.6 of its login 0.30 s] |
+| (b) 4M resolved inclusive, 86 + 211 weights | A (in-run) | 240 (220–330 over nodes) | 120 | [M]: 0.216 s per event, P1a |
+| (c) 4M boosted dedicated sample at ctGRe = 1, no weights | restricted model, `htjmin` | 165–300 (seeds: ±2%) | 83 | login [M], speed factor [M] for this code path; efficiency from one seed |
+| same | production model | about 4 000 | | [I: ×24 per trial, worker factor 2.0] |
 
-**Per event with pT(W_had) > 180 GeV** (the analysis region): inclusively 7.30% of the events pass (MadSpin
-inclusive sample, `design_inputs.md` §4.2; 7.2 ± 0.6% in the bench's 2 000 vibegraph events); with `htjmin = 180`
-80.3 ± 1.0% (1 500 events, `cut_nw_1500`), consistent with σ_cut/σ_incl = 9.1% and 7.3/9.1 = 80%.
+- **(a) does not come out cheap by either route.** Route A pays the EFT integrand on 371 trials per passing event.
+  Route B pays the standalone's 86 evaluations per passing event, as the MadGraph + MadSpin route does (0.33 s per
+  passing event in the lead's figure, which matches the standalone's 0.30 s on the login node [I]). On login-type CPUs
+  B costs half of A [I]. An EFT-model integrand as fast as the SM diagrams would bring A to about the cost of B:
+  that is a question for vibegraph's author, not a setting.
+- **(c) is cheap with a restricted model and prohibitive without one.** The dedicated sample must be generated
+  from a model restricted to its own coefficients, validated as in §3.2. Three such samples cost 500–900 CPU-hours
+  on these workers, in line with the 800 the user was told. That figure assumes the ctGRe = 1 efficiency: it is 6×
+  below the SM, and other coefficients, four-quark ones in particular, may differ [I: integrate each and read its
+  predicted efficiency, 3 minutes on the login node].
+- **(b) is cheap in-run**, because the inclusive efficiency (2.5%) keeps trials per event low.
 
-| | inclusive | `htjmin = 180` (current grid) |
-|---|---|---|
-| no weights | 1.3 s | 0.65–0.90 s |
-| 86 hypotheses, exact | 2.7 s | 1.3 s |
-| 86 hypotheses and 211 PDF/scale weights | 2.8 s [I: adding the measured 0.003 s] | 1.3 s [I] |
+**Bytes and unweighting quality** [M]:
+- LHE per event, raw / gzipped:
 
-- The cut grid's unweighting efficiency varies between runs (0.24%, 0.35%, 0.50%; 0.76% in the 500-event run of
-  `design_inputs.md`) because each run scans its own maxima on an unconverged grid. Inclusive runs read stored
-  maxima and stay at 2.4–2.6%. A converged `htjmin` grid with stored maxima should give several times the current
-  gain [I: integrate to the production target, then measure the efficiency].
-- Relative to `design_inputs.md` §4.2 (54 ms per inclusive event, 233 ms per cut event, both on the login node), this
-  worker is about 1.8× slower on the inclusive grid; production nodes vary.
+  | content | raw | gzipped |
+  |---|---|---|
+  | no weights | 1.81 kB | 0.41 kB |
+  | 86 hypotheses | 5.56 kB | 0.87 kB |
+  | 211 PDF/scale weights | 10.1 kB | 1.84 kB |
+  | both | 14.0 kB | 2.36 kB |
 
-**Unweighting quality** [M]: repeated records (strategy `quota`) are 0.31% of the inclusive production sample
-(465k events, N_eff/N = 0.990, largest group 16 copies) and 0.23% of the qq̄ sample (N_eff/N = 0.993); 0.1–0.7% in the
-bench runs. The sample cross sections agree with the integrations (pulls −0.4 to +0.5 without weights).
+  A `use_syst = T` grid run without `--systematics` writes the run card's default variations (147 weights, 7.4 kB
+  raw).
+- Repeated records are 0.31% of the inclusive production sample (N_eff/N = 0.990) and 0.23% of the qq̄ sample
+  (0.993); 0.9% on the `htjmin` grid.
+- Sample cross sections agree with their integrations (pulls −0.7 to +0.5).
 
 ## 4. Arbitrary EFT points
 **(a) Can vibegraph write the per-event polynomial?** No [D]. The CLI writes one weight per `launch` block of the
@@ -282,9 +396,8 @@ setup per job, against 0.199 s for the exact path [M: §3].
   exactly: the 66 single-coefficient values of the production card plus 2 × (joint amplitude degree) values on the
   diagonal of each of the 253 pairs, 1 026, together 1 092 hypotheses. Terms with three or more distinct
   coefficients (56 684 of the 58 064) stay unknown; they enter at third order and above.
-- Cost of 1 092 exact hypotheses: about 1.3 s per inclusive event, if the measured 0.103 s for 86 scales with the
-  number of hypotheses (1.2 ms per hypothesis and event) [I: §3 shows that part of the 86's cost does not; run a
-  card of 1 092]. LHE: 44 B raw and 5.4 B gzipped per hypothesis and event [M: §3], so 48 kB raw and 5.9 kB gzipped
+- Cost of 1 092 exact hypotheses: 1.4–3.2 s per written event on a worker, at the measured 1.3–2.9 ms per
+  hypothesis and event (§3.2) [I: linear in the hypotheses; run a card of 1 092]. LHE: 44 B raw and 5.4 B gzipped per hypothesis and event [M: §3], so 48 kB raw and 5.9 kB gzipped
   per event; 4.4 kB as float32 ratios; 299 stored coefficients after the fit, 1.2 kB per event as float32.
 
 **(c) Test** [M: `S/tools/arbitrary.py`; 500 events with the 86 production hypotheses plus four, `S/cost/local_arb500`]:
@@ -321,6 +434,16 @@ for `cpoddNull.py` and the `S/tools` analysis scripts; LCG_109 (`S/tools/lcg.sh`
 - Cost: `S/tools/bench_job.sh` via `S/cost/bench.jdl`, and `S/tools/bench2_job.sh` (paired seeds) via
   `S/cost/bench2.jdl`; submit with `condor_submit` from `S/cost`. The systematics check `--x-record` takes x from
   `<pdfrwt>`.
+- Cost follow-up:
+  - Plans: `S/cost/fu/plan*.txt`, run by `S/tools/benchplan_job.sh`. `S/tools/submit_plan.py <tag> <plan> <inputs>`
+    writes `S/cost/fu/<tag>.jdl`; outputs are in `S/cost/fu/out/`.
+  - Login-node references: `S/cost/login/`.
+  - Grids:
+    - `S/grids/build_np0`: inclusive, `NP=0`;
+    - `S/grids/build_cutnp0`: `htjmin`, `NP=0`, converged;
+    - `S/grids/build_ctgr`: ctGRe-only restriction at ctGRe = 1; `gridc` is converged.
+  - Integration jobs: `S/tools/integrate2_job.sh` via `S/grids/integrate{2,3,4}.jdl`.
+  - Restriction check: `smeft_lhe_rw.py` on `S/grids/build_ctgr/ctg200.lhe` with `rw_ctg1.dat`.
 
 ## 6. Batch use and files
 LPC condor (schedds lpcschedd4/5, node cmswn2269 excluded), CPU time from the condor logs [M]:
@@ -333,10 +456,16 @@ LPC condor (schedds lpcschedd4/5, node cmswn2269 excluded), CPU time from the co
 | electroweak-only sample `qqEW` | 2 | 0.42 |
 | cost bench 1 | 1 | 1.20 |
 | cost bench 2 (paired seeds) | 1 | 0.62 |
-| **total** | 46 | **27.6** of the 35 allowed |
+| cost follow-up: two `htjmin` EFT-model integrations, stopped after 12 minutes (4 cores; wall-time bound) | 2 | ≤ 1.67 |
+| cost follow-up: SM-model grid, benches C1, P1a, P1b, P2 | 5 | 1.28 |
+| **total** | 53 | **≤ 30.6** of the 35 allowed |
 
 Local runs on the login node were short tests only (at most a few minutes each: 20–1 000 events, the systematics
-recomputations, the MadGraph systematics module on 2 000 events in 10 s). No EOS writes. Part 1 (decay angles on 3M
+recomputations, the MadGraph systematics module on 2 000 events in 10 s). The cost follow-up adds:
+- three `NP=0` or restricted-model integrations of 18–162 s;
+- one at ctGRe = 1 with the full model, 3 iterations in 119 s;
+- generations of up to 4 000 events, the longest 247 s;
+- the standalone on 300 and 200 events. No EOS writes. Part 1 (decay angles on 3M
 events) was dropped by the user before anything was submitted.
 
 Kept (NFS scratch `S`, 250 MB): the compact records (`S/runs/*_lhe.npz`), the moment sums and reports

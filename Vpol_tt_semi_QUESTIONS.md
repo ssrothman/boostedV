@@ -244,4 +244,14 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   angular-ordered Herwig records; their numbers in the note are suspect until the production). Higher-order
   decay weight: not computed or stored now, it can be computed after generation from the stored hard-process
   decay angles. Both items above are closed.
+- (decision made, 2026-12-11) The user's condition for vibegraph ("if the vibegraph validations come back clean")
+  is taken as met: PDF/scale and EFT weights validated; the CP-odd excess explained by electroweak production;
+  one 2.8σ gg excess in the newest sample, absent in the pooled data, stays open and is stated in the plan. The
+  plan is rewritten for vibegraph with three dedicated EFT samples (E1–E3; the three points are my choice). Cost:
+  the boosted nominal is 820–1 410 CPU-hours against about 410 before, the EFT samples 700–1 100 against the
+  800 quoted; step 1 is 6 400–8 100 CPU-hours instead of 5 400–6 100. Route within vibegraph decided by me:
+  weights written in the run (validated, one program); the fallback (SM diagrams, standalone weights) is in 4.2.
+- (user, 2026-12-11) "Please investigate the two unexplained effects, but they need not block the plan" (Powheg
+  with MadSpin: on-shell against off-shell ρ_wrong, spin correlations). Running, within the pilot's 40 CPU-hours.
+  The Powheg pilot records on EOS are kept until then (they are the reference).
 

@@ -57,18 +57,27 @@ the nominal's settings including its weight controls, the stored content.
   truth lepton (and with it the AK4 lepton removal and the selection); the dipole, Pythia and Vincia records are
   read correctly. The production regenerates all Herwig samples with the fixed converter. The existing records are
   not regenerated before it (user, 2026-12-11); their Herwig numbers in the note are suspect until then.
-- **EFT weights on shared LHE events work**: the MadGraph standalone of the SMEFTsim process reproduces vibegraph's
-  exact weights to 6×10⁻⁸ and costs 0.29 s per event for the 86 hypotheses. vibegraph is not needed as the
-  generator. Its duplicates and the doubled Herwig cross section are not bugs.
+- **vibegraph is the hard process of everything** (user, 2026-12-11, on the condition that its validations were
+  clean; `shower_production/vibegraph_checks.md`). Its PDF, scale and α_s weights equal an independent LHAPDF
+  computation to 5×10⁻⁸ and MadGraph's systematics module to 8×10⁻⁸; its EFT weights equal the MadGraph
+  standalone to 6×10⁻⁸; its decay angles follow LO within 0.0008 (940k; not tested further, by the user's
+  decision: an artifact of MadEvent's size, −0.0027, is excluded). The CP-odd excess of 2026-12-10 is electroweak
+  qq̄ → tt̄, which vibegraph includes (0.55% of qq̄): a CP-odd control subtracts its prediction or drops those
+  events. One gg excess of 2.8σ in the newest sample is not in the pooled data (p 0.09) and stays open. Its
+  duplicated records (N_eff/N 0.99) and the doubled Herwig cross section are not bugs.
+- **Arbitrary EFT points are not reachable**: the 86 hypotheses fix the weight along each coefficient and four
+  pair diagonals. vibegraph cannot write the per-event polynomial and the quadratic terms alone need 1 092
+  hypotheses (about 1.3 s per event), so the 86 stay (user's rule, 2026-12-11); a two-coefficient point off
+  the stored lines is wrong by up to 2% per event.
 - **Herwig 7.3.0 loses momentum only for LHE records with the b before the W** (a bug in the hard correction of
-  t → bW; 1.6% of such events, 0 of 26 200 with the W first). MadSpin writes the b first: its records are reordered
-  before any shower. Herwig 7.2.x is not a reference (a second bug disables the hard correction there).
+  t → bW; 1.6% of such events, 0 of 26 200 with the W first). vibegraph writes the W first; MadSpin (the Powheg
+  sample of tier 2) writes the b first and its records are reordered before any shower. Herwig 7.2.x is not a reference (a second bug disables the hard correction there).
 - **Stable particles**: the CMS rule (cτ > 10 mm stable) in every program; a decayed truth can be made later by a
   decay-only pass.
 - **Weights**: with CMS's controls (oversampling 10, threshold factor 20) the FSR weights have N_eff/N of 0.66 (×½)
   and 0.90 (×2). They are a different variation from an explicit run (emissions below 2.4 GeV are not varied, and a
   compensation term is on); explicit runs are a tier-2 item that needs more thought (3.2). Hadronisation weights work at ±1–3%, not at ±10%. PDF
-  variations come from MadGraph's systematics weights at generation, not from the shower.
+  variations come from the generator's systematics weights, not from the shower.
 - **Pre-hadronisation partons** stored with the right selection reproduce a hadronisation-off run (193 of 200
   events identical): no separate sample.
 - **Scale**: σ of a paired ρ₀₀ shift (one-point set, jet axis) is 0.012 at 400k events passing the W cut for
@@ -81,7 +90,7 @@ the nominal's settings including its weight controls, the stored content.
 parton level. Tier **1**: the minimal set, proposed for production. Tier **2**: the expanded set, run after tier 1
 is read. Tier **3**: not run unless tiers 1 and 2 call for a spot check.
 
-### 3.1 Tier 1 (11 samples; list fixed by the user)
+### 3.1 Tier 1 (11 shower samples and 3 dedicated EFT samples; list fixed by the user)
 | # | Sample | How | Why |
 |---|---|---|---|
 | P0 | Pythia 8.317, CP5, recoil-to-top: the nominal | — | carries all weights and the pre-hadronisation partons |
@@ -93,6 +102,13 @@ is read. Tier **3**: not run unless tiers 1 and 2 call for a spot check.
 | P7, P8 | CP5 up, down | R | the CMS underlying-event variation of the tune (MPI and reconnection range) |
 | H0 | Herwig 7.3.0, angular-ordered shower, default tune | R | alternative shower and cluster hadronisation |
 | H1 | Herwig dipole shower with its tune (`Dipole_AutoTunes_gss`) | R | second Herwig shower (its tune is a hybrid: 7.2 dipole tune on 7.3 clusters) |
+| E1 | generated at C_tG = 1, nominal shower | P | colour flow in gg, which weights cannot carry |
+| E2 | generated at cQj11 = 1 (colour-singlet four-quark), nominal shower | P | a colour flow absent from SM events |
+| E3 | generated at C_tW = 1, nominal shower | P | top width and line shape |
+
+E1–E3 (user, 2026-12-11) are cross-checks of the reweighting, compared with P0 reweighted to the same point; they
+are separate events, so the comparison is unpaired (σ of a ρ₀₀ difference about 0.006 at 4M). Boosted sample only,
+no weights. The choice of the three points is mine and open to the user.
 
 Weights, at no extra sample:
 - in P0: FSR μ_R global (×½, ×1/√2, ×√2, ×2) and per branching (g→gg, q→qg, g→qq̄, x→xg) with the non-singular
@@ -116,7 +132,7 @@ Weights, at no extra sample:
 | Pythia 8.309 with the CMS card | R | the CMS program version itself, if it can be built here |
 | Herwig: Plain reconnection with the CH3 parameters; reconnection off | R | Herwig colour reconnection (Baryonic is the default) |
 | Herwig shower with Lund string hadronisation (TheP8I, tune of arXiv:2509.02348) | R | separates shower from hadronisation; needs the tune mapping verified (pilot 5.4) |
-| Herwig: `HardEmission None`; `General` kinematics reconstruction; the CMS-like card (CH3 MPI parameters and PDF, Plain reconnection at the CH3 probability, Q² scheme, α_s 0.118) with its up and down variations | R | 5 samples. The CMS-like card is a hybrid on 7.3 (CH3 was tuned with the 7.1 hadronisation) and could instead be the tier-1 Herwig (decision 5) |
+| Herwig: `HardEmission None`; `General` kinematics reconstruction; the CMS-like card (CH3 MPI parameters and PDF, Plain reconnection at the CH3 probability, Q² scheme, α_s 0.118) with its up and down variations | R | 5 samples. The CMS-like card is a hybrid on 7.3 (CH3 was tuned with the 7.1 hadronisation) and could instead be the tier-1 Herwig (decision 4) |
 | Powheg hvq without decays, decayed by MadSpin, with the POWHEG veto | P | NLO production (`shower_production/powheg_madspin_pilot.md`): the W helicity follows LO (ρ_wrong −0.00026 ± 0.00041 on 3.3M W). Before it is run: two unexplained effects to settle (ρ_wrong on shell against off shell, 3.6σ; spin correlations 4–6σ stronger than hvq's own decays). Chain: pre-filter at 130 GeV on the undecayed pT of the hadronically decaying top (7.7×10⁻⁶ of the boosted weight lost), one saved MadSpin directory per decay mode with doubled max weights, the production b put back on its mass, lines swapped W-first; [E] 35–60 ms per passing event |
 | Pythia hadronisation parameters: Lund a, b and `StringPT:sigma`; strangeness, diquark and baryon rates; charm fragmentation (`rFactC`) | R | [E] 6 samples (an up and a down point per group, values from the tune uncertainties, fixed in the tier-2 design); the main gap for a charge-flow observable in published practice |
 | Herwig cluster hadronisation: ClMax, ClPow, PSplit and strangeness; `ClSmrLight`/`ClDirLight`; charm clusters | R | [E] 3 samples |
@@ -148,35 +164,42 @@ programs (on hold).
   line-order tool of `answers_herwig.md` checks every file).
 
 ### 4.2 Hard process
-| Route | Decay angles | CPU per event passing the W cut | Verdict |
+| Route | Decay angles | CPU per event passing the W cut (worker) | Verdict |
 |---|---|---|---|
-| A. MadGraph LO + MadSpin | LO within 0.0002 (6M) | 40 ms, plus 9 ms per generated event for the weights | **proposed** |
-| B. vibegraph | LO within 0.0008 (940k) | 180 ms | not needed: its EFT weights are reproduced on route A's events |
-| C. Powheg hvq with its own decays | off LO by 0.0024 | 40 ms (9 weights) | not as it is; with MadSpin decays it is the tier-2 NLO sample |
+| vibegraph (full 2 → 6 matrix element, SMEFTsim), weights written in the run | LO within 0.0008 (940k) | 0.74–1.27 s with the 86 + 211 weights | **chosen** (user) |
+| MadGraph LO + MadSpin, weights by the standalone | LO within 0.0002 (6M) | about 0.33 s on the login node, not measured on a worker | not used: a second generator next to the dedicated EFT samples |
+| Powheg hvq with its own decays | off LO by 0.0024 | 40 ms (9 weights) | not as it is; with MadSpin decays it is the tier-2 NLO sample |
 
-- **Generation**: semileptonic decays by MadSpin, a cut on pT(t), and a filter on the hard-process pT(W_had) >
-  180 GeV before the shower (27% of the events with pT(t) > 150 GeV pass).
-- **PDF**: generated with NNPDF3.1 NNLO (LHAPDF 325300, the CMS Run 3 set), with its 100 Hessian members and the
-  two α_s members, and the 7-point scale variations, as MadGraph systematics weights (`use_syst`; they survive
-  MadSpin to 10⁻⁸). Also as weights (user, 2026-12-11): the NNPDF4.0 NNLO Hessian set with α_s members (331600)
-  and `PDF4LHC21_40_pdfas`, both in the CMS weight list; about 1 kB per LHE event and 3 ms per generated event
-  each [E]. The existing LHE (NNPDF2.3 LO, no weights) is not reused.
-- **EFT weights**: the 86 hypotheses by the standalone matrix element of the tt̄ decay chain (production and
-  both decays; the zero-width argument holds because every diagram has both top propagators), on every
-  event of the nominal's LHE (0.29 s per event; top width set to zero in the standalone, without which the ratios
-  are off by up to 1.2×10⁻³). Limits of weights on showered SM events, stated with every EFT result: the rate
+- **Generation**: vibegraph 0.4.0 with the production model (`SMEFTsim_topU3l_MwScheme_UFO`, 23 coefficients,
+  `analysis/studies/vpol/gen/vg_cards.py`), semileptonic, m_t 172.5, m_W 80.399, Γ_t 1.32. Boosted: the
+  generation cut `htjmin = 180` (the only useful cut: vibegraph cannot cut on an intermediate top or W), then
+  the filter on the hard-process pT(W_had) > 180 GeV before the shower (82% pass; unweighting efficiency 0.33%).
+  The slow part is the integrand of the EFT model (25–33 times the SM diagrams), not the weights; no setting
+  changes it. Fallback if the CPU matters: generate with SM diagrams (32 ms per passing event) and weight the
+  passing events with the MadGraph standalone (0.30 s on the login node), which gives the same events and
+  weights.
+- **Trap**: a grid integrated without the EFT diagrams (`NP=0`) writes every EFT weight as exactly 1 and passes
+  vibegraph's own audit. The production grid is the EFT-model grid, and the validation of 4.5 would catch it.
+- **PDF**: generated with NNPDF3.1 NNLO (LHAPDF 325300, the CMS Run 3 set) on a grid integrated with
+  `use_syst = T`; 211 weights per event by `--systematics` (scales and dynamical-scale choices, NNPDF3.1 with
+  103 members, the NNPDF4.0 NNLO Hessian set 331600 with 53, `PDF4LHC21_40_pdfas` with 43; user, 2026-12-11);
+  +3 ms and 1.4 kB (gzipped) per event. The existing LHE (NNPDF2.3 LO, no weights) is not reused.
+- **EFT weights**: the 86 hypotheses, exact (`--reweight-exact`), 0.11–0.25 s per written event. Limits of
+  weights on showered SM events, stated with every EFT result: the rate
   carries a width factor for the operators in the decay (correctable per hypothesis) and the Breit–Wigner line
   shape of the top stays SM; the colour flow stays SM
   (C_tG: about 1% of the gg events get another flow at c = 1, a 4σ difference in the forward and backward bins
   between a sample generated there and reweighted SM events; the colour-singlet four-quark operators: [E] about
   1% of all events at c = 1); the shower's
   matrix-element corrections stay SM (order α_s of the operator's effect, not measured; this holds for a sample
-  generated at a non-SM point too). Route A has no
-  electroweak tt̄ production (0.07% of the rate, 0.1% boosted): the linear terms of the singlet four-quark
-  operators are then evaluated on QCD-sampled events.
+  generated at a non-SM point too). Electroweak tt̄ production is in the sample (0.07% of the rate).
+- **Dedicated EFT samples** (E1–E3): each from a model restricted to its own coefficients (24 times faster per
+  evaluation than the full model at C_tG = 1, and equal per event to the full-model standalone to 4×10⁻⁸), with
+  the top width recomputed at the point; same cuts and filter as the nominal. Measured for C_tG = 1 only:
+  unweighting efficiency 0.055%, 62 ms per event on the login node.
 - **Resolved category** (user, 2026-12-11: the full tier 1): a second LHE sample without the pT(t) cut and without
   the W filter, otherwise the same settings, showered with the same 11 tier-1 cards and carrying the same
-  weights (section 6).
+  weights (section 6); vibegraph without `htjmin`, 0.22 s per event with the weights.
 
 ### 4.3 Outputs
 Per event, written by the C++ generator program, one file per job, on EOS (group area):
@@ -227,23 +250,29 @@ tests of a new estimator, correlators at angles below about 10⁻³).
   (must be flagged at 1.6%).
 - **Lost events.** Events skipped or flagged in any sample are dropped from that sample and the nominal together,
   and counted per variation.
-- **Weights.** PDF and scale weights: the Hessian uncertainty of the cross section recomputed from the stored
-  member weights by our own implementation of the Hessian formula with the α_s members, in LHAPDF's convention of separate up and down errors (in the library,
-  not a call of `lhapdf.PDFSet.uncertainty`, which is what MadGraph uses) equals the value MadGraph prints for
-  the same events. Planted defects:
-  a shifted member index; the replica formula instead of the Hessian one. EFT weights: all 86 ratios from the
-  production code (its LHE parsing and parameter card included) against vibegraph's exact weights, event by
-  event, on the reference file of `answers_hardprocess.md` §6, within 10⁻⁶; and the ρ₀₀ slope in C_tW against the
-  analytic +0.0608. Planted defects: the physical top width in the standalone (seen at 1.2×10⁻³); two hypothesis
-  labels swapped. Shower weights: a weight with N_eff/N below 0.1 is declared unusable.
+- **Weights.** PDF and scale weights: a sample of the stored weights recomputed from LHAPDF directly (x, flavours
+  and scale from the event record, each member with its own α_s), within 10⁻⁶; and the Hessian uncertainty of
+  the cross section from the stored member weights by our own implementation of the Hessian formula with the
+  α_s members, in LHAPDF's convention of separate up and down errors (in the library), against MadGraph's
+  systematics module on the same file. Planted defects: a shifted member index (seen: 2–27%); the central α_s
+  for every member (seen: up to 4.7%); the replica formula instead of the Hessian one. EFT weights: all 86
+  ratios of the production files against the MadGraph standalone (top width zero), event by event, on a sample
+  of every chunk, within 10⁻⁶; and the ρ₀₀ slope in C_tW against the analytic +0.0608. Planted defects: a grid
+  without the EFT diagrams (every weight 1); the physical top width in the standalone (seen at 1.2×10⁻³); two
+  hypothesis labels swapped. Dedicated EFT samples: their events against the full-model standalone at the
+  generation point (ratio to SM in the expected range, not 1), and the injected-truth comparison of pilot 5.5.
+  Shower weights: a weight with N_eff/N below 0.1 is declared unusable.
+- **Repeated records.** vibegraph writes overweight events as flagged copies (0.1–0.7% of records): errors are
+  taken by LHE chunk, never per event, and N_eff/N is reported per sample.
 - **Null.** Reseed minus nominal by LHE chunk: pulls of width 1. Planted defect: an unpaired bootstrap.
 - **Stable particles.** Identical lists of stable species in the Pythia and Herwig files (Vincia with tier 2).
 
 ### 4.6 Reuse
-`vpolgen`, `vpolhepmc`, `submit_templates.py`, `make_lhe.py`, `records.py` (`lheMap`, `checkPairing`,
+`vpolgen`, `vpolhepmc`, `submit_templates.py`, `vg_cards.py`, `submit_vg.py`, `records.py` (`lheMap`, `checkPairing`,
 `shiftWithError`), `slim_records.py`, `singleW.py`. New code in `analysis/studies/vpol/` (library, tested): the
-particle writer and reader, a per-event time limit, the LHE reordering and filter, the EFT reweighting (from the
-tested prototype of `answers_hardprocess.md` §6), the Herwig weight reader.
+particle writer and reader, a per-event time limit, the LHE filter and event-id pass, the standalone EFT check (from the
+tested prototype of `answers_hardprocess.md` §6), the weight checks of `vibegraph_checks.md`, the Herwig weight
+reader.
 
 ### 4.7 Steps, and what each can claim
 Event counts are events passing the hard-process W cut.
@@ -261,8 +290,11 @@ Event counts are events passing the hard-process W cut.
 
 ## 5. Pilots still to run
 Local runs or a few condor jobs each. The writer and format get a design check by a fresh reviewer first.
-1. **Production LHE.** The production card (semileptonic MadSpin, pT(t) cut, W filter, NNPDF3.1 NNLO, systematics
-   weights) at 1M: ρ against LO with `singleW.py`, weight checks of 4.5, line order, CPU and size per event.
+1. **Production LHE.** The EFT-model grid with `htjmin = 180`, `use_syst = T` and NNPDF3.1 integrated to
+   convergence (about 6 CPU-hours; so far only the SM-diagram grid is converged and the EFT one is taken to have
+   the same efficiency); then 200k passing events with all weights: ρ against LO with `singleW.py`, the weight
+   checks of 4.5, line order, repeated records, CPU and size per event on several nodes (the same job varied by
+   1.8 between nodes). The restricted-model grids of E2 and E3: efficiency and CPU (only E1 is measured).
 2. **Format.** The known-answer test of 4.5; one pilot job per generator, read back in the coffea container.
 3. **Weights.** The nominal's weight groups listed and matched to names; N_eff/N per group on 400k; Herwig's
    shower-scale weights against a small explicit run (do they cover the t and W decay showers).
@@ -270,64 +302,57 @@ Local runs or a few condor jobs each. The writer and format get a design check b
    Herwig Plain reconnection with CH3 parameters; the TheP8I tune mapping (unverified: `CRmode 1`, `CRlambdaForm` at its
    default, the paper's μ² mapped to `InvRadius`, the evolution scheme, which the paper does not state, and the
    tune's PDF, CT14LO, against ours), against the tune paper's own validation plots.
-5. **EFT weights on the production LHE.** The checks of 4.5, and an injected truth: reweighted SM events against
-   a sample generated at C_tW = 1 by the same chain (MadGraph with SMEFTsim, MadSpin decays, the same masses and
-   input scheme, the width recomputed), in ρ, m_tt̄ and pT(t), at 100k events each.
+5. **EFT weights and dedicated samples.** The checks of 4.5, and an injected truth: the nominal reweighted to
+   C_tW = 1, C_tG = 1 and cQj11 = 1 against E1–E3 at the hard process, in ρ, m_tt̄, pT(t) and the colour-flow
+   fractions, at 100k events each; the differences expected are the width, line shape and colour flow of 4.2 and
+   nothing else.
 6. **Error scale.** Nominal and reseed at 400k on the production LHE: σ per event for every parameter and
    estimator set against the 0.004-at-4M assumption; a Herwig row against H0; and the open point of `answers_herwig.md` (its reseed
    pulls of rms 1.9 on the one-point moment, against 1.06 in our benchmark) resolved with `shiftWithError`.
 
 ## 6. Budget [E]
-Per event: Pythia 25 ms (nominal with weights 50, CR tunes 55), Vincia 335, Herwig 290–600 (dipole 1100), records
-25, EFT weights 290, LHE 40 plus the weights.
+Per event, on a worker: Pythia 25 ms (nominal with weights 50, CR tunes 55), Vincia 335, Herwig 290–600 (dipole
+1100), records 25; vibegraph with all weights 0.74–1.27 s per event passing the W cut (boosted) and 0.22 s per
+event (inclusive); a dedicated EFT sample 0.15–0.27 s per passing event (one point measured, on the login node,
+scaled by the measured factor 3.6).
 | Item | Samples | CPU-hours | EOS, quantised |
 |---|---|---|---|
-| pilots | — | 150 | 20 GB scratch |
-| LHE, 4M passing, with weights (three PDF sets); EFT weights | 1 | 90 + 320 | 20 GB |
+| pilots | — | 160 | 20 GB scratch |
+| boosted LHE, 4M passing, with the 86 + 211 weights | 1 | 820–1 410 | 10 GB |
 | tier 1, step 1 (4M): 9 Pythia, 2 Herwig | 11 | 340 + 1 550–1 900 | 0.21 TB |
 | records of step 1 | 11 | 310 | 0.12 TB |
-| boosted step 1, pilots included | | 2 800–3 100 | 0.35 TB |
-| resolved category, tier 1 at 4M inclusive (no pT(t) cut, no W filter), LHE, EFT weights and records included | 11 | 2 600–3 000 | 0.35 TB |
-| **step 1 total: both samples** | 22 | **5 400–6 100** | **0.7 TB** |
-| step 2, if to 12M: 8M more, per sample (boosted or resolved) | 11 | 5 200–5 900 | 0.7 TB |
-| tier 2 at 12M, boosted: 16 Pythia, 2 Vincia, 11 Herwig, 1 Powheg (with [E] 400–600 for the MadSpin decays of about 150M events; the running pilot measures it) | 30 | 17 500–29 500 | 2.6 TB |
+| boosted step 1, pilots included | 11 | 3 200–4 100 | 0.35 TB |
+| resolved category, tier 1 at 4M inclusive (no generation cut, no W filter), LHE (240) and records included | 11 | 2 500–2 900 | 0.35 TB |
+| dedicated EFT samples E1–E3, 4M each, boosted: generation 165–300 each, nominal shower and records 60 each | 3 | 700–1 100 | 0.1 TB |
+| **step 1 total** | 25 | **6 400–8 100** | **0.8 TB** |
+| step 2, if to 12M: 8M more, boosted (resolved: 5 000–5 800; the EFT samples are not extended) | 11 | 6 000–7 900 | 0.7 TB |
+| tier 2 at 12M, boosted: 16 Pythia, 2 Vincia, 11 Herwig, 1 Powheg (with [E] 100–200 for hvq and the MadSpin decays with the pre-filter) | 30 | 17 500–29 500 | 2.6 TB |
 
-Herwig is about 60% of the tier-1 CPU (the dipole shower alone 1 200 CPU-hours per 4M). The error scale of the
+Against the version with MadGraph and MadSpin (5 400–6 100): +400 to +1 000 CPU-hours for the boosted LHE and
++700 to +1 100 for the three EFT samples. Herwig is about half of the tier-1 CPU (the dipole shower alone 1 200
+CPU-hours per 4M). The error scale of the
 resolved category is not known (no estimator has been benchmarked there), so its event counts are placeholders
-equal to the boosted ones. In float32 the particle files would be 2.6 times larger (step 1: 1.3 TB).
+equal to the boosted ones. In float32 the particle files would be 2.6 times larger (step 1: 1.5 TB).
 Storage: the user EOS area is at 97.5% (50 GB free); the group area (`lpcpfnano`) had 13 TB free of 350. Step 1
-takes 0.7 TB of it. `eosquota` is checked before each step.
+takes 0.8 TB of it. `eosquota` is checked before each step.
 
 ## 7. Decisions that are the user's
 Settled by the user (2026-12-11): the tier-1 list (3.1; explicit FSR runs deferred to tier 2); the hard process
-(MadGraph LO with MadSpin decays); 4M first, then scale up as the studies on it say; the full tier 1 on the
-resolved category; hadronisation reruns in tier 2; ISR off and MPI off in tier 3; quantised particles; NNPDF4.0
-and PDF4LHC21 as further weight sets. Open:
-1. **Approval of this plan**, after the user's review of this file and the pending pieces (the
-   Powheg-with-MadSpin pilot; the last number of `answers_hardprocess.md` §5).
-   Conditional (user, 2026-12-11): if the two vibegraph validations running now (PDF and scale weights, the
-   CP-odd null test; `shower_production/vibegraph_checks.md`) come back clean, vibegraph replaces MadGraph with
-   MadSpin as the hard process of everything, and dedicated EFT samples (generated at non-SM points, nominal
-   shower) join the 4M tier-1 run; sections 3.1, 4.2 and 6 are then rewritten.
-   The dedicated samples are cross-checks of what weights cannot carry, not anchors for reweighting. The EFT
-   weights then hold the full per-event polynomial (all cross terms) if vibegraph writes it cheaply, and the
-   present 86 hypotheses otherwise (user, 2026-12-11).
-   State (2026-12-11, `shower_production/vibegraph_checks.md`): the weight validations pass (PDF, scale and α_s
-   weights to 5×10⁻⁸; the CP-odd excess is electroweak qq̄ → tt̄, with one unexplained 2.8σ gg excess in the new
-   sample that the pooled data do not show). The full polynomial is not cheap (1 092 hypotheses for the
-   quadratic terms), so the 86 hypotheses stay. Not yet applied to sections 3.1, 4.2 and 6: vibegraph's
-   measured cost for the boosted sample (1.3 s per passing event with weights, 0.65–0.90 s without) is three
-   to four times what the user was told when deciding, which would add about 1 100 CPU-hours to the nominal
-   and make the three dedicated EFT samples 2 200–3 000 CPU-hours; a converged generation grid is being
-   measured first.
-2. **NLO production**: a tier-2 sample or more; the pilot is done, with two open effects to settle first (3.2).
+(vibegraph for everything, its validations being clean) with dedicated EFT samples in the 4M tier-1 run; the 86
+EFT hypotheses (the full polynomial is not cheap); 4M first, then scale up as the studies on it say; the full
+tier 1 on the resolved category; hadronisation reruns in tier 2; ISR off and MPI off in tier 3; quantised
+particles; NNPDF4.0 and PDF4LHC21 as further weight sets; the faulty Herwig records are replaced by this
+production, not regenerated before; no higher-order decay weight at generation (it is a function of the
+hard-process cos θ* of each W, which every record holds). Open:
+1. **Approval of this plan**, after the user's review of this file. The budget of step 1 is now 6 400–8 100
+   CPU-hours (the vibegraph route costs more than the figures quoted when it was chosen: 3.1, 4.2, 6).
+2. **The three EFT points** of E1–E3 (C_tG = 1, cQj11 = 1, C_tW = 1: my choice).
 3. **Storage**: the group EOS area for these files.
-5. **Herwig tune**: the 7.3.0 default tune in tier 1 with the CMS-like CH3 card in tier 2 (proposed), or the
+4. **Herwig tune**: the 7.3.0 default tune in tier 1 with the CMS-like CH3 card in tier 2 (proposed), or the
    CMS-like card as the tier-1 Herwig (replies to the follow-ups in the review file).
-6. **Higher-order decay corrections** (decided, user 2026-12-11): no weight is computed or stored at
-   generation. A weight to the NNLO fractions is a function of the hard-process cos θ* of each W, which every
-   record holds, so it can be computed afterwards if wanted.
-4. **Herwig bug**: whether to contact the Herwig authors; the note for the user is
+5. **NLO production**: a tier-2 sample or more; the pilot is done, and its two unexplained effects are being
+   investigated (3.2), without blocking this plan (user).
+6. **Herwig bug**: whether to contact the Herwig authors; the note for the user is
    `shower_production/herwig_bug_note.md` (nothing has been sent).
 
 ## 8. Order of work

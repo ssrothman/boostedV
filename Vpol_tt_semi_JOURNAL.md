@@ -1361,4 +1361,12 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   maximum (unscaled: 5.8×10⁻⁴), decay observables unchanged within the coarse 0.005 the test resolves. Cost
   as run 219 ms per passing event unfiltered, 74 ms filtered at 140 GeV; expected 35–60 ms with the fix and
   the 130 GeV filter (not run). Not verified: `tbarlep` with the fixed weight, the helicity after the shower.
+- **vibegraph cost, settled** (2026-12-11, follow-up of the checks; 30.6 CPU-hours in all). The slowness is the
+  integrand of the EFT model (25–33 times the SM diagrams, same σ and same events), not the reweighting (0.11–0.25 s
+  per written event; the earlier "scales with trials" was node load, withdrawn). A converged `htjmin = 180` grid
+  (SM diagrams, 8.4M evaluations, σ = 14.591 ± 0.028 pb) unweights at 0.33%, no better than the hand-stopped one.
+  4M boosted with 86 + 211 weights: 820–1 410 worker CPU-hours; 4M inclusive: 240; a dedicated sample at
+  C_tG = 1 from a restricted model: 165–300 (login measured, worker scaled). Trap: a grid without EFT diagrams
+  writes every EFT weight as 1 and passes vibegraph's audit. The plan is rewritten for vibegraph with three
+  dedicated EFT samples.
 
