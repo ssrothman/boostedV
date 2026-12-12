@@ -1455,4 +1455,14 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   - weight checks on condor (`submit_weights.py`, clusters 31354449–31354452), all 20 chunks: every chunk passes;
     largest deviation 6.5×10⁻⁸ against the limit 10⁻⁶.
   - not submitted further: the proxy has under 4 h, the remaining 1 301 jobs need 72 h.
+- **Shower chain, review closed 2026-12-12** (`reviews/20261212-shower-chain-code.md`, 16 items; recipe and
+  results in `planning/shower_production/pilot_shower.md`): merge on condor to EOS; CMS QED settings in the Pythia
+  nominal (`HadronLevel:QED = on`, `TimeShower:mMaxGamma = 4.0`; old against new on 400k events ρ₀₀ +0.0022 ±
+  0.0127); Herwig label walk fixed (`labelCheck.py`); Herwig stores only its own weights; Herwig soft hadronic-W
+  sides are its hard matrix-element correction in W → qq̄ (26/2937 with, 0/3043 without); records' truth = LHE
+  angles for every program; Herwig errors not underestimated by more than 1.22 (95%); H1 with the b on shell at
+  4.18 GeV (the off-shell listing hadronised the b at 3.47 GeV instead of 4.085); Pythia soft window m_bX² − m_b²
+  < 8.2 GeV². Open, to be settled by the H0 reseed on 100 chunks in tier 1: Re D of H0 against its reseed −0.049
+  ± 0.016 on identical inputs (plan 4.5: investigated beyond 2σ). Tier-1 cost 2 480–3 100 CPU-h (plan 2 200–
+  2 550), 0.56 TB on the group area. Not submitted: needs the vgBoostedP chunks and a proxy.
 
