@@ -138,7 +138,7 @@ Weights, at no extra sample:
 | Herwig: Plain reconnection with the CH3 parameters; reconnection off | R | Herwig colour reconnection (Baryonic is the default) |
 | Herwig shower with Lund string hadronisation (TheP8I, tune of arXiv:2509.02348) | R | separates shower from hadronisation; needs the tune mapping verified (pilot 5.4) |
 | Herwig: `HardEmission None`; `General` kinematics reconstruction; the CMS-like card (CH3 MPI parameters and PDF, Plain reconnection at the CH3 probability, Q² scheme, α_s 0.118) with its up and down variations | R | 5 samples. The CMS-like card is a hybrid on 7.3 (CH3 was tuned with the 7.1 hadronisation) and could instead be the tier-1 Herwig (decision 4) |
-| Powheg hvq without decays, decayed by MadSpin, with the POWHEG veto | P | NLO production (`shower_production/powheg_madspin_pilot.md`): the W helicity follows LO (ρ_wrong −0.00026 ± 0.00041 on 3.3M W). Before it is run: two unexplained effects to settle (ρ_wrong on shell against off shell, 3.6σ; spin correlations 4–6σ stronger than hvq's own decays). Chain: pre-filter at 130 GeV on the undecayed pT of the hadronically decaying top (7.7×10⁻⁶ of the boosted weight lost), one saved MadSpin directory per decay mode with doubled max weights, the production b put back on its mass, lines swapped W-first; [E] 35–60 ms per passing event |
+| Powheg hvq without decays, decayed by MadSpin, with the POWHEG veto | P | NLO production (`shower_production/powheg_madspin_pilot.md`): the W helicity follows LO (ρ_wrong −0.00024 ± 0.00022 on 8.1M W); its spin correlations are the right ones (hvq's own decays dilute them by 4%). Open: off-diagonal elements of the W density matrix in the top frame are non-zero in the Powheg events (p 0.001, a property of the NLO production, origin not identified), to be understood before those elements are interpreted. Chain: pre-filter at 130 GeV on the undecayed pT of the hadronically decaying top (7.7×10⁻⁶ of the boosted weight lost), one saved MadSpin directory per decay mode with doubled max weights, the production b put back on its mass, lines swapped W-first; [E] 35–60 ms per passing event |
 | Pythia hadronisation parameters: Lund a, b and `StringPT:sigma`; strangeness, diquark and baryon rates; charm fragmentation (`rFactC`) | R | [E] 6 samples (an up and a down point per group, values from the tune uncertainties, fixed in the tier-2 design); the main gap for a charge-flow observable in published practice |
 | Herwig cluster hadronisation: ClMax, ClPow, PSplit and strangeness; `ClSmrLight`/`ClDirLight`; charm clusters | R | [E] 3 samples |
 
@@ -401,8 +401,7 @@ particles; NNPDF4.0 and PDF4LHC21 as further weight sets; the faulty Herwig reco
 production, not regenerated before; no higher-order decay weight at generation (it is a function of the
 hard-process cos θ* of each W, which every record holds). Open:
 1. **Approval of this plan**, after the user's review of this file and the reviewer's second pass.
-2. **NLO production**: a tier-2 sample or more; the pilot is done, and its two unexplained effects are being
-   investigated (3.2), without blocking this plan (user).
+2. **NLO production**: a tier-2 sample or more; the pilot and its investigation are done (3.2).
 
 Also settled (user, 2026-12-11, after the rewrite for vibegraph): the cost of the vibegraph route (step 1 at
 6 350–8 000 CPU-hours); the three EFT points of E1–E3; the group EOS area for the files ("room for a few TB of

@@ -1369,4 +1369,20 @@ The witness numbers of the entry above (`wwState_incl_v5.npz`) are superseded by
   C_tG = 1 from a restricted model: 165–300 (login measured, worker scaled). Trap: a grid without EFT diagrams
   writes every EFT weight as 1 and passes vibegraph's audit. The plan is rewritten for vibegraph with three
   dedicated EFT samples.
+- **Powheg with MadSpin decays: the two open effects investigated** (2026-12-11; sub-agent, 6.8 CPU-hours, pilot
+  total 27.75 of 40; `planning/shower_production/powheg_madspin_pilot.md`, "Investigation of the open effects").
+  **The on-shell/off-shell split of ρ_wrong was a fluctuation**: an independent 2.42M events give +0.00083 ±
+  0.00064 against the original −0.00285 ± 0.00079 (5.7σ apart; about 40 splits had been looked at). Both samples
+  (4.07M events, 8.1M W): ρ_wrong − LO = −0.00024 ± 0.00022 (11σ from hvq's own decays), ρ₀₀ − LO = +0.00016 ±
+  0.00047. **Spin correlations: MadSpin's are right, hvq's own decays dilute them.** MadSpin on MadGraph LO
+  equals the MadGraph decay chain (D −0.2306 against −0.2295 ± 0.0012) and vibegraph; own decays minus MadSpin
+  on the same Powheg production is −0.0100 ± 0.0012 in |D| (4.4%), 6.6% off shell and 2.0% on shell (−2.6σ,
+  unresolved); CMS (arXiv:1907.03729, Table 3) has the same ordering (Powheg −0.226, aMC@NLO with MadSpin −0.233,
+  measured −0.237 ± 0.011). The mechanism inside hvq (off-shell decay or the hit-and-miss bound) is not
+  separated; it needs a rebuild of hvq, not done. **New: off-diagonal elements of the W density matrix in the
+  top frame are non-zero in the Powheg events** (16-parameter χ² 38.3/16, p 0.001; Re S of W⁺ +0.0015, of W⁻
+  −0.0013), with the same signs and larger for own decays and absent for MadSpin on MadGraph LO: a property of
+  the NLO production events, origin not identified. The fixed max weight held over 2.42M events (2.7×10⁻⁴ above
+  the maximum, 13.5–13.65 trials per event, both decay modes). The own-decay records on EOS
+  (`/store/user/srothman/powheg_pilot/`, 2.4 GB) are deleted, as authorised by the user.
 
