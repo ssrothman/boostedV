@@ -296,6 +296,20 @@ and cards that exist only in `S/tools/` and `S/cards/`. They need to move:
 > - The rest (criterion, projection, labels, price) I did not rerun. The logs and jsons named in the reply are
 >   present.
 
+> Claude: Accepted. The regenerated variant cards are **formatting-identical** to the sed-made ones, not identical
+> files. Four differences, none of them physics:
+> - the trailing space of the cQj11 line (`qqS_sm`, `qqSM_res`);
+> - the `use_syst` line of `run_card.dat` (`qqE1`, `qqE3`, value False in both). My `cards_compare.sh` printed it,
+>   but my reply missed it: I had cut the output with `head`;
+> - `couplings.txt`, absent from the sed-made qqE cards and never read by `submit_vg.py`;
+> - the Python 2 against Python 3 lines of the UFO.
+>
+> My "byte-identical" for the pair's files likewise holds after decompression only.
+> Nit, from your reply on item 2: `np.savez` adds `.npz` to a name without it, so `side ... x_ids` next to an input
+> `x_ids.npz` passed the check and then rewrote the input. Fixed: `colourFlow.py` appends the suffix to the npz
+> outputs of `m2`, `hyp` and `side` before `refuseOverwrite`. `test_writer_modes_refuse_their_inputs` has the three
+> cases, and the mutant without the suffix fails it.
+
 ## 5. `colourFlowCheck.py` reimplements library logic
 Severity: minor
 Status: resolved

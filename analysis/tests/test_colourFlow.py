@@ -288,16 +288,21 @@ class Overwrite(unittest.TestCase):
                 with open(j(n), 'w') as f:
                     f.write(n)
             os.link(j('x.lhe.gz'), j('hard.lhe.gz'))
-            calls = [['m2', j('x.lhe.gz'), tmp, j('card'), j('x.lhe.gz')],
+            os.link(j('q.npz'), j('hardq.npz'))
+            calls = [['m2', j('x.lhe.gz'), tmp, j('q.npz'), j('q.npz')],
                      ['pair', j('x.lhe.gz'), j('hard.lhe.gz'), j('s.lhe.gz'), '--qcd', j('q.npz')],
                      ['pair', j('x.lhe.gz'), j('o.lhe.gz'), j('o.lhe.gz'), '--qcd', j('q.npz')],
                      ['pair', j('x.lhe.gz'), j('q.lhe.gz'), j('s.lhe.gz'), '--qcd', j('q_flow.npz')],
                      ['weight', j('x.lhe.gz'), j('y_ids.npz'), j('y.lhe.gz'), '--full', j('q.npz')],
                      ['weight', j('x.lhe.gz'), j('y_ids.npz'), os.path.join(tmp, '.', 'x.lhe.gz')],
-                     ['hyp', j('x.lhe.gz'), tmp, j('card'), j('hard.lhe.gz')],
+                     ['hyp', j('x.lhe.gz'), tmp, j('q.npz'), j('hardq.npz')],
                      ['side', j('x.lhe.gz'), j('y_ids.npz'), j('y_ids.npz'), j('s.json')],
                      ['side', j('x.lhe.gz'), j('y_ids.npz'), j('z.npz'), j('s.json'), '--hyp', j('s.json')],
-                     ['neff', j('c.json'), j('c.json')]]
+                     ['neff', j('c.json'), j('c.json')],
+                     # np.savez appends .npz to the npz outputs of m2, hyp and side
+                     ['side', j('x.lhe.gz'), j('y_ids.npz'), j('y_ids'), j('s.json')],
+                     ['m2', j('x.lhe.gz'), tmp, j('q.npz'), j('q')],
+                     ['hyp', j('x.lhe.gz'), tmp, j('q.npz'), j('q')]]
             argv = sys.argv
             try:
                 for args in calls:

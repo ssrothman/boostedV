@@ -490,6 +490,8 @@ def main():
     ap.add_argument('--hyp', nargs='*', default=[])
     a = ap.parse_args()
     f, n = a.files, {'m2': 3, 'pair': 1, 'weight': 2, 'hyp': 3, 'side': 2}.get(a.mode)
+    if a.mode in ('m2', 'hyp', 'side') and len(f) > n and not f[n].endswith('.npz'):
+        f[n] += '.npz'      # the name np.savez writes
     if a.mode != 'check':
         inp, out = (f[1:], f[:1]) if a.mode == 'neff' else (f[:n], f[n:])
         if a.mode in ('pair', 'weight') and out:
