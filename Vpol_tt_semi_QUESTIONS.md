@@ -325,3 +325,18 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   points is measured on qq̄-only sets, not only read from the source. Pilot files on EOS are not overwritten:
   files with the weight are written beside them under a new name.
 
+- (decisions made, 2026-12-11, shower-production pilots, writer-format) The event weight of every shower file and
+  record is the LHE XWGTUP (`lheWeight`), never the generator's: Herwig divides it by a constant per IDPRUP. The
+  records' σ on collapsed LHE files is set at the merge from the LHE pass's json (`--sigma`). The per-event seed is
+  the design-checked 1 + 10⁷ r + N; a pair also needs the same job seed (Pythia's initialisation is seeded by it).
+  The memory request with records is 2 × (425 + 0.10 n) MB (slim_records' measured growth). The packing's ρ shift,
+  not resolved at 10k, is measured on a 400k P1 run with the Raw tree (7 CPU-h, within the pilot budget). The step
+  scan stops at 0.03 (FastJet fails at 0.1). V5 of the colour-singlet pair is checked from `--partons` (Pythia) and
+  the guard HepMC (Herwig), with no format change.
+- (user, 2026-12-11) On the Powheg hvq finding: "A. what is the computational cost of removing the hard clipping?
+  How invasive would it be to e.g. sample w.r.t. some transformation which is flatter? Or some other minor
+  optimisation along those lines...? B. Please investigate why the spin correlations are still weaker even with
+  the fix C. What do you mean about the hvq line shape? Please confirm that the outputs from the patched powheg
+  are physical and consistent". Given to the same agent, up to 15 CPU-h more (my choice); results go into
+  `planning/shower_production/powheg_decay_cause.md`.
+
