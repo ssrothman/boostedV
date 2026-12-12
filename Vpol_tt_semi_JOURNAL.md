@@ -1465,4 +1465,8 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   < 8.2 GeV². Open, to be settled by the H0 reseed on 100 chunks in tier 1: Re D of H0 against its reseed −0.049
   ± 0.016 on identical inputs (plan 4.5: investigated beyond 2σ). Tier-1 cost 2 480–3 100 CPU-h (plan 2 200–
   2 550), 0.56 TB on the group area. Not submitted: needs the vgBoostedP chunks and a proxy.
+- **Submission, 2026-12-12 16:08**: chunks 5.. of the four generations (1 301 jobs; clusters 5196938–5196941 on
+  lpcschedd4: vgE3P 78, vgE1P 77, vgResolvedP 156, vgBoostedP 990). Known-answer check: the 20 pilot chunks
+  (counts, read-back, weight checks, above); the dry run's input hashes equal the pilots' and the seeds continue
+  from chunk 5. Proxy 163 h; group EOS 13 TB free.
 
