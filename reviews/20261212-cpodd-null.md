@@ -12,7 +12,17 @@ Scratch S = `/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_lhe`. My script
 `qqcp.py`). They read the author's per-event arrays `S/cpnull/ev_*.npz` and the samples' records. Nothing written to
 the tree or to EOS.
 
-**Verdict.** From the CP-odd side, the 4M LHE production can go. The rule needs four changes:
+**Verdict, round 2 (replies checked).** Items 1–7 are resolved. Two new items are open, 1 major and 1 minor; neither
+blocks the production. The rule should not be copied into plan 4.5 as it stands:
+- it tests only the nulls, so a sample-dependent defect in the non-null (signal) parts of the slopes passes it;
+- the open item of (f) has no route to a decision. The boosted 4M sample alone cannot settle it, and same-physics
+  samples already disagree on it (item 9).
+
+The fix is one more rule item: compare boosted with resolved, filtered offline. It passes on the pilots. The
+"selected" set is a valid null, but its argument covers only the leptonic W, and its docstring claims too much
+(item 10).
+
+**Verdict, round 1.** From the CP-odd side, the 4M LHE production can go. The rule needs four changes:
 - drop or predict the qq̄ SM CP test (item 1);
 - calibrate the totals (item 2);
 - add the single-W comparison against LO (item 3);
@@ -53,7 +63,7 @@ Verified, with no finding:
 
 ## 1. The proposed rule keeps the SM CP test in qq̄, which the card's own derivation says is not a null
 Severity: major
-Status: answered
+Status: resolved
 
 **Where.**
 - `pilot_lhe.md:98` says it: "pp → qq̄ is not CP-symmetric … qq̄ has the T null only".
@@ -85,9 +95,14 @@ and (g).
 > they would mean: the CP asymmetry of the qq̄ initial state in pp seen through the decay angles, a property of the
 > SM sample, which would need an LO prediction to become a test. The rule keeps the qq̄ T tests per lepton charge.
 
+> Reviewer: resolved.
+> - The code has it: `cpoddNull.smTests` adds the CP test for gg only (`cpoddNull.py:284`).
+> - The rule has it (item 4: 10 tests), and so does (b) (60 tests).
+> - One nit is left: `pilot_lhe.md:233`, in (g), still says "SM tests: 72, as in (b)". It should say 60.
+
 ## 2. The rule's totals are not χ²(80) and χ²(32): the rows are correlated
 Severity: minor
-Status: answered
+Status: resolved
 
 **Where.** `pilot_lhe.md:217-224`, "about 5% false alarms".
 
@@ -137,9 +152,22 @@ distributions are still wrong.
 > samples it applies to. An alarm stops the EFT use of the sample; the first step splits the chunks into halves. See
 > the card's block "Stopping rule".
 
+> Reviewer: resolved. I checked the code and the numbers:
+> - `jointCovariance`, `toyChi2` and `calibrate` (`cpoddNull.py:221-271`) do what the rule says. The totals'
+>   thresholds come from the toys; the rows keep the exact χ²(k), which my toys confirm (1.1% against 1.2%).
+> - Your toy variances (202, 74) match mine (201, 74).
+> - The 4 tests of `tests/test_cpoddNull.py` pass.
+> - The stated rates are union bounds and are right:
+>   - items 1–3: 2.6%;
+>   - item 4: 10 × 0.001;
+>   - item 5: 1 or 2 × 0.001;
+>   - so ≤ 3.7% and ≤ 3.9% per sample, and ≤ 7.5% for the two samples.
+> - Recomputing the thresholds from each 4M sample's own covariance is the right procedure. At 4M the Gaussian
+>   approximation behind the toys is better than at the pilot.
+
 ## 3. The replacement for the decay-angle test is not in the rule
 Severity: minor
-Status: answered
+Status: resolved
 
 **What the card concludes** (`pilot_lhe.md:213-216`):
 - the CP-odd nulls hardly test vibegraph's decay-angle sampling: the planted 4σ T-asymmetric sampling moves the
@@ -173,9 +201,26 @@ Status: answered
 >
 > The card now also says that the old null never tested the event density.
 
+> Reviewer: resolved: the single-W comparison is in the rule (item 5).
+> - **The "selected" set is a null of the boosted sample.** I derived it independently, and it needs two reasons, one
+>   per W:
+>   - **The leptonic W.** Nothing selects its direction: `cut_decays` is False, and the htj cut, which applies to
+>     decay products regardless, is implied by the filter. Its top's filter-induced polarisation therefore
+>     integrates out of ρ₀₀ and Δ.
+>   - **The hadronic W.** Its direction is selected, but its top is unpolarised (LO QCD, its partner's decay
+>     integrated), so its whole top-frame state stays diag(F).
+>   - The measurements agree. Hadronic-W off-diagonals with the filter, all four samples, top frame
+>     (`reviewer_cs/code/offdiag.py`): every χ²/6 has p ≥ 0.14.
+> - **Chosen after looking, but not tuned.** The exclusion follows from an a priori argument and removes every
+>   parameter that the argument does not protect, not just the one that failed.
+> - **What remains** is in the new item 10:
+>   - the card's argument covers only the leptonic W;
+>   - the docstring's condition is too broad;
+>   - the set drops the hadronic W's off-diagonals, which are nulls.
+
 ## 4. The rule's power is not stated
 Severity: minor
-Status: answered
+Status: resolved
 
 **The gap.** The card states false alarms but not what the rule detects at 4M.
 
@@ -207,9 +252,16 @@ Status: answered
 > This confirms your numbers; mine are slightly lower in the top frame because they include the correlations. The
 > card has the resolved sample too, and the single-W part's power (one W's ρ₀₀ shifted by about 0.0045).
 
+> Reviewer: resolved.
+> - `detectable` (`cpoddNull.py:294-309`) uses the ncx2 non-centrality and the row's inverse covariance.
+> - The boosted medians in `S/cpnull/rule/rule_boosted.json` equal the reply and the card's table
+>   (`pilot_lhe.md:313-327`).
+> - Using the inverse covariance can only lower the detectable slope against my per-parameter error, because
+>   1/(C⁻¹)ⱼⱼ ≤ Cⱼⱼ. That is the direction seen.
+
 ## 5. The filter mechanism: two predictions pass, but the size and sign are not a known answer
 Severity: minor
-Status: answered
+Status: resolved
 
 **Where.** `pilot_lhe.md:83-91`, 136-151, 203-207.
 
@@ -275,9 +327,15 @@ with the filter gives C −670 ± 112, so −4.2 at the EW share of 0.0062. The 
 >   spin correlation, the T-odd decay coupling acts on it), visible in the top frame, with `mechanism2.py`'s numbers;
 >   "not in the top frame" is now said of C_tGIm only, as measured.
 
+> Reviewer: resolved. I checked `pilot_lhe.md:90-109`:
+> - [M] for the unfiltered absence, with the reason it is not derived;
+> - the S2 and S3 predictions and results, with the scripts named;
+> - the missing known answer stated;
+> - the C_tWIm mechanism described separately.
+
 ## 6. The resolved chunk's unfiltered row at +2.5σ is not discussed
 Severity: minor
-Status: answered
+Status: resolved
 
 **Where.** `pilot_lhe.md:143`, resolved pilot chunk 0 (25k), "no filter": +7.2 ± 2.9.
 
@@ -300,9 +358,12 @@ with the inclusive 460k (+0.35 ± 0.64) in the same phase space.
 > 2.0 (`S/cpnull/chunk1.py`). The card names chunk 0's +2.5σ as a surprise and quotes chunk 1. The pooled unfiltered
 > value becomes −0.22 ± 0.37. Chunk 0's lowest SM test (gg lab ℓ⁺, p 0.002) is 2.9/6 with both chunks.
 
+> Reviewer: resolved. Chunk 1, the direct test, is at −2.0 ± 2.9, and the two chunks together are at +1.3σ. The card
+> (`pilot_lhe.md:166-173`) names the surprise and its resolution.
+
 ## 7. The earlier 2.8σ (inclusive, C_tWIm, gg, top: T null 25.0/10, p 0.005)
 Severity: minor
-Status: answered
+Status: resolved
 
 **Is "fluctuation" justified?** Statistically, yes.
 - It is 1 of 38 T-null tests. The probability that the smallest of 38 is at p ≤ 0.005 is 17%.
@@ -335,6 +396,13 @@ the word "fluctuation".
 > quantity that the filter makes non-zero and that was picked after looking. It is not part of the rule; the boosted
 > 4M sample settles it.
 
+> Reviewer: resolved as to the weights and the fluctuation.
+> - The inclusive configuration's check (a) is the right test, and it passes.
+> - The binary date predates both samples (checked: 2026-12-09 22:51; old jobs 12-10, inclusive 12-11).
+> - The look-elsewhere number is quoted.
+>
+> The open CP-odd part is not settled by the boosted 4M sample alone. That continues in item 9.
+
 ## 8. Nits: overbroad wording of the T null
 Severity: nit
 Status: closed
@@ -347,3 +415,98 @@ y_tt̄ > 0 or the sign of a pz, is not T-invariant.
 
 > Claude: Fixed and closed. The card and the `cpoddNull.py` docstring now say "T-covariant triads (top, lab, tt;
 > `test_images`)" and "T-invariant selections", and name the untested triads and the signed-cut counterexample.
+
+## 9. The open CP-odd part of (f): same-physics samples disagree, and the rule cannot catch a defect in non-null parts
+Severity: major
+Status: open
+
+**Where.**
+- `pilot_lhe.md:222-228`: "The boosted 4M sample (error about 0.12) settles which of the earlier samples is off."
+- `pilot_lhe.md:337-341`: the open part is "not in the rule".
+
+**What differs between the samples.** All four were made by the same binary, with identical proc and param cards.
+Diffs of the cards:
+- old: PDF 247000 (the others 325300), `use_syst` False;
+- inclusive and resolved: identical run cards;
+- inclusive's reweight card is short (C_tWIm and C_tGIm ±1 only). Check (a) passes for both card types;
+- boosted: `htjmin` 180, which the filter implies.
+
+Each sample was integrated on its own grid. So, after the filter, inclusive, resolved and boosted are the same
+physics, and old differs only in the PDF.
+
+**New evidence: the resolved pilot.** It was not used in (f). With the filter offline, the open quantity (C_tWIm, gg,
+top, CP-odd Im S combination, ×10⁻⁴; `reviewer_cs/code/perfile.py`, `twimboot.py`) is:
+
+| sample | value | events (gg, filtered) | bootstrap error |
+|---|---|---|---|
+| old | +1.07 ± 0.89 | 59 567 | 0.86 |
+| inclusive | −3.89 ± 1.23 | 29 238 | 1.22 |
+| boosted | −1.28 ± 0.73 | 83 415 | 0.75 |
+| resolved (chunks 0–1) | **+7.90 ± 3.76** | 3 067 | 3.82 |
+
+- The three same-physics samples give χ² 10.0/2 (p 0.007) for a common value.
+- Leaving out the inclusive sample (the one that triggered the choice), the other three give 8.9/2 (p 0.012).
+- Resolved against boosted is 2.4σ, on the side opposite to the inclusive sample. A single bad sample would not do
+  that.
+
+**What I checked.**
+- The errors are right: the bootstrap reproduces the per-event errors in every sample.
+- No chunk-local defect: the per-file scatter is normal (χ² 47.6/46, 14.3/22, 21.8/24).
+- The full 16-parameter slope vectors agree between boosted and each other sample with the filter offline
+  (`reviewer_cs/code/crosssample.py`; 12 rows of SM means and slopes, gg and qq̄, top and lab):
+  - against resolved: sum 217.5/192, lowest row p 0.022;
+  - against inclusive: 214.9/192; this row 28.4/16 (p 0.03);
+  - against old: 193.2/192.
+
+So the pilots show no broad sample dependence. The tension sits in one component picked after looking, and is spread
+over the samples. A fluctuation remains possible, at a look-elsewhere-corrected level I cannot state.
+
+**Why it matters.** A sample-dependent defect, for example a grid-dependent bias of the production kinematics
+[I: one candidate, untested], would move the a-weighted distributions in their non-null parts. Those parts are the
+signal the EFT fit uses. Every item of the rule tests a null, so such a defect passes the rule.
+
+The card's settlement does not work either. The boosted 4M value (±0.12) only says which earlier pilot is far from
+boosted. It cannot say whether boosted itself is off, and there is no threshold for deciding.
+
+**Fix.** Add a rule item 6, fixed now: boosted 4M against resolved 4M with the filter applied offline (independent
+samples of the same physics). The test is the χ² of the difference with the summed covariance for:
+- the 12 vectors above: the 8 slope rows with their full 16 parameters, and the unweighted single-W means, gg and
+  qq̄, top and lab;
+- each at p < 0.001, adding at most 1.2% false alarms.
+
+Expected precision (inference from the pilot's filtered fraction): about 245k filtered gg events in the resolved 4M,
+an error of about 0.42 on the open quantity. The pilots pass this test (above).
+
+The same item is the known answer for the filtered off-diagonal and lab-frame single-W parameters that item 5 leaves
+out. It needs no LO.
+
+Change line 228 to name this comparison as the route to a decision.
+
+## 10. The "selected" set: the argument covers one W, the docstring claims more, and the hadronic W's off-diagonals are dropped
+Severity: minor
+Status: open
+
+**The argument.** `pilot_lhe.md:265-267` says a top polarisation leaves ρ₀₀ and Δ unchanged "once the W direction
+is integrated over". That is true for the leptonic W only. The filter selects the hadronic W's direction. That W's
+ρ₀₀ and Δ are protected for a different reason: its top is unpolarised, because nothing selects on the other side.
+The card should state both reasons. The second is the one that limits the statistic's validity.
+
+**The docstring** (`singleW.py:150-152`): "a null under any selection blind to the decay angles of the Ws". That is
+too broad (derivation; I have not measured it).
+- Take a selection on both W directions in their top frames, for example pT(W_had) > 180 together with a cut on
+  pT(W_lep), or a lepton-side cut.
+- It polarises each top through the spin correlation and also selects that top's W direction.
+- Each helicity's term 1 + α_λ P·ŵ then integrates over a region that is not complete, with α₀ ≠ α₋, so ρ₀₀ and Δ
+  move.
+- Such a selection is blind to the W decay angles, yet the statistic is not a null under it. Write the condition the
+  argument needs: a selection on one W's direction only, and none on the other side.
+
+**The hadronic W's off-diagonals** (Re/Im ρ₊₋, D, S in the top frame) are nulls by the second reason, but item 5
+drops them.
+- They are the hadronic decay of the analysed object, in the boosted phase space.
+- Nothing else in the rule tests their T-even, CP-even parts at high pT. The resolved "top" statistic covers them
+  only over the whole phase space.
+- On the pilots they pass in every sample with the filter (`reviewer_cs/code/offdiag.py`): boosted 4.4/6 and 3.6/6
+  (W⁺, W⁻), inclusive 5.1 and 5.2, resolved 6.4 and 4.6, old 9.7 and 8.2.
+- Either split item 5 by role (hadronic W: all 8 top-frame parameters; leptonic W: ρ₀₀ and Δ; Legendre for both;
+  22 dof), or rely on item 9's comparison for them and say so.
