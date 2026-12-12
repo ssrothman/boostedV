@@ -356,9 +356,10 @@ tests of a new estimator, correlators at angles below about 10⁻³).
   physics (p 0.007). Planted defects: `tests/test_cpoddNull.py`, `tests/test_singleW.py`.
 - **Null.** Reseed minus nominal by LHE chunk: pulls of width 1. Planted defect: an unpaired bootstrap.
   H0r against H0 (100 chunks), written before it runs: per-chunk pulls of width 1 (rms within the null band) and
-  zero shift of every parameter of the nominal set; for Re D, σ ≈ 0.010 (lead's estimate) and expected shift 0. A
-  shift beyond 3σ repeats the pilot's −0.049 ± 0.016 (h40, `pilot_shower.md` 5.6) and is investigated before any
-  Herwig number is quoted.
+  zero shift of every parameter of the nominal set; for Re D, σ ≈ 0.010 (lead's estimate) and expected shift 0. Re D
+  is the one parameter named in advance, so it has no trial factor: a Re D pull beyond 2σ, or beyond 3σ when
+  combined with the pilot's −0.049 ± 0.016 (h40, `pilot_shower.md` 5.6), is investigated before any Herwig number
+  is quoted; for every other parameter the threshold is 3σ.
 - **Stable particles.** Identical lists of stable species in the Pythia and Herwig files (Vincia with tier 2).
 
 ### 4.6 Reuse

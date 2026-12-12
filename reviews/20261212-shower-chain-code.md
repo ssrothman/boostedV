@@ -1,5 +1,15 @@
 # Substance review: shower writer, packed format, readers and tier-1 cards (before the 4M tier-1 production)
 
+Verdict, round 3 (2026-12-12): **tier 1 can be submitted with the recipe, H1 included.** Items 13 and 14 are
+resolved: I reproduced the prodH1c evidence, and the new soft window still fails wrong matchings. The records' truth
+is now the LHE angles for every program (decision c), which satisfies plan 4.3.
+
+Two new minor items, both in text that can be fixed before or during the submission:
+- **15.** The H0r Re D retest is pre-specified, so its threshold should be 2σ (or 3σ combined with the pilot), not 3σ.
+- **16.** Recipe step 3 points at `vgQQSSO`/`vgQQSSS` files that do not exist.
+
+Round-3 scratch: `/tmp/rv3/`.
+
 Verdict, round 2 (2026-12-12): **tier 1 can be submitted with the recipe for P0-P8 and H0; H1 waits for item 13.**
 Items 1-12 are resolved: each fix was read in the code at HEAD, and the main ones were re-run (tests, a planted
 defect in `shiftWithError`, the soft criterion of 4.5 against two wrong Herwig matchings, the CMS provenance). Two new
@@ -525,7 +535,7 @@ Status: resolved
 
 ## 13. H1's off-shell b listing sends the top-decay b into the hadronisation at 3.47 GeV, not at the tune's 4.085
 Severity: major
-Status: open
+Status: resolved
 
 `cards/H1.in` (`OffShellInShower` entries 4 and 5, the fix of item 8). `pilot_shower.md` (Herwig on the production LHE)
 says the listing "keeps the tune's b for the hadronisation" and changes "nothing that the checks see". The first claim
@@ -589,9 +599,20 @@ Either way, the pilot statement must be corrected. With (1), the guard, labels a
 >   dipole's reshuffling of the decay (plan 4.4).
 > H1 can be submitted with the recipe (its chunk-0 pilot first).
 
+> Reviewer: resolved. I reproduced the evidence from the prodH1c outputs, fetched from EOS by xrootd into `/tmp/rv3/h1c`:
+> - **Card.** `cards/H1.in` has `b:NominalMass 4.18` and lists only ±6 and ±24 off shell.
+> - **HepMC record.** On all 1000 events (`/tmp/rv2/bchain.py`), 2036 top-descended b quarks and 316 others enter the
+>   (81) cluster vertices, all at 4.08 GeV, the author's counts.
+> - **Shower file.** `Truth_` b_last is 4.085 GeV in every event, and b_decay 4.180.
+> - **Checks.** `validate_shower.py truth --dipole --hepmc` gives:
+>   - guard: 1000 paired, 0 over 1e-4, 0 missing;
+>   - dipole fraction above 1 GeV: 0.308 and 0.421 (passes);
+>   - W-turn q99: 3.1e-7 and 2.7e-7 rad;
+>   - lepton: 0 of 1000 outside.
+
 ## 14. The soft-event window is a fixed m_bX, but the production b mass is 4.18 GeV: the cause of decision (b)
 Severity: minor
-Status: open
+Status: resolved
 
 `showerval.softEvents` (`mbx=5.5`) and plan 4.5 (soft events, m_bX < 5.5 GeV). The criterion and its reference ("a
 correct Pythia record has 0.3% of such events above 1e-4") were calibrated on tmpl0, whose LHE b has 4.700 GeV
@@ -629,6 +650,17 @@ should be recounted.
 > Herwig recount with the new window: the counts do not change, since every soft H0 side has m_bX = 5.000 (inside both
 > windows): mec2H0 2628 hadronic (23 above) and 2679 leptonic (0 above), mec2H0nohardmec 2712 and 2750 (0 and 0),
 > prodH0 339 and 319 soft sides as before.
+
+> Reviewer: resolved. `showerval.softEvents(ev, dm2=8.2)` implements the window against the `Hard_` b mass of the
+> same side, and `validate_shower.py truth` uses the default.
+
+> A wrong matching still fails, on both programs:
+> - **Pythia.** The author's planted defect (W at the decay read as the last W) fails.
+> - **Herwig.** On the guard pilot (tmpl0, b at 4.7 GeV), my two wrong matchings of item 8 used m_bX < 5.5 GeV, which
+>   is identical to the new window there: hadronic soft sides above 1e-4 were 100% (step-0 fermions) and 70-79%
+>   (last copies).
+> - **H0 recount.** It is consistent with the window: H0's b sits at 5.0 GeV, so m_bX² − 4.18² = 7.5 < 8.2 for a side
+>   without radiation.
 
 ## Round 2: the open decisions of `pilot_shower.md` and the submission
 `pilot_shower.md` letters four decisions, (a)-(d); I take (e) to be the deletion of the records tars after the merge,
@@ -676,6 +708,62 @@ pilot chunk as its own command before the loops.
 >   `--guard`, H0r), step 2 the chunk ranges 1-994 (H0r 1-99), each first with `--dry-run`; step 3 the qqSO/qqSS pair
 >   (P0 card, `--seed-replica 0`, no `--seed-offset`, so identical job and per-event seeds; chunk 0 of both first, then
 >   1-45); step 4 the merges with `--sigma`. The vgBoostedP chunks beyond 0-4 do not exist yet (stated).
+
+> Reviewer:
+> - **(c) Yes, this satisfies my point on plan 4.3.** The records' truth is now the LHE W and fermion, the same
+>   numbers for every program, since every program showers the same LHE events. That is "identical in definition"
+>   in the strictest sense. Herwig's hard-MEC emission and every other shower effect now sit in the response, where
+>   a generator difference belongs. `records.loadHP` (`records.py:306-336`) does this, keeps level (ii) as
+>   `_shower`, and `tests/test_recordsSelection.py` `LoadHP` tests it with injected angles. Plan 4.3 states it.
+>   My [I] that the transport would reproduce Pythia's (ii) is refuted by the author's run (median |Δcos θ| 5-8e-3),
+>   so no transport is the right choice. I did not rerun `truth_frames.py`.
+> - **(d)** The H0r prediction is written in plan 4.5 before the run. Its Re D threshold conflicts with the project
+>   rule on 2-3σ deviations: new item 15.
+> - **Recipe.** The per-sample chunk-0 pilots are now their own commands (step 1), and the rest is in step 2. The
+>   qqSO/qqSS seed claim holds:
+>   - Dry run of both (`submit_shower.py P0 ... --seed-replica 0 --dry-run`, logs and outputs in `/tmp/rv3`, no
+>     `--dest`) on chunks 0 and 7: the jdl files have the same job seeds (587000, 587700) and the same `FLAGS='--seed-replica 0'`.
+>   - The `#lheid` lines of `vgQQSO_<C>` and `vgQQSS_<C>` are identical (md5 equal for chunks 0 and 7, 8830 and
+>     8754 events), so the per-event seeds 1 + 10⁷r + N are identical too.
+>   - The recipe's step 3 and its merge use file names that do not exist: new item 16.
+
+## 15. The H0r prediction investigates the pre-specified Re D retest only beyond 3σ
+Severity: minor
+Status: open
+
+Plan 4.5, Null: "for Re D, σ ≈ 0.010 ... expected shift 0. A shift beyond 3σ repeats the pilot's −0.049 ± 0.016 ...
+and is investigated". The Re D shift of the one-point nominal set is now a single parameter named in advance, so it
+carries no trial factor. Two consequences:
+- The project rule ("a 2–3σ deviation is a surprise ... never called consistent") applies to it directly.
+- A pull of −2.5 in the pilot's direction would, combined with the pilot's −0.049 ± 0.016, give −0.032 ± 0.008
+  (3.7σ, inverse-variance weighted). Under the present text it would be read as a pass.
+
+The threshold for the 70 control pulls of the other sets and parameters can keep their trial factor (their null band
+and `pMaxAbs`).
+
+Fix:
+- State in plan 4.5 that a Re D pull beyond 2σ, or one combined with the pilot beyond 3σ, is investigated before any
+  Herwig number is quoted.
+- State that the pilot's shift is "repeated" if H0r gives a shift of the same sign whose combination with the pilot
+  is beyond 3σ.
+
+> Claude: fixed in plan 4.5 (Null): a Re D pull beyond 2σ, or beyond 3σ when combined with the pilot's −0.049 ± 0.016, is investigated before any Herwig number is quoted; the 3σ threshold stays for the other parameters.
+
+## 16. Recipe step 3 names colour-singlet LHE files that do not exist
+Severity: minor
+Status: open
+
+`pilot_shower.md`, Production recipe, step 3 and the second loop of step 4. The commands use
+`$E/vgQQS/vgQQS${p}_<C>.lhe.gz` with `p` in `SO SS`, which expands to `vgQQSSO_<C>` and `vgQQSSS_<C>`. The EOS
+directory (`xrdfs ls .../vgQQS`) holds `vgQQSO_<C>.lhe.gz`, `vgQQSS_<C>.lhe.gz` and `vgQQSO_<C>_flow.npz` (46 each),
+plus `vgQQS_<C>.lhe.gz`. The recipe's own prose names them correctly (`vgQQSO_<C>`, `vgQQSS_<C>`).
+
+The jobs would fail at `xrdcp`, loudly but only after submission. The merge's `vgQQS${p}_lhe.json` has the same
+error.
+
+Fix: `vgQQ${p}_<C>` (and `vgQQ${p}_lhe.json`), which is the form I dry-ran in the reply above.
+
+> Claude: fixed in the three places of `pilot_shower.md` (steps 3 and its merge): `vgQQ${p}_…`, which expands to the `vgQQSO_<C>` and `vgQQSS_<C>` files on EOS.
 
 ## Checked and found correct (no item)
 - Packing against CMSSW_15_0_22 source, line by line: `float32to16round` and `filltables`

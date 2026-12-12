@@ -521,11 +521,11 @@ python3 submit_shower.py H0 --lhe $L/vgBoostedP_{1..99}.lhe.gz --name t1H0r --se
 #    same per-event seeds (--seed-replica 0); chunk 0 of both first, then 1-45
 Q=<the largest number of records of a vgQQSO chunk, from its _lhe.json>
 for p in SO SS; do
-  python3 submit_shower.py P0 --lhe $E/vgQQS/vgQQS${p}_0.lhe.gz --name qq${p}_P0 --seed-replica 0 --records \
+  python3 submit_shower.py P0 --lhe $E/vgQQS/vgQQ${p}_0.lhe.gz --name qq${p}_P0 --seed-replica 0 --records \
     --chunk-events $Q --bin <dir> --dest $D/qq${p}_P0
 done
 for p in SO SS; do
-  python3 submit_shower.py P0 --lhe $E/vgQQS/vgQQS${p}_{1..45}.lhe.gz --name qq${p}_P0 --seed-replica 0 --records \
+  python3 submit_shower.py P0 --lhe $E/vgQQS/vgQQ${p}_{1..45}.lhe.gz --name qq${p}_P0 --seed-replica 0 --records \
     --chunk-events $Q --bin <dir> --dest $D/qq${p}_P0
 done
 
@@ -534,7 +534,7 @@ for c in P0 P1 P2 P3 P4 P5 P6 P7 P8 H0 H1 H0r; do
   python3 submit_shower.py ${c:0:2} --name t1$c --merge records --dest $D/t1$c --sigma $S
 done
 for p in SO SS; do
-  python3 submit_shower.py P0 --name qq${p}_P0 --merge records --dest $D/qq${p}_P0 --sigma <sigma_pb of vgQQS${p}_lhe.json>
+  python3 submit_shower.py P0 --name qq${p}_P0 --merge records --dest $D/qq${p}_P0 --sigma <sigma_pb of vgQQ${p}_lhe.json>
 done
 ```
 
