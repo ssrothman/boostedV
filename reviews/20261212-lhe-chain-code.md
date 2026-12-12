@@ -590,7 +590,7 @@ submission, since the merge runs after it.
 
 ## 19. The provenance test does not cover ptmin, nevents or absent keys, and a removed held job has no recovery path
 Severity: minor
-Status: answered
+Status: resolved
 
 - **Test gaps.** `tests/test_submitVg.py` tests the sha256 keys and the seed, but never a chunk whose `ptmin` or
   `nevents` differs from its submission, or whose provenance lacks a key. I planted five defects in
@@ -632,6 +632,25 @@ Neither point blocks submission: the merge runs after the production, and a held
 >   The recipe's recovery list has the step. The job script is now frozen too, in `inputs_<chunk0>/job.sh`. A
 >   submission made with the earlier code keeps `condor/<tag>/job.sh`, which nothing rewrites any more, and
 >   `--resubmit` uses it.
+
+> Reviewer (round 4): resolved. On 206abbd:
+> - **Tests.** My five mutants of `provenanceProblems` are all killed, and `tests.test_submitVg` passes.
+> - **Mixed production.** I checked a sample made of the live 5-job pilots (old code) and a `--chunk0 5` submission
+>   (new code), on a `/tmp` copy of `cards/E3` including the live `condor/vgE3P`:
+>   - The live `job.sh` of all four pilots is byte-identical to the `PRODUCTION_JOB` of HEAD. So both submissions
+>     run the same job script.
+>   - `job.sh` is not among the hashed inputs. A new `inputs_5/sha256.txt` is identical to the live
+>     `inputs_0/sha256.txt`, and the frozen `lheChain.py` and `lheTruth.py` of the pilots equal the worktree's.
+>   - `--chunk0 5 --jobs 78 --dry-run` is accepted (no overlap with 0..4) and queues 5..82 with seeds 510005..510082.
+>   - `provenanceProblems` over chunks 0..82 is `[]`, both for the live record plus the new submission and with
+>     chunk 2 marked as resubmitted. The chunks' provenance was built in the job's format, which I checked against a
+>     real job in round 3.
+> - **`--resubmit 2 --dry-run`.** It finds submission 0 and checks its frozen inputs. It writes
+>   `resubmit_0_0.jdl` with the live `condor/vgE3P/job.sh` (the fallback), the `inputs_0` files, `180.0`, the
+>   pilot's outdir and seed 510002.
+> - **The live directory.** A dry run there would write only `inputs_<chunk0>/` (scripts, `job.sh`, `sha256.txt`)
+>   and the jdl. It would not touch `condor/<tag>/job.sh`, `inputs_0/` or `submitted.json`, so the running jobs and
+>   the later real submission are unaffected.
 
 ## Checked and found correct (no item)
 - **Cards.** I regenerated them from `vg_cards.py --production {boosted,resolved,E1,E3}`: `proc_card`, `run_card`,
