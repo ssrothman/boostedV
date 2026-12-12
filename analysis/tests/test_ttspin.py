@@ -1,10 +1,11 @@
 """Known answers for bvana.ttspin: limits of the LO tt state, the lepton analysing power through the decay map, the
-covariance of the W decay density under a change of triad, an independent toy of the bin-averaged W pair state."""
+covariance of the W decay density under a change of triad, an independent toy of the bin-averaged W pair state, the
+T and CP parities of the single-W estimators on the event images."""
 import unittest
 
 import numpy as np
 
-from bvana import spin, ttspin
+from bvana import joint, spin, ttspin
 
 MT, MW = 172.5, 80.4
 K = np.array([0.0, 0.0, 1.0])
@@ -289,28 +290,51 @@ class WitnessTest(unittest.TestCase):
         self.assertAlmostEqual(ttspin.witnessVariance(c, th)[0] / var, 1.0, delta=0.03)
 
 
+def ttEvents(rng, n, pT=0.0):
+    """Four-vectors (top, antitop, W+, W-, their fermions) of n random tt events of mass 500 GeV, isotropic decays."""
+    def twoBody(parent, m1, m2):
+        M = np.sqrt(parent[0] ** 2 - np.sum(parent[1:] ** 2, axis=0))
+        p = np.sqrt((M ** 2 - (m1 + m2) ** 2) * (M ** 2 - (m1 - m2) ** 2)) / (2 * M)
+        d = rng.normal(size=(3, n))
+        d *= p / np.linalg.norm(d, axis=0)
+        a = np.concatenate([np.sqrt(p ** 2 + m1 ** 2)[None], d])
+        b = np.concatenate([np.sqrt(p ** 2 + m2 ** 2)[None], -d])
+        beta = -parent[1:] / parent[0]
+        return spin.boost(a, beta), spin.boost(b, beta)
+
+    pz = rng.normal(scale=300, size=n)
+    px = rng.normal(scale=pT, size=n)
+    tt = np.array([np.sqrt(px ** 2 + pz ** 2 + 500.0 ** 2), px, 0 * pz, pz])
+    top, antitop = twoBody(tt, MT, MT)
+    Wp, _ = twoBody(top, MW, 0.0)
+    Wm, _ = twoBody(antitop, MW, 0.0)
+    fp, _ = twoBody(Wp, 0.0, 0.0)
+    fm, _ = twoBody(Wm, 0.0, 0.0)
+    return top, antitop, Wp, Wm, fp, fm
+
+
 class KinematicsTest(unittest.TestCase):
+    def test_images(self):
+        # naive T reverses the triad's x and z and the fermion, keeping y: phi -> -phi, so the sin(phi) and
+        # sin(2 phi) parameters (Im rho+-, Im D, Im S) flip; CP maps the W+ fermion onto the W- antifermion with
+        # (theta, phi) -> (pi - theta, pi - phi) in the W- triad: the parity of each parameter's harmonic
+        tParity = np.array([1, 1, -1, 1, -1, 1, 1, -1] * 2)
+        cpParity = np.array([1, 1, -1, 1, -1, -1, -1, 1])
+        vecs = ttEvents(np.random.default_rng(5), 300, pT=150.0)
+        sets = {'x': vecs, **ttspin.images(*vecs)}
+        for frame in ('top', 'lab', 'tt'):
+            f = {}
+            for k, v in sets.items():
+                kin = ttspin.kinematics(*v)
+                tr = ttspin.frameTriads(kin, frame)
+                f[k] = np.concatenate([joint.dualFunctions(*ttspin.angles(kin[s]['f'], tr[i]), 1.0)[1:]
+                                       for s, i in (('p', 0), ('m', 1))])
+            np.testing.assert_allclose(f['T'], tParity[:, None] * f['x'], atol=1e-9)
+            np.testing.assert_allclose(f['CP'][:8], cpParity[:, None] * f['x'][8:], atol=1e-9)
+            np.testing.assert_allclose(f['CP'][8:], cpParity[:, None] * f['x'][:8], atol=1e-9)
+
     def test_labHelicityAngles(self):
-        rng = np.random.default_rng(2)
-        n = 200
-
-        def twoBody(parent, m1, m2):
-            M = np.sqrt(parent[0] ** 2 - np.sum(parent[1:] ** 2, axis=0))
-            p = np.sqrt((M ** 2 - (m1 + m2) ** 2) * (M ** 2 - (m1 - m2) ** 2)) / (2 * M)
-            d = rng.normal(size=(3, n))
-            d *= p / np.linalg.norm(d, axis=0)
-            a = np.concatenate([np.sqrt(p ** 2 + m1 ** 2)[None], d])
-            b = np.concatenate([np.sqrt(p ** 2 + m2 ** 2)[None], -d])
-            beta = -parent[1:] / parent[0]
-            return spin.boost(a, beta), spin.boost(b, beta)
-
-        pz = rng.normal(scale=300, size=n)
-        tt = np.array([np.sqrt(pz ** 2 + 500.0 ** 2), 0 * pz, 0 * pz, pz])
-        top, antitop = twoBody(tt, MT, MT)
-        Wp, _ = twoBody(top, MW, 0.0)
-        Wm, _ = twoBody(antitop, MW, 0.0)
-        fp, _ = twoBody(Wp, 0.0, 0.0)
-        fm, _ = twoBody(Wm, 0.0, 0.0)
+        top, antitop, Wp, Wm, fp, fm = ttEvents(np.random.default_rng(2), 200)
         kin = ttspin.kinematics(top, antitop, Wp, Wm, fp, fm)
         for key, W, f in (('p', Wp, fp), ('m', Wm, fm)):
             d = kin[key]

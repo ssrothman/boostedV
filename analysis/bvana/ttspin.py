@@ -147,6 +147,15 @@ def kinematics(top, antitop, Wp, Wm, fp, fm):
     return out
 
 
+def images(top, antitop, Wp, Wm, fp, fm):
+    """The four-vectors of kinematics() for the CP image ('CP': particles and antiparticles exchanged, three-momenta
+    reversed; the fermion of each W is the image of the other W's antifermion) and the naive-T image ('T': every
+    three-momentum reversed) of the events."""
+    P = lambda v: np.concatenate([v[:1], -v[1:]])
+    return {'CP': (P(antitop), P(top), P(Wm), P(Wp), P(Wm - fm), P(Wp - fp)),
+            'T': tuple(P(v) for v in (top, antitop, Wp, Wm, fp, fm))}
+
+
 def minPartialTranspose(rho, d=3):
     """Smallest eigenvalue of the partial transpose (second subsystem) of a (d*d, d*d) matrix: negative only for an
     entangled state."""

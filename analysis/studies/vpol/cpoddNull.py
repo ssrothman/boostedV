@@ -1,7 +1,15 @@
-"""CP-odd linear null test of the vibegraph SMEFT weights: the slope at c = 0 of the 16 single-W parameters (the eight
+"""CP-odd linear null test of the vibegraph SMEFT weights: slopes at c = 0 of the single-W parameters (the eight
 estimators joint.dualFunctions of the W+ and of the W-) under a CP-odd coefficient c, per initial state (gg, qq) and
-frame (ttspin.frameTriads 'top', 'lab'). For tops that are unpolarised (and without absorptive parts) every slope
-vanishes; the chi2 of the 16 slopes with their per-event covariance is the test statistic.
+frame (ttspin.frameTriads 'top', 'lab'), with the chi2 of the slopes and their per-event covariance.
+
+At tree level the linear weight is odd under CP and under naive T (all three-momenta reversed) event by event. Hence:
+- 'T' null (frames '<frame>_T', slopes of (f + f_T)/2, the 10 T-even parameters): zero for gg and qq, each W charge,
+  any frame and any selection on momenta.
+- 'CP' null (frames '<frame>_CP', slopes of (f + f_CP)/2, 8 combinations of the W+ and W- parameters): zero for gg
+  under a CP-symmetric selection; not a null for qq from pp (the quark carries the larger momentum fraction).
+- The plain slopes of the 6 T-odd parameters (Im) need not vanish: a filter on the hadronic W turns the CP-odd tt
+  spin correlation into a normal polarisation of the leptonic top, so the plain 16-parameter rows are a null only
+  without any selection.
 
 The slope is mean((a - <a>)(f - <f>)) of the per-event linear weight coefficient a and estimator f, and its covariance
 the variance of that product over the events. Two definitions of a: 'odd', (r(+1) - r(-1))/2 of the stored ratios
@@ -32,6 +40,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gen
 import vg_cards  # noqa: E402
 
 FRAMES = ('top', 'lab')
+# parameters per kind of row: all 16, the T-even ones (rho00, Re rho+-, Re D, Delta, Re S of each W), the 8 CP sums
+COMPONENTS = {'': np.arange(16), 'T': np.array([0, 1, 3, 5, 6, 8, 9, 11, 13, 14]), 'CP': np.arange(8)}
 COEFFICIENTS = ('ctWIm', 'ctGIm', 'cHtbIm', 'cbWIm')
 MOMENTS = ('n', 'a', 'a2', 'f', 'af', 'a2f', 'ff', 'aff', 'a2ff')
 W2_MOMENTS = tuple('w2_' + k for k in MOMENTS)
@@ -83,13 +93,18 @@ def sampleSums(fn):
     for lo in range(0, n, wwState.CHUNK):
         sl = slice(lo, min(lo + wwState.CHUNK, n))
         top, antitop, Wp, Wm, fp, fm, gg, _ = wwState.events(d, sl)
-        kin = ttspin.kinematics(top, antitop, Wp, Wm, fp, fm)
+        vecs = {'': (top, antitop, Wp, Wm, fp, fm), **ttspin.images(top, antitop, Wp, Wm, fp, fm)}
+        kins = {k: ttspin.kinematics(*v) for k, v in vecs.items()}
         coeff = {c: linearCoefficients(d, c, sl) for c in COEFFICIENTS if 'rw_%s_p1' % c in d.files}
         w = d['weight'][sl].astype(float) if 'weight' in d.files else None
-        for fr in FRAMES:
-            tr = ttspin.frameTriads(kin, fr)
-            f = np.concatenate([joint.dualFunctions(*ttspin.angles(kin[k]['f'], tr[i]), 1.0)[1:]
-                                for k, i in (('p', 0), ('m', 1))])
+        for fr0, kind in [(f, k) for f in FRAMES for k in COMPONENTS]:
+            est = {}
+            for k in {'', kind}:
+                tr = ttspin.frameTriads(kins[k], fr0)
+                est[k] = np.concatenate([joint.dualFunctions(*ttspin.angles(kins[k][s]['f'], tr[i]), 1.0)[1:]
+                                         for s, i in (('p', 0), ('m', 1))])
+            f = est[''] if not kind else (est[''] + est[kind]) / 2
+            fr = fr0 + ('_' + kind if kind else '')
             for ini, mask in (('gg', gg), ('qq', ~gg)):
                 for c, defs in coeff.items():
                     for dn, a in defs.items():
@@ -118,20 +133,25 @@ def report(sums, groups, coefficients):
                 continue
             keys = MOMENTS + (W2_MOMENTS if all('%s|%s|%s|%s|%s|w2_n' % (s, c, dn, fr, ini) in sums.files
                                                 for s in sel) else ())
+            kind = fr.split('_')[1] if '_' in fr else ''
+            if kind == 'CP' and ini == 'qq':
+                continue
+            idx = COMPONENTS[kind]
             m = {k: sum(g(s, k) for s in sel) for k in keys}
             if m['n'] < 100:
                 continue
             s_, C = slopeCov(m)
+            s_, C = s_[idx], C[np.ix_(idx, idx)]
             if not np.all(np.diag(C) > 0):
-                print('%-7s %-4s %-3s %-2s n=%8d: the linear coefficient is zero on every event' % (c, dn, fr, ini,
-                                                                                                  m['n']))
+                print('%-7s %-4s %-6s %-2s n=%8d: the linear coefficient is zero on every event' % (c, dn, fr, ini,
+                                                                                                     m['n']))
                 continue
             x2 = float(s_ @ np.linalg.solve(C, s_))
             pulls = s_ / np.sqrt(np.diag(C))
-            line = '%-7s %-4s %-3s %-2s n=%8d chi2 %6.1f/16 (p %.3f) max|pull| %.1f' % (
-                c, dn, fr, ini, m['n'], x2, chi2dist.sf(x2, 16), np.max(np.abs(pulls)))
+            line = '%-7s %-4s %-6s %-2s n=%8d chi2 %6.1f/%d (p %.3f) max|pull| %.1f' % (
+                c, dn, fr, ini, m['n'], x2, len(idx), chi2dist.sf(x2, len(idx)), np.max(np.abs(pulls)))
             if len(sel) > 2:
-                per = np.array([slopeCov({k: g(s, k) for k in keys})[0] for s in sel])
+                per = np.array([slopeCov({k: g(s, k) for k in keys})[0][idx] for s in sel])
                 ns = np.array([float(g(s, 'n')) for s in sel])
                 mean = ns @ per / ns.sum()
                 sc = ((per - mean).T * ns) @ (per - mean) / (len(sel) - 1) / ns.sum()
@@ -140,7 +160,7 @@ def report(sums, groups, coefficients):
             print('        slopes 1e-4: ' + ' '.join('%+.2f(%+.1f)' % (1e4 * a, p) for a, p in zip(s_, pulls)))
             t = tot.setdefault((dn, fr), [0.0, 0])
             t[0] += x2
-            t[1] += 16
+            t[1] += len(idx)
         for (dn, fr), (x2, k) in sorted(tot.items()):
             print('  total %s %s: chi2 %.1f/%d (p %.4f)' % (dn, fr, x2, k, chi2dist.sf(x2, k)))
 

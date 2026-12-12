@@ -37,17 +37,13 @@ Paths: `S` = `/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_lhe`, `EOS` =
     - against the reweighted nominal: pulls −1.2, +1.4;
     - top line-shape IQR 1.072 against 1.285 GeV (ratio 0.834; Γ ratio 1.114/1.32 = 0.844);
     - shape probabilities 0.96, 0.70, 0.45.
-- **Surprise, not resolved** [M]: the CP-odd linear null (`S/physics/vgBoosted_cpodd.txt`) fails for C_tGIm on gg
-  in the lab frame.
-  - Gluon-fusion results: χ² 34.9/16 (p 0.004) in the lab frame; the other three gg tests pass (C_tGIm top frame
-    p 0.84, C_tWIm lab 0.50, top 0.42).
-  - The deviation sits in the W⁻ estimators Re D (−2.8σ) and Im S (−4.2σ). It has the same sign in both halves of
-    the 25 chunks (p 0.09 and 0.02), so it is not one event.
-  - Not explained. Whether a lab-frame single-W slope in C_tGIm must vanish on gg with a finite top width is not
-    derived [I]. The test that settles it is the same null on events reweighted by the MadGraph standalone instead of
-    vibegraph's in-run weights (`checkLheWeights.py eft` agrees to 7×10⁻⁸ per event, so a weight bug is unlikely).
-  - In qq̄, C_tWIm fails in both frames (p < 10⁻³) without the EW subtraction; the subtraction was not rerun on
-    this pilot.
+- **CP-odd null: the gg failure (C_tGIm, lab, χ² 34.9/16) was a wrong null, not a defect** (section "CP-odd
+  null" below). The W filter makes the Im parameters of the leptonic W depend linearly on C_tGIm. The same value
+  appears in two independent unfiltered samples once the filter is applied offline (pooled 6.6σ), and it is absent
+  without the filter. The weights are exactly CP- and T-odd and equal MadGraph's. The SM events pass 72 symmetry
+  tests. The correct nulls pass on the pilot:
+  - T null: χ² 26.1/40 (top frame) and 38.5/40 (lab frame), four rows each;
+  - gg CP null: 13.4/16 (top) and 15.5/16 (lab).
 - **EFT-only N_eff/N of the nominal** (toggle off, `S/proj/eftneff_*.json`):
   - boosted pilot (100 500 events): all 86 hypotheses ≥ 0.257, SM 0.952. Twelve singlet four-quark ones lie between
     0.1 and 0.5: ctj1 ±1 0.26; cQj11, cQj31 0.35–0.39; cQu1, ctd1, ctu1 0.41–0.43. The other 74 are ≥ 0.5.
@@ -61,8 +57,171 @@ Paths: `S` = `/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_lhe`, `EOS` =
   - E1: the 10× scan is 3.9× more efficient, with overweight share 1.3% against 0.8%.
   - Option for E1/E3 production, the lead's choice; the pilots used the default.
 - Batch use: 55.3 CPU-h finished of the 75 (`S/tools/cpu_used.py`), plus the running resolved chunk 1 (about 1.5).
+  The CP-odd investigation used no batch (local, about 10 CPU-minutes).
 
-## Production recipe (the lead submits; `gen/submit_vg.py <card dir> <tag> --production`, outdir
+## CP-odd null (2026-12-12): method card and result
+Tools and outputs: `S/cpnull/` (`events.py`, `analyse.py`, `pool.py`, `collect.py`, `ewpred.py`, `sa_images.py`,
+`plant_events.py`; `out_*.txt`). The repository's `cpoddNull.py` now computes the corrected nulls (frames `<frame>_T`
+and `<frame>_CP`). It reproduces the numbers below on the pilot (`S/cpnull/vgBoosted_cpodd_TCP.txt`).
+
+### Card
+- *Definition.* For a CP-odd coefficient c (Im C_tG, Im C_tW), let a = (r(+1) − r(−1))/2 be the event's linear
+  weight coefficient. The 16 single-W estimators f are the eight `joint.dualFunctions` parameters of the W⁺ and of
+  the W⁻, each in its W rest frame (triads `top` and `lab`); both Ws are evaluated in every event, one of them
+  hadronic. The slope is s = ⟨a f⟩ − ⟨a⟩⟨f⟩ over the selected events of one initial state, with the χ² of the slopes
+  and their per-event covariance.
+- *What the original null asserted.* All 16 slopes vanish, per W charge, in every frame. The argument was: no
+  single-top polarisation linear in c in gg at LO, hence nothing for one W.
+- *Derivation.* At tree level without absorptive parts, |M|² is invariant under naive T (all three-momenta
+  reversed). The linear term of a CP-odd coefficient is CP-odd, so it is also T-odd: a(Tx) = a(CPx) = −a(x) event by
+  event.
+  - The beams are symmetric and the selections act on momenta only (htj, pT(W_had) > 180 GeV), so the selected SM
+    sample is T-symmetric.
+  - **T null.** For every T-even estimator (ρ₀₀, Re ρ₊₋, Re D, Δ, Re S) the slope is exactly zero: s = 0 for gg and
+    for qq̄, each W charge, any frame and any such selection. Under T the triad's x and z axes and the fermion
+    reverse and y is kept, so φ → −φ.
+  - **The T-odd estimators (Im ρ₊₋, Im D, Im S) are not nulls in a selected sample.** In gg the spin-summed tt̄
+    kinematics carry no CP-odd linear term, but the CP-odd, T-odd tt̄ spin correlation does. Integrating over the
+    hadronic decay removes it, so without a selection on the hadronic side the leptonic W is unaffected. The W
+    filter and the htj cut weight the hadronic W, and so the hadronic top's spin: through the spin correlation the
+    leptonic top acquires a polarisation linear in c, normal to the production plane [I: the mechanism; the
+    consequence is measured below].
+    - That polarisation is T-odd. It appears in the Im parameters of the leptonic W in the lab frame.
+    - It cannot be seen in the top frame, whose triad refers to q and k only [I].
+    - The hadronic W's own parameters stay null, because nothing selects on the leptonic side.
+  - **The lepton charge.** It decides which W is leptonic, so the effect sits in the W⁻ parameters for ℓ⁻ events and
+    in the W⁺ ones for ℓ⁺ events.
+  - **gg CP null.** The gg initial state and the selection (on the hadronic W of either charge) are CP-symmetric. A
+    CP-odd a therefore gives s(f) = −s(f∘CP), and s(f + f∘CP) = 0, where f∘CP of a W⁺ parameter is η times the same
+    parameter of the W⁻. The harmonic parities under (θ, φ) → (π − θ, π − φ) give η = (+, +, −, +, −, −, −, +) for
+    the eight parameters; `test_ttspin.test_images` asserts this. That makes 8 null combinations, per frame.
+  - **pp → qq̄ is not CP-symmetric.** The quark carries the larger momentum fraction, so qq̄ has the T null only.
+  - **Answer to the question.** Per W charge in the lab frame only the T-even parameters are null. For the T-odd
+    ones, only the CP-symmetrised combination is null, and only in gg.
+- *Prediction.* The T null and the gg CP null are consistent with zero in every sample. The original 16-parameter
+  null is:
+  - consistent with zero in unfiltered samples;
+  - not consistent in filtered ones, in the T-odd parameters of the leptonic W only, mirrored between ℓ⁺ and ℓ⁻
+    events;
+  - at the same value in every sample with the same filter.
+- *Validation.*
+  - (a) The weights: MadGraph standalone on the event, its CP image and its T image.
+  - (b) The SM events: T and CP symmetry of the unweighted means.
+  - (c) The split by lepton charge.
+  - (d) Unfiltered samples, and those samples with the filter applied offline (an independent recovery).
+  - (e) Copy groups.
+  - (f) The earlier samples.
+  - (g) Look-elsewhere.
+  - Planted defects:
+    - a sign flip of a on ℓ⁺ events;
+    - a 4σ CP-even term injected into a;
+    - a T-asymmetric decay-angle sampling.
+- *Reuse.* `ttspin.kinematics`, `frameTriads`, `joint.dualFunctions`, `cpoddNull.moments`/`slopeCov`,
+  `smeftStandalone`; new `ttspin.images` (the CP and T images).
+- *Cost.* Local only: about 10 CPU-minutes, no batch.
+
+### Result [M]
+- **(a) Weights.** On 400 events of `vgBoosted_0` (342 gg, 58 qq̄), with the standalone at top width 10⁻⁶:
+  - stored a = MadGraph a within 3.4×10⁻⁸;
+  - gg: a(CPx) = a(Tx) = −a(x) within 6×10⁻¹⁰, rms a 0.084 (C_tGIm) and 0.036 (C_tWIm);
+  - qq̄: CP within 3×10⁻¹⁰; T within 5×10⁻⁶ (the Z width);
+  - the CP-even part e = (r(+1) + r(−1))/2 − 1 is invariant under both images to the same precision. The weights are
+    exact and exactly odd, and they need no correction.
+- **(c) Split.** On the boosted pilot, gg, C_tGIm, lab frame: Im S of the leptonic W is −15.1 ± 3.4 (×10⁻⁴) in ℓ⁻
+  events (W⁻) and +14.4 ± 3.4 in ℓ⁺ events (W⁺), the CP mirror (η = +1).
+  - Leptonic W, T-odd parameters: χ² 21.0/3 and 21.2/3.
+  - Leptonic W, T-even parameters: 9.8/5 and 3.4/5.
+  - Hadronic W: 3.8/8 and 7.4/8.
+  - Top frame: every split row passes (all p ≥ 0.31).
+- **(d) Filter, the decisive test.** CP-odd, T-odd part (f − f∘CP)/2 of C_tGIm, lab frame, gg; Im S combination
+  (×10⁻⁴):
+
+  | sample | no filter | pT(W_had) > 180 GeV |
+  |---|---|---|
+  | old 940k (vibegraph, WP6) | −0.64 ± 0.46 | **+7.90 ± 2.0 (3.9σ, filter offline)** |
+  | vg_checks inclusive 460k | +0.35 ± 0.7 | **+8.36 ± 2.9 (2.9σ, filter offline)** |
+  | resolved pilot chunk 0 (25k) | +7.2 ± 2.9 | — |
+  | boosted pilot (100k) | — | **+7.93 ± 1.8 (4.4σ)** |
+  | pooled | −0.19 ± 0.38 (χ² 0.8/3) | **+8.02 ± 1.21 (6.6σ; χ² 44.2/3)** |
+
+  - Three independent samples with the filter agree; the unfiltered ones are at zero.
+  - The same pattern holds for C_tWIm, smaller: pooled with the filter Im S +1.84 ± 0.50 (3.7σ); without it χ²
+    0.9/3.
+  - With the filter, qq̄ C_tWIm shows it in the top frame (CP-odd Im S combination +27.3 ± 3.3 boosted, +28.8 old,
+    +28.8 inclusive, all ≥ 4.7σ), far above the EW prediction (below). It is QCD qq̄ through the filter.
+- **The corrected nulls on the pilot** (`cpoddNull.py`):
+
+  | row | T null (/10) | gg CP null (/8) |
+  |---|---|---|
+  | C_tGIm, gg, top / lab | 5.0 / 11.6 | 5.8 / 11.3 |
+  | C_tWIm, gg, top / lab | 8.4 / 5.9 | 7.6 / 4.2 |
+  | C_tGIm, qq̄, top / lab | 7.8 / 15.3 | not a null |
+  | C_tWIm, qq̄, top / lab | 4.9 / 5.6 | not a null |
+
+  - Totals: T 26.1/40 (top) and 38.5/40 (lab); CP 13.4/16 and 15.5/16.
+  - The original failure's Re D of the W⁻ (−2.8σ) is a T-even parameter. It is part of the lab T null (p 0.31),
+    and pooled over the four samples it is −0.5σ.
+- **(b) SM events.** Every sample passes:
+  - tests: ⟨(f − f∘T)/2⟩ per lepton charge and ⟨(f − f∘CP)/2⟩, unweighted by any EFT, in gg and qq̄, both frames;
+  - samples: boosted, resolved, inclusive, old 940k, E1, E3;
+  - 72 tests: 2 below p 0.01 against 0.72 expected (P 0.16), Fisher p 0.26, KS p 0.69. The lowest is the resolved
+    chunk's gg lab ℓ⁺ row (p 0.002, Im D of the hadronic W⁻ at −3.8σ); the inclusive sample, in the same phase space
+    with 19× the events, gives −0.9σ there.
+- **(e) Copy groups.** They make up 0.61% of the records and 1.7% of the weight (largest M 27). For C_tGIm, lab, gg,
+  the χ² is:
+  - collapse on: 34.9;
+  - collapse off (copies counted as independent): 36.1;
+  - single records only: 34.8;
+  - copy groups only: 17.8/16.
+
+  Not involved.
+- **(f) The earlier 2.8σ.** It was C_tWIm, gg, top frame of the vg_checks inclusive sample (original null 33.2/16).
+  It is a different coefficient, frame and set of parameters from today's failure, so not a repeat.
+  - In the corrected nulls it is the inclusive T null of C_tWIm top, 25.0/10 (p 0.005; Re ρ₊₋ of the W⁺ −3.0σ), and
+    its CP null 19.1/8.
+  - Pooled with the old, resolved and boosted samples: T null 13.1/10 (p 0.22), CP null 13.3/8 (p 0.10).
+  - The old sample (2× the gg events, same phase space) gives 10.5/10. A real effect of the inclusive size would
+    give about 40 there.
+- **(g) Look-elsewhere.** Over the independent samples (boosted, resolved, inclusive, old, qq̄-only, EW-only; E1 and
+  E3 for the SM tests):
+  - T null: 38 tests, 1 below 0.01 (0.38 expected), Fisher p 0.47, KS p 0.64;
+  - gg CP null: 16 tests, none below 0.01, Fisher p 0.37;
+  - SM tests: 72, as in (b);
+  - original 16-parameter rows: 38 tests, 8 below 0.01, all of them the filter effect or electroweak qq̄;
+  - on top of these, the 2026-12-10 checks quoted about 40 χ² values.
+  - The test statistics of one sample are correlated across frames, so the combinations are indicative.
+- **Planted defects** (boosted pilot):
+  - a → −a on ℓ⁺ events: gg CP null C_tGIm lab 11.3 → 18.6 (p 0.017), C_tWIm lab 4.2 → 20.7, qq̄ C_tWIm top 8.8 →
+    77.6. The T null is unchanged, correctly: the flipped weight is still T-odd.
+  - A 4σ CP-even or T-even term ε(g − ⟨g⟩) injected into a: the targeted slope moves by the injected amount in
+    every row, and the χ² rises:
+    - CP null 5.8 → 32.3 and 11.3 → 38.7;
+    - T null 5.0 → 24.0 and 11.6 → 50.5;
+    - ≥ 20 in all 16 rows.
+  - The SM events reweighted by 1 + ε Im S(W⁻, lab), a T-asymmetric decay-angle sampling at 4σ: the SM test catches
+    it (5.2σ, χ² 7.3 → 33.9/6). The weighted nulls do not move (11.6 → 11.0).
+- **qq̄ C_tWIm with the EW subtraction** (`ewpred.py`). The EW prediction for this pilot takes the unfiltered
+  vg_checks samples with the filter applied offline: f_EW = 0.00622 after the filter, against 0.00554 without it.
+  - Lab frame: χ² 48.8/16 against zero, 11.9/16 (p 0.75) against the prediction.
+  - Top frame: 82.8 → 101.5/16. The QCD-through-filter effect of (d) is not electroweak. The T null (4.9/10,
+    5.6/10) is the qq̄ test.
+
+### Verdict and what it changes
+- **Wrong null.** The original null fails because the filter is applied to the hadronic W. Neither the weights nor
+  the events are at fault. The correct nulls are the T null (gg and qq̄) and the gg CP null, now in `cpoddNull.py`.
+  The weights need no correction, and the production need not wait for this.
+- **The CP-odd nulls hardly test vibegraph's decay-angle sampling** (planted defect above). The plan's sentence
+  "the production nominal tests it at no cost (4.5, CP-odd null)" is wrong. The direct tests are:
+  - the SM T/CP symmetry tests of (b) (T-odd and CP-odd defects);
+  - the single-W parameters against LO (17.1/16 and 15.0/16 on the pilot), for CP-even and T-even defects.
+- **Plan 4.5 stopping rule** (the lead's or the user's decision; proposal). At 4M the original 16-parameter gg row
+  would fail with certainty, χ² about 16 + 40 × 19. Replace it by:
+  - the T-null total over its 8 rows (gg and qq̄, 80 degrees of freedom) and the CP-null total over its 4 gg rows
+    (32) at p < 0.01;
+  - any single one of these 12 rows at p < 0.001;
+  - the SM symmetry tests at p < 0.001 per test.
+
+  False alarms come to about 5% in all. (the lead submits; `gen/submit_vg.py <card dir> <tag> --production`, outdir
 `root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261211_vpolshower-lhe/<tag>`)
 Check `eosquota -g lpcpfnano` before each sample: 96.2% used (13 TB free) on 2026-12-12. Chunk C uses seed seed0 + C.
 The pilot chunks are the first production chunks.
