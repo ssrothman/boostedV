@@ -1405,4 +1405,20 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   independent of the bound and of the same sign in gg, qg and q̄g (test: hvq's decayed amplitudes against a
   standalone on the same momenta); excess scatter of D between the six instrumented files (χ² about 19 for 5,
   test: D in 50k blocks); whether hvq's line shape without the bound is physical.
+- **Follow-ups (2026-12-12; user's questions A, B, C; 15 CPU-h more)**, same report:
+  - *Cost of removing the clip*: a higher bound does not remove it (bound 64: 2.9 ms per event, decay 86% of
+    the event time, ρ_wrong − LO unchanged at +0.00253 ± 0.00033). Weighting overshoots by rat/bound is exact but
+    leaves N_eff/N 0.09 at bound 8 (0.40 at 64). A three-channel proposal for the top virtualities (about 130
+    lines of `ttdec.f`, prototyped) cuts the clipped weight at bound 64 from 4.1% to 0.10%. The prototype found a
+    crash in `pdfcorr` (x read from the previous trial's momenta).
+  - *On-shell D*: not a decay defect. hvq's decayed real-emission amplitudes equal MG5_aMC standalone to 10⁻⁵ in
+    all seven channels; both generators close on exact LO on their own on-shell events (hvq +0.0011 ± 0.0012).
+    The difference is in which productions end up on shell (LO prediction differs by +0.0066 ± 0.0015 between
+    the samples); +0.0046 ± 0.0015 of it is not attributed to a variable. Born-type amplitudes not tested.
+  - *Is the unclipped output physical*: technically consistent (momentum 10⁻⁹, weights, cross section), but the
+    weight the clip removes is mostly a radiation-in-decay population (4.9% of events unclipped, 0.69% clipped,
+    0.09% MadSpin) that the method excludes by construction (hep-ph/0702198) and that Pythia's decay shower
+    would double count [inference; the Pythia test was not run]. So neither the clipped nor the unclipped output
+    is right there; the fix is the Born projection of that paper.
+  - Pending: ρ_wrong, D and kinematics of the prototype's output against LO (condor cluster 31350506).
 

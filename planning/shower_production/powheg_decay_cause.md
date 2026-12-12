@@ -8,8 +8,9 @@ that would settle it. Scratch: `/uscms_data/d3/srothman/vpolgen/scratch_claude/p
 
 Contents: Verdict · Method card · Evidence (1 the algorithm, with the literature on the bound; 2 where the bound
 fails; 3 the offsets follow the clipped events; 4 the decisive rebuild test; 5 other candidates; 6 effect on CMS
-observables, with the literature cite-check) · Deviations from the card · Batch use · Reproduction · Draft report to
-the Powheg authors (not sent)
+observables, with the literature cite-check) · Follow-up A, B, C (method cards; answers in brief; B the on-shell spin
+correlation; A the cost of removing the clip and the options; C whether the unclipped output is physical) · Deviations
+from the card · Batch use · Reproduction · Draft report to the Powheg authors (not sent)
 
 ## Verdict
 
@@ -30,25 +31,29 @@ the Powheg authors (not sent)
 - The same machinery detects a planted defect (bound 2: +0.0095, 11.9σ) and removes it again. The instrumented build
   reproduces the CMS binary.
 
-**What remains.**
-1. The tt̄ spin correlation on shell (both t and both W within 3 GeV) is weaker than MadSpin's by +0.0067 ± 0.0015
-   (CMS records) and +0.0096 ± 0.0022 (no bound). It is independent of the bound, of the same sign in gg, qg and q̄g,
-   and the single-W decays are exact there. It is not explained. Up to about half could be MadSpin's own on-shell
-   offset seen in an earlier closure (−0.0038 ± 0.0023) [I]. Decisive test: hvq's decayed amplitudes against an
-   independent tree-level ME (MG5_aMC standalone) on the same momenta.
-2. Off shell, the clip and hvq's line shape (more far off-shell tops than MadSpin's Breit–Wigner cut allows) both
-   dilute D. The inclusive own-decay D is 4.7 % weaker than MadSpin's. That compares with the ±0.011 uncertainty of
+**What remains** (updated by the follow-up; details there).
+1. The tt̄ spin correlation on shell (both t and both W within 3 GeV) is weaker than MadSpin's by +0.0067 ± 0.0015.
+   *Follow-up B*: neither decay is at fault.
+   - hvq's decayed amplitudes equal MG5_aMC's to 1e-5.
+   - Both samples reproduce exact LO on their own on-shell events.
+   - The difference is in which productions end up on shell: +0.0066 ± 0.0015 in the exact-LO prediction. A third of
+     it is hvq moving near-threshold and low-pT(tt̄) productions off shell. +0.0046 ± 0.0015 is not localised.
+2. Off shell, the clip and hvq's line shape both dilute D: hvq has more far off-shell tops than MadSpin's Breit–Wigner
+   cut allows. The inclusive own-decay D is 4.7 % weaker than MadSpin's. That compares with the ±0.011 uncertainty of
    the CMS measurement, whose Table 3 shows the same ordering (POWHEG −0.226, MG5_aMC −0.233, NLO −0.243).
+   - *Follow-up C*: without the clip, the low-mass tail is 3.3× a Breit–Wigner. It is dominated by a
+     radiation-in-decay population (4.9 % of events) that the method does not intend and Pythia double counts. So the
+     unclipped line shape is not physical either.
 3. Six instrumented bound-8 files scatter in D by more than their errors (section 4; their mean agrees with the CMS
-   binary).
+   binary). *Follow-up B*: there is no correlation within a file, and 20 new files do not scatter [I: a fluctuation].
 
 For CMS hard-process quantities, the clip shifts:
 - the W wrong-helicity fraction by +0.0024 (F_R 0.0017 → 0.004; a third of the measured F_R uncertainty);
 - the tt̄ line shape near threshold (m_tt̄ < 340 GeV: 0.54 % at bound 8, 0.83 % at 64, 1.5 % without bound);
 - lepton and top kinematics by less than 0.4 %.
 
-Whether the line shape without the bound is right is itself open: the radiation-in-decay region overlaps with
-Pythia's decay shower [I].
+The line shape without the bound is not right (follow-up C). A fix therefore has to treat the decay radiation, not only
+the bound (follow-up A, and the draft report).
 
 ## Method card
 
@@ -295,6 +300,354 @@ generation in both directions (8 → 64, 64 → 8). The Z factor matters little 
   (MadSpin's Breit–Wigner cut). Apart from the line shape, which unfolded m_tt̄ near threshold would see, these are
   far below the usual modelling uncertainties [I].
 
+## Follow-up (user's questions A, B, C)
+
+### Method cards (written before the measurements)
+
+**B1: is hvq's decayed matrix element exact?**
+- *Definition*: R = res · 4(p₁·p₂) / |M_MG|². Here res is the value hvq's decayed amplitude (`uub_ttb`, `gg_ttb`,
+  `uub_ttbg`, `gg_ttbg`, `ug_ttbu` after `momstdform`) returns inside its hit-and-miss loop (dumped with the exact
+  momenta, `ttdec.f` instrumented, every trial). |M_MG|² is MG5_aMC 3.6.4 standalone for the same physical process with
+  the same decay chain, on the same momenta. MG has hvq's masses and widths: MT 172.5, WT 1.311, MB 5.06, WW 2.085,
+  G_F solved for MW = 80.4. W decay products are relabelled to e⁺ν / e⁻ν̄ by isospin; that is exact for massless
+  fermions, up to a colour constant.
+- *Prediction*: R is one constant per multiplicity, because hvq fixes g_s at initialisation. The spread across
+  trials of the same production, and across productions, should be at rounding level. This must hold separately for
+  each channel and initial-state order (gg, qq̄, q̄q, gq, qg, gq̄, q̄g).
+- *Validation*: planted defects in the comparison, which R must then show as a large spread: b ↔ b̄ swapped, and e⁺ ↔ ν
+  swapped (which flips the V−A angular structure).
+- *Cost*: local, minutes.
+
+**B2: which sample's spin correlation matches exact LO on its own productions?**
+- *Definition*: for each on-shell event (both t and W within 3 GeV), the exact LO expectation
+  D_LO(P) = −3 E[cos φ | P, virtualities] from N = 16 resampled decay configurations with flat angles, weighted by
+  |M_MG|². The analysers, frames and selection are those of `pwana.py`. Then D_pred(sample) = mean over events,
+  compared with D_meas(sample).
+- *Samples*: hvq own decays (`nom_0.lhe.gz`, CMS binary, 500k events) and Powheg + MadSpin with LHE kept (new,
+  400k events).
+- *Prediction*: if B1 holds, D_meas(hvq) = D_pred(hvq), since on shell there is no clip. The sample whose
+  D_meas − D_pred ≠ 0 carries the residual. D_pred(hvq) and D_pred(MadSpin) should agree if the productions are
+  equivalent.
+- *Validation*: D_pred with a planted defect, the decay ME without spin correlations (a weight independent of the
+  angles), must give D_pred = 0 and so fail against D_meas. The MC precision on D_pred is checked with N = 16 against
+  N = 64 on a subsample.
+- Also checked:
+  - D on Born-like events (pT(tt̄) < 10 GeV) and by channel;
+  - D with helicity axes defined in the tt̄ frame against the lab, for events with recoil;
+  - D in 50k blocks of the six scattering files.
+- *Cost*: about 1.6M ME evaluations per sample, local or a few condor jobs; MadSpin about 2 CPU-h.
+
+**A: cost of removing the clip, and the cheapest exact fix.**
+- *Definition*: CPU per event for the same 10k productions, undecayed and decayed at bounds 2, 8, 64 and 512 (the
+  same seed). Also the mean number of trials, and the residual clip bias in ρ_wrong − LO and D against the bound
+  (H64 emulation).
+- *Prediction*: per-trial cost ≈ constant; decay CPU ∝ bound; bias decreasing slowly, given the heavy tail.
+- Options:
+  1. keep the bound and weight overshooting events by rat/bound (exact; the weights are positive), reporting the weight
+     distribution and N_eff;
+  2. a proposal that samples m(bWg) with a Breit–Wigner (multi-channel);
+  3. a kinematics-dependent bound.
+- *Validation*: option 1 is checked against the emulated no-bound result on the same events; option 2 by the tail of
+  rat under the new proposal.
+
+**C: is the unclipped output physical?**
+- *Definition*:
+  - momentum conservation per event;
+  - weights, and that the cross section is unchanged (it is the production's by construction);
+  - m_t, m_W line shapes against the Breit–Wigner, against MadSpin and against LO 2→6;
+  - the share of m_tt̄ < 340 GeV;
+  - the radiation-in-decay population and its overlap with Pythia's decay shower (from hvq's design and the two
+    papers);
+  - ρ, D and kinematics against LO where they should agree.
+- *Prediction*: helicities exact (shown); the line shape is not physical far off shell. The decay ME is tree level
+  with fixed widths and no gluon emission from the b, so the radiation-in-decay peak is only half the decay radiation,
+  which the shower adds again.
+
+### Answers in brief
+
+- **B (on-shell D still weaker): not a decay defect, in either generator.**
+  - hvq's decayed matrix elements equal MG5_aMC's to 1e-5, in every channel [M].
+  - On their own events, both hvq and MadSpin reproduce the exact-LO spin correlation on shell:
+    D_meas − D_pred = +0.0011 ± 0.0012 for hvq and +0.0005 ± 0.0046 for MadSpin [M].
+  - The residual sits entirely in which productions populate the on-shell sample: D_pred(hvq) − D_pred(MadSpin)
+    = +0.0066 ± 0.0015 [M].
+  - About a third of it is hvq moving near-threshold and low-pT(tt̄) productions off shell [M]. The rest,
+    +0.0046 ± 0.0015, is not localised in any production variable tested (open).
+  - Which treatment is consistent: MadSpin's production-independent line shape [I, L hep-ph/0702198].
+- **A (cost of removing the clip): the clip cannot be removed by raising the bound, but a small change of the
+  virtuality proposal removes 98 % of it at the cost of bound 64.**
+  - The decay step is 47 % of hvq's own event time at bound 8, and the time grows linearly with the bound
+    (42 µs per trial) [M].
+  - Weighting the overshoots, option (i), is exact but costs 91 % of the effective sample at bound 8 [M].
+  - A three-channel proposal for the top virtualities, option (ii), is prototyped in about 90 lines of `ttdec.f`. At
+    bound 64 it clips 1e-3 of the weight instead of 4 %, for 2.5 ms per event [M].
+  - The prototype also exposed a crash in `pdfcorr` [M].
+- **C (is the unclipped output physical?): technically yes, physically no.**
+  - Technically sound [M]: momenta conserved to 1e-9, weights ±337.047, the cross section unchanged, helicities
+    exact.
+  - Physically wrong [M, I]: the unclipped line shape has 4.6 % of tops more than 15 GeV below the pole, 3.3× a
+    Breit–Wigner.
+  - It is dominated by a radiation-in-decay population of 4.9 % of events, against 0.7 % with the clip and 0.09 % in
+    MadSpin.
+  - That population is decay radiation which the method does not include (hep-ph/0702198, footnote 4). Pythia adds
+    it again [L, I].
+  - Removing the clip therefore fixes the angles but exposes a line-shape artefact. The fix must also project
+    soft/collinear real events, or keep the decay radiation out of the decay matrix element.
+
+### B. Why the on-shell spin correlation stays weaker [M]
+
+**B1, the matrix element.**
+- *Setup.* Every trial of hvq's hit-and-miss loop was dumped from a 5k-event run: 48k evaluations, the momenta as
+  passed to the amplitude, and res (`S/scripts/patch_dump.py`). MG5_aMC 3.6.4 standalone in the LCG_109 view
+  (`S/mg/gen.mg5`, `S/mg/param_card_hvq.dat`) evaluated the same momenta for the ten subprocesses
+  (`S/scripts/mecheck.py`, `mecheck_all.sh`; `S/ana/mecheck.txt`).
+- *Result.* R = res · 4p₁·p₂ / |M_MG|² = 8.2576e7 in all seven real-emission channels: gg, qq̄, q̄q, gq, qg, gq̄
+  and q̄g, with 1–4k evaluations each.
+  - The rms of R/median − 1 is 4.6e-6 and its maximum 9.3e-6.
+  - Within one production, R varies by at most 1.8e-5.
+  - So hvq's tt̄j decayed amplitudes, crossings and momentum mapping are exact, up to a constant coupling
+    normalisation.
+  - Born-type events (nup = 4) are 1e-4 of the events; none was in the dump, so `uub_ttb`/`gg_ttb` are not tested
+    here.
+- *Planted defects.* Both make R spread by orders of magnitude:
+  - b ↔ b̄ swapped: rms 6e2, maximum 1.8e4;
+  - e⁺ ↔ ν swapped: rms 37, maximum 1.6e3.
+
+**B2, exact LO on each sample's own events** (`S/scripts/dlo.py`, `job_dlo.sh`, `dlocomb.py`, `prodcomp.py`).
+- *Method.* For every on-shell event, the production (incoming partons, extra parton, t, t̄) and the four
+  virtualities are kept. 16 decay configurations are drawn with flat angles and weighted by the MG matrix element,
+  which gives E_LO[cos φ | event]. cos φ is defined as in `pwana.perEvent`.
+- *Samples.*
+  - hvq own decays: 20 × 250k new bound-8 events (2.32M on shell), and `nom_0` of the CMS records (233k);
+  - Powheg + MadSpin: 3 × 100k with the LHE kept (147k on shell). The fourth job hung and was removed.
+- *Estimator bias, found and corrected.* The self-normalised estimate with N = 16 is pulled towards the flat mean by
+  O(1/N):
+  - the same 8000 events give D_pred −0.2023 (N = 4), −0.2882 (16) and −0.3020 (64), extrapolating to −0.3066;
+  - the jackknife at N = 16 gives −0.3104;
+  - the correction is taken per channel from jackknife runs on 15k-event subsamples of each sample: +0.022 in gg
+    (identical in both samples to 0.001), with a ±0.003 systematic on the absolute closure.
+  - It cancels in every comparison between samples.
+
+| on-shell events | n | D_meas | D_pred | D_meas − D_pred |
+|---|---|---|---|---|
+| hvq, bound 8 (20 files) | 2 316 855 | −0.2297 | −0.2307 | **+0.0011 ± 0.0012** |
+| hvq, CMS binary (`nom_0`) | 231 646 | −0.2315 | −0.2306 | −0.0009 ± 0.0037 |
+| Powheg + MadSpin | 146 482 | −0.2369 | −0.2373 | +0.0005 ± 0.0046 |
+| planted defect: e⁺ ↔ ν in the ME (hvq, gg subset) | 60 000 | −0.3117 | −0.0330 | −0.279 (38σ) |
+| planted defect: no spin correlation (same events) | 60 000 | −0.3117 | −0.0002 | −0.312 (43σ) |
+
+- *Closure.* Both generators decay their on-shell events exactly as LO predicts, in every channel and every pT(tt̄)
+  bin (hvq: −0.0056 ± 0.0039 below 10 GeV, 0.0000, +0.0009 and +0.0038 ± 0.0020 above 60 GeV). The 20 hvq files
+  scatter normally (χ² 8.9 for 19 dof).
+- *The productions differ.* On the same events, D_pred(hvq) − D_pred(MadSpin) = **+0.0066 ± 0.0015** (gg
+  +0.0091 ± 0.0017). D_meas differs by +0.0072 ± 0.0046, which is the earlier residual +0.0067 ± 0.0015.
+- *Where.* hvq's on-shell sample is short of near-threshold and low-pT(tt̄) events [M]:
+  - m_tt̄ 350–380 GeV: 11.03 % against 11.50 %, −0.0047 ± 0.0009;
+  - pT(tt̄) 10–30 GeV: −0.0053 ± 0.0012;
+  - these productions have the most strongly correlated spins (D_pred −0.46 at 350–380 GeV).
+  - Reweighting MadSpin to hvq in channel × m_tt̄ × pT(tt̄) × the extra-parton energy reduces the difference to
+    **+0.0046 ± 0.0015**.
+  - The rest is spread at +0.003 to +0.008 over every bin of m_tt̄, pT(tt̄), |y_tt̄|, cos θ*, and the top–gluon
+    invariant t·k/m_t. It is open.
+- *Alternatives excluded:*
+  - the parameter cards: m_b 4.7 against 5.06 and Γ_t 1.32 against 1.311 change D_pred by less than 1e-4 on 8000
+    events;
+  - the virtualities inside the window: D_pred is flat within ±0.002 in m_t and m_W;
+  - the frame for events with recoil: the same definition is applied to D_meas and D_pred, and the closure holds in
+    every pT(tt̄) bin.
+- *Mechanism [I].*
+  - In hvq every production keeps its weight. The 2→7 matrix element then decides, production by production, how
+    much of it goes on or off shell, including the radiation-in-decay region (section C). Productions with a soft
+    gluon or near threshold lose on-shell weight.
+  - MadSpin's line shape is the same for every production.
+  - hep-ph/0702198 (section 3 and footnote 4) projects soft/collinear real events onto Born kinematics for the decay,
+    and leaves decay radiation to the shower. On that reading MadSpin's treatment is the consistent one for on-shell
+    observables.
+  - Test that would settle the open +0.0046: per-production on-shell probabilities from hvq's own trials (the dump
+    machinery), used to reweight MadSpin's on-shell events; or the same comparison with a build that projects
+    soft/collinear events.
+- *Scatter of the six bound-8 files* (`dblocks.py`, `S/ana/dblocks_l8x.txt`). In 50k-event blocks within each file,
+  χ² is 62.7 for 54 dof, so there is no correlation inside a file. Between files the χ² of 20.4 for 5 dof remains.
+  The 20 new bound-8 files do not scatter (χ² 9.3 for 15 dof, on-shell D). [I] A fluctuation, after four sets
+  examined.
+
+### A. Removing the clip: cost and options [M unless marked]
+
+**Cost of the decay step.** The same 10k productions (seed 32001), with the CMS card, on the login node
+(`timing.sh`, `S/ana/timing.txt`):
+
+| | undecayed | bound 2 | bound 8 (hvq) | bound 64 | bound 512 |
+|---|---|---|---|---|---|
+| CPU per event | 0.40 ms | 0.54 ms | 0.76 ms | 2.93 ms | 20.1 ms |
+| trials per event | – | 1.99 | 7.57 | 60.1 | 473 |
+| decay share of hvq's time | – | 26 % | 47 % | 86 % | 98 % |
+| clipped weight | – | – | 7.6 % | 4.1 % | ≈ 2 % (2.5 % at 256, 1.4 % at 640) |
+
+- One trial costs 42 µs (two decayed amplitudes and the kinematics), plus 0.06 ms per event. So the decay time is
+  bound × 42 µs / ⟨min(rat, bound)⟩.
+- For scale [I]: Pythia's shower and hadronisation of a tt̄ event take tens of ms, and CMS GEN-SIM seconds. Even
+  bound 512 adds less than 1 % to a full CMS event.
+- **Raising the bound does not remove the bias.** ρ_wrong − LO is +0.00244 at 8 and +0.00253 ± 0.00033 at 64. The
+  clipped weight falls slowly (heavy tail), and the weight it gives back lands far off shell, where the clip acts
+  most (section 4). Without any bound it is +0.00026 ± 0.00045.
+
+**Option (i): keep the bound, weight each overshoot by rat/bound** (`optw.py`, `S/ana/optw.txt`; 2M events at each
+bound).
+
+| bound | events weighted | weight q99.9 / q99.99 / max | N_eff/N | ⟨w⟩ |
+|---|---|---|---|---|
+| 8 | 1.28 % | 15 / 111 / 1897 | 0.092 | 1.079 |
+| 64 | 1.27 % | 11 / 50 / 525 | 0.40 | 1.046 |
+
+- *Exactness.* The decay angles at fixed production become exact. But each production's weight becomes Z_∞/Z_b
+  (⟨w⟩ 1.079): the cross section grows by 8 % and is shifted towards the radiation-in-decay productions (section C).
+  hvq's own normalisation, one event per production, needs the factor Z_b/Z_∞ in addition, which only extra trials
+  can estimate (they change N_eff little: 0.093 at bound 8).
+- *For an unweighted workflow.* Keeping the weights costs 11× (bound 8) or 2.5× (bound 64) the events for the same
+  statistical power, and N_eff/N falls further as samples grow, since the largest weight grows with N. Unweighting
+  again needs a maximum weight of about 1900 × 8, which is the same as raising the bound to 15 000.
+- *Lines.* 265–271: accept every overshoot and multiply `xwgtup` by rat/boundnorm. That is three lines, but the
+  production normalisation must then be handled.
+- *Validation.* This reweighting is the emulation of section 4, validated there in both directions (8 → 64, 64 → 8)
+  and on the planted defect.
+
+**Option (ii): a flatter proposal for the top virtualities** (prototype `S/scripts/patch_mix2.py` → `ttdec_mc2.f`,
+build `S/build/mix2`).
+- *Estimate first* (`mcprop.py` on every trial of 30k events, 233k trials; `S/ana/mcprop.txt`). rat is
+  re-expressed for a mixture proposal q per top: rat × BW₁/q.
+
+  | proposal per top | rat q99.99 | max rat | clipped weight at 8 / 32 / 64 |
+  |---|---|---|---|
+  | BW in m_bW² (hvq) | 155 | 4633 | 13 % / 8.6 % / 6.1 % |
+  | 0.9 BW + 0.1 BW in (p_bW + k)² | 47 | 239 | 3.3 % / 1.4 % / 0.7 % |
+  | 0.8 BW + 0.1 BW in (p_bW + k)² + 0.1 flat in m_bW² | 17 | 32 | 0.4 % / 0 / 0 |
+
+  (Clipped weight here counts each production once and weights by ⟨rat⟩; it is 13 % against 7.6 % with section 2's
+  definition, so only the comparison between rows matters.) The second channel removes the second resonance, and the
+  flat one the far off-shell tops.
+- *Prototype.*
+  - Channel 2 is a Breit–Wigner in s₂ = (p_bW + k)² for an extra gluon k, solved for m_bW² with hvq's own reshuffle.
+    That reshuffle keeps the top's tt̄-frame 3-momentum and the gluon's CM momentum. The closed form
+    s₂ = v + 2E_k′(√(v + K²) − K cos θ) was checked to 1e-9 on dumped trials (`s2check.py`).
+  - A top in channel 2 has its partner drawn from channels 1 or 3. rat is multiplied by BW₁(v₊)BW₁(v₋)/q(v₊, v₋),
+    with q the exact mixture density of the pair.
+  - A first version that centred channel 2 at zero width, ignoring the reshuffle, missed the resonance: 99 violations
+    per 10k events at bound 64, against 14 for the exact version.
+
+  | run (local, CMS card) | trials / event | CPU / event | violations / event | clipped weight | largest rat |
+  |---|---|---|---|---|---|
+  | hvq, bound 8 | 7.8 | 0.76 ms | 1.35 % | 6.9 % | 1426 |
+  | hvq, bound 64 | 60 | 2.9 ms | 1.27 % | 4.1 % | 1.3e4 |
+  | prototype 0.8/0.1/0.1, bound 64, 30k events | 51.6 | 2.5 ms | 0.11 % | **0.10 %** | 426 |
+  | prototype, bound 32, 10k events (before the `pdfcorr` change) | 26.4 | 1.5 ms | 0.27 % | 0.39 % | 383 |
+
+  - At the cost of bound 64 the clip falls from 4.1 % to 0.1 % of the weight.
+  - *Planted defect* (`tdecmixnof 1`, the factor BW₁/q left out): a top more than 15 GeV off shell in 49 % of
+    events instead of 11 %. The factor is what makes the line shape right.
+  - *Lines touched.* The call of `twvirts` (143) with the gluon direction; `twvirts` 575–628 (channel choice, the
+    Newton solve, the density); one line after 264 (rat × factor); the bound (29, read from the card); and three new
+    functions. About 130 lines in all.
+- **Crash found by the prototype** [M, D]. `pdfcorr` (497–561) takes x from `pup`, which holds the previous trial's
+  rescaled momenta (181–185), not the production's.
+  - With large virtualities x exceeds 1, and LHAPDF aborts ("Unphysical x given: 1.01034", job mx64_3, reproduced
+    locally at event 24 806 of seed 37004).
+  - A guard on x ≥ 1 alone turns this into an endless loop, because `pup` is not reset inside `twvirts`.
+  - The prototype takes x from the production (stored before the loop). That changes the line shape slightly: at
+    bound 64, a top > 15 GeV off shell in 7.7 ± 0.2 % against 8.4 ± 0.3 % (20k and 10k events).
+  - The unmodified hvq has the same path to the abort, made rare by the Breit–Wigner proposal [I].
+- **Option (iii): a kinematics-dependent bound** [I]. A bound that varies with the trial point is a change of
+  proposal in disguise: accepting with rat/B(x) samples rat · q/B. To stay exact, q must be multiplied by B, which is
+  option (ii). A per-production maximum from a pre-scan, as MadSpin does, misses the second resonance: it is Γ_t
+  wide and hit in 0.35 % of trials. Not recommended.
+- **Recommended** (given C): option (ii)'s flat channel for the far off-shell tops, plus the `pdfcorr` fix. For the
+  second resonance, prefer removing the decay radiation from the decay matrix element over sampling it: either
+  hep-ph/0702198's projection of soft/collinear real events, or the production amplitude for the gluon. Section C
+  shows that the unclipped second resonance is not physical.
+
+### C. Is the patched (unclipped) output physical?
+
+**What "the hvq line shape" meant.**
+- hvq chooses the top and W masses itself: a Breit–Wigner proposal, corrected in the same hit-and-miss by the exact
+  2→6(7) matrix element.
+- MadSpin uses a Breit–Wigner cut at 15 widths and never produces a top far off shell.
+- The earlier note said two things:
+  - hvq has many more far off-shell tops (a top > 15 GeV off in 6 % of events at bound 8, 12 % without the bound,
+    2 % in MadSpin), and D is diluted there, so part of the inclusive D difference is this line shape and not the
+    angles;
+  - whether hvq's off-shell tail, and especially its unclipped version, is physical was open.
+- The answer below: it is not.
+
+**Tests.** `lhecheck.py` (`S/ana/lhecheck.txt`) on four samples:
+- the prototype (0.8/0.1/0.1, bound 64, `pdfcorr` fixed; 30k events, local);
+- hvq at bound 512 (10k);
+- the CMS records at bound 8 (100k of `nom_0`);
+- MadSpin (100k).
+
+Plus the prototype production `mx64` (2 × 100k on condor) for ρ, D and kinematics.
+
+| | prototype, bound 64 | hvq, bound 512 | hvq, bound 8 (CMS) | MadSpin | Breit–Wigner (Γ 1.311) |
+|---|---|---|---|---|---|
+| max. momentum non-conservation (event; decay chain) | 6e-10; 9e-10 | 6e-10; 8e-10 | 7e-10; 9e-10 | 6e-12; 9e-12 | |
+| E < \|p\|, stored mass ≠ √(E² − p²) | 0; < 4.3e-5 | 0; < 4.3e-5 | 0; < 4.3e-5 | 0; < 4.4e-6 | |
+| \|weight\|, negative fraction | 337.047, 0.41 % | 337.047, 0.42 % | 337.047, 0.43 % | 170.72, 0.39 % | |
+| XSECUP | 334.3 pb | 334.3 pb | 334.3 pb | (MadSpin's BR) | |
+| per top: \|m_t − 172.5\| < 1 / 3 / 15 GeV | 0.610 / 0.833 / 0.944 | 0.618 / 0.842 / 0.952 | 0.625 / 0.856 / 0.969 | 0.609 / 0.866 / 0.990 | 0.631 / 0.863 / 0.972 |
+| per top: > 15 GeV below / above the pole | 4.6 % / 1.0 % | 3.8 % / 1.0 % | 2.1 % / 0.9 % | 0.35 % / 0.69 % | 1.4 % / 1.4 % |
+| events: a top > 15 GeV off | 11.0 ± 0.2 % | 9.5 ± 0.3 % | 6.1 % | 2.1 % | |
+| events: m_tt̄ < 340 GeV | 1.12 ± 0.06 % | 0.95 ± 0.10 % | 0.53 % | 0.01 % | |
+| events: radiation in decay (a top > 5 GeV off, m(bW + gluon) within 3 GeV of the pole) | **4.9 ± 0.1 %** | 3.7 ± 0.2 % | 0.69 % | 0.09 % | |
+
+**Verdicts.**
+1. **Momentum conservation, positivity, weights** [M]: correct. Every sample conserves momentum to 1e-9, also in
+   the decay chains, and has no E < |p|. The stored masses agree with the momenta to the LHE precision. Weights keep
+   hvq's single magnitude, and the negative fraction is unchanged. Nothing to do.
+2. **Total cross section** [D, M]: unchanged. `ttdecay` never rejects a production (section 1), so σ and every
+   production weight are hvq's. XSECUP is 334.3 pb in all hvq samples, and ⟨w⟩ is 334.28 against 334.14 (30k
+   against 100k events). This holds for the prototype and for option (ii) in general. Option (i) without the Z
+   factor would change it by +8 %.
+3. **Is the unclipped tail what the matrix element gives?** Yes, with one caveat.
+   - The prototype samples hvq's own density almost without clip. Its far off-shell share, 11.0 ± 0.2 %, continues
+     the trend of the bound: 6.1 % at 8, 8.1 % at 64, 9.5 % at 512.
+   - The emulation of no bound gave 11.9 %. Part of the gap is the `pdfcorr` change, which lowers the share at bound
+     64 by 0.7 ± 0.3 % (section A); the rest is not resolved [I].
+4. **Line shape: not physical** [M, I].
+   - Below the pole the unclipped tail is 3.3× a Breit–Wigner: 4.6 % of tops more than 15 GeV low, against 1.4 %;
+     above the pole it is 1.0 % against 1.4 %.
+   - The excess is the radiation-in-decay population: 4.9 % of events. There a top's b W is off shell and b W plus
+     the extra gluon is on shell, i.e. a top that radiated the gluon in its decay. It is 0.7 % with hvq's clip and
+     0.09 % in MadSpin.
+   - The m_tt̄ < 340 GeV share (1.1 %, against 0.5 % with the clip and 0.01 % in MadSpin) comes from the same
+     low-mass tops.
+   - Why it is not physical:
+     - the population is decay radiation, which the method does not include. hep-ph/0702198 includes production
+       angular correlations only, and states that "radiation from the decay products is not included here"
+       (footnote 4, section 3) [L].
+     - hvq feeds the production gluon of each real event through the full tt̄g decayed matrix element, without the
+       projection of soft/collinear events onto Born kinematics that the paper prescribes [D, section 1].
+     - The gluon's rate is then set by the production weight of the tt̄g event, not by a decay emission
+       probability. Its matrix element has the top-line emission only, not the b-quark emission: the gluon W(9)
+       attaches to the top lines W(11), W(13) and to gluons, never to the b spinors W(5), W(8) (`ttdec.f:3563–3600`)
+       [D]. So it is not the gauge-invariant soft decay radiation [I].
+   - Which tail is right far off shell is not known from these samples:
+     - LO 2→6 in MG5_aMC's decay-chain syntax has the same Breit–Wigner cut as MadSpin [D], so it cannot judge the
+       tails;
+     - only a full WbWb calculation (non-resonant diagrams, e.g. bb4l) could. Not run [I].
+5. **Double counting with Pythia** [L, I].
+   - The radiation-in-decay gluon is written as a production parton (mothers 1, 2). Its top carries the low m_bW.
+   - Pythia showers every top and W decay from half the resonance mass, and no setting changes that (Pythia
+     `TimelikeShowers.xml`, quoted in `answers_pythia.md` section 8).
+   - So in these events Pythia adds decay radiation to a top whose decay radiation is already in the event. Its
+     POWHEG veto acts on production emissions only.
+   - At 4.9 % of events unclipped (0.7 % as hvq runs now) this is a double counting of hard decay radiation. It
+     moves m(b-jet + W) low and adds jets.
+   - A Pythia test (the decay-shower emission spectrum in these events against on-shell events) was not run, for
+     lack of batch budget.
+6. **ρ_wrong, D and lepton/top kinematics against LO**: not yet measured on the prototype. The `mx64` production
+   (cluster 31350506, 2 × 100k, bound 64, mix 0.1/0.1) was still running at hand-back. `S/scripts/post_mx.sh`
+   compares it with the unbounded emulation of H64 (`h64_einf.npz`), the CMS records and MadSpin. Prediction: ρ_wrong − LO
+   ≈ 0 as in the unbounded emulation (+0.0003 ± 0.0005). For the clipped events, the angles are now exact; the line
+   shape has the problem of item 4.
+
 ## Deviations from the card
 
 - **B_h** was 64, not a bound with clipped weight below 1e-4. The rat tail makes the latter impossible: 1.4 % is still
@@ -311,6 +664,17 @@ generation in both directions (8 → 64, 64 → 8). The Z factor matters little 
   - categories by pT(tt̄) and initial-state channel;
   - the normalisation check (`znorm.py`);
   - two more bound-8 samples to resolve the L8 surprise (section 4).
+- **Follow-up, against its cards:**
+  - B1 tested the real-emission amplitudes only: no Born-type event in the dump.
+  - B2 used 300k MadSpin events, not 400k. One job hung after 1.6 h and was removed; six more were removed for the
+    budget (below).
+  - The N = 16 estimator turned out to be biased by O(1/N). A jackknife correction was added, checked against
+    N = 4, 16 and 64.
+  - B's added production comparison (`prodcomp.py`) and the virtuality and card checks were not in the card.
+  - A's prototype production is 200k events instead of the planned 1M, for the budget.
+  - C's comparison with LO 2→6 is by construction only (MG's decay chain has MadSpin's cut). C's Pythia test was not
+    run.
+  - The prototype needed a `pdfcorr` fix, which changes the algorithm slightly (section A).
 
 ## Batch use
 
@@ -319,11 +683,22 @@ LPC condor, coffea container + LCG_109 view, node cmswn2269 excluded; all jobs r
 | cluster | jobs | content | wall |
 |---|---|---|---|
 | 86808263 | 1 | pilot, bound 64, 50k, inspected (bound in log, 60 trials per event, 11.5 ms per event, sums) | 0.18 h |
-| 86808264 | 1 | duplicate of the pilot, removed at start | – |
+| 86808264 | 1 | duplicate of the pilot, removed | 0.15 h |
 | 86808313 | 11 | H64 8 × 250k, L8 2 × 500k, P2 400k; memory peak 714 MB of 1500, disk 1.2 GB of 3 | 7.35 h |
 | 86808810 | 4 | bound-8 checks: 2 × 500k without extra trials, 2 × 500k with | 1.88 h |
 
-Total 9.4 CPU-hours of the 12 budgeted (17 jobs, wall median 34 min, maximum 54 min). Outputs: `S/out/*.tgz` (unpacked in `S/out/x/`), analysis in `S/ana/`.
+| *follow-up* | | | |
+| 86809071 | 4 | Powheg + MadSpin with the LHE kept, 4 × 100k; one job hung and was removed | 2.86 h |
+| 86809397, 86809398 | 2 | hvq generation pilots | 0.04 h |
+| 86809399, 86809400 | 6 + 24 | **duplicate submissions, removed** (my mistake: `\| tail -1` hid the submit output) | 4.45 h |
+| 86809401 | 6 | MadSpin extension, removed for the budget | 0.86 h |
+| 86809402 | 24 | 20 × 250k hvq bound 8 (B2), D_LO jobs on `nom_0` and MadSpin | 5.29 h |
+| 86809442 | 4 | prototype, first binary; removed after the `pdfcorr` crash of mx64_3 | 0.99 h |
+| 31350506 | 2 | prototype, fixed binary, 2 × 100k, bound 64 (running at hand-back) | ≈ 0.5–1 h |
+
+Total from the condor log (`batchuse.py`): 9.6 h for the first part (12 budgeted), 14.5 h for the follow-up so far
+(15 budgeted) plus 31350506, so about 15–15.5 h, a slight overrun. 5.3 h of the follow-up were wasted on duplicates and
+removed jobs. Outputs: `S/out/*.tgz` (unpacked in `S/out/x/`), analysis in `S/ana/`.
 Local work on the login node: builds (minutes), test runs of up to 20k events, and the analysis of the records
 (minutes each).
 
@@ -349,6 +724,25 @@ All in `S/scripts/` (each script's docstring or header names its inputs, environ
    by kinematics), `znorm.py` (normalisation per production), `dscatter.py` (D per file), `chanfrac.py`, `wcheck.py`.
    Results are in `S/ana/` (`rep_*.txt`, `obs_*.txt`, `instr_*.txt`, `violations_l8.txt`, `znorm_l8.txt`,
    `dscatter_l8x.txt`).
+5. Follow-up B:
+   - MG5_aMC standalone: `S/mg/gen.mg5`, `run_gen.sh`, `run_make.sh` (LCG view), and the cards
+     `param_card_hvq.dat` and `param_card_ms.dat`. The f2py modules are in `S/mg/mgsa/` and must run from its
+     `Cards/`.
+   - B1: `patch_dump.py` (every trial into `fort.77`), `run_dumpall.sh`, `mecheck.py`, `mecheck_all.sh` →
+     `mecheck.txt`.
+   - B2:
+     - `lhe2npz.py` (on-shell events to arrays);
+     - `dlo.py` with `dlo_local.sh` and `job_dlo.sh` (`S/condor/dlo.jdl`);
+     - `dlocomb.py` (the jackknife correction per channel) and `dlopost.sh` → `dlo_hgen.txt`, `dlo_nom.txt`,
+       `dlo_ms.txt`;
+     - `prodcomp.py` → `prodcomp.txt`; `dvirt.py` → `dvirt.txt`; `dblocks.py` → `dblocks_l8x.txt`.
+6. Follow-up A:
+   - `timing.sh` → `timing.txt`; `optw.py` → `optw.txt`; `mcprop.py` → `mcprop.txt`; `s2check.py`.
+   - The prototype: `patch_mix2.py` writes `ttdec_mc2.f` from `ttdec_instr.f`, built as `S/build/mix2`.
+     `patch_mix.py` is the failed naive version.
+   - Local runs: `t_mix.sh TAG NEV BOUND MIX2 MIX3` (`BUILD=mix2`), `t_crash.sh`.
+   - Condor: `job_genmix.sh`, `S/condor/genmix.jdl`, `q_mx.txt`; analysed with `post_mx.sh`.
+7. Follow-up C: `lhecheck.py` → `lhecheck.txt`. `batchuse.py` gives the wall time per cluster from the condor log.
 
 ## Draft report to the Powheg authors
 
@@ -376,14 +770,34 @@ DRAFT for the user, not sent anywhere. Numbers to be rechecked before any use.
 > With the bound removed (by reweighting with extra trials at the same production), all helicity offsets vanish
 > (+0.0003 ± 0.0005).
 >
-> Possible remedies:
-> - project soft and collinear real events onto Born kinematics for the decay, as proposed in hep-ph/0702198
->   section 3; violations are concentrated at pT(tt̄) < 30 GeV;
-> - exclude or separately map the region where the extra parton and a decay system form an on-shell top;
-> - or at least make the bound adaptive (raise it when violations are found and restart, as POWHEG does for its
->   radiation upper bounds), and report the violated weight rather than only the count.
+> Raising the bound does not help: at 64 the helicity offset is unchanged (+0.0025), and the decay time grows linearly
+> (about 42 µs per trial; the decay is 47 % of the event time at bound 8 and 86 % at 64). Weighting the overshoots by
+> rat/8 is exact for the angles, but it leaves an effective sample of 9 % and changes each production's weight by
+> Z_∞/Z_8.
 >
-> Two minor points in the same file:
-> - `pdfcorr` (used in the `cfac` hit-and-miss of `twvirts`) reads `pup`, which is overwritten by the previous
->   trial's rescaled momenta (181–185);
-> - its scale uses pup(2,5)² + pup(3,5)², i.e. p_y² + p_z² rather than p_T² (518).
+> The clip also hides a line-shape problem. Without it, 4.9 % of events have a top whose b W is off shell while b W
+> plus the extra gluon is on shell: the gluon of the real-emission event is generated as decay radiation (top-line
+> diagrams only, no emission from the b). This triples the low-mass tail of m_bW relative to a Breit–Wigner (4.6 % of
+> tops more than 15 GeV below the pole, against 1.4 %). It overlaps with the decay radiation the parton shower adds,
+> and is not part of the hep-ph/0702198 scheme ("radiation from the decay products is not included").
+>
+> Suggested fix, in order of importance:
+> 1. For soft and collinear real events, evaluate the decay matrix element on Born-projected kinematics, as proposed
+>    in hep-ph/0702198 section 3. This removes the second resonance at its source. Most violations are at
+>    pT(tt̄) < 30 GeV, and the resonance needs a soft gluon or one collinear to a top.
+> 2. Sample the top virtualities in `twvirts` from a mixture: the present Breit–Wigner plus about 10 % flat in m_bW²
+>    on [m_W², 2m_t²], with rat multiplied by BW/q. In a prototype with a further channel centred on
+>    (p_bW + k)² = m_t², the largest rat fell from 1.3e4 to about 400. At bound 64 the clipped weight fell from 4 % to
+>    0.1 %, for 2.5 ms per event (hvq at bound 8: 0.76 ms). The pieces are the call at line 143, `twvirts` 602–628,
+>    one line after 264, and the bound at 29.
+> 3. Report the violated weight, not only the count.
+>
+> Two further points in the same file:
+> - `pdfcorr` (497–561, used in the `cfac` hit-and-miss of `twvirts`) takes x from `pup`. `pup` holds the previous
+>   trial's rescaled momenta (181–185), not the production's. With large virtualities x exceeds 1 and LHAPDF aborts
+>   ("Unphysical x given: 1.01034", seen with the flatter proposal; rare with the present one). A guard alone loops
+>   forever, because `pup` is not reset inside `twvirts`. Storing the production's x before the loop fixes it.
+> - The `pdfcorr` scale uses pup(2,5)² + pup(3,5)², i.e. p_y² + p_z² rather than p_T² (518).
+>
+> We checked the decayed real-emission amplitudes (`gg_ttbg`, `uub_ttbg`, `ug_ttbu`, all crossings) against
+> MG5_aMC on the same momenta: they agree to 1e-5. On shell, the decay angles reproduce exact LO given the event.
