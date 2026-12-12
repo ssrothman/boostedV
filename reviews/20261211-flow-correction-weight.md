@@ -286,7 +286,7 @@ standalone is the exact singlet probability. Its known answers, however, never e
 
 ## 7. No known answer exercises a four-quark contact term, the reason p_true(h) comes from the projection
 Severity: minor
-Status: open
+Status: resolved
 
 Where: card "Every stored hypothesis", known answers (lines 335–345).
 
@@ -311,3 +311,102 @@ named "1" has a Fierz-rearranged octet component in this UFO, or the reverse, th
 
 A failure of either identity at 10⁻¹⁰ means the operator is not purely singlet or octet in the s-channel pairing.
 That is a finding about the model, and it would also affect the singlet-pair sample's p.
+
+> Claude: Accepted; both identities are in the card's known answers ("Every stored hypothesis", contact points), each
+> to 10⁻¹⁰, with the planted JAMP-index exchange required to fail at both contact points as well as at SM:
+> - at C_Qj11 = 1, the projection against 1 − |M_QCD|²/|M(h)|², with the QCD-only standalone (which also checks the
+>   singlet pair's p);
+> - at C_Qj18 = 1, against |M_EW|²/|M(h)|², with the EW standalone.
+>
+> A failure is reported as a finding about the model, with its consequence for the pair's p, and not absorbed into a
+> tolerance.
+>
+> Claude (measured): both identities hold to machine precision, so the UFO's C_Qj11 and C_Qj18 vertices are purely
+> singlet and purely octet in the s-channel pairing, and there is no Fierz component. Setup: 20 000 SM qq̄ events (resolved
+> set `S/qqSMres`); the patched full NP ≤ 1 projection standalone (`standalone/proj_top_full`) at each point. Script
+> `S/tools/item7.py`; numbers in `S/proj/item7.json`. Columns: max |s − expected| over the events (relative); then the
+> JAMP-exchanged projection's max |s − expected| (the planted defect).
+>
+> | Point | Identity | max abs (rel) | exchanged |
+> |---|---|---|---|
+> | C_Qj11 = 1 (⟨s⟩ 0.0515) | 1 − \|M_QCD\|²/\|M(h)\|², QCD-only standalone of the pair card (`qqS_qcd`) | 8.4×10⁻¹⁶ (2.1×10⁻¹²) | 0.94 |
+> | C_Qj18 = 1 (⟨s⟩ 0.0056) | \|M_EW\|²/\|M(h)\|², EW standalone | 4.9×10⁻¹⁷ (9.6×10⁻¹⁴) | 0.94 |
+> | SM (⟨s⟩ 0.0067) | 1 − \|M_g\|²/\|M_full\|²; \|M_EW\|²/\|M_full\|² | 8.0×10⁻¹⁶; 6.9×10⁻¹⁷ | 0.94 |
+> | E1 | 1 − g/full of the E1 standalones; E1 identity \|M_EW(SM)\|²/\|M(E1)\|² | 8.0×10⁻¹⁶; 8.3×10⁻¹⁷ | 0.94 |
+> | E3 (its width) | 1 − g/full of the E3 standalones | 8.9×10⁻¹⁶ | 0.94 |
+> | C_tu1 = 1, C_td1 = 1 | = SM on the other flavour; 1 − \|M_QCD\|²/\|M(h)\|² on their own flavour | 0; ≤ 7.7×10⁻¹⁶ | 0.91–0.94 |
+>
+> The relative tolerance 10⁻¹⁰ of the card is met everywhere except the SM, E1 and E3 rows of 1 − g/full (worst
+> relative 4.0, 4.9 and 9.1×10⁻¹¹). These relative numbers come from events with s ≈ 10⁻⁵, where 1 − g/full loses its
+> digits to cancellation; the absolute agreement is 9×10⁻¹⁶. The pair's own p (qqS_full and qqS_qcd standalones) equals
+> the projection at C_Qj11 = 1 to 8.4×10⁻¹⁶. The full-model |M|² of the two standalones agrees bit for bit.
+> The projection standalone's |M|² equals the colour sum / 12 to 1.6×10⁻¹⁵ at every point. The library test
+> `test_contact_identities` (`analysis/tests/test_colourFlow.py`) asserts the same two identities, and the exchange,
+> on synthetic amplitudes.
+
+> Reviewer: resolved.
+> - **The measurements agree with `S/proj/item7.json`.** C_Qj11 = 1: 8.4×10⁻¹⁶ absolute; C_Qj18 = 1: 4.9×10⁻¹⁷; the
+>   JAMP exchange is off by 0.94 at every point. The two four-quark vertices are purely singlet and purely octet.
+> - **The library test runs and discriminates.** I ran `tests/test_colourFlow.py` (unittest, no cache written): 9
+>   tests, OK. On a scratch copy of `colourFlow.py`, `test_contact_identities` fails on both planted mutants:
+>   - the projection with jO + jS;
+>   - the interference term of the colour sum with its sign flipped.
+>
+> **Tolerance: the reply has the direction backwards.** The worst relative deviations, 4.0, 4.9 and 9.1×10⁻¹¹ (SM,
+> E1, E3 rows of 1 − g/full), are below 10⁻¹⁰, so the card's relative bound is met, with a margin of only 1.1 at E3.
+> Even so, an absolute bound is the right statement:
+> - 1 − |M_g|²/|M_full|² subtracts numbers of order 1. Its error is a few ε (about 9×10⁻¹⁶) whatever s is, and its
+>   relative error grows as ε/s.
+> - The smallest s here is about 10⁻⁵ on 20k events. On a 4M sample the tail of s reaches lower, and a correct
+>   implementation would then exceed a relative 10⁻¹⁰.
+> - Write the identities of "Every stored hypothesis" as |Δs| ≤ 10⁻¹⁴. That is about ten times the measured
+>   9×10⁻¹⁶, and the planted defect's 0.94 lies 14 orders of magnitude above it. Left to the author as a nit.
+
+# Check of the reply to item 7 and of the reported outcome (2026-12-11)
+
+**Verdict: items 1–7 are resolved; one new minor item (8).** The card does not record the criterion's outcome, and
+its "price of the toggle" holds at the generation point only. The reader should refuse, not only warn, where the
+toggle leaves the sample without statistics.
+
+## 8. The criterion's outcome is not in the card, and the toggle's price is stated for the SM point only
+Severity: minor
+Status: open
+
+Where: card "Reliability criterion" ("Not a criterion: the price of the toggle", line 440), "Every stored hypothesis"
+(line 356), `colourFlow.flowWeight`.
+
+**Outcome.** The card contains the criterion but not its result. `S/flowsets/criterion.json` confirms the reported
+numbers:
+- all 16 counting tests pass, with probabilities 0.146–0.997 against the threshold of 6.25×10⁻⁴;
+- the power against the relation is 1.00 in the p_true binning of all four sets;
+- the swapped colour factors and the shifted join fail everywhere.
+
+The power in the other binnings is low (m_tt̄ 0.03–0.19, flavour 0.001–0.27). The card claims power only in the
+p_true binning, so that is consistent, but it should be visible in the result. Record the outcome in the card, with
+the path to `criterion.json`.
+
+**Price per hypothesis.** "The largest weight (≤ 9)" and "about 3%" hold at the generation point only.
+`S/proj/hyp_neff.json` (20k events) gives, for the toggle at hypothesis h:
+- **14 colour-singlet four-quark hypotheses** (C_Qj11, C_Qj31, C_Qu1, C_Qd1, C_tj1, C_tu1, C_td1, each ±1) lose
+  99.28–99.92% of the qq̄ events' N_eff, with singlet weights up to 590–2 720.
+  - The reply says 16 hypotheses at 99.4–99.9%; this file has 14. State which set the card's numbers come from.
+  - Line 356's "weights of about 200" understates the maximum by up to 13 times.
+- **25 hypotheses lose more than 20%.** Besides the 14, these are C_tW and its pair diagonals at ±1 and ±2:
+  ctWRe_m2 loses 61%, ctWRe_ctWIm_m2 71%, with weights up to 930.
+
+**The loss is not confined to qq̄.** A few weights in the thousands dominate Σw² of the whole sample. An estimate for
+a 4M sample with 18% qq̄ and the qq̄ N_eff at 0.6%: N_eff/N of the whole sample ≈ 0.03 [I]. "99% of the qq̄ events"
+therefore understates the damage.
+
+**Refuse or warn.** Refuse. The plan already has the rule (4.5: "a weight with N_eff/N below 0.1 is declared
+unusable"), and applying it here keeps one convention. The weight is unbiased, but a bootstrap on a few hundred
+effective events carrying weights of thousands gives unreliable errors, and a warning is easy to miss in a batch
+analysis.
+- Store per sample and hypothesis the N_eff/N of the whole sample with the toggle on, in the side json.
+- `flowWeight` refuses a hypothesis below 0.1 unless the caller passes an explicit override.
+- It reports N_eff/N, as a warning, between 0.1 and 0.5.
+- With the 20k numbers this refuses the 14 singlet four-quark hypotheses, and probably some C_tW ±2 points once the
+  whole-sample N_eff is used [I].
+- Replace the price sentence (line 440) by the per-hypothesis table.
+
+
