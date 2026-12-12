@@ -342,4 +342,7 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
 - (user, 2026-12-12) The Pythia FSR weight at μR × 0.25 (`fsrConHi`) is unusable (N_eff/N 0.053 on 400k; the
   factor-2 and factor-√2 FSR weights and μR × 4 are usable, 0.66–0.95): "no worries we don't need the factor 4
   variation". No explicit run is added for it.
+- (decision made, recorded 2026-12-12) The hard process has e and μ as leptons only, no τ (stated to the user on
+  2026-12-11; raised again by the review of the LHE chain as not recorded). A τ sample would be a separate
+  generation.
 
