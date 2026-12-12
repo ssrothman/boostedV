@@ -339,4 +339,7 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   the fix C. What do you mean about the hvq line shape? Please confirm that the outputs from the patched powheg
   are physical and consistent". Given to the same agent, up to 15 CPU-h more (my choice); results go into
   `planning/shower_production/powheg_decay_cause.md`.
+- (user, 2026-12-12) The Pythia FSR weight at μR × 0.25 (`fsrConHi`) is unusable (N_eff/N 0.053 on 400k; the
+  factor-2 and factor-√2 FSR weights and μR × 4 are usable, 0.66–0.95): "no worries we don't need the factor 4
+  variation". No explicit run is added for it.
 
