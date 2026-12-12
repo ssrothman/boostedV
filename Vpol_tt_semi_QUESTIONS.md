@@ -292,4 +292,9 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   place a small qq̄ sample with our own singlet-flow assignment. My choices, open to the user: 400k qq̄ events
   passing the W cut at cQj11 = 1, written twice with identical kinematics (flow as generated, flow assigned) and
   showered as a pair; design check of the method card before any code. The open E2 question above is closed.
+- (user, 2026-12-11) The colour-singlet cross-check as proposed (400k qq̄ events, written twice, showered as a
+  pair), and: "make sure the shower uses the exact same seed for both sides of the comparison". Implemented as a
+  reseeding of the shower at every event from the LHE event id and the job seed (a common job seed alone lets the
+  two streams diverge after the first event whose flow differs), so that events with an unchanged flow are
+  identical on both sides.
 

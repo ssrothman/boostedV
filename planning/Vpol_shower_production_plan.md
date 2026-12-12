@@ -106,7 +106,7 @@ is read. Tier **3**: not run unless tiers 1 and 2 call for a spot check.
 | H0 | Herwig 7.3.0, angular-ordered shower, default tune | R | alternative shower and cluster hadronisation |
 | H1 | Herwig dipole shower with its tune (`Dipole_AutoTunes_gss`) | R | second Herwig shower (its tune is a hybrid: 7.2 dipole tune on 7.3 clusters) |
 | E1 | generated at C_tG = 1, nominal shower | P | colour flow in gg, which weights cannot carry |
-| E2 | small cross-check, not a 4M sample: 400k qq̄ events at cQj11 = 1, each showered twice, with the colour flow as generated and with the singlet flow assigned by our own rule | P | vibegraph (like MadGraph, being confirmed) gives contact diagrams no colour flow, so a sample generated at the point carries the QCD flow; the pair measures the effect of the flow alone (user, 2026-12-11; method card and design check before code, `shower_production/pilot_lhe.md`) |
+| E2 | small cross-check, not a 4M sample: 400k qq̄ events at cQj11 = 1, each showered twice, with the colour flow as generated and with the singlet flow assigned by our own rule | P | vibegraph (like MadGraph, being confirmed) gives contact diagrams no colour flow, so a sample generated at the point carries the QCD flow; the pair measures the effect of the flow alone; both sides are showered with the same seed, reset at every event from the event id, so events with an unchanged flow are identical (user, 2026-12-11; method card and design check before code, `shower_production/pilot_lhe.md`) |
 | E3 | generated at C_tW = 1, nominal shower | P | top width and line shape |
 
 E1–E3 (user, 2026-12-11) are cross-checks of the reweighting, compared with P0 reweighted to the same point.
