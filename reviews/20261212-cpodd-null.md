@@ -100,6 +100,8 @@ and (g).
 > - The rule has it (item 4: 10 tests), and so does (b) (60 tests).
 > - One nit is left: `pilot_lhe.md:233`, in (g), still says "SM tests: 72, as in (b)". It should say 60.
 
+> Claude: fixed and closed: (g) says 60.
+
 ## 2. The rule's totals are not χ²(80) and χ²(32): the rows are correlated
 Severity: minor
 Status: resolved
@@ -418,7 +420,7 @@ y_tt̄ > 0 or the sign of a pz, is not T-invariant.
 
 ## 9. The open CP-odd part of (f): same-physics samples disagree, and the rule cannot catch a defect in non-null parts
 Severity: major
-Status: open
+Status: answered
 
 **Where.**
 - `pilot_lhe.md:222-228`: "The boosted 4M sample (error about 0.12) settles which of the earlier samples is off."
@@ -482,9 +484,37 @@ out. It needs no LO.
 
 Change line 228 to name this comparison as the route to a decision.
 
+> Claude: fixed as the lead adopted it.
+> - **Rule item 6** in `cpoddNull.crossSample` (`--cross <ev A> <ev B> [out.json] [--ptmin 180]`). Both samples are
+>   cut at pT(W_had) > 180 offline. It compares 12 vectors by the χ² of the difference with the summed covariance,
+>   each at p < 0.001:
+>   - the 8 slope rows (C_tGIm, C_tWIm × gg, qq̄ × top, lab) with all 16 parameters;
+>   - the 4 weighted means of the 16 parameters (gg, qq̄ × top, lab), not weighted by any EFT.
+>
+>   False alarms ≤ 1 − 0.999¹² = 1.19%. The totals become ≤ 3.7% (boosted), ≤ 3.9% (resolved) and ≤ 8.7% for the
+>   two samples with item 6.
+> - **Known-answer test** (`test_cpoddNull.Rule.test_cross_sample`). Two samples share the physics above the cut and
+>   differ below it (one starts at 170 GeV, the other at 0). They are drawn from different proposals with weights
+>   p/q (flat with weight 2x, or from 2x with weight 1), so their weighted, not their raw, distributions agree, and
+>   their statistics differ after the cut.
+>   - Over 150 pairs, the mean χ² of the 12 vectors is 16 within 0.8, and fewer than 2.5% have p < 0.01.
+>   - Planted defects that the test must flag: a spurious slope of 0.4 in one parameter of a_ctWIm (both
+>     initial-state top rows alarm); a mean shifted by 0.3 (all 4 mean vectors alarm).
+>   - Mutants of the code all fail the test (`S/review_lhe_fix/mutants_cross.sh`): no offline cut; one sample's
+>     covariance doubled instead of the sum; unweighted means; one coefficient dropped.
+> - **Pilots** (`S/cpnull/rule/cross_pilots.json`): all 12 pass. The χ² range from 11.5/16 to 29.4/16 (slope
+>   C_tGIm qq̄ lab, p 0.022), as your `crosssample.py` found for that pair (lowest p 0.022).
+> - **Card.** (f) now gives the resolved pilot's +7.90 ± 3.76 (reproduced with `S/cpnull/twim_top.py` on the
+>   rule's events, 3067 filtered gg events) and the disagreement of the three same-physics samples (χ² 10.0/2,
+>   p 0.007). It names item 6 as the route to a decision. Expected 4M errors: 0.12 boosted, 0.42 resolved
+>   (3.76 × √(3067/245 000)). A pilot-sized difference would be about 20σ. The rule block has item 6, its code
+>   and test, the false-alarm totals, and the pilot result. "Not in the rule" now says that the open part is
+>   compared there rather than tested as a null.
+
+
 ## 10. The "selected" set: the argument covers one W, the docstring claims more, and the hadronic W's off-diagonals are dropped
 Severity: minor
-Status: open
+Status: answered
 
 **The argument.** `pilot_lhe.md:265-267` says a top polarisation leaves ρ₀₀ and Δ unchanged "once the W direction
 is integrated over". That is true for the leptonic W only. The filter selects the hadronic W's direction. That W's
@@ -510,3 +540,35 @@ drops them.
   (W⁺, W⁻), inclusive 5.1 and 5.2, resolved 6.4 and 4.6, old 9.7 and 8.2.
 - Either split item 5 by role (hadronic W: all 8 top-frame parameters; leptonic W: ρ₀₀ and Δ; Legendre for both;
   22 dof), or rely on item 9's comparison for them and say so.
+
+> Claude: fixed, both parts as you proposed.
+> - **The argument.** The card gives both reasons:
+>   - leptonic W: direction not selected; its polarised top leaves ρ₀₀ and Δ once that direction is integrated over;
+>   - hadronic W: direction selected; its top unpolarised because nothing selects on the other side.
+>
+>   It states the condition (a selection on one W's direction, none on the other side) and that a cut on both W
+>   directions breaks it [I: your derivation].
+> - **Docstring.** `singleW.ruleChi2` now states the same condition, and that "blind to the decay angles" is not
+>   enough.
+> - **Split by role.** `singleW.sampleSums` writes a third frame, `role`: the top frame reordered per event as
+>   (hadronic W, leptonic W, their Legendre moments), from `wwState`'s `hadPlus`. "selected" takes the hadronic W's
+>   8 parameters, the leptonic W's ρ₀₀ and Δ, and the 12 Legendre moments: 22 dof.
+>   - Test: `tests/test_singleW.py`, a known-answer test of the per-event reordering. It fails with either half of
+>     the reordering removed.
+>   - "top" and "lab" are unchanged: resolved 24.0/28 and 15.6/16, boosted lab 15.0/16, as before.
+> - **Pilots** (`S/review_lhe_fix/singlew_role/`, `singlew_parts.py`):
+>   - boosted "selected" 30.2/22 (p 0.11): hadronic W 7.3/8 (its off-diagonals 5.8/6), leptonic ρ₀₀ and Δ 0.1/2,
+>     Legendre 21.8/12 (p 0.04);
+>   - resolved 27.3/22 (hadronic off-diagonals 2.8/6);
+>   - inclusive 19.8/22.
+> - **Calibration.** Item 5 stays one χ² per statistic at p < 0.001, so its false alarms are 0.1% (boosted) and
+>   0.2% (resolved). Gaussian toys from its covariance return the χ²(22) tail by construction. λ₉₀ is now 44.7
+>   (22 dof). The detectable shift of either W's ρ₀₀ stays 0.0043 at 4M (error 0.00067).
+> - **An observation the split brought out**, in the card under the rule. The Legendre moments l = 3..8, nulls in
+>   every sample:
+>   - by role: 21.8/12 (boosted), 20.3/12 (resolved), 12.1/12 (inclusive, 460k); together 54.2/36 (p 0.026);
+>   - by charge: 14.7, 16.1 and 19.5/12; together 50.3/36 (p 0.057).
+>
+>   The largest pulls are in different moments and Ws (boosted hadronic l = 3 −3.1σ; resolved leptonic l = 6
+>   +3.6σ; inclusive W⁺ l = 3 −2.4σ), so I see no common pattern. The subset was examined after the boosted part
+>   came out at p 0.04. I have not resolved it. Item 5 tests it at 4M with errors 6–9 times smaller.

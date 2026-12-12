@@ -13,8 +13,9 @@ Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:
 The first form writes, per record and frame, '<sample>|<frame>|<key>' for key n (events), sv, slo, slo0, syy (sums of
 the per-event vector v of the measured estimators, of its LO with the b mass and with a massless b, and of the outer
 product of v - LO), each weighted by the event weight 'weight', and n2, sy2, syy2
-(the same with the squared weight, for the error); v is (theta of the W+, theta of the W-) and in the top frame also (P_3..P_8 of the W+, of the W-),
-and '<sample>|dupkey' a hash of each event's top momenta for the duplicate check. The report prints all samples and
+(the same with the squared weight, for the error); v is (theta of the W+, theta of the W-) and in the top frame also
+(P_3..P_8 of the W+, of the W-); frame 'role' is the top frame ordered by role (the hadronic W, the leptonic W, then
+their Legendre moments); and '<sample>|dupkey' a hash of each event's top momenta for the duplicate check. The report prints all samples and
 each group of sample names; with --witness (per-sample sums of wwState.py --sums) also the witness statistics with
 their per-sample scatter.
 """
@@ -49,13 +50,30 @@ def loTheta(F, D):
     return polar.paramsToTheta(r)
 
 
+def accumulate(s, v, lo_, lo0, w):
+    """Adds the weighted sums of one block (K, n) of estimators v, their LO values lo_ and lo0 to s."""
+    y = v - lo_
+    for k, x in (('n', w.sum()), ('sv', v @ w), ('slo', lo_ @ w), ('slo0', lo0 @ w), ('syy', (y * w) @ y.T),
+                 ('n2', w @ w), ('sy2', y @ (w * w)), ('syy2', (y * (w * w)) @ y.T)):
+        s[k] = s.get(k, 0) + x
+
+
+def byRole(x, hadPlus):
+    """Top-frame rows (theta W+, theta W-, P_l W+, P_l W-) reordered per event as (hadronic W, leptonic W) for both
+    blocks."""
+    h = np.asarray(hadPlus, bool)
+    th = np.where(h, x[:8], x[8:16]), np.where(h, x[8:16], x[:8])
+    pl = np.where(h, x[16:22], x[22:28]), np.where(h, x[22:28], x[16:22])
+    return np.concatenate(th + pl)
+
+
 def sampleSums(fn):
     d = np.load(fn)
     n = len(d['weight'])
     acc = {}
     for lo in range(0, n, CHUNK):
         sl = slice(lo, min(lo + CHUNK, n))
-        top, antitop, Wp, Wm, fp, fm, _, _ = wwState.events(d, sl)
+        top, antitop, Wp, Wm, fp, fm, _, hadPlus = wwState.events(d, sl)
         kin = ttspin.kinematics(top, antitop, Wp, Wm, fp, fm)
         t0 = ttspin.frameTriads(kin, 'top')
         F, F0 = [], []
@@ -80,17 +98,10 @@ def sampleSums(fn):
                     lo_.append(np.zeros_like(v[-1]))
                     lo0.append(np.zeros_like(v[-1]))
             v, lo_, lo0 = np.concatenate(v), np.concatenate(lo_), np.concatenate(lo0)
-            y = v - lo_
             w = d['weight'][sl].astype(float) if 'weight' in d.files else np.ones(v.shape[1])
-            s = acc.setdefault(f, dict(n=0, sv=0, slo=0, slo0=0, syy=0, n2=0, sy2=0, syy2=0))
-            s['n'] += w.sum()
-            s['sv'] = s['sv'] + v @ w
-            s['slo'] = s['slo'] + lo_ @ w
-            s['slo0'] = s['slo0'] + lo0 @ w
-            s['syy'] = s['syy'] + (y * w) @ y.T
-            s['n2'] += w @ w
-            s['sy2'] = s['sy2'] + y @ (w * w)
-            s['syy2'] = s['syy2'] + (y * (w * w)) @ y.T
+            accumulate(acc.setdefault(f, {}), v, lo_, lo0, w)
+            if f == 'top':
+                accumulate(acc.setdefault('role', {}), *(byRole(x, hadPlus) for x in (v, lo_, lo0)), w)
     name = os.path.basename(fn).replace('_lhe.npz', '')
     out = {'%s|%s|%s' % (name, f, k): np.asarray(x) for f, s in acc.items() for k, x in s.items()}
     mom = np.stack([d['th_px'], d['th_py'], d['th_pz'], d['tl_px'], d['tl_py'], d['tl_pz']], axis=1)
@@ -147,17 +158,22 @@ def chi2(x, C):
 
 
 def ruleChi2(sums, samples):
-    """Statistics of the production's stopping rule against LO, per-event covariance: 'selected' (a null under any
-    selection blind to the decay angles of the Ws, e.g. the W filter: the top-frame rho_00 and Delta of each W, which
-    a top polarisation does not change once the W direction is integrated over, and the Legendre moments l >= 3);
-    'top' (all 16 parameters and the Legendre moments) and 'lab' (16 parameters), nulls only for unpolarised tops,
-    i.e. without selection. {name: (chi2, dof, p)}."""
+    """Statistics of the production's stopping rule against LO, per-event covariance; {name: (chi2, dof, p)}.
+    'selected' (needs the 'role' sums), a null under a selection on the direction of one W (the hadronic one, as the
+    W filter) and nothing on the other side: the hadronic W's 8 top-frame parameters (its top is unpolarised, since
+    nothing selects on the leptonic side), the leptonic W's rho_00 and Delta (its top is polarised through the spin
+    correlation, which leaves them unchanged once its W direction is integrated over) and the Legendre moments
+    l = 3..8 of both (zero for any spin-1 state); 22 dof. A cut on both W directions breaks it. 'top' (all 16
+    parameters and the Legendre moments) and 'lab' (16 parameters) are nulls only for unpolarised tops, i.e. without
+    selection."""
     out = {}
+    if all('%s|role|n' % s in sums.files for s in samples):
+        N, v, lo, _, cov, _, _ = pooled(sums, samples, 'role')
+        x = v - lo
+        idx = np.r_[np.arange(8), [8 + IDX['rho_00'], 8 + IDX['Delta']], np.arange(16, len(x))]
+        out['selected'] = chi2(x[idx], cov[np.ix_(idx, idx)])
     N, v, lo, _, cov, _, _ = pooled(sums, samples, 'top')
-    x = v - lo
-    idx = np.r_[[IDX['rho_00'], IDX['Delta'], 8 + IDX['rho_00'], 8 + IDX['Delta']], np.arange(16, len(x))]
-    out['selected'] = chi2(x[idx], cov[np.ix_(idx, idx)])
-    out['top'] = chi2(x, cov)
+    out['top'] = chi2(v - lo, cov)
     N, v, lo, _, cov, _, _ = pooled(sums, samples, 'lab')
     out['lab'] = chi2((v - lo)[:16], cov[:16, :16])
     return out

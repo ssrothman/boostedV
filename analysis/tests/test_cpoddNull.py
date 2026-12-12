@@ -60,6 +60,36 @@ class Rule(unittest.TestCase):
         self.assertAlmostEqual(ncx2.sf(chi2.isf(0.001, k), k, (d['median'] / (sigma / np.sqrt(scale))) ** 2), 0.9,
                                places=6)
 
+    def test_cross_sample(self):
+        def sample(rng, n, ptlo=170, flat=True, slope=0.0, shift=0.0):
+            """Weighted events of the same physics above pT(W_had) 180 in every draw (density 2x of a latent x, drawn
+            flat with weight 2x or from 2x with weight 1), other means and slopes below; slope adds a spurious slope of
+            parameter 7 in a_ctWIm, shift moves the mean of parameter 0."""
+            x = rng.random(n) if flat else np.sqrt(rng.random(n))
+            ev = {'gg': rng.random(n) < 0.6, 'ptWh': rng.uniform(ptlo, 400, n), 'weight': 2 * x if flat else 1 + 0 * x,
+                  'a_ctGIm': rng.normal(size=n), 'a_ctWIm': rng.normal(size=n)}
+            low = (ev['ptWh'] < 180)[None]
+            for fr in cpoddNull.FRAMES:
+                ev['f_x_' + fr] = (rng.normal(size=(16, n)) + (0.2 + 0.5 * low) * ev['a_ctGIm'] - 0.1 * ev['a_ctWIm']
+                                   + 0.3 + 0.5 * low + 0.5 * x + shift * (np.arange(16) == 0)[:, None])
+            ev['a_ctWIm'] = ev['a_ctWIm'] + slope * ev['f_x_top'][7]
+            return ev
+        rng = np.random.default_rng(11)
+        chis, ps = [], []
+        for _ in range(150):
+            r = cpoddNull.crossSample(sample(rng, 4000), sample(rng, 3000, ptlo=0, flat=False))['vectors']
+            chis += [v['chi2'] for v in r.values()]
+            ps += [v['p'] for v in r.values()]
+        # the difference of two samples of the same physics is chi2(16) with the summed covariance
+        self.assertLess(abs(np.mean(chis) - 16), 0.8)
+        self.assertLess(np.mean(np.array(ps) < 0.01), 0.025)
+        # planted: a spurious slope in one sample, a shifted mean
+        r = cpoddNull.crossSample(sample(rng, 3000), sample(rng, 3000, slope=0.4))
+        self.assertTrue(all(k in r['alarm'] for k in ('slope ctWIm gg top', 'slope ctWIm qq top')))
+        r = cpoddNull.crossSample(sample(rng, 3000), sample(rng, 3000, shift=0.3))
+        self.assertTrue(all(k in r['alarm'] for k in ('mean gg top', 'mean gg lab', 'mean qq top', 'mean qq lab')))
+        self.assertAlmostEqual(r['false_alarm_bound'], 1 - 0.999 ** 12)
+
     def test_sm_test_on_a_T_closed_sample(self):
         rng = np.random.default_rng(7)
         n = 400
