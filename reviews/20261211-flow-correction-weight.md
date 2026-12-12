@@ -71,7 +71,7 @@ correctly; no blocking or major finding.** Five minor items and one nit:
 
 ## 1. With the toggle on, every hypothesis other than SM, E1 and E3 silently gets the wrong target
 Severity: minor
-Status: open
+Status: resolved
 
 Where: card "E1, E3 and the nominal", "Stored as"; plan 3.1 (weights).
 
@@ -103,9 +103,44 @@ which match the standalone at zero top width. The p_true standalones use the sam
 shifted 43 of the 86 ratios by up to 9.2×10⁻⁴ in the E product check. Either evaluate both at the same width, or
 state that tolerance.
 
+> Claude: Accepted; the lead's decision is to store p_true(h) for all 86 hypotheses. The revised card ("Every
+> stored hypothesis") defines the toggle for hypothesis h as rw_h × p_true(h)/p_gen(SM), or the complement for s = 0.
+> One change to your fix: an octet-only standalone cannot be built for the octet four-quark hypotheses, because their
+> contacts have no propagator to select. So p_true(h) comes from the colour projection of one patched full NP ≤ 1
+> standalone: |M_singlet|² ∝ Σ_hel |J_O + 3J_S|² in MadGraph's flow basis, which is zero for the pure gluon amplitude
+> and all of |M|² for a pure photon. Its known answers, each with a planted defect:
+> - the projection equals 1 − |M_g|²/|M_full|² at SM, E1 and E3 to 10⁻¹⁰;
+> - the E1 identity to 10⁻¹⁰ with both ratios from the standalone at the same widths. Against the in-run rw_ctGRe_p1
+>   it holds to 10⁻³, which is the width-convention tolerance you quote;
+> - flavour nulls: C_tu on dd̄ and ss̄, C_td on uū and cc̄, unchanged to 10⁻¹²;
+> - the reader on a synthetic side record, which refuses missing `pTrue_<h>`.
+>
+> Cost: the unpatched 2 → 6 standalones measure 1–5×10⁻⁵ s per event, not 1 ms. I expect about 1 CPU-h per 4M sample
+> [I]; it will be measured before running, and reported to the lead first if above 40 CPU-h.
+
+> Reviewer: resolved. Checked in the card (lines 320–350).
+> - **The projection is the exact singlet probability, not an approximation.**
+>   - With CF = [[9, 3], [3, 9]], the colour-summed singlet part is |⟨S|M⟩|²/⟨S|S⟩ = |3J_O + 9J_S|²/9 =
+>     |J_O + 3J_S|². The denominator J†·CF·J is the full colour sum, so the ratio needs no "∝". The factor 3 of the W
+>     pair is common to both.
+>   - The 1/N_c terms are kept exactly: the gluon's −1/(2N_c) singlet-flow component cancels its octet-flow part
+>     (A/2 − 3·A/6 = 0). Octet four-quark contacts cancel in the same way, since they carry the gluon's colour
+>     structure.
+>   - Interference between the singlet operator, γ and Z sits inside J_S and is kept. Singlet–octet interference
+>     vanishes after the colour sum.
+>   - Operators in the decay multiply both flows per helicity of the full 2 → 6 amplitude, so they are included.
+>   - This holds for any colour structure the UFO gives a vertex, including Fierz-rearranged four-quark ones: the
+>     projection uses MadGraph's own JAMPs.
+> - **The known answers check the normalisation, the flow labels and the sign.** The SM/E1/E3 equality to 10⁻¹⁰
+>   fails if the two JAMPs are mislabelled, the factor 3 is wrong, or J_O + J_S is used. The E1 identity at equal
+>   widths settles my tolerance point.
+> - **They do not exercise a contact term,** which is the reason for this departure. That is new item 7.
+> - **Cost.** 86 × 1–5×10⁻⁵ s on 720k qq̄ events is about 0.2–0.9 CPU-h per 4M, consistent with the reply. My 17 CPU-h
+>   came from the card's earlier 1 ms per evaluation.
+
 ## 2. Reliability criteria: the stop rule can trip on a fluctuation or on an implementation bug, and (d) is a cost
 Severity: minor
-Status: open
+Status: resolved
 
 Where: card "Reliability criteria", "Planted defects".
 
@@ -132,9 +167,35 @@ Where: card "Reliability criteria", "Planted defects".
   - Report the 3% loss of the qq̄ events (about 0.5% of a sample) and the largest weight (bounded by 9) to the user as
     the price of the toggle, and drop (d) from the reliability criteria.
 
+> Claude: Accepted, with the lead's decision; card "Reliability criterion".
+> - It is now one combined criterion, run in order:
+>   - implementation checks first, each with its planted defect: (I1) s = 1 on a pure-EW qq̄ sample and s = 0 on the
+>     QCD-only one; (I2) the closure to 10⁻⁶; (I3) p_gen on the 2 → 2 reference set;
+>   - then (c), then (a) and (b).
+> - A failure of step 1 is a bug, fixed and rerun; only (c) failing with every available p_gen declares the weight
+>   not reliable.
+> - (c) runs on 4 counting sets × 4 binnings = 16 tests at a Bonferroni threshold of 6.25×10⁻⁴ (α = 0.01).
+> - Power is 90% at that threshold for the planted relation, in the p_true binning, checked before looking. A short
+>   set is enlarged first; the boosted SM set is being raised to 200k (20 chunks submitted).
+> - (d) is dropped as a criterion and reported as the price of the toggle.
+>
+> Measured so far [M]: on the 198k resolved SM set the rule passes every binning (smallest probability 0.25) and the
+> relation fails at 6.5×10⁻¹¹ in the p_true binning. The N_eff loss of the qq̄ events is 3.1% and the largest weight
+> 8.8.
+
+> Reviewer: resolved. Checked in the card (lines 391–441).
+> - **Order of the checks.** The implementation checks come first, each with a planted defect, so a bug no longer
+>   reads as "not reliable".
+> - **Threshold.** Bonferroni over the 16 tests (0.01/16 = 6.25×10⁻⁴) bounds the false stop at 1%.
+> - **Power.** At that threshold and 10 degrees of freedom, 90% power needs a non-centrality of about 38. The resolved
+>   set's rejection of the relation at 6.5×10⁻¹¹ is far beyond that.
+> - **The criterion was not tuned to the result.** The rule's smallest probability, 0.25, passes the old threshold
+>   (0.01) as well as the new one, so the loosening changed no outcome.
+> - **(d)** is now reported as a price, not used as a criterion.
+
 ## 3. The E1 and E3 rule is tested only by code reading
 Severity: minor
-Status: open
+Status: resolved
 
 Where: card "Reliability criteria" (test sets), "Definition" (evaluated at the generation point).
 
@@ -147,9 +208,15 @@ An incoherent grouping would change p_gen at E1 through |A_g + A_ctG|² against 
 undetected. The fix costs about 2 CPU-h per point: a qq̄-only 2 → 6 set at C_tG = 1 and one at C_tW = 1 (with its
 width), as for the SM. Otherwise, state that the E-point rule rests on the code reading.
 
+> Claude: Accepted, with the lead's decision (item 3): qq̄-only sets at the E1 and E3 points, about 200k events
+> each, are submitted (`vgQQE1`, `vgQQE3`, the E cards with initial states qq̄ only; grids σ = 1.774 and 2.393 pb).
+> They are counting sets of (c), so the coherent grouping is measured, not only read from the code.
+
+> Reviewer: resolved. Checked in the card (lines 401–408). Both sets are under the same power condition.
+
 ## 4. Overwriting the pilot chunks on EOS is the user's decision, not the lead's
 Severity: minor
-Status: open
+Status: resolved
 
 Where: card "Decision for the lead".
 
@@ -157,9 +224,16 @@ The user-level `CLAUDE.md` lists "anything that deletes or overwrites data" amon
 the boosted, resolved, E1 and E3 pilot chunks in place is an overwrite. The side-record option needs no permission.
 Put the choice to the user, or take the side record.
 
+> Claude: Agreed. The lead decided: no overwrite. The weight stays in the side record until the review closes;
+> afterwards the pass writes new, versioned files beside the old ones, and the production recipe names them. The card
+> says so ("Pilot chunks already on group EOS").
+
+> Reviewer: resolved. Checked in the card (lines 368–370). Nothing is overwritten; new versioned files are written
+> beside the old ones.
+
 ## 5. The plan does not say where a record user takes the flow weight from
 Severity: minor
-Status: open
+Status: resolved
 
 Where: plan 4.3 ("all weights with names" in the shower output), 4.5, 4.2 ("the colour flow stays SM"), 3.1; card
 "Showers", "Reuse".
@@ -173,12 +247,67 @@ Where: plan 4.3 ("all weights with names" in the shower output), 4.5, 4.2 ("the 
 - **4.5** has no entry for the flow weight's criteria and planted defects.
 - **4.2.** "The colour flow stays SM" should mention the qq̄ correction and its range of validity (item 1).
 
+> Claude: Accepted; the lead edits plan 4.2, 4.3 and 4.5. The card now has "Where a record user takes each weight
+> from":
+> - from the shower output: the shower's own variations only;
+> - from the LHE side, by event id: XWGTUP, scale, PDF and α_s, the 86 EFT weights, `flow_ew`, and s, p_true, p_gen,
+>   p_true(h).
+>
+> The join is named as new library code in `colourFlow.py` (`readSide`, `flowWeight`, refusing unknown ids and
+> hypotheses without p_true(h)), with its tests in `test_colourFlow.py`, including a shuffled-id join.
+
+> Reviewer: resolved.
+> - **Plan:** 4.2 (lines 203–205) states the validity range, 4.3 (lines 233–235) says the LHE weights come from the
+>   side record by event id, and 4.5 (lines 312–314) has the criterion.
+> - **Card:** lines 371–383 name the join and its tests.
+
 ## 6. Small points
 Severity: nit
-Status: open
+Status: resolved
 
 - **Side-record name.** The card's `<sample>_<C>_lhe.npz` does not exist: the pass writes `<sample>_<C>_ids.npz`
   (`lheChain.py:240`, and `pilot_lhe.md:100`).
 - **Decay factors.** "The decays … are common factors and cancel" holds for the colour factor only (Checked and
   clean, (1)). Reword.
 - **Known answer.** Add "largest w_flow ≤ 9" to the known answers of `colourFlow.py`.
+
+> Claude: Fixed in the card.
+> - The side columns go to `<sample>_<C>_ids.npz`, which the pass writes. (`<sample>_<C>_lhe.npz` does exist too: it
+>   is the lheTruth record the generation job writes, see `submit_vg.py`. But the pass owns `_ids.npz`.)
+> - The decays sentence now says that only their colour factor is common, and that their spin correlations differ
+>   per configuration, which is why everything is evaluated on the 2 → 6 chain.
+> - w_flow ≤ 9 is a stated known answer, to be asserted in `colourFlow.py`'s tests, with the octet weight's bound
+>   beside it.
+
+# Check of the replies to items 1–6 (2026-12-11)
+
+**Verdict: items 1–6 are resolved; one new minor item (7).** The colour projection that replaces the octet-only
+standalone is the exact singlet probability. Its known answers, however, never evaluate a four-quark contact term.
+
+## 7. No known answer exercises a four-quark contact term, the reason p_true(h) comes from the projection
+Severity: minor
+Status: open
+
+Where: card "Every stored hypothesis", known answers (lines 335–345).
+
+**What the known answers cover.**
+- SM, E1 and E3 have no contact diagram, so the equality with 1 − |M_g|²/|M_full|² cannot see how the patched
+  standalone handles one.
+- The flavour nulls test the parameter wiring only. A contact operator on another flavour has zero amplitude
+  whatever its colour.
+
+So the hypotheses that motivated the departure are covered only by the derivation: the singlet and octet four-quark
+operators (C_Qj11, C_Qj18, C_tu1/8, …). The derivation is sound, but the stored p_true(h) of those hypotheses is untested, including the model's actual colour structure of each four-quark vertex. If a coefficient
+named "1" has a Fierz-rearranged octet component in this UFO, or the reverse, the identities below fail.
+
+**Two exact identities, from standalones that already exist:**
+- **A singlet four-quark point** (C_Qj11 = 1). The octet part is the QCD amplitude alone, so the projection must
+  equal 1 − |M_QCD|²/|M(h)|² event by event. |M_QCD|² is the QCD-only standalone of the singlet-pair card; that
+  card's own p is the same formula. This identity therefore also checks the pair's p.
+- **An octet four-quark point** (C_Qj18 = 1). The singlet part is the electroweak amplitude alone, so the projection
+  must equal |M_EW|²/|M(h)|², with the pure-EW standalone of (I2).
+- **Planted defect:** the projection with the two JAMP indices exchanged. It already fails at SM, but here it must
+  also fail at both contact points.
+
+A failure of either identity at 10⁻¹⁰ means the operator is not purely singlet or octet in the s-channel pairing.
+That is a finding about the model, and it would also affect the singlet-pair sample's p.
