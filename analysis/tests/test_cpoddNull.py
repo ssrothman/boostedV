@@ -27,6 +27,10 @@ class Rule(unittest.TestCase):
             k = len(G)
             np.testing.assert_allclose(s[lo:lo + k], s0, rtol=1e-10)
             np.testing.assert_allclose(C[lo:lo + k, lo:lo + k], C0, rtol=1e-8, atol=1e-14)
+        # summed in blocks of events: the same
+        sb, Cb = cpoddNull.jointCovariance([(a1, G1), (a2, G2)], w, chunk=777)
+        np.testing.assert_allclose(sb, s, rtol=1e-12)
+        np.testing.assert_allclose(Cb, C, rtol=1e-10, atol=1e-16)
         # a row repeated on the same events is fully correlated with itself
         _, Cd = cpoddNull.jointCovariance([(a1, G1), (a1, G1)], w)
         np.testing.assert_allclose(Cd[:3, 3:], Cd[:3, :3], rtol=1e-12)

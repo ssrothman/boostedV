@@ -27,8 +27,12 @@ Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:
     python3 cpoddNull.py --report <sums.npz> [--group NAME=REGEX ...] [--coefficients ctWIm,ctGIm]
     python3 cpoddNull.py --events <events.npz> <record.npz> [...]     per-event a and estimators on the event and its
         T and CP images (one sample)
-    python3 cpoddNull.py --cross <events A.npz> <events B.npz> [cross.json] [--ptmin GEV]     rule item 6: two
-        samples of the same physics (boosted and resolved) with the W filter applied offline (crossSample)
+    python3 cpoddNull.py --cross <A.npz> <B.npz> [cross.json] [--ptmin GEV]     rule item 6: two samples of the same
+        physics (boosted and resolved) with the W filter applied offline (crossSample); A and B are per-event arrays
+        or the vectors of --cross-vectors. The json adds, as information outside the rule, the CP-odd parts of
+        cpOddParts compared the same way.
+    python3 cpoddNull.py --cross-vectors <events.npz> <vectors.npz> [--ptmin GEV]     one sample's vectors of item 6
+        and its CP-odd parts (crossVectors, cpOddParts): small, for samples whose per-event arrays stay on a worker
     python3 cpoddNull.py --rule <events.npz> [rule.json] [--scale S] [--toys N]     the rule on the sample:
         calibrated thresholds, the statistics and the verdict, the false-alarm rates, and the 90% detectable slope of
         one T-even parameter per row at S times the sample's events
@@ -222,18 +226,20 @@ def ruleRows(ev, coefficients=('ctGIm', 'ctWIm')):
     return rows
 
 
-def jointCovariance(rows, w):
+def jointCovariance(rows, w, chunk=200000):
     """(stacked slopes, their joint covariance) of rows [(a (n,), G (K, n))] on the same events with weights w: the
-    covariance of the weighted means of z = (a - <a>)(G - <G>), sum w^2 (z - s)(z' - s')^T / (sum w)^2."""
+    covariance of the weighted means of z = (a - <a>)(G - <G>), sum w^2 (z - s)(z' - s')^T / (sum w)^2, summed over
+    blocks of `chunk` events (memory)."""
     W = w.sum()
-    Z, S = [], []
-    for a, G in rows:
-        z = (a - w @ a / W)[None] * (G - (G @ w / W)[:, None])
-        s = z @ w / W
-        Z.append(z - s[:, None])
-        S.append(s)
-    Z = np.concatenate(Z)
-    return np.concatenate(S), (Z * w ** 2) @ Z.T / W ** 2
+    ctr = [(a - w @ a / W, G @ w / W) for a, G in rows]
+    S = np.concatenate([((G - mG[:, None]) * (da * w)).sum(axis=1) / W for (da, mG), (_, G) in zip(ctr, rows)])
+    C = np.zeros((len(S), len(S)))
+    for lo in range(0, len(w), chunk):
+        sl = slice(lo, lo + chunk)
+        Z = np.concatenate([da[sl][None] * (G[:, sl] - mG[:, None]) for (da, mG), (_, G) in zip(ctr, rows)])
+        Z -= S[:, None]
+        C += (Z * w[sl] ** 2) @ Z.T
+    return S, C / W ** 2
 
 
 def rowChi2(x, C, sizes):
@@ -379,19 +385,48 @@ def crossVectors(ev, ptmin, coefficients):
     return out
 
 
-def crossSample(evA, evB, ptmin=180.0, coefficients=('ctGIm', 'ctWIm'), rule=RULE):
-    """Rule item 6: two independent samples of the same physics after the filter (boosted, and resolved with the
-    filter applied offline) compared vector by vector (8 slope rows of 16 parameters, 4 mean vectors): chi2 of the
-    difference with the summed covariance, each tested at p < rule['cross']. The vectors are not nulls; their
-    difference is."""
-    a, b = crossVectors(evA, ptmin, coefficients), crossVectors(evB, ptmin, coefficients)
+def cpOddParts(ev, ptmin, coefficients):
+    """{name: (slopes, covariance)} of the CP-odd part (f - f_CP)/2 (its 8 independent components, the W+ ones) in
+    each coefficient's a, gg events with pT(W_had) > ptmin, frames top and lab. Not a null under the filter
+    (pilot_lhe.md, CP-odd null (f)); compared between samples as information."""
+    m = ev['gg'].astype(bool) & (ev['ptWh'] > ptmin)
+    out = {}
+    for fr in FRAMES:
+        G = ((ev['f_x_' + fr][:, m].astype(float) - ev['f_CP_' + fr][:, m]) / 2)[COMPONENTS['CP']]
+        for c in coefficients:
+            out['cpodd %s gg %s' % (c, fr)] = jointCovariance([(ev['a_' + c][m], G)], ev['weight'][m])
+    return out
+
+
+def differences(a, b):
+    """{name: chi2, dof, p} of the difference of two samples' vectors {name: (vector, covariance)}, summed
+    covariance."""
     out = {}
     for k in a:
         d, C = a[k][0] - b[k][0], a[k][1] + b[k][1]
         x = float(d @ np.linalg.solve(C, d))
         out[k] = {'chi2': x, 'dof': len(d), 'p': float(chi2dist.sf(x, len(d)))}
+    return out
+
+
+def crossSample(evA, evB, ptmin=180.0, coefficients=('ctGIm', 'ctWIm'), rule=RULE):
+    """Rule item 6: two independent samples of the same physics after the filter (boosted, and resolved with the
+    filter applied offline) compared vector by vector (8 slope rows of 16 parameters, 4 mean vectors): chi2 of the
+    difference with the summed covariance, each tested at p < rule['cross']. The vectors are not nulls; their
+    difference is."""
+    out = differences(crossVectors(evA, ptmin, coefficients), crossVectors(evB, ptmin, coefficients))
     return {'vectors': out, 'false_alarm_bound': 1 - (1 - rule['cross']) ** len(out),
             'alarm': [k for k, v in out.items() if v['p'] < rule['cross']]}
+
+
+def saveVectors(path, vectors):
+    np.savez(path, names=np.array(list(vectors)), **{'v%d' % i: v for i, (v, _) in enumerate(vectors.values())},
+             **{'C%d' % i: C for i, (_, C) in enumerate(vectors.values())})
+
+
+def loadVectors(path):
+    d = np.load(path)
+    return {str(n): (d['v%d' % i], d['C%d' % i]) for i, n in enumerate(d['names'])}
 
 
 def main():
@@ -404,21 +439,43 @@ def main():
     ap.add_argument('--events')
     ap.add_argument('--rule')
     ap.add_argument('--cross', nargs=2)
+    ap.add_argument('--cross-vectors', nargs=2)
     ap.add_argument('--ptmin', type=float, default=180.0)
     ap.add_argument('--scale', type=float, default=1.0)
     ap.add_argument('--toys', type=int, default=200000)
     a = ap.parse_args()
     if a.events:
         return np.savez(a.events, **eventArrays([a.out] + a.records))
+    coefficients = ('ctGIm', 'ctWIm')
+    if a.cross_vectors:
+        ev = dict(np.load(a.cross_vectors[0]))
+        return saveVectors(a.cross_vectors[1], {**crossVectors(ev, a.ptmin, coefficients),
+                                                **cpOddParts(ev, a.ptmin, coefficients)})
     if a.cross:
         import json
-        res = crossSample(dict(np.load(a.cross[0])), dict(np.load(a.cross[1])), a.ptmin)
+        vec = []
+        for path in a.cross:
+            if 'names' in np.load(path).files:
+                vec.append(loadVectors(path))
+            else:
+                ev = dict(np.load(path))
+                vec.append({**crossVectors(ev, a.ptmin, coefficients), **cpOddParts(ev, a.ptmin, coefficients)})
+        ruleNames = [k for k in vec[0] if not k.startswith('cpodd')]
+        out = differences(*({k: v[k] for k in ruleNames} for v in vec))
+        res = {'vectors': out, 'false_alarm_bound': 1 - (1 - RULE['cross']) ** len(out),
+               'alarm': [k for k, v in out.items() if v['p'] < RULE['cross']],
+               'information': {k: {**r, 'A': vec[0][k][0].tolist(), 'A_err': np.sqrt(np.diag(vec[0][k][1])).tolist(),
+                                   'B': vec[1][k][0].tolist(), 'B_err': np.sqrt(np.diag(vec[1][k][1])).tolist()}
+                               for k, r in differences(*({k: v[k] for k in v if k.startswith('cpodd')}
+                                                         for v in vec)).items()}}
         if a.out:
             with open(a.out, 'w') as f:
                 json.dump(res, f, indent=1)
         for n, r in res['vectors'].items():
             print('%-22s chi2 %6.1f/%d (p %.4f)' % (n, r['chi2'], r['dof'], r['p']))
         print('false alarms <= %.4f; alarm: %s' % (res['false_alarm_bound'], res['alarm']))
+        for n, r in res['information'].items():
+            print('information: %-20s chi2 %6.1f/%d (p %.4f)' % (n, r['chi2'], r['dof'], r['p']))
         return
     if a.rule:
         import json

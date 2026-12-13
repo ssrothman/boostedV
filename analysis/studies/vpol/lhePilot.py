@@ -16,10 +16,20 @@ COS_EDGES = np.linspace(-1, 1, 6)
 
 
 def concat(files, keys=None):
-    """The records of several lheTruth.py files as one dict (keys present in every file, or `keys`)."""
-    ds = [np.load(f) for f in files]
-    keys = keys or sorted(set.intersection(*(set(d.files) for d in ds)))
-    return {k: np.concatenate([d[k] for d in ds]) for k in keys}
+    """The records of several lheTruth.py files as one dict: the keys present in every file, those of them for which
+    `keys` is true if it is a function, or the list `keys`. One file is open at a time."""
+    if keys is None or callable(keys):
+        common = None
+        for f in files:
+            with np.load(f) as d:
+                common = set(d.files) if common is None else common & set(d.files)
+        keys = sorted(k for k in common if keys is None or keys(k))
+    parts = {k: [] for k in keys}
+    for f in files:
+        with np.load(f) as d:
+            for k in keys:
+                parts[k].append(d[k])
+    return {k: np.concatenate(v) for k, v in parts.items()}
 
 
 def pt(P):

@@ -72,9 +72,12 @@ def readLog(path):
     return out
 
 
-def load(d, tag):
+def load(d, tag, weights=None):
+    """Records, counts, logs and record paths of a sample; `weights`: the prefixes of the rw_ ratios to keep (all if
+    None)."""
     recs = chunkFiles(d, tag, '_lhe.npz')
-    data = lhePilot.concat(recs)
+    data = lhePilot.concat(recs, None if weights is None else
+                           lambda k: not k.startswith('rw_') or k.startswith(tuple(weights)))
     counts = [json.load(open(f)) for f in chunkFiles(d, tag, '_lhe.json')]
     logs = [readLog(f) for f in chunkFiles(d, tag, '.log')]
     return data, counts, logs, recs
@@ -238,7 +241,7 @@ def eftNeff(files):
 
 
 def summary(a):
-    d, counts, logs, recs = load(a.dir, a.tag)
+    d, counts, logs, recs = load(a.dir, a.tag, weights=('rw_ctWRe_',))
     m = d['weight'] / np.mean(d['weight'])
     out = {'tag': a.tag, 'files': len(recs), 'events': len(m), 'normalisation': normalised(counts, a.sigma_int),
            'neff_over_n': float(m.sum() ** 2 / np.sum(m ** 2) / len(m)),
@@ -249,8 +252,8 @@ def summary(a):
 
 
 def compare(a):
-    e, ce, _, _ = load(a.dir, a.tag)
-    n, cn, _, _ = load(a.nominal_dir, a.nominal_tag)
+    e, ce, _, _ = load(a.dir, a.tag, weights=())
+    n, cn, _, _ = load(a.nominal_dir, a.nominal_tag, weights=('rw_%s' % a.hyp,))
     me, mn = e['weight'] / np.mean(e['weight']), n['weight'] / np.mean(n['weight'])
     r = n['rw_' + a.hyp].astype(float)
     w = r * mn

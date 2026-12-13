@@ -6,7 +6,7 @@ I1, the known answers of the patched projection standalones, and V1-V4 of the co
 gen/flow_validation.sh runs them with the inputs of the pilot report.
 
 Environment: LCG_109 view (events, m2: the standalones' modules are built for it; singlet, labels); dev env or LCG
-view (criterion, projection). PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol.
+view (criterion, production, projection). PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol.
 Usage:
     python3 colourFlowCheck.py events <set dir> <lhe.gz>...       per l+jets event: qq or gg, written singlet, XWGTUP,
         m_tt, cos theta* (top in the tt rest frame against the incoming quark), quark flavour, LHE id; standalone
@@ -22,6 +22,10 @@ Usage:
         defects and their power at the Bonferroni threshold 0.01/N, (a), (b) on every event (gg included, with the
         weights of colourFlow.sideColumns), the shifted-join defect, the gg defect (b with the gg weights evaluated as
         u u~), the N_eff loss and the largest weight
+    python3 colourFlowCheck.py production <out.json> <tag> <records dir> <side records dir> [--tests N]
+        the same tests (without the closure, the swapped colour factors and the gg defect, which need the |M|^2) on a
+        production sample: every chunk of the Pythia records <tag>_<C>_lhe.npz joined to the flow pass's side records
+        <tag>F_<C>_ids.npz
     python3 colourFlowCheck.py labels S|O [--planted] <lhe.gz>...
         (I1) every event of qq~ files carries the flow S (or O); --planted reads it from the t~ colour (must fail)
     python3 colourFlowCheck.py projection <out.json> <set dir>
@@ -328,19 +332,65 @@ def criterion(setdir, threshold):
     # the production's columns (gg events: weight 1 whatever their |M|^2 entries hold)
     side = colourFlow.sideColumns(qq, ev['singlet'], *(m[k] for k in ('full', 'g', 'a', 'z')))
     m = {k: v[qq] for k, v in m.items()}
+    ggDefect = None
+    if all(os.path.exists(os.path.join(setdir, 'gg_m2_%s.npz' % k)) for k in ('full', 'g', 'a', 'z')) and (~qq).any():
+        g = {k: np.load(os.path.join(setdir, 'gg_m2_%s.npz' % k))['m2'] for k in ('full', 'g', 'a', 'z')}
+        ggDefect = colourFlow.flowWeightOf(False, 1 - g['g'] / g['full'],
+                                           colourFlow.generatedProbability(g['a'], g['z'], g['g']))
+    return criterionTests(ev, side, threshold, m, ggDefect)
+
+
+def productionEvents(records, sides):
+    """(ev, side) of criterionTests from a production sample: its Pythia records <tag>_<C>_lhe.npz and the side
+    records <tag>F_<C>_ids.npz of the flow pass, given in the same chunk order; every event (the files are collapsed:
+    one record per copy group). Refuses records and side records that do not join event by event."""
+    import lhePilot
+    import lheTruth
+    keys = ['weight', 'in1_id', 'in2_id', 'lheChunk', 'lheIndex', 'Wh_id'] + ['%s_%s' % (p, c) for p in ('th', 'tl')
+                                                                               for c in ('E', 'px', 'py', 'pz')]
+    d = lhePilot.concat(records, keys)
+    parts = [dict(np.load(p)) for p in sides]
+    side = {k: np.concatenate([p[k] for p in parts]) for k in ('index', 'flowSinglet', 'pTrue', 'pGen', 'wFlow')}
+    chunk = np.concatenate([np.full(len(p['index']), int(f.rsplit('_', 2)[-2])) for p, f in zip(parts, sides)])
+    if len(chunk) != len(d['weight']) or (chunk != d['lheChunk']).any() or (side['index'] != d['lheIndex']).any():
+        raise SystemExit('records and side records do not join event by event')
+    qq = (d['in1_id'] != 21) & (d['in2_id'] != 21)
+    if ((side['pGen'] > 0) != qq).any():
+        raise SystemExit('side record pGen > 0 on an event that is not qq~ (or the reverse)')
+    th, tl = lheTruth.p4(d, 'th'), lheTruth.p4(d, 'tl')
+    tt = th + tl
+    t = np.where(d['Wh_id'] > 0, th, tl)     # the top quark: the hadronic top when its W is a W+
+    ts = spin.boost(t, tt[1:] / tt[0])
+    # the first incoming parton moves along +z: the quark direction is +z when it is the quark, as in events()
+    sign = np.where(qq & (d['in1_id'] < 0), -1.0, 1.0)
+    ev = {'qq': qq, 'singlet': side['flowSinglet'].astype(bool), 'w': d['weight'].astype(float),
+          'flav': np.where(qq, np.abs(d['in1_id']), 21), 'mtt': lhePilot.mass(tt),
+          'cos': sign * ts[3] / np.linalg.norm(ts[1:], axis=0)}
+    return ev, {k: side[k] for k in ('pTrue', 'pGen', 'wFlow')}
+
+
+def criterionTests(ev, side, threshold, m=None, ggDefect=None):
+    """The criterion on events ev (qq, singlet, w, mtt, cos, flav per event) with their side columns (pTrue, pGen,
+    wFlow); m, the qq~ events' |M|^2 per standalone, adds the closure and the swapped colour factors; ggDefect, the
+    gg events' weight evaluated as u u~, adds the gg defect."""
+    qq = ev['qq'].astype(bool)
     w, s = ev['w'][qq], ev['singlet'][qq].astype(float)
     pt, pg, wf = side['pTrue'][qq], side['pGen'][qq], side['wFlow'][qq]
-    defects = {'swapped': colourFlow.generatedProbability(m['a'] * 9 / 2, m['z'] * 9 / 2, m['g'] * 2 / 9),
-               'relation': 2 * pt / (9 - 7 * pt)}
+    defects = {'relation': 2 * pt / (9 - 7 * pt)}
+    if m is not None:
+        defects = {'swapped': colourFlow.generatedProbability(m['a'] * 9 / 2, m['z'] * 9 / 2, m['g'] * 2 / 9),
+                   **defects}
     neff = lambda x: x.sum() ** 2 / (x * x).sum()  # noqa: E731
-    res = {'events': int(len(ev['w'])), 'qq': int(qq.sum()), 'written_singlet': int(s.sum()),
-           'closure_max_abs': float(np.abs((m['g'] + m['ew']) / m['full'] - 1).max()),
-           'share_written': float(w @ s / w.sum()),
-           'share_written_err': float(np.sqrt(w ** 2 @ (pg * (1 - pg))) / w.sum()),
-           'share_p_gen': float(w @ pg / w.sum()), 'share_p_true': float(w @ pt / w.sum()),
-           'w_max': float(wf.max()), 'neff_loss_qq': float(1 - neff(w * wf) / neff(w)),
-           'neff_loss_all': float(1 - neff(ev['w'] * side['wFlow']) / neff(ev['w'])), 'tests': {}}
-    res['closure_pass'] = res['closure_max_abs'] < 1e-6
+    res = {'events': int(len(ev['w'])), 'qq': int(qq.sum()), 'written_singlet': int(s.sum())}
+    if m is not None:
+        res['closure_max_abs'] = float(np.abs((m['g'] + m['ew']) / m['full'] - 1).max())
+    res.update({'share_written': float(w @ s / w.sum()),
+                'share_written_err': float(np.sqrt(w ** 2 @ (pg * (1 - pg))) / w.sum()),
+                'share_p_gen': float(w @ pg / w.sum()), 'share_p_true': float(w @ pt / w.sum()),
+                'w_max': float(wf.max()), 'neff_loss_qq': float(1 - neff(w * wf) / neff(w)),
+                'neff_loss_all': float(1 - neff(ev['w'] * side['wFlow']) / neff(ev['w'])), 'tests': {}})
+    if m is not None:
+        res['closure_pass'] = res['closure_max_abs'] < 1e-6
     ptEdges = np.quantile(pt, np.linspace(0, 1, 11)[1:-1])
     mttEdges = np.quantile(ev['mtt'][qq], np.linspace(0, 1, 6)[1:-1])
     # the qq~ bins of (a) and (c); (b) on every event, gg (p_true bin -1, flavour 21) with zero variance
@@ -349,11 +399,9 @@ def criterion(setdir, threshold):
     wAll, vw = ev['w'], np.zeros(len(qq))
     vw[qq] = pt ** 2 / pg + (1 - pt) ** 2 / (1 - pg) - 1
     wfAll = {'b': side['wFlow']}
-    if all(os.path.exists(os.path.join(setdir, 'gg_m2_%s.npz' % k)) for k in ('full', 'g', 'a', 'z')) and (~qq).any():
-        g = {k: np.load(os.path.join(setdir, 'gg_m2_%s.npz' % k))['m2'] for k in ('full', 'g', 'a', 'z')}
+    if ggDefect is not None:
         wfAll['b_gg_defect'] = side['wFlow'].copy()
-        wfAll['b_gg_defect'][~qq] = colourFlow.flowWeightOf(False, 1 - g['g'] / g['full'],
-                                                           colourFlow.generatedProbability(g['a'], g['z'], g['g']))
+        wfAll['b_gg_defect'][~qq] = ggDefect
     for name, ball in bins.items():
         ball = merge(ball, side['pGen'])
         b = ball[qq]
@@ -372,7 +420,7 @@ def criterion(setdir, threshold):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=('events', 'm2', 'criterion', 'labels', 'projection', 'singlet'))
+    ap.add_argument('mode', choices=('events', 'm2', 'criterion', 'production', 'labels', 'projection', 'singlet'))
     ap.add_argument('args', nargs='+')
     ap.add_argument('--gg', action='store_true')
     ap.add_argument('--set', nargs='*', default=[])
@@ -389,7 +437,7 @@ def main():
     ap.add_argument('--smset')
     ap.add_argument('--v3', nargs=2, default=[])
     a = ap.parse_intermixed_args()
-    if a.mode in ('projection', 'singlet', 'criterion'):
+    if a.mode in ('projection', 'singlet', 'criterion', 'production'):
         colourFlow.refuseOverwrite(a.args[1:] + (a.sigma_c or []) + (a.sigma_qcd or []) + (a.sigma_sm or []) + a.v3
                                    + [x for x in (a.pairs, a.smset) if x], a.args[:1])
     if a.mode == 'events':
@@ -400,6 +448,32 @@ def main():
     elif a.mode == 'labels':
         r = labels(a.args[0], a.args[1:], a.planted)
         print('%s%s: %s' % (a.args[0], ' (planted)' if a.planted else '', r))
+    elif a.mode == 'production':
+        import glob
+        import re
+        out, tag, recdir, sidedir = a.args
+        rx = re.compile(r'_(\d+)_lhe\.npz$')
+        chunks = sorted(int(rx.search(f).group(1)) for f in glob.glob(os.path.join(recdir, '%s_*_lhe.npz' % tag)))
+        sides = [os.path.join(sidedir, '%sF_%d_ids.npz' % (tag, c)) for c in chunks]
+        missing = [c for c, f in zip(chunks, sides) if not os.path.exists(f)]
+        if missing:
+            raise SystemExit('chunks without a side record: %s' % missing)
+        threshold = 0.01 / a.tests
+        ev, side = productionEvents([os.path.join(recdir, '%s_%d_lhe.npz' % (tag, c)) for c in chunks], sides)
+        r = {'threshold': threshold, 'sample': tag, 'chunks': len(chunks), **criterionTests(ev, side, threshold)}
+        r['c_pass'] = all(t['c']['pass'] for t in r['tests'].values())
+        r['ab_pass'] = all(t['a']['pass'] and t['b']['pass'] for t in r['tests'].values())
+        with open(out, 'w') as fo:
+            json.dump(r, fo, indent=1)
+        print('%s: %d chunks, qq %d singlet %d written %.5f +- %.5f p_gen %.5f p_true %.5f w_max %.2f Neff loss qq '
+              '%.4f all %.4f' % (tag, len(chunks), r['qq'], r['written_singlet'], r['share_written'],
+                                 r['share_written_err'], r['share_p_gen'], r['share_p_true'], r['w_max'],
+                                 r['neff_loss_qq'], r['neff_loss_all']))
+        for b, t in r['tests'].items():
+            print('    %-8s c %.3g  relation %.2g (power %.2f)  a %.3g  b %.3g  shifted %.2g' % (
+                b, t['c']['prob'], t['c_relation']['prob'], t['c_relation']['power'], t['a']['prob'],
+                t['b']['prob'], t['a_shifted_join']['prob']))
+        print({k: r[k] for k in ('threshold', 'c_pass', 'ab_pass')})
     elif a.mode in ('projection', 'singlet'):
         r = singlet(a, a.args[1]) if a.mode == 'singlet' else projectionChecks(a.args[1])
         with open(a.args[0], 'w') as fo:

@@ -108,6 +108,54 @@ Paths: `S` = `/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_lhe`, `EOS` =
   - 64 QCD-only chunks, 2.8 h;
   - the code review's test jobs, a few CPU-minutes.
 
+## 4M production: results (2026-12-13, partial: flow weight of boosted/resolved still running)
+Outputs: `S/read4m/out/` (`gen/submit_read.py`), `S/read4m/cross4m.json`, `S/read4m/results.json`
+(`S/read4m/collect.py`), flow pass `S/read4m/flow/<tag>/` (`gen/submit_flow.py`).
+- **Read-back** (Pythia, every event; Σ weight = Σw, Σ σ_LHEF = σ): boosted 0, 62, 176 (overshoot), 630
+  (resubmitted), resolved 0, 109 (overshoot), E1 0, 15 (overshoot), E3 0, 82: all pass.
+- **Weight checks, boosted 57–994:** 918 of 938 chunks pass (eft worst 7.1×10⁻⁸, syst 4.8×10⁻⁸; limit 10⁻⁶);
+  157–176 still running (job 5 of cluster 5207986, slow node cmswn2245).
+- **Stopping rule: does not trip.**
+  - Boosted: T 79.4/80 (threshold 117.3), CP 31.6/32 (55.6), lowest row p 0.10, lowest SM test p 0.031; item 5
+    "selected" 38.0/22 (p 0.018). Its parts: hadronic W 20.7/8 (p 0.008; Δ −3.4σ, Re ρ₊₋ −2.3σ), off-diagonals
+    9.3/6, leptonic ρ₀₀ and Δ 2.2/2, Legendre 16.5/12. Halves: 31.2/22 and 25.7/22 (hadronic W 14.6/8, 13.8/8). No
+    alarm; the hadronic-W excess is a 2.6σ surprise, not explained [I: SM electroweak top polarisation through the
+    filter is the candidate; untested]. Item 6 (same physics in the resolved sample) passes.
+  - Resolved: T 68.3/80 (116.4), CP 32.2/32 (55.5), lowest row p 0.16, lowest SM test p 0.038; item 5 top 17.7/28,
+    lab 11.4/16 (selected 14.8/22).
+  - Item 6: all 12 vectors pass, 5.6/16 to 27.1/16 (lowest p 0.040).
+  - **Open item (f) closed:** Im S of the W⁺, C_tWIm gg top: boosted −0.92 ± 0.12, resolved −0.74 ± 0.43 (×10⁻⁴;
+    errors as predicted, 0.12 and 0.42); difference −0.4σ. The pilots' disagreement was a fluctuation; the common
+    value is non-zero (−7.8σ), as the filter allows.
+- **Pilot quantities at 4M** (value ± error, prediction, pull):
+  - σ ratio E1/(nominal × w(ctGRe_p1)) 1.0010 ± 0.0027 (1; +0.4); E3/(nominal × w(ctWRe_p1) × 1.40322)
+    0.9994 ± 0.0027 (1; −0.2).
+  - ρ₀₀ (both W) boosted 0.69752 ± 0.00047 against LO 0.69743 (+0.2); resolved 0.69729 ± 0.00048 against 0.69745 (−0.3).
+  - C_tW slope of ρ₀₀, boosted 0.06080 ± 0.00009 (hadronic), 0.06070 ± 0.00009 (leptonic) against +0.0608 (0.0, −1.2);
+    resolved 0.06074, 0.06098 ± 0.00011 (−0.6, +1.6).
+  - Legendre l = 3..8 (fixed test, p < 0.01 = defect): boosted 16.5/12 (p 0.17), resolved 7.7/12, E1 12.1/12, E3 7.0/12.
+  - **E1 flow-A shift per cos θ* bin: surprise, 128/5.** Measured +0.0173 ± 0.0005, +0.0102 ± 0.0007,
+    −0.0003 ± 0.0009, −0.0105 ± 0.0007, −0.0180 ± 0.0005 against the configuration rule on the E1 events
+    (`S/read4m/flowpred_E1_10.json`) +0.0158, +0.0053, 0.0000, −0.0052, −0.0158 (±0.0001): pulls +2.9, +6.9, −0.3,
+    −7.4, −4.2. Localised: E1 (C_tG = 1) agrees with the rule at c = 1 in every bin (|pull| ≤ 1.7); the samples
+    at C_tG = 0 do not. Boosted nominal vs the c = 0 rule: 0.0687, 0.2482, 0.5003, 0.7523, 0.9316 against 0.0700,
+    0.2529, 0.5003, 0.7477, 0.9300 (−3.7, −9, 0, +9, +4.5σ); E3 (ctWRe = 1, other model) the same pattern (−2, −3.4,
+    +1.6, +2.9, +1.3σ); resolved (unfiltered, 48 chunks) −2.2, −0.5, +1.9, +3.2, +2.4σ. So vibegraph's SM gg flow is
+    more asymmetric than MadGraph's configuration rule by up to 0.005, and the E1 − nominal shift is about twice the
+    rule's in |cos θ*| 0.2–0.6. Cause unknown [I]; the cards differ only in the coefficient and the model's coupling
+    list. The earlier statement that vibegraph's gg flow follows the rule holds at C_tG = 1 only.
+  - E1 and E3 qq̄ singlet share against the reweighted nominal: +7.9σ and +7.7σ (0.215%, 0.206% against 0.152%,
+    0.149%). Explained by the generation rule: each sample writes its own point's p_gen, 0.208% at E1 and E3
+    (`S/read4m/out/vgE{1,3}P_flow_criterion.txt`) against about 0.15% at the SM point (0.154% on the SM counting
+    set). The boosted 4M p_gen is not yet measured (its criterion job is still to run).
+  - Flow criterion on E1 and E3 (all events): (c), (a) and (b) pass in every binning (lowest p 0.080 and 0.035); the
+    planted relation is rejected (p_true binning, 1e-85 and 4e-59) and the shifted join fails (about 1e-141);
+    largest weight 8.73; N_eff loss of the qq̄ events 4.2% and 2.8%.
+  - EFT N_eff/N of the 86 hypotheses and the flow price: pending (boosted and resolved flow pass running).
+- **Flow weight** (steps 1–4): new files `<tag>F_<C>.lhe.gz` and `<tag>F_<C>_ids.npz` next to the old ones. The job
+  reproduces the reviewed recipe on pilot chunk 0 byte for byte. E1 and E3 complete (82, 83 chunks): N_eff/N of
+  the generation point 0.968 → 0.961 (E1), 0.977 → 0.972 (E3). Boosted 994 of 995 chunks, resolved running.
+
 ## CP-odd null (2026-12-12): method card and result
 Tools and outputs: `S/cpnull/` (`events.py`, `analyse.py`, `pool.py`, `collect.py`, `ewpred.py`, `sa_images.py`,
 `plant_events.py`; `out_*.txt`). The repository's `cpoddNull.py` now computes the corrected nulls (frames `<frame>_T`
@@ -649,8 +697,25 @@ python3 submit_vg.py $S/cards/E3       vgE3P       --production --jobs 83  --nev
    It writes `<tag>_lhe.json` (σ, the integration σ and its error, N_eff) to EOS. The records stay per chunk.
 3. Read-back: `python3 lhePilotReport.py readback <one chunk .lhe.gz> <its json>` (LCG view). Pythia reads every
    event; the weights sum to Σw and the `<init>` cross sections to σ.
-4. The stopping rule on the 4M nominals (`cpoddNull.py --events/--rule/--cross`, `singleW.py`) reads the records,
-   which stay on EOS. A condor wrapper for it is not written yet.
+4. The read on condor, `gen/submit_read.py` (system python3; the records stay on EOS and are copied to the worker;
+   only small outputs return; memory measured: 5.2 GB peak for a 4M sample, the compare 2 samples):
+
+   ```
+   R=$S/read4m/out; C=$S/cards
+   python3 submit_read.py $R sample vgBoostedP  $C/boosted/condor/vgBoostedP   --rule --ptmin 180 --memory 10000 --disk 12
+   python3 submit_read.py $R sample vgResolvedP $C/resolved/condor/vgResolvedP --rule --memory 10000 --disk 12
+   python3 submit_read.py $R sample vgE1P $C/E1/condor/vgE1P --ptmin 180 --memory 10000 --disk 8   # and vgE3P
+   python3 submit_read.py $R compare vgE1P $C/E1/condor/vgE1P vgBoostedP $C/boosted/condor/vgBoostedP --hyp ctGRe_p1 \
+     --memory 16000 --disk 10                                                   # vgE3P: --hyp ctWRe_p1
+   python3 submit_read.py $R readback vgBoostedP $C/boosted/condor/vgBoostedP 0 62 176 630
+   python3 cpoddNull.py --cross $R/vgBoostedP_cross.npz $R/vgResolvedP_cross.npz $R/cross.json   # rule item 6, local
+   ```
+
+   `sample` writes the pilot summary, the single-W sums and report (item 5), the Legendre test and, with `--rule`,
+   items 1–4 and the vectors of item 6 (`--cross-vectors`).
+5. The flow-correction weight (card below, production steps 1–4): `gen/submit_flow.py`, one chunk per sample first,
+   then the rest; `submit_flow.py <logs> --neff <tag> 0 <last>` writes `<tag>F_flow_neff.json`;
+   `submit_read.py $R criterion <tag> <counts>` recomputes the reliability tests on the whole sample.
 
 **Chunks with more records than requested (2026-12-12).** Some chunks have `records_in` above `nevents`:
 - vgBoostedP: 13 of 981 chunks, 5001–5005;
