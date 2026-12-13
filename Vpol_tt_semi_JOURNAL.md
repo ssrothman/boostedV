@@ -1469,4 +1469,13 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   lpcschedd4: vgE3P 78, vgE1P 77, vgResolvedP 156, vgBoostedP 990). Known-answer check: the 20 pilot chunks
   (counts, read-back, weight checks, above); the dry run's input hashes equal the pilots' and the seeds continue
   from chunk 5. Proxy 163 h; group EOS 13 TB free.
+- **LHE production, 2026-12-12 evening**: vgE3P merged (83 chunks, 4 028 965 events, σ after the cut 11.866 pb)
+  and vgResolvedP merged (161 chunks, 4 012 281 events); weight checks of every chunk pass (largest 6.8×10⁻⁸).
+  About 1% of the chunks hold a few records more than requested (boosted 13 of 981 with 5001–5005, resolved 109,
+  E1 15): vibegraph finishes the last event's copy group before it stops (`lhef/emit.rs`), expected 13.9 / 0.5 /
+  0.3 / 0.6 chunks, observed 13 / 1 / 1 / 0; no bias and no reader assumes the requested count (`pilot_lhe.md`).
+  Tier 1, step 1: chunk 0 of P0–P8 inspected (pass); a float32 cancellation gave infinite finite-boost forms for
+  a single-muon jet, fixed in `bvana.polar.massOverE` (NaN below m² = 10⁻⁵ E², review
+  `reviews/20261212-moe-fix.md` closed); P8's soft tail (12/1857, 2.9σ over nine samples) is not a P8 effect
+  (reseed 9/9048), prediction for 4M: 0.18%.
 

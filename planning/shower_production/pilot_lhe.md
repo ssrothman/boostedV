@@ -652,6 +652,40 @@ python3 submit_vg.py $S/cards/E3       vgE3P       --production --jobs 83  --nev
 4. The stopping rule on the 4M nominals (`cpoddNull.py --events/--rule/--cross`, `singleW.py`) reads the records,
    which stay on EOS. A condor wrapper for it is not written yet.
 
+**Chunks with more records than requested (2026-12-12).** Some chunks have `records_in` above `nevents`:
+- vgBoostedP: 13 of 981 chunks, 5001–5005;
+- vgResolvedP: chunk 109, 25 001;
+- vgE1P: chunk 15, 60 001;
+- vgE3P: none.
+
+**Cause.** The copy groups are completed, by design. vibegraph writes an overweight event ⌊w⌋ + Bernoulli(frac w)
+times and checks the count only after the last copy. A chunk can therefore overshoot by less than one event's
+multiplicity rather than truncate the last event's copies, which would bias it low (vibegraph 762c7ed,
+`lhef/emit.rs`, `EmitPlan::nevents` and `Quota`).
+- **The files agree.** In 11 of the 15 chunks, the copy group that straddles `nevents` passed the filter, and it
+  ends exactly at `records_in` (`genIndex` + M; e.g. boosted chunk 176, a group of M = 11 from record 4994). In the
+  other 4, that group was filtered out.
+- **The rate agrees.** Overshoot happens when the request ends inside a group, so its rate is the share of repeated
+  records. Expected: 13.9, 0.5, 0.3 and 0.6 chunks; observed: 13, 1, 1 and 0.
+- **The pilots.** None of the 31 pilot chunks overshoots; 0.5 were expected. Earlier, one `vgQQSsm` chunk had 12 003
+  of 12 000.
+
+**No bias.**
+- **Normalisation.** σ = Σw / Σ`records_in` (`lhePilotReport.normalisation`, `mergeProduction`) counts the records
+  actually generated. The overshoot is 26 of 4.9M records in boosted (5×10⁻⁶) and 1 in resolved and in E1.
+- **Multiplicity and weighted means.** The stop is decided only after a group is complete, from the groups written so
+  far. By Wald's identity, Σ M and Σ f·M over the chunk's groups then have the expectations of a fixed number of
+  groups, so weighted means and N_eff behave as for any sample of whole groups. The straddling group is the last group
+  in every chunk, overshoot or not. Truncating it is what would bias.
+
+**Nothing assumes exactly `nevents` records** (searched: `lheChain.py`, `lhePilotReport.py`, `lheTruth.py`,
+`colourFlow.py`, `checkLheWeights.py`, `submit_vg.py`, `submit_shower.py`, `submit_weights.py`).
+- The counts, the merge and the read-back use the counted `records_in` and `events_out`.
+- `submit_shower.py` slices the events a file holds. Its `--chunk-events` only sizes the memory request.
+- The event id N = 100000·C + I needs I < 100000. `lheChain.eventId` refuses anything else, and the largest chunk
+  holds 60 001 records.
+- `nevents` is compared only as a provenance string (the requested value, as logged).
+
 Flow weight (after the code review): steps 1–4 of the card ("production steps"), writing new files next to the
 existing ones. Cost: 0.03 CPU-h per 4M sample for the generation-point weight and about 1.5 CPU-h for the 86 p_true(h).
 
