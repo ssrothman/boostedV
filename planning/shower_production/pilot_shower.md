@@ -658,9 +658,77 @@ threshold). All P8 together give 21 of 10 905 (0.19%); the reseed sum is 1.8σ b
 **Prediction for step 2**, checked at its read: the fraction of soft sides above 10⁻⁴ in the 4M P8 sample equals
 the pooled 0.18% of the other samples within its Poisson error (about 3.3k of 1.8M soft sides, ± 1.7%).
 
+## Tier 1 step 2, Pythia
+
+Step 2 of the recipe for P0–P8 (`t1P<k>`, lead, 2026-12-12 22:00–22:26, code at HEAD, build3): chunks 1–994 of
+`vgBoostedP` except 62, 63, 64, 630 and 990 (LHE jobs still running; to be showered later under the same names), 989
+jobs per sample. Not merged yet. Checks (S `s2_logs.py`, `s2_eos.sh`, `s2_history.sh`, `s2_summary.py`,
+`s2_softchunks.py`; content on condor, `s2_job.sh` running `s2_chunk.py`):
+- every job: the .done file, the TIMING lines, vpolgen's segment lines, stderr, the number of events against the LHE
+  chunk's `events_out`, and `condor_history` (exit code, starts, CPU, memory);
+- EOS: the shower file and the records tar of every chunk, bytes per event within a factor 1.5 of the median;
+- content, on the same random 50 chunks in every sample (numpy seed 20261213), on chunks 1–4 (those of the P8
+  reseed), and on the two chunks with a time-limit restart: ids and lost events against the LHE chunk, soft sides
+  above 10⁻⁴ (`showerval.softEvents`, the window relative to the b mass), and in the records every ±inf, and whether
+  the NaN of `jet_mOverE` are exactly the jets with m²/E² < 10⁻⁵ by their own mass, pT and η (tolerance ± 20%) and
+  whether a NaN `E3d__P2x` always comes with a NaN m/E.
+
+| | events (= `events_out`) | ids, lost (54 chunks) | soft sides > 10⁻⁴ (50 chunks) | m/E NaN rows; outside the cut; ±inf | generation ms/event, median (5–95%) | CPU-h | peak MB | B/event: file, tar | GB: files, tars |
+|---|---|---|---|---|---|---|---|---|---|
+| P0 | 3 974 260 | 0, 0 | 253/90 624 = 0.279% | 15; 0; 0 | 116 (88–153) | 139.3 | 878 | 8175, 3838 | 32.5, 15.3 |
+| P1 | 3 974 260 | 0, 0 | 228/90 486 = 0.252% | 18; 0; 0 | 35 (27–47) | 48.7 | 888 | 5378, 3540 | 21.4, 14.1 |
+| P2 | 3 974 260 | 0, 0 | 219/90 623 = 0.242% | 25; 0; 0 | 38 (27–47) | 49.2 | 888 | 5373, 3544 | 21.4, 14.1 |
+| P3 | 3 974 260 | 0, 0 | 222/90 910 = 0.244% | 22; 0; 0 | 35 (27–47) | 49.2 | 920 | 5384, 3541 | 21.4, 14.1 |
+| P4 | 3 974 258 (2 time limits) | 0, 0 | 235/90 726 = 0.259% | 24; 0; 0 | 82 (67–110) | 103.4 | 886 | 5418, 3541 | 21.6, 14.1 |
+| P5 | 3 974 260 | 0, 0 | 230/90 339 = 0.255% | 31; 0; 0 | 56 (45–81) | 73.5 | 910 | 5348, 3542 | 21.3, 14.1 |
+| P6 | 3 974 260 | 0, 0 | 222/90 757 = 0.245% | 29; 0; 0 | 31 (27–47) | 46.7 | 852 | 5375, 3540 | 21.4, 14.1 |
+| P7 | 3 974 260 | 0, 0 | 214/90 615 = 0.236% | 22; 0; 0 | 41 (29–50) | 51.6 | 948 | 5454, 3545 | 21.7, 14.1 |
+| P8 | 3 974 260 | 0, 0 | 199/90 583 = 0.220% | 22; 0; 0 | 34 (25–44) | 45.3 | 857 | 5270, 3536 | 21.0, 14.1 |
+
+Events and CPU-h are step 2 only; ms/event includes the chunk-0 job; the GB are the EOS directories, chunk 0 and its
+`.r1` tar included.
+
+**Completeness.** All 8 901 jobs ended with exit code 0 at their first start (`condor_history` on lpcschedd4, 5 and
+6: one start each; no hold on lpcschedd4, the other two not queried for holds); every (chunk, part) has its shower file and records tar on EOS, no size outlier. The
+submission was spread over three schedds that wrote to the same `condor.log` per sample: the logs of P4–P8 are
+interleaved and contain NUL bytes (6–124 kB), so they are not usable for counting; `condor_history` and the per-job
+files are. Every job's events equal its LHE chunk's `events_out`, except t1P4 chunks 708 and 993, which each hit
+vpolgen's event time limit once (LHE positions 1565 and 1061, after a `SimpleSpaceShower` "stuck in loop" error) and
+restarted in a second segment: 4024 of 4025 and 4037 of 4038 events, the dropped event counted in `Meta.timeout`
+(lost: 0 unaccounted, 0 missing). Two jobs ran on the known slow nodes (t1P1 chunk 602 on cmswn2254, 270 ms/event and
+22 min of records; t1P3 chunk 686 on cmswn2245, 417 ms/event and 32 min of records, the last job to end); both
+outputs are complete. No chunk needs a rerun.
+
+**ids and records.** 0 mismatches, 0 not in the LHE file, 0 repeated, 0 unaccounted, 0 missing on all 54 + 2 chunks
+of every sample. The only infinities are `wide` `near__dRmin` = +inf (69–72 rows per chunk, no AK4 jet nearby, by
+design); no ±inf in any finite-boost column. The NaN m/E rows (15–31 of 205k per sample) are exactly the jets below
+the cut, and no P2x is NaN with a finite m/E.
+
+**Soft sides.** The nine samples agree with each other (χ² 7.9 for 8 degrees of freedom, p = 0.44) and the 50 chunks
+with each other (χ² 49.4 / 49): 2 022 of 815 663 soft sides above 10⁻⁴, 0.248% ± 0.006%, hadronic W decays 0.21%,
+leptonic 0.28%. The fraction above 10⁻⁴ is below 0.3% in every sample and every W-decay kind, so the criterion q99 <
+10⁻⁴ per W decay passes everywhere (single-chunk q99 reaches 1.0–1.2 × 10⁻⁴ in P1, P4, P5, as expected for about 450
+sides per chunk and decay kind at this rate). Against the step-2 prediction:
+- the P8 effect is excluded: P8 has 0.220%, not about 0.65%;
+- P8 against the pooled P0–P7 (0.251%, 1 823 of 725 080): 199 observed for 227.7 expected, P(≤ 199) = 0.029 (1.9σ
+  low, one-sided); among nine samples P8 is the lowest, which the homogeneity test does not single out;
+- the base rate of the prediction, 0.18%, was low: the step-1 counts were at 1.9σ below the 4M rate (27 of 14 950 for
+  37.1 expected, P = 0.053), and the P8 reseed at 3.1σ (9 of 9 048 for 22.4, P = 0.001). Chunk dependence is excluded
+  as the cause: step 2 on chunks 1–4 gives 150 of 65 930 (0.228%) over the nine samples, P8 alone 19 of 7 209 where
+  the reseed of the same LHE events gave 9 of 7 246; same LHE provenance (vibegraph 762c7ed, grid, cards) for chunks
+  0–4 and the rest, same binaries (build3) and P8 card for step 1, the reseed and step 2. What remains is the
+  statistics of the small step-1 samples; the 4M rate (0.25%) replaces the 0.18% wherever the soft-side tail is quoted.
+
+**Cost.** 606.9 CPU-h (condor) for the 989 jobs per sample (P2, P3, P6, P7, P8 46–52 each), against about 700–800
+in the cost table: P0 139 (table 181), P4 103 (134), P5 74 (72), P1 49 (52). Generation per event: P0 116 ms (table
+148), P4 82 (106), P5 56 (54), P1 35 (36); records 11–12 ms per event (median). Memory peaks 852–948 MB of 1670
+requested. EOS: 203.6 GB of shower files and 128.0 GB of tars (table: 209 and 126 for the nine at 995 chunks), so
+the 0.56 TB of the estimate holds. The check itself: 18 condor jobs, about 1.1 CPU-h; nothing on NFS beyond 0.8 MB
+of logs and JSON lines (`scratch_claude/prod_shower/condor/s2check*`).
+
 ## Batch use and files
 
-118.3 CPU-hours (condor logs, `S/cpu_total.py`), plus 0.2 for the P8 reseed of the tier-1 pilots. Before the review 66.0 of the 90 budgeted: s56P0 27.3 (including
+118.3 CPU-hours (condor logs, `S/cpu_total.py`), plus 0.2 for the P8 reseed of the tier-1 pilots and 1.1 for the step-2 check. Before the review 66.0 of the 90 budgeted: s56P0 27.3 (including
 the attempts held at 1000 MB), s56P1 9.4, s56H0 6.4, s56H0r 6.1, fmtP1 6.0, s53 9.1, the rest 1.9. For the review
 52.3: the Herwig reseed of item 6 (h40H0 16.4, h40H0r 27.8, authorised at about 40; h40H0r took 1.7 times longer,
 four of its jobs ran 3.5–4.5 h on slow nodes cmswn2245 and cmswn2254), s56P1new 4.8, the rest 3.3 (production-chunk
