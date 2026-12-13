@@ -649,14 +649,13 @@ i.e. about 3–4 of about 1850 soft sides per chunk (Poisson 95% range 0–8); a
 (about 12 per chunk) on every chunk. Jobs `p8r` (`--seed-offset 50`, chunks 0–4, no records) under the pilot
 directory, 0.2 CPU-h. Result: 0/1802, 4/1741, 3/1878, 2/1831, 0/1796 (chunks 0–4; q99 ≤ 1.0 × 10⁻⁵; ids 0
 mismatches, 0 lost): 9 of 9048 (0.10%) against 16 expected at 0.18% and 59 under a P8 effect. The P8 effect is
-excluded, and so are the events of chunk 0 (reseeded: 0). What remains is a fluctuation of a tail count at its
-threshold, at a probability that is small: at the rate of the other eight (μ = 3.35 for 1857 sides) P(≥ 12) = 2.0 ×
-10⁻⁴ for one sample and 1.8 × 10⁻³ for any of nine (2.9σ); at the pooled rate including the reseeds (μ = 2.79),
-3.2 × 10⁻⁴ for any of nine (3.4σ). Nothing else was found in t1P8 (review `20261212-moe-fix.md` item 4: one job
-seed, no restart, 12 distinct events, 5 hadronic and 7 leptonic sides, |Δcos θ*| 1.0–3.1 × 10⁻⁴, just above the
-threshold). All P8 together give 21 of 10 905 (0.19%); the reseed sum is 1.8σ below 0.18% (P(≤ 9) = 0.04).
-**Prediction for step 2**, checked at its read: the fraction of soft sides above 10⁻⁴ in the 4M P8 sample equals
-the pooled 0.18% of the other samples within its Poisson error (about 3.3k of 1.8M soft sides, ± 1.7%).
+excluded, and so are the events of chunk 0 (reseeded: 0). Nothing else was found in t1P8 (review
+`20261212-moe-fix.md` item 4: one job seed, no restart, 12 distinct events, 5 hadronic and 7 leptonic sides,
+|Δcos θ*| 1.0–3.1 × 10⁻⁴, just above the threshold). **Prediction for step 2**, checked at its read: the fraction of
+soft sides above 10⁻⁴ in the 4M P8 sample equals that of the other samples within its Poisson error. At its read
+(next section) the rate of the 4M samples is 0.248% ± 0.006%, not the 0.18% of these pilots: against it, t1P8 chunk 0
+(12 of 1 857, μ = 4.6) has P(≥ 12) = 2.9 × 10⁻³, and p8r (9 of 9 048, μ = 22.4) P(≤ 9) = 1.1 × 10⁻³; the reseed tests
+of the next section show that the seed offset is not the cause.
 
 ## Tier 1 step 2, Pythia
 
@@ -669,11 +668,14 @@ jobs per sample. Not merged yet. Checks (S `s2_logs.py`, `s2_eos.sh`, `s2_histor
 - EOS: the shower file and the records tar of every chunk, bytes per event within a factor 1.5 of the median;
 - content, on the same random 50 chunks in every sample (numpy seed 20261213), on chunks 1–4 (those of the P8
   reseed), and on the two chunks with a time-limit restart: ids and lost events against the LHE chunk, soft sides
-  above 10⁻⁴ (`showerval.softEvents`, the window relative to the b mass), and in the records every ±inf, and whether
-  the NaN of `jet_mOverE` are exactly the jets with m²/E² < 10⁻⁵ by their own mass, pT and η (tolerance ± 20%) and
-  whether a NaN `E3d__P2x` always comes with a NaN m/E.
+  above 10⁻⁴ (`showerval.softEvents`, the window relative to the b mass), and in the records (S `s2_nan.py`) every
+  ±inf, and the NaN rule of the finite-boost forms: P2x and sDx_cos/sin (which divide by (m/E)²) NaN exactly below
+  the cut m² < 10⁻⁵ E², Dx_cos/sin (= D/β) finite, for the jet forms (`variants` E3d, `wide` decl2: the cut by
+  `jet_mOverE`, itself checked against the jet's mass, pT and η within ± 20%) and the W pairs of `top3` (`mass`,
+  `bTruth`: no stored E, so the pair's m²/E² from its mass and pT with the jet's η). On the pre-fix job tar of t1P4
+  chunk 0 the check fails (a finite m/E below the cut, two W pairs finite below 3 × 10⁻⁶, nine infinite columns).
 
-| | events (= `events_out`) | ids, lost (54 chunks) | soft sides > 10⁻⁴ (50 chunks) | m/E NaN rows; outside the cut; ±inf | generation ms/event, median (5–95%) | CPU-h | peak MB | B/event: file, tar | GB: files, tars |
+| | events (= `events_out`) | ids, lost (54 chunks) | soft sides > 10⁻⁴ (50 chunks) | m/E NaN rows (50 chunks); off the NaN rule; ±inf | generation ms/event, median (5–95%) | CPU-h | peak MB | B/event: file, tar | GB: files, tars |
 |---|---|---|---|---|---|---|---|---|---|
 | P0 | 3 974 260 | 0, 0 | 253/90 624 = 0.279% | 15; 0; 0 | 116 (88–153) | 139.3 | 878 | 8175, 3838 | 32.5, 15.3 |
 | P1 | 3 974 260 | 0, 0 | 228/90 486 = 0.252% | 18; 0; 0 | 35 (27–47) | 48.7 | 888 | 5378, 3540 | 21.4, 14.1 |
@@ -701,8 +703,13 @@ outputs are complete. No chunk needs a rerun.
 
 **ids and records.** 0 mismatches, 0 not in the LHE file, 0 repeated, 0 unaccounted, 0 missing on all 54 + 2 chunks
 of every sample. The only infinities are `wide` `near__dRmin` = +inf (69–72 rows per chunk, no AK4 jet nearby, by
-design); no ±inf in any finite-boost column. The NaN m/E rows (15–31 of 205k per sample) are exactly the jets below
-the cut, and no P2x is NaN with a finite m/E.
+design). On the 54 chunks of every sample (56 for P4; 222k jet rows each), the NaN rule holds without exception:
+- `jet_mOverE` NaN in 16–34 rows per sample, exactly the jets below the cut;
+- E3d P2x, sDx NaN exactly on those rows; decl2 likewise on 6–22 rows, the others below the cut (9–15) having no
+  decl2 estimator at all (fewer than two subjets: P2 NaN too);
+- `top3`: 4–9 `mass` and 14–33 `bTruth` W pairs NaN, all with the pair's m²/E² below 1.0 × 10⁻⁵ (largest 9.9 ×
+  10⁻⁶), every finite pair above (smallest 1.0 × 10⁻⁵): the cut, seen through the jet's η;
+- Dx_cos/sin never NaN where an estimator exists.
 
 **Soft sides.** The nine samples agree with each other (χ² 7.9 for 8 degrees of freedom, p = 0.44) and the 50 chunks
 with each other (χ² 49.4 / 49): 2 022 of 815 663 soft sides above 10⁻⁴, 0.248% ± 0.006%, hadronic W decays 0.21%,
@@ -712,23 +719,50 @@ sides per chunk and decay kind at this rate). Against the step-2 prediction:
 - the P8 effect is excluded: P8 has 0.220%, not about 0.65%;
 - P8 against the pooled P0–P7 (0.251%, 1 823 of 725 080): 199 observed for 227.7 expected, P(≤ 199) = 0.029 (1.9σ
   low, one-sided); among nine samples P8 is the lowest, which the homogeneity test does not single out;
-- the base rate of the prediction, 0.18%, was low: the step-1 counts were at 1.9σ below the 4M rate (27 of 14 950 for
-  37.1 expected, P = 0.053), and the P8 reseed at 3.1σ (9 of 9 048 for 22.4, P = 0.001). Chunk dependence is excluded
-  as the cause: step 2 on chunks 1–4 gives 150 of 65 930 (0.228%) over the nine samples, P8 alone 19 of 7 209 where
-  the reseed of the same LHE events gave 9 of 7 246; same LHE provenance (vibegraph 762c7ed, grid, cards) for chunks
-  0–4 and the rest, same binaries (build3) and P8 card for step 1, the reseed and step 2. What remains is the
-  statistics of the small step-1 samples; the 4M rate (0.25%) replaces the 0.18% wherever the soft-side tail is quoted.
+- the 0.18% of the step-1 pilots was low: 27 of 14 950 for 37.1 expected at the 4M rate (P = 0.053), and the P8
+  reseed p8r 9 of 9 048 for 22.4 (P(≤ 9) = 1.1 × 10⁻³, 3.1σ). Chunk dependence is excluded: step 2 on chunks 1–4
+  gives 150 of 65 930 (0.228%) over the nine samples, and chunks 0–4 have the LHE provenance of the rest (vibegraph
+  762c7ed, grid, cards). The 4M rate, 0.248%, is the reference wherever the soft-side tail is quoted.
+
+**Reseed tests: is p8r low because of `--seed-offset`?** p8r and t1P8 differ only in the job seed: the submit files
+(seed, records on/off, memory request), `job.sh`, the binaries (build3 of 2026-12-12 00:50) and the P8 card are the
+same, and so is the Meta of the shower files (`codeVersion` 5c817c1bc6df0855, `settingsHash` e162a72607e2c982,
+`seedPerEvent` 0, events, LHE positions, σ, weight sums; only `seed` differs, by 50). `code.tgz` differs only in the
+m/E fix and `submit_shower.py`, which the shower does not read. The offset enters only as `seed + offset` (`job.sh`
+passes `--seed` to vpolgen). Both are counted by the same script and window (`t1_soft.py`, as `showerval.softEvents`:
+the step-2 check gives the same 19 of 7 209 on t1P8 chunks 1–4). Two tests, each with its prediction written before
+the jobs ran (S `submit_pilots.sh` groups `reseed2`, `reseed3`; `r2_check.sh`, `r3_job.sh`, `r3_sum.py`; jobs under
+the pilot directory, no records; ids 0 mismatches and 0 lost on the 15 files of test 1):
+1. P8 at offset 60, P1 at offsets 60 and 50, chunks 0–4. Prediction: 0.25% of about 9 000 sides, 22 ± 5 each (95%
+   range 13–32); below 13 in two of three, or a sum below 50, would point to the offset.
+2. P8 and P1 at offset 50 (the offset of p8r and of H0r) on chunks 5–24. Prediction: 90 ± 9.5 each; an offset-50
+   effect at the rate of p8r + p1r (0.14%) would give about 50, 4σ away.
+
+| Chunks | Sample | offset 0 (tier 1) | offset 50 | offset 60 |
+|---|---|---|---|---|
+| 0–4 | P8 | 31 / 9 066 (chunk 0: 12) | 9 / 9 048 (p8r) | 18 / 8 931 (p8s) |
+| 0–4 | P1 | 17 / 9 173 | 16 / 9 094 (p1r) | 25 / 9 132 (p1s) |
+| 5–24 | P8 | 77 / 35 864 (0.215%) | 89 / 36 132 (p8u, 0.246%) | |
+| 5–24 | P1 | 93 / 36 005 (0.258%) | 107 / 36 261 (p1u, 0.295%) | |
+
+Both predictions hold. Test 1: 18, 25, 16, all in 13–32, sum 59 for 67.3. Test 2: 89 and 107 for 89.6 and 89.9
+(p1u 1.7σ high); an offset-50 effect is excluded (about 50 expected under it). Offset 50 over all its runs: 221 of
+90 535 sides (0.244%, 224.5 expected). The seed offset does not change the physics, and H0r's `--seed-offset 50`
+needs no change. p8r stays a low count (P = 1.1 × 10⁻³) with no cause other than its random numbers, as t1P8 chunk 0
+stays a high one (P = 2.9 × 10⁻³). These are the two extremes of the about 30 counts of this kind examined in steps 1
+and 2, which makes their probabilities less unusual than they look. Tier-1 P8 on chunks 0–24 (108 of 44 930, 0.240%)
+agrees with the 4M rate. Cost 2.1 CPU-h (15 + 40 jobs), about 1.2 GB under the pilot directory.
 
 **Cost.** 606.9 CPU-h (condor) for the 989 jobs per sample (P2, P3, P6, P7, P8 46–52 each), against about 700–800
 in the cost table: P0 139 (table 181), P4 103 (134), P5 74 (72), P1 49 (52). Generation per event: P0 116 ms (table
 148), P4 82 (106), P5 56 (54), P1 35 (36); records 11–12 ms per event (median). Memory peaks 852–948 MB of 1670
 requested. EOS: 203.6 GB of shower files and 128.0 GB of tars (table: 209 and 126 for the nine at 995 chunks), so
-the 0.56 TB of the estimate holds. The check itself: 18 condor jobs, about 1.1 CPU-h; nothing on NFS beyond 0.8 MB
+the 0.56 TB of the estimate holds. The check itself: 31 condor jobs, about 1.3 CPU-h; nothing on NFS beyond 1 MB
 of logs and JSON lines (`scratch_claude/prod_shower/condor/s2check*`).
 
 ## Batch use and files
 
-118.3 CPU-hours (condor logs, `S/cpu_total.py`), plus 0.2 for the P8 reseed of the tier-1 pilots and 1.1 for the step-2 check. Before the review 66.0 of the 90 budgeted: s56P0 27.3 (including
+118.3 CPU-hours (condor logs, `S/cpu_total.py`), plus 0.2 for the P8 reseed of the tier-1 pilots and 1.3 for the step-2 check and 2.1 for its reseed tests. Before the review 66.0 of the 90 budgeted: s56P0 27.3 (including
 the attempts held at 1000 MB), s56P1 9.4, s56H0 6.4, s56H0r 6.1, fmtP1 6.0, s53 9.1, the rest 1.9. For the review
 52.3: the Herwig reseed of item 6 (h40H0 16.4, h40H0r 27.8, authorised at about 40; h40H0r took 1.7 times longer,
 four of its jobs ran 3.5–4.5 h on slow nodes cmswn2245 and cmswn2254), s56P1new 4.8, the rest 3.3 (production-chunk
