@@ -1478,4 +1478,15 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   a single-muon jet, fixed in `bvana.polar.massOverE` (NaN below m² = 10⁻⁵ E², review
   `reviews/20261212-moe-fix.md` closed); P8's soft tail (12/1857, 2.9σ over nine samples) is not a P8 effect
   (reseed 9/9048), prediction for 4M: 0.18%.
+- **2026-12-13, LHE production complete.** vgE1P merged (82 chunks, 4 002 382 events, 9.4774 pb) and vgBoostedP
+  merged (995 chunks, 3 998 419 events, σ after the cut 11.8603 pb, N_eff/N 0.948; pilot 11.863 ± 0.029). Four
+  boosted jobs on cmswn2245 and cmswn2254 ran over 9 h without finishing; copies with the same seeds under a test
+  tag (vgBoostedT, not part of the production) took 0.8–1.3 h and one finished original equals its copy to the
+  last digit, so the nodes were the cause: the four jobs were removed and resubmitted with `--resubmit`
+  (cluster 5207306). Boosted jobs took a median of 1.34 h (pilot 1.0 h): about 1 400 CPU-h for the sample.
+- **Tier 1, Pythia (P0–P8)**: step 2 submitted 2026-12-12 22:00 on 989 chunks per sample (known-answer check:
+  the chunk-0 pilots), all 8 901 jobs ended normally, 607 CPU-h, 204 GB of shower files and 128 GB of records;
+  soft sides above 10⁻⁴: 0.248 ± 0.006% (the pilots' 0.18% was low), the same in every sample; the seed offset
+  does not change the rate (reseeds 221 of 90 535). The five late chunks and the chunk-0 pilots of H0, H1 and
+  H0r submitted 2026-12-13 04:05 with σ = 11.860333781338408 pb.
 
