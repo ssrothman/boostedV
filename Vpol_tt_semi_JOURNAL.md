@@ -367,6 +367,14 @@ Cite-checked against the full texts (cache `literature/.cache/<id>/`; no extract
   Born/real; on-shell by default (`zerowidth 1`), off-shell via hvq's algorithm; Γt and Γ_W are inputs (1.35, 2.0854);
   light quarks massless in the matrix elements, reshuffled after; no hdamp (tt̄+jet Born, `bornktmin`); the driver uses
   only `pTmaxMatch = 1` (no PowhegHooks veto); POWHEG-BOX-V2 + OpenLoops 2.
+- **Further options:**
+  - Herwig 7 `ShowerHandler:HardEmission POWHEG`: hardest decay emission only, LO normalisation (1303.4563);
+    t→bWg spin-averaged (eq. 8), generic decays with helicity amplitudes (p. 10); SM W→qq̄ path unverified.
+  - Vincia: helicity shower needs Born helicities; tree-level MECs not implemented (`VinciaMECs.html`).
+  - Known answers: NNLO top-decay helicity fractions 0.687(5)/0.311(5)/0.0017(1) (1005.2625, top rest frame; ours is
+    the W lab helicity frame); O(αs) polarised W→qq̄ angular coefficients (1204.5295) as a parton-level test of MEC vs
+    POWHEG decays.
+  - DCTR reweighting of full-sim hvq to another generator (CMS, INSPIRE 2873970: NLO→NNLO tt̄ tried).
 - **Conclusion:** no bolt-on is needed; ttb_NLO_dec semileptonic (allrad vs nlowhich 1) is the route. A home-made
   bolt-on to hvq/MG5 LHE would re-implement bb4l-sl. Not yet in LCG_109 as an executable (only `libttb_NLO_dec.so`),
   and Pythia 8.317 has no resonance hook: vpolgen would need `PowhegResHook` ported.
