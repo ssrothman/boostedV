@@ -32,6 +32,7 @@ Our nominal generator-level samples are LO MadGraph with MadSpin decays and Pyth
 | Production | NLO QCD, on-shell | NLO QCD, narrow-width approx. | NLO QCD, full off-shell 2→6, resonance-aware | NNLO QCD (NLO for tt̄+jet) | NLO QCD; NLO EW fixed order only |
 | Decays | LO | NLO in t→bW and W→qq̄ (`allrad`) | NLO; W→qq̄ added by a plugin, virtual as a constant BR factor | LO | LO (MadSpin) |
 | Spin correlations | Approximate (FLMW) | Exact | Exact | Approximate (FLMW, as hvq) | LO, exact (MadSpin) |
+| EW production (γ*/Z, t-channel W, γg) | No | No | No | No | No by default; LO with `QED<=2` |
 | Off-shell | Breit-Wigner + reshuffle | LO reweighting incl. non-resonant | Exact at NLO | On-shell default; hvq algorithm optional | Breit-Wigner (MadSpin) |
 | Radiation in decays | Shower (MECs) | POWHEG per resonance + veto hook | POWHEG per resonance + veto hook | Shower (MECs) | Shower (MECs) |
 | Availability | CMS Run 3 gridpacks | Public svn; LCG library only; CMS 2017 dilepton gridpacks; `PowhegResHook` in CMSSW 15_0 | bb4l public (dilepton); bb4l-sl not in public svn | Public svn; no CMS gridpack (ATLAS adopted it) | LCG_109 |

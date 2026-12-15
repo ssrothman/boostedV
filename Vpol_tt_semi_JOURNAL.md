@@ -367,6 +367,12 @@ Cite-checked against the full texts (cache `literature/.cache/<id>/`; no extract
   Born/real; on-shell by default (`zerowidth 1`), off-shell via hvq's algorithm; Γt and Γ_W are inputs (1.35, 2.0854);
   light quarks massless in the matrix elements, reshuffled after; no hdamp (tt̄+jet Born, `bornktmin`); the driver uses
   only `pTmaxMatch = 1` (no PowhegHooks veto); POWHEG-BOX-V2 + OpenLoops 2.
+- **EW production terms** (qq̄→γ*/Z→tt̄, bb̄→tt̄ with t-channel W, γg→tt̄): in none of the generators. hvq Born is
+  gs⁴ only (`hvq/Born.f`); ttb_NLO_dec MCFM `qqb_QQbdk` and its MadGraph reweighting `QCD=2 QED=4` (the 4 = W vertices);
+  bb4l O(αs²α⁴) (1607.04538 l. 476) and `res_powew 4`; MiNNLO `AlphaPower 0`, `order_ew 0`; MG5 `p p > t t~` picks
+  QED=0 and `[QCD]` sets the Born to QED=0 (both tested). LO MG5 13.6 TeV, 5 flavours, QCD<=2 QED<=2 vs QED=0:
+  inclusive 569.1 ± 1.2 vs 565.8 ± 1.3 pb (+0.6 ± 0.3%), ptheavy 300: 17.53 ± 0.08 vs 17.55 ± 0.08 pb (−0.1 ± 0.7%);
+  photon-initiated with LUXqed negligible (1705.04105 l. 382). Can be added in MG5 LO (`QED<=2`) for a test.
 - **Further options:**
   - Herwig 7 `ShowerHandler:HardEmission POWHEG`: hardest decay emission only, LO normalisation (1303.4563);
     t→bWg spin-averaged (eq. 8), generic decays with helicity amplitudes (p. 10); SM W→qq̄ path unverified.
