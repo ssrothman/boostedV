@@ -760,9 +760,86 @@ requested. EOS: 203.6 GB of shower files and 128.0 GB of tars (table: 209 and 12
 the 0.56 TB of the estimate holds. The check itself: 31 condor jobs, about 1.3 CPU-h; nothing on NFS beyond 1 MB
 of logs and JSON lines (`scratch_claude/prod_shower/condor/s2check*`).
 
+**The five late chunks** (62, 63, 64, 630, 990; 45 jobs, lead, 2026-12-13 04:05, after the LHE merge: 995 chunks,
+3 998 419 events, σ = 11.860 pb): every job exit code 0 at its first start, shower file and tar on EOS, events =
+`events_out`; content of all 45 (S `s2late_submit.sh`): ids 0 mismatches, 0 unaccounted, 0 missing, no time limit,
+NaN rule 0 exceptions, only `near__dRmin` infinite, soft sides 196 of 81 464 above 10⁻⁴ (0.241%). **All nine Pythia
+samples are complete on 995 chunks**: 3 998 419 events each (t1P4 3 998 417, the two time limits); 609.9 CPU-h in
+all; EOS 204.6 GB of shower files and 128.7 GB of tars.
+
+## Tier 1, Herwig pilots (step 1)
+
+Chunk 0 of `vgBoostedP` (4047 LHE events) by step 1 of the recipe (lead, 2026-12-13 04:05, build3, `--sigma
+11.860333781338408`): t1H0 and t1H1 with `--guard`, t1H0r with `--seed-offset 50` (no guard, the FIFO path of the
+ranges). Inspection on the files read back from EOS (S `h1_inspect.sh`; `validate_shower.py ids`, `truth` with
+`--hepmc` for H0, `--dipole --hepmc` for H1; `labelCheck.py` against t1P0; `t1_records.py`; `s2_nan.py`; `r2_meta.py`;
+`hepmc_bmass.py`; `h1_pair.py`, `h1_passed.py`; `condor_history`).
+
+| | t1H0 | t1H1 | t1H0r | criterion |
+|---|---|---|---|---|
+| events; LHE events passed over | 4046; 1 (index 2758) | 4046; 1 (index 2035) | 4047; 0 | — |
+| ids mismatch; lost unaccounted, missing | 0; 0, 0 | 0; 0, 0 | 0; 0, 0 | 0 — pass |
+| guard (14 roles, 4046 paired), over 10⁻⁴ | 0 (max 5.8 × 10⁻⁸) | 0 (max 5.7 × 10⁻⁸) | (no guard) | 0 — pass |
+| W sums, max relative | 8.6 × 10⁻⁸ | 8.7 × 10⁻⁸ | 9.7 × 10⁻⁸ | ~10⁻⁷ — pass |
+| soft sides > 10⁻⁴: leptonic; hadronic (top, antitop) | 0/1304; 21/1346 = 1.56% (2.06%, 1.12%) | (dipole: not applied) | 0/1317; 21/1335 = 1.57% (2.40%, 0.75%) | lep 0, had ≤ 2% — pass (see below) |
+| dipole: top − (b + W) above 1 GeV, lep, had; W turn q99 | — | 32%, 43%; 3.3 × 10⁻⁷ rad | — | 20–50% — pass |
+| lepton outside; momentum flag | 0.27%; 0 | 0%; 0 | 0.44%; 0 | — ; 0 — pass |
+| labels: lepW, bTop / expected | 1.00, 0.947/0.944 | 1.00, 0.855/0.842 | 1.00, 0.951/0.947 | pass (all five tests) |
+| b quarks entering clusters (HepMC) | 8 134 from a top, 440 others, all at 5.0 GeV | 8 292 from a top, 1 338 others, all at 4.085 GeV | — | H1: 4.085 — pass |
+| records: jet rows aligned; tt, lhe rows; LHE weights; PS groups | yes; 4046, 4047; 297 finite; 0 | yes; 4046, 4047; 297 finite; 0 | yes; 4047, 4047; 297 finite; 0 | pass |
+| NaN rule (rows below the cut), ±inf | 0 exceptions (3), `near__dRmin` only | 0 (2), idem | 0 (1), idem | pass |
+| Meta: sigmaGen_mb; seed; settingsHash | 1.18603 × 10⁻⁸; 10000; 266766dd | 1.18603 × 10⁻⁸; 892000; e8849e2b | 1.18603 × 10⁻⁸; 10050; 266766dd | σ = 11.860 pb — pass |
+| generation ms/event; records s; CPU s; wall s | 330; 31; 1318; 1384 | 924; 37; 3735; 3798 | 317; 34; 1256; 1335 | — |
+| peak MB / requested; disk | 434 / 2000; 1.5 GB (HepMC kept) | 540 / 2000; 1.5 GB | 717 / 2000; 75 MB | pass |
+| kB/event: file, tar | 4.61, 3.46 | 4.79, 3.53 | 4.59, 3.44 | table 4.62, 4.83 |
+
+- **H0r against H0**: the 4046 ids of t1H0 are those of t1H0r, in the same order (t1H0r also has 2758, which H0
+  passed over); seeds 10050 against 10000 (the offset); same `settingsHash` and `codeVersion`; different showers.
+- **Passed-over events**: Herwig dropped one LHE event in each guard job (H0 index 2758, H1 2035; not in H0r). This is
+  accounted in `Meta.lhePassed` (lost: 0 unaccounted). The records keep all 4047 LHE rows. The reader joins them on
+  hard-process momenta (`lheTruth.match`), so the passed event is simply unmatched, like the six events at W-mass rounding edges
+  (t1P0 has seven such).
+- **Hadronic soft tail of H0**: all 21 outliers of t1H0 have a first-vertex gluon above 0.05 of the W pair mass in
+  the HepMC record (S `hepmc_hardfirst.py`; 18 above 0.2, 20 above 0.1). This is the hard matrix-element correction
+  of section "Herwig on the production LHE".
+  - The rate, 21 + 21 of 2 681 hadronic soft sides (1.57%, H0 and H0r on the same events), is above the 26 of 2 937
+    (0.89%) of prodH0 and mec2H0, at Fisher p = 0.02 (2.3σ). Card, settings hash and code version are identical,
+    and the same counting script reproduces the 26.
+  - Over the five files (prodH0, mec2H0 chunks 1 and 2, t1H0, t1H0r) the counts per soft side are homogeneous (χ²
+    7.4 for 4, p = 0.12), with mec2H0 chunk 1 the low one.
+  - The criterion, ≤ 2% of the hadronic soft sides, as set on the pooled sides, passes. Per top or antitop side
+    (about 650 sides, σ ≈ 0.5%) one side of each job is above 2% (2.06%, 2.40%). The rate is measured again at
+    4M by step 2.
+- **H0's b mass**: the b quarks enter Herwig's clusters at 5.0 GeV in H0 (angular ordered), against H1's 4.085.
+  This is reported only; the review's item 13 concerned H1.
+
+**Herwig ranges (step 2): they can be submitted.** Every check passes. The ranges run without `--guard` (the FIFO
+path of t1H0r) and are exactly the recipe's commands with `S = 11.860333781338408`: H0 and H1 on chunks 1–994, H0r on
+1–99.
+
+Measured cost, at the pilot's CPU per chunk:
+
+| Sample | CPU per chunk | CPU at the range | table | EOS: files + tars |
+|---|---|---|---|---|
+| H0 | 0.366 h | 364 CPU-h | 327–569 | 18.4 + 13.8 GB |
+| H1 | 1.04 h | 1 031 CPU-h | 1 409–1 659 | 19.1 + 14.1 GB |
+| H0r | 0.349 h | 35 CPU-h | 33–57 | 1.8 + 1.4 GB |
+
+Together that is about 1 430 CPU-h and 69 GB; with the Pythia samples and the merged records the EOS total stays at
+about 0.56 TB.
+
+**Longest job**: an H1 job, 63 min of wall time on the pilot's node.
+- At the 1250–1480 ms per event of the earlier H1 jobs it would be 1.4–1.7 h.
+- On the slow nodes (cmswn2245 and cmswn2254 ran Pythia jobs 8–12 times slower in step 2) it could reach about 13 h.
+
+**Wall-time limit**: the jobs set none. The LPC slots give a running job `MaxJobRetirementTime = 2 d + 20 min`, and
+lpcschedd4 lists no completed job beyond its 1–2-day runtime bucket. Every H1 job therefore runs under a 2-day limit,
+well above the longest expected job. The submit files exclude only cmswn2269; excluding cmswn2245 and cmswn2254 as
+well would remove the slow-node tail (the lead's choice).
+
 ## Batch use and files
 
-118.3 CPU-hours (condor logs, `S/cpu_total.py`), plus 0.2 for the P8 reseed of the tier-1 pilots and 1.3 for the step-2 check and 2.1 for its reseed tests. Before the review 66.0 of the 90 budgeted: s56P0 27.3 (including
+118.3 CPU-hours (condor logs, `S/cpu_total.py`), plus 0.2 for the P8 reseed of the tier-1 pilots and 1.3 for the step-2 check, 2.1 for its reseed tests and 0.1 for the checks of the late chunks. Before the review 66.0 of the 90 budgeted: s56P0 27.3 (including
 the attempts held at 1000 MB), s56P1 9.4, s56H0 6.4, s56H0r 6.1, fmtP1 6.0, s53 9.1, the rest 1.9. For the review
 52.3: the Herwig reseed of item 6 (h40H0 16.4, h40H0r 27.8, authorised at about 40; h40H0r took 1.7 times longer,
 four of its jobs ran 3.5–4.5 h on slow nodes cmswn2245 and cmswn2254), s56P1new 4.8, the rest 3.3 (production-chunk
