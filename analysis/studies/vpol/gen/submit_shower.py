@@ -313,7 +313,8 @@ def submit(a):
     extra = []
     if a.dest:
         dest = EOS + a.dest
-        subprocess.run(['xrdfs', EOS, 'mkdir', '-p', a.dest], check=True)
+        if not a.dry_run:
+            subprocess.run(['xrdfs', EOS, 'mkdir', '-p', a.dest], check=True)
         extra.append('x509userproxy = %s' % proxyPath(a.proxy_hours))
     else:
         os.makedirs(a.out, exist_ok=True)

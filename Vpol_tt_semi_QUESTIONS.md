@@ -361,3 +361,10 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   pilot (expected zero; σ ≈ 0.010 with 100 chunks). (e) The Pythia soft-event window is stated relative to the b
   mass (m_bX² − m_b² < 8.2 GeV²), not by a cut tuned to pass.
 
+- **2026-12-15, resolved tier 1 and the E1/E3 showers** (lead). (a) Names `t1r<card>`, `t1E1`, `t1E3`. (b) Chunks
+  split into parts (resolved 5, E1/E3 10; about 5 000 events per job), shown correct on a real chunk against an
+  unsplit run, with a planted defect (`pilot_shower.md`, the recipe section). (c) Seed ranges distinct from every
+  earlier submission: `--seed-offset` 200000 (resolved), 300000 (E1), 400000 (E3); no collision with any earlier
+  job seed. (d) The P files are showered, as in the boosted tier 1; the flow-correction weight joins by event id.
+  (e) `--partons` on t1rP0 only, as on t1P0. (f) The pilot sets the resolved reference for the rate criteria that
+  were set on boosted events (Pythia and Herwig soft sides, H1's dipole fraction).

@@ -535,7 +535,8 @@ for c in P0 P1 P2 P3 P4 P5 P6 P7 P8 H0 H1 H0r; do
   python3 submit_shower.py ${c:0:2} --name t1$c --merge records --dest $D/t1$c --sigma $S
 done
 for p in SO SS; do
-  python3 submit_shower.py P0 --name qq${p}_P0 --merge records --dest $D/qq${p}_P0 --sigma <sigma_pb of vgQQ${p}_lhe.json>
+  python3 submit_shower.py P0 --name qq${p}_P0 --merge records --dest $D/qq${p}_P0 --sigma 3.283663275535262
+  # sigma of vgQQS (no merged json): sum of sum_w over sum of records_in of its 46 chunk counts, 403 499 events
 done
 ```
 
@@ -552,8 +553,8 @@ done
   one job is not implemented.
 - Memory: 2 × (425 + 0.10 · 4100) = 1670 MB for Pythia, 2000 MB for Herwig; measured peaks on full production
   chunks 582–810 MB (P1, P5, P4), 340 (H0, 1000 events), 438 (H1). Disk: 3 GB requested, at most 0.35 GB used.
-- Merge: one job per sample, 71 min and 0.6 CPU-h for the 995 tars of t1P1. Disk request 1.3 × the tars + 1 GB
-  (19.4 GB; peak 17.9 GB on t1P1). Memory 2000 MB (743 MB used on t1P1). The tars stay on EOS (a deletion is the user's); of a chunk with
+- Merge: one job per sample, 71 min and 0.6 CPU-h for the 995 tars of t1P1. Disk request 1.5 × the tars + 1 GB
+  (t1P1 ran with 1.3 ×: 19.4 GB, peak 17.9 GB), cmswn2269 excluded. Memory 2000 MB (743 MB used on t1P1). The tars stay on EOS (a deletion is the user's); of a chunk with
   remade records (`.r<N>.tar`) the merge reads the highest N only and lists what it read in the merged meta
   (`sourceTars`, `supersededTars`).
 - Seeds: distinct within a card, different between two cards on the same chunk; t1H0r differs from t1H0 by 50.
@@ -911,14 +912,239 @@ others 13.9 GB each), below the table's 157 GB for all samples.
 - **Disk request:** the peak was 1.26 × the tars. The request of 1.3 × the tars + 1 GB left 8% of the request free,
   and condor samples the disk use, so the true peak can lie above 17.9 GB. On EOS the selected tars are 15.35 GB for
   P0 and 14.14–14.18 GB for P2–P8. P0 would then peak near 19.3 GB against a request of 21.0 GB.
-- **Proposed diff** (`submit_shower.py`, the merge jdl): `request_disk` 1.3 → 1.5 × the tars + 1 GB, which is
-  24.0 GB for P0 and 22.3 GB for the others.
-- **Node exclusion:** the merge jdl does not exclude cmswn2269, unlike the shower jobs. Adding the same
-  `requirements` line is advised.
+- **Change** (`submit_shower.py`, the merge jdl, applied by the lead): `request_disk` 1.3 → 1.5 × the tars + 1 GB,
+  which is 24.0 GB for P0 and 22.3 GB for the others.
+- **Node exclusion:** the merge jdl now excludes cmswn2269, as the shower jobs do.
 - **Memory:** 2000 MB stays, about 2.7 × the peak.
 - **Harmless warning:** importing `submit_templates.py` prints a `SyntaxWarning` for `'\.'` in its `MERGE_JOB`
   (line 94). The shower merge does not use that string, and the pattern reaches grep unchanged anyway; a raw string
   would silence the warning.
+
+## Production recipe: E1, E3 and the resolved tier 1
+
+Not submitted. Written 2026-12-15 from the code, local runs on the login node (`/tmp/wf_res`; build3 and the job
+script run as on a worker, S `r_parts.py`, `r_partcheck.py`, `r_planted.sh`, `r_groups.py`, `r_slicemem.sh`,
+`r_truth.sh`) and dry runs (S `r_dryall.sh`, `r_dry.py`, `r_drysum.py`).
+
+**Inputs** (`20261211_vpolshower-lhe`; counts from `prod_lhe/cards/<dir>/condor/<tag>/<tag>_<C>_lhe.json`, whose sum
+equals the merged json's `events_out`):
+
+| Sample | LHE | chunks | events | per chunk (min–max) | σ_pb (merged json) |
+|---|---|---|---|---|---|
+| resolved | `vgResolvedP/vgResolvedP_<C>` | 0–160 | 4 012 281 | 24 879–24 948 | 161.5254299999459 |
+| E1 | `vgE1P/vgE1P_<C>` | 0–81 | 4 002 382 | 48 527–49 048 | 9.477358788052863 |
+| E3 | `vgE3P/vgE3P_<C>` | 0–82 | 4 028 965 | 48 308–48 866 | 11.865463267616333 |
+
+- **Events and records:** the files are collapsed, one event per copy group. The quoted 25 001 / 49 190 / 49 104
+  count the records before the collapse (`records_out`).
+- **The `F` files:** next to each chunk lies `<tag>F_<C>`, the flow-weight pass. On E1 chunk 0 its 49 022 events
+  have the same particle lines and differ only by a `<wgt id='flow_ew'>` and a `#colourflow` line.
+- **Which files to shower:** the recipe showers the `P` files, as the boosted tier 1 did; the flow weight joins by
+  event id from `<tag>F_<C>_ids.npz`. Showering the `F` files instead is the lead's choice.
+
+**(1) Parts: `--parts` keeps everything correct, shown on one chunk.**
+- **How a job is cut:** `slicePart` cuts the chunk's events into K contiguous slices `[n p/K, n (p+1)/K)`.
+  - The job reads each event's id from its `#lheid` line, not from its position.
+  - The records get the offset 100 000 C + (first index of the slice) and the group g = 100 C + p.
+  - The lhe kind's `lheIndex` is therefore the LHE id.
+- **Copy groups cannot be split:** every event of the production files is one whole copy group. On chunk 0 of each
+  sample (24 924, 49 022, 48 617 events), every `#lheid` line has group = index and copy 1, the indices run 0..n−1
+  in order, and no `#vibegraph copy` flag is left; multiplicities M reach 5, 12 and 10.
+- **Merge:** `selectTars` keys the tars on (C, p) and takes the highest `.r<N>` per key (tested with parts and a
+  remake). `mergeDir` concatenates the groups in g order, so events stay ascending. Group labels are unique for
+  K ≤ 100.
+
+Local known-answer run: resolved chunk 0, its first 1500 events, P0 with `--seed-offset 200000`, once with K = 5
+(300 events per part) and once with K = 1. The tars of each run were merged with `mergeDir`.
+
+| Check | K = 5 | K = 1 | planted: records without the slice's first index |
+|---|---|---|---|
+| per part: ids mismatch, not in LHE, repeated; lost unaccounted, missing (against the slice) | 0, 0, 0; 0, 0 in every part | 0, 0, 0; 0, 0 | — |
+| ids over the parts | 1500, unique, = 0..1499 | — | — |
+| merged tt: rows; unique; ascending; event = LHE id | 1500; yes; yes; yes | 1500; yes; yes; yes | 1500; **no; no; no** |
+| merged lhe kind equal to K = 1's, column by column | yes | — | **no** (`lheIndex`) |
+| jets rows, all in tt; hard-process pairs (`lheTruth.match`) | 248, yes; 1496 | 269, yes; 1496 | 248; 1496 |
+| showers against K = 1 (`showerval.identicalEvents`) | part 0: 300 of 300 identical (same seed); parts 1–4: 0 of 300 (other seeds) | — | — |
+
+- **Herwig with parts:** H1 with K = 5 on 500 resolved events gives the same results.
+  - Per part: ids 0/0/0 and lost 0.
+  - Over the parts the ids are 0..499; the merged tt is unique and ascending with event = LHE id; 498 hard-process
+    pairs.
+- **Restarts:** the resume path counts positions in the part file, as with K = 1.
+- **Herwig ending early:** the end-of-file tolerance (a Herwig run up to 10 events short is accepted as done) now
+  applies per part. `lostCheck` counts such events as `missing`, as before.
+- **Inspecting a part:** the job does not keep its slice. The inspection takes the ids from the full chunk and the
+  slice length from `n (p+1)//K − n p//K` (or remakes the slice with `submit_shower.py --slice`).
+
+**Job size: K = 5 for the resolved samples, K = 10 for E1 and E3**, so that every job has about 4 900–5 000 events, as
+the boosted chunks had about 4 000.
+
+| | P0 | H0 | H1 |
+|---|---|---|---|
+| boosted, local | 46.2 ms | 0.139 s | 0.397 s |
+| resolved, local | 46.5 ms | 0.141 s | 0.356 s |
+| ratio | 1.01 | 1.02 | 0.90 |
+
+- **How the rates were measured:** per event, on the same node. Pythia from 1500 events; Herwig from 400 events,
+  less the initialisation (about 46 s) taken from 100-event runs.
+- **Error [I]:** about 10–20%, from one sample of events per point and an uneven load on the node.
+- **Workers:** they ran the boosted jobs 2.3–2.5 times slower than this node (P0 116 ms, H0 0.33 s, H1 0.93 s).
+- **Resolved jobs on a worker:** H1 about 0.84 s per event, about 70 min per job of 4 985 events. H0 about 28 min,
+  P0 about 10 min, P1–P8 3–7 min.
+- **Records:** faster than boosted, 2.5 against 5.6 ms per event locally. A resolved event has 0.18 AK8 jets of
+  the records (boosted 1.05).
+- **E1:** P0 ran 300 events in 15.4 s (at most 51 ms per event, initialisation included), as boosted.
+- **Wall-time limit:** the longest job, H1 at about 70 min (some 12 h on the slow nodes), stays far below the 2-day
+  limit.
+
+**(2) Seeds: distinct ranges, `--seed-offset` 200000 (resolved), 300000 (E1), 400000 (E3).**
+- **Job seeds:** seed0(card) + offset + 100 C + p. The restart segments use seed + 7919 k, k ≤ 5.
+
+| Samples | seeds | with restarts |
+|---|---|---|
+| t1 boosted (C ≤ 994; H0r +50 on C ≤ 99) | seed0 + [0, 99 400] | up to seed0 + 138 995 |
+| resolved | seed0 + [200 000, 216 004] | up to seed0 + 255 599 |
+| E1 | seed0 + [300 000, 308 109] | up to seed0 + 347 704 |
+| E3 | seed0 + [400 000, 408 209] | up to seed0 + 447 804 |
+
+- **No collision with these ranges** (S `r_seeds.py`). The check took every shower job submitted so far (all
+  `prod_shower/condor/*/submit_*.jdl`, restarts included) together with the 10 505 proposed jobs: no seed of a new
+  sample collides with another job of the same card.
+- **Existing collisions:** all are between early pilots (template chunks, the uncollapsed `vgBoosted`) and the
+  production. The one exception is by design: the qq pair shares t1P0's job seed on the same chunk number, but
+  its events are seeded per event (`--seed-replica 0`).
+- **Why K matters for restarts:** with K ≤ 5 no restart seed can reach another job. With K = 10 it could only for
+  chunks 396 apart (7919 · 5 = 100 · 396 − 5), and E1 and E3 have 82 and 83 chunks.
+- **The values are valid:**
+  - The largest seed is 1 147 599. Pythia accepts −1..9 × 10⁸; vpolgen's log shows `Random:seed 787003` with that
+    range.
+  - Herwig ran locally with 210 000 and 1 092 000–1 092 004, and the files' `Meta.seed` holds them.
+- **Why not reuse the job seeds:** reuse would start a resolved chunk C on the random stream of t1<card> chunk C,
+  on other events. The streams part as soon as the events differ, so a correlation would be tiny [I], but showing
+  that would cost more than the offsets, which cost nothing.
+
+**(3) Memory, disk, criteria, guard, `--ptmin`.**
+- **Memory request:** `--chunk-events` is the largest number of events of a chunk (24 948, 49 048, 48 866; it sets
+  only the memory request). The requests are 1 847 MB (resolved Pythia), 2 000 MB (Herwig), 1 830 MB (E1) and
+  1 827 MB (E3).
+  - Measured, the job's peak on a resolved chunk is the slicer's 784 MB: it holds the whole 58-MB chunk.
+  - On an E chunk the slicer peaks at 168 MB, Pythia and the records at 347 MB (300 events).
+  - The boosted workers peaked at 852–948 MB with about 4 000 events.
+- **Disk:** 3 GB, as before. The resolved guard pilots keep a HepMC file of about 4 985 events; the boosted t1H1
+  guard job used 1.46 GB for 4 046 events, so about 1.8 GB here [I].
+- **Checks that apply unchanged** (exact, independent of kinematics):
+  - ids and lost events (0);
+  - W sums (local resolved P0: at most 1.0 × 10⁻⁷);
+  - the NaN rule, with ±inf in `near__dRmin` only;
+  - the guard's 14 roles (0 above 10⁻⁴);
+  - momentum flag 0;
+  - Herwig's leptonic soft sides (0 above 10⁻⁴);
+  - lepton labels lepW 1.0.
+- **Rate criteria set on boosted events:** the resolved pilot (9 Pythia samples × 24 924 events) sets their
+  reference, and the ranges are compared with it.
+  - Pythia's soft sides above 10⁻⁴ (boosted 0.248%). Locally on resolved P0: 0 of 711 soft sides, soft fraction
+    23.7% (boosted 22.5%).
+  - Herwig's hadronic soft sides, ≤ 2% (the hard MEC of W → qq̄, which depends on the W's kinematics [I]).
+  - H1's dipole fraction, 20–50% above 1 GeV: a top-frame quantity, expected to carry over [I].
+  - The lepton-outside fraction, monitored only: locally 0.93% (14 of 1500) against 0.27–0.44% boosted.
+- **E1 and E3:** they have the boosted cuts, so every boosted criterion applies. The soft window stays relative to
+  the hard b mass.
+- **Guard:** on both Herwig pilots of the resolved sample (chunk 0, 5 parts each), as for boosted; the ranges run
+  without it (FIFO).
+- **`--ptmin`:** it acts only with `--stamp` (the stamping branch of the job script). The production files are
+  stamped already, so it is not passed and the resolved sample has no cut.
+- **What the records keep on resolved events:**
+  - every event's tt, lhe and AK4 (≥ 20 GeV) rows;
+  - AK8 jets above 150 GeV only (`jetPtMin` in `vpolntuple.h`): 0.18 per event, the boosted overlap that plan 4.5
+    item 6 compares at pT(W) > 180 GeV.
+  - No change is proposed: no resolved estimator is defined yet, and records can be remade from the shower files,
+    which keep every particle.
+
+**(4) Cost and EOS against the plan.**
+
+| | CPU-h | plan | EOS | plan |
+|---|---|---|---|---|
+| resolved, 11 samples, shower + records | ≈ 1 830 (P0–P8 530, H0 370, H1 930; 1 500–2 200 at ±20%) | 2 450–2 800 incl. 240 LHE, i.e. 2 210–2 560 | files 243 GB, tars 88 GB, merged 86 GB: 0.42 TB | 0.35 TB |
+| E1 + E3, shower + records | ≈ 280 (140 each, P0 at 126 ms per event incl. records) | 60 each | files 44 GB, tars 29 GB, merged 29 GB: 0.10 TB | 0.07 TB |
+| pilots (chunk 0: 55 + 20 jobs); merges (13) | ≈ 15; ≈ 6 | — | guard HepMC ≈ 5 GB | — |
+
+- **Resolved CPU:** the boosted step-2 cost per event times the ratios above, less the cheaper records. It is inside
+  the plan.
+- **E1 and E3 CPU:** 2.3 times the plan's 60 each. The plan's figure assumed 25–55 ms per Pythia event; production
+  events take 116–148 ms.
+- **EOS:**
+  - Resolved per event: shower files as boosted (P0 with `--partons` about 8.1 kB, P1–P8 about 5.4 kB, Herwig
+    4.6 kB); tars 0.52 × boosted (2.07 against 4.01 kB locally).
+  - The group area has 12.6 TB free of 350 (96.4%, "warning").
+
+**Recipe.** Names `t1r<card>`, `t1E1`, `t1E3` (no `vpolrecords/<name>_*` exists).
+
+```
+cd analysis/studies/vpol/gen        # LCG_109 view; proxy and eosquota -g lpcpfnano first
+E=root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261211_vpolshower-lhe
+D=/store/group/lpcpfnano/srothman/boostedV/20261212_vpolshower
+B=/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_shower/build3
+SR=161.5254299999459     # sigma_pb of vgResolvedP_lhe.json
+S1=9.477358788052863     # vgE1P_lhe.json
+S3=11.865463267616333    # vgE3P_lhe.json
+R="--records --parts 5 --chunk-events 24948 --seed-offset 200000 --bin $B"
+X1="--records --parts 10 --chunk-events 49048 --seed-offset 300000 --bin $B"
+X3="--records --parts 10 --chunk-events 48866 --seed-offset 400000 --bin $B"
+
+# 1. pilots: chunk 0 of the 13 samples (5 jobs per resolved sample, 10 per E sample); Herwig with the guard
+L=$E/vgResolvedP/vgResolvedP_0.lhe.gz
+python3 submit_shower.py P0 --lhe $L --name t1rP0 --partons $R --dest $D/t1rP0
+for c in P1 P2 P3 P4 P5 P6 P7 P8; do
+  python3 submit_shower.py $c --lhe $L --name t1r$c $R --dest $D/t1r$c
+done
+for c in H0 H1; do
+  python3 submit_shower.py $c --lhe $L --name t1r$c --sigma $SR --guard $R --dest $D/t1r$c
+done
+python3 submit_shower.py P0 --lhe $E/vgE1P/vgE1P_0.lhe.gz --name t1E1 $X1 --dest $D/t1E1
+python3 submit_shower.py P0 --lhe $E/vgE3P/vgE3P_0.lhe.gz --name t1E3 $X3 --dest $D/t1E3
+
+# 2. the ranges, after the pilots' inspection (each command first with --dry-run)
+L=$(echo $E/vgResolvedP/vgResolvedP_{1..160}.lhe.gz)
+python3 submit_shower.py P0 --lhe $L --name t1rP0 --partons $R --dest $D/t1rP0
+for c in P1 P2 P3 P4 P5 P6 P7 P8; do
+  python3 submit_shower.py $c --lhe $L --name t1r$c $R --dest $D/t1r$c
+done
+for c in H0 H1; do
+  python3 submit_shower.py $c --lhe $L --name t1r$c --sigma $SR $R --dest $D/t1r$c
+done
+python3 submit_shower.py P0 --lhe $E/vgE1P/vgE1P_{1..81}.lhe.gz --name t1E1 $X1 --dest $D/t1E1
+python3 submit_shower.py P0 --lhe $E/vgE3P/vgE3P_{1..82}.lhe.gz --name t1E3 $X3 --dest $D/t1E3
+
+# 3. merges (after all tars of a sample are on EOS)
+for c in P0 P1 P2 P3 P4 P5 P6 P7 P8 H0 H1; do
+  python3 submit_shower.py ${c:0:2} --name t1r$c --merge records --dest $D/t1r$c --sigma $SR
+done
+python3 submit_shower.py P0 --name t1E1 --merge records --dest $D/t1E1 --sigma $S1
+python3 submit_shower.py P0 --name t1E3 --merge records --dest $D/t1E3 --sigma $S3
+```
+
+**Dry runs:** every command of steps 1 and 2 was run with `--dry-run`, with the jdl files under `/tmp`.
+- **Pilots:** 5 jdl per resolved sample (for example t1rP0 seeds 787000–787004, t1rH1 1092000–1092004) and 10 per
+  E sample (t1E1 887000–887009, t1E3 987000–987009).
+- **Ranges:** 800 jdl per resolved sample (chunks 1–160), 810 for t1E1, 820 for t1E3. All seeds are distinct
+  within a sample.
+- **Every jdl:** memory as above, disk 3 GB, cmswn2269 excluded.
+- **Environment:** t1rP0 carries `--partons`; Herwig carries `SIGMA=161.5254299999459`; `GUARD` is set on the
+  Herwig pilots only.
+- **The merge dry runs fail** until the tars exist: `xrdfs ls` of `--dest` returns error 54. Run them after the
+  ranges.
+
+**Open points for the lead.**
+- **`--partons`:** given to t1rP0, as to t1P0 (the nominal keeps the partons). Not given to E1 and E3, which use the
+  nominal card but are not the nominal.
+- **`P` or `F` files:** see Inputs.
+- **The dry run writes to EOS:** `submit()` runs `xrdfs mkdir -p <--dest>` before it checks `--dry-run`
+  (`submit_shower.py:316`), so a dry run with `--dest` creates the empty EOS directory. Moving the mkdir under
+  `if not a.dry_run` would avoid it; the dry runs above went through `r_dry.py`, which skips the mkdir.
+- **Pilot inspection:** as for boosted, with two additions per sample.
+  - The parts: the ids over the 5 or 10 parts form 0..n−1 of chunk 0, and the lost events are counted against each
+    slice's length.
+  - The 5 or 10 tars merged locally (`mergeDir`) give unique, ascending events equal to the LHE ids.
 
 ## Batch use and files
 
