@@ -363,6 +363,10 @@ Cite-checked against the full texts (cache `literature/.cache/<id>/`; no extract
   (1705.08903, 1901.05407, 2008.11133); no ℓ+jets with NNLO W→qq̄ found. Bolt-on NNLO decay precedent: `h_bbg`
   (1912.09982), valid because the Higgs is a scalar ("no spin-correlation effects", p. 3); a W→qq̄ analogue does
   not exist.
+- **ttJ_MiNNLO details:** native decays = FLMW as in hvq (2112.12135 §4.4, ref. [129]), applied to tt̄+jet
+  Born/real; on-shell by default (`zerowidth 1`), off-shell via hvq's algorithm; Γt and Γ_W are inputs (1.35, 2.0854);
+  light quarks massless in the matrix elements, reshuffled after; no hdamp (tt̄+jet Born, `bornktmin`); the driver uses
+  only `pTmaxMatch = 1` (no PowhegHooks veto); POWHEG-BOX-V2 + OpenLoops 2.
 - **Conclusion:** no bolt-on is needed; ttb_NLO_dec semileptonic (allrad vs nlowhich 1) is the route. A home-made
   bolt-on to hvq/MG5 LHE would re-implement bb4l-sl. Not yet in LCG_109 as an executable (only `libttb_NLO_dec.so`),
   and Pythia 8.317 has no resonance hook: vpolgen would need `PowhegResHook` ported.
