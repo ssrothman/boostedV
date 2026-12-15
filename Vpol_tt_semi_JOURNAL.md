@@ -356,6 +356,13 @@ Cite-checked against the full texts (cache `literature/.cache/<id>/`; no extract
   decays with LO matrix elements; MC@NLO has no per-resonance counterterms or shower vetoes for decays (1412.1828 p. 4).
   MG5 MC@NLO + Pythia8 defaults: FSR MECs on for the first emission only, ISR MECs off (`shower_card.py`), i.e.
   hvq-level decays. Only full off-shell MC@NLO remains (1603.01178, single top; not tested for tt̄ ℓ+jets).
+- **NNLO options (2026-12-15).** Event level: only POWHEG-BOX-V2 `ttJ_MiNNLO` (2112.12135): NNLO+PS production,
+  tree-level decays with spin correlations, `semileptonic 1`, off-shell approximate (`zerowidth 0`); no CMS
+  gridpack (Run 3 MiNNLO area: WW only). Off-shell dilepton NNLO+PS in progress (Biello et al., INSPIRE 3103675).
+  No generator has NNLO production together with NLO or NNLO decays. Fixed order with NNLO decays: dilepton NWA only
+  (1705.08903, 1901.05407, 2008.11133); no ℓ+jets with NNLO W→qq̄ found. Bolt-on NNLO decay precedent: `h_bbg`
+  (1912.09982), valid because the Higgs is a scalar ("no spin-correlation effects", p. 3); a W→qq̄ analogue does
+  not exist.
 - **Conclusion:** no bolt-on is needed; ttb_NLO_dec semileptonic (allrad vs nlowhich 1) is the route. A home-made
   bolt-on to hvq/MG5 LHE would re-implement bb4l-sl. Not yet in LCG_109 as an executable (only `libttb_NLO_dec.so`),
   and Pythia 8.317 has no resonance hook: vpolgen would need `PowhegResHook` ported.
