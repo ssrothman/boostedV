@@ -351,6 +351,11 @@ Cite-checked against the full texts (cache `literature/.cache/<id>/`; no extract
   ShowerVeto vs FullShowerVeto 200 MeV unexplained (1801.03944 §6.2.1). Only top-mass and dilepton observables were
   studied; no study of W→qq̄ jet substructure or polarisation. Ours: noMEC shifts the fitted ρ00 by −0.039 ± 0.004
   (AN app_recoil). Test: ttb_NLO_dec allrad / nlowhich 1 × MEC on/off on ρ00.
+- **MG5_aMC-only bolt-on: not possible at user level.** No NLO decay events (fixed order only), no NLO decay chains, no
+  polarised NLO processes ("Polarization restriction can not be used for NLO processes", tested); MadSpin attaches
+  decays with LO matrix elements; MC@NLO has no per-resonance counterterms or shower vetoes for decays (1412.1828 p. 4).
+  MG5 MC@NLO + Pythia8 defaults: FSR MECs on for the first emission only, ISR MECs off (`shower_card.py`), i.e.
+  hvq-level decays. Only full off-shell MC@NLO remains (1603.01178, single top; not tested for tt̄ ℓ+jets).
 - **Conclusion:** no bolt-on is needed; ttb_NLO_dec semileptonic (allrad vs nlowhich 1) is the route. A home-made
   bolt-on to hvq/MG5 LHE would re-implement bb4l-sl. Not yet in LCG_109 as an executable (only `libttb_NLO_dec.so`),
   and Pythia 8.317 has no resonance hook: vpolgen would need `PowhegResHook` ported.
