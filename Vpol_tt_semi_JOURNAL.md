@@ -344,6 +344,13 @@ Cite-checked against the full texts (cache `literature/.cache/<id>/`; no extract
 - **Pythia decay ME corrections** (hep-ph/0010012 eqs. 14–17) depend only on (x1, x2, r), so (inference) they are blind
   to the W polarization. Size at stake: O(αs) final-state corrections flatten the polarized-W polar distribution
   (convexity −6 to −8%, A_FB −1.5%, massless quarks; 1204.5295 p. 23).
+- **POWHEG decay radiation vs shower MECs** (understood only partly): with the hardest decay emission from POWHEG, MECs
+  act only on later emissions, so the sensitivity drops (bb4l-sl: fiducial σ few ‰ vs −2.5% for hvq+Wt, 2307.15653
+  p. 52). For hvq, Pythia/Herwig MECs ≈ NLO decay up to normalisation (1801.03944 §2, §6). Open: ttb_NLO_dec allrad
+  stays MEC-sensitive, "quite unexpected" (1412.1828 p. 22); Herwig 7.1 MEC vs internal POWHEG differ, "puzzling";
+  ShowerVeto vs FullShowerVeto 200 MeV unexplained (1801.03944 §6.2.1). Only top-mass and dilepton observables were
+  studied; no study of W→qq̄ jet substructure or polarisation. Ours: noMEC shifts the fitted ρ00 by −0.039 ± 0.004
+  (AN app_recoil). Test: ttb_NLO_dec allrad / nlowhich 1 × MEC on/off on ρ00.
 - **Conclusion:** no bolt-on is needed; ttb_NLO_dec semileptonic (allrad vs nlowhich 1) is the route. A home-made
   bolt-on to hvq/MG5 LHE would re-implement bb4l-sl. Not yet in LCG_109 as an executable (only `libttb_NLO_dec.so`),
   and Pythia 8.317 has no resonance hook: vpolgen would need `PowhegResHook` ported.
