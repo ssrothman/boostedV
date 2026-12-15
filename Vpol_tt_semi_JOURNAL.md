@@ -327,7 +327,11 @@ Cite-checked against the full texts (cache `literature/.cache/<id>/`; no extract
 - **POWHEG-BOX-V2 ttb_NLO_dec** (1412.1828): NLO QCD in production and in t→Wb *and* W→qq̄ (NWA, exact spin
   correlations; MCFM O(αs) W→qq̄ virtual, width normalised by eqs. 2.1–2.3); finite width and non-resonant terms by
   LO reweighting. `allrad 1` puts one POWHEG emission in every resonance (production, t, t̄, hadronic W); `nlowhich 1`
-  switches decay radiation off (LO decays + shower), so one generator gives the NLO-decay on/off comparison.
+  switches decay radiation off (LO decays + shower; decay virtuals dropped too, `virtual.f`), so one generator gives the
+  NLO-decay on/off comparison. Trap: `allrad` defaults to 1 and the code exits unless `nlowhich 0`, so `nlowhich 1`
+  needs `allrad 0` (`init_processes.f`). nlowhich 1 vs CMS hvq: exact LO decay spin correlations at NLO-production
+  accuracy (hvq: FLMW hit-and-miss), LO off-shell/non-resonant reweighting (hvq: Breit-Wigner + reshuffle; tt̄ ~5%
+  higher, 1412.1828 §4.3), μ0 = √(mT,t·mT,t̄) (hvq: mT,t), internal NLO Γt and hard-coded M_W/Γ_W/CKM.
   `topdec/tbardec 1` = hadronic. CMS: 2017 13 TeV dilepton gridpacks only (`phys_generator/gridpacks/2017/13TeV/
   powheg/V2/ttb_nlo_dec/`); shower hook `PowhegResHook` (ttb_NLO_dec and bb4l) in CMSSW_15_0.
 - **bb4l-sl** (2307.15653 §5.2–5.3): full off-shell ℓνjjbb̄ at NLO QCD, resonance-aware; built as a plugin that
