@@ -108,53 +108,145 @@ Paths: `S` = `/uscms_data/d3/srothman/vpolgen/scratch_claude/prod_lhe`, `EOS` =
   - 64 QCD-only chunks, 2.8 h;
   - the code review's test jobs, a few CPU-minutes.
 
-## 4M production: results (2026-12-13, partial: flow weight of boosted/resolved still running)
+## 4M production: results (2026-12-15, complete)
 Outputs: `S/read4m/out/` (`gen/submit_read.py`), `S/read4m/cross4m.json`, `S/read4m/results.json`
-(`S/read4m/collect.py`), flow pass `S/read4m/flow/<tag>/` (`gen/submit_flow.py`).
+(`S/read4m/collect.py`), flow pass `S/read4m/flow/<tag>/` (`gen/submit_flow.py`), gg colour-flow study
+`S/read4m/flow26*.{py,out,json}`, `S/read4m/flowk.py`, `S/mgsa/gg6/` (2 → 6 standalone).
+- **Verdict.**
+  - The LHE colour flow of the 4M samples is usable as is for the showers. One caveat: at the SM point vibegraph's gg
+    flow differs from MadGraph's configuration rule by at most 0.003 per cos θ* bin, about 0.16% of the gg events.
+    The cause is not found. The difference is ten times smaller than the spread between the rule and leading colour
+    (up to 0.03), which is itself a convention.
+  - The flow-correction weight needs no change: the criterion passes on all four samples, and gg events carry
+    weight 1.
 - **Read-back** (Pythia, every event; Σ weight = Σw, Σ σ_LHEF = σ): boosted 0, 62, 176 (overshoot), 630
   (resubmitted), resolved 0, 109 (overshoot), E1 0, 15 (overshoot), E3 0, 82: all pass.
-- **Weight checks, boosted 57–994:** 918 of 938 chunks pass (eft worst 7.1×10⁻⁸, syst 4.8×10⁻⁸; limit 10⁻⁶);
-  157–176 still running (job 5 of cluster 5207986, slow node cmswn2245).
+- **Weight checks, boosted 57–994:** all 938 chunks pass, none missing (eft worst 7.1×10⁻⁸, syst 4.8×10⁻⁸; limit
+  10⁻⁶). `gen/submit_weights.py S/weights/vgBoostedP_b --summary vgBoostedP 57 994`.
 - **Stopping rule: does not trip.**
   - Boosted: T 79.4/80 (threshold 117.3), CP 31.6/32 (55.6), lowest row p 0.10, lowest SM test p 0.031; item 5
-    "selected" 38.0/22 (p 0.018). Its parts: hadronic W 20.7/8 (p 0.008; Δ −3.4σ, Re ρ₊₋ −2.3σ), off-diagonals
-    9.3/6, leptonic ρ₀₀ and Δ 2.2/2, Legendre 16.5/12. Halves: 31.2/22 and 25.7/22 (hadronic W 14.6/8, 13.8/8). No
-    alarm; the hadronic-W excess is a 2.6σ surprise, not explained [I: SM electroweak top polarisation through the
-    filter is the candidate; untested]. Item 6 (same physics in the resolved sample) passes.
+    "selected" 38.0/22 (p 0.018).
+    - Its parts: hadronic W 20.7/8 (p 0.008; Δ −3.4σ, Re ρ₊₋ −2.3σ), off-diagonals 9.3/6, leptonic ρ₀₀ and Δ 2.2/2,
+      Legendre 16.5/12.
+    - Halves: 31.2/22 and 25.7/22 (hadronic W 14.6/8, 13.8/8).
+    - No alarm. Item 6 (same physics in the resolved sample) passes.
+  - **Item 5 test (C).** If the excess were SM physics that the boosted filter selects, the unfiltered resolved
+    sample with the filter applied by hand (pT(W_had) > 180 GeV; 295 812 of 4 012 281 events,
+    `S/read4m/filter_res.py`) would show it.
+    - It does not: selected 15.3/22 (p 0.85), hadronic W 7.5/8.
+    - Hadronic Δ − LO: +0.00061 ± 0.00179 against boosted −0.00167 ± 0.00050 (difference −1.2σ).
+    - Re ρ₊₋: +0.0048 ± 0.0026 against boosted −0.0016 ± 0.0007 (−2.4σ).
+    - The resolved errors are 3.6 times larger, so the test cannot exclude the candidate either.
+    - The candidate (SM electroweak top polarisation through the filter) is too small [I]: at LO, EW and QCD
+      amplitudes of tt̄ do not interfere in colour, |EW|² is about 0.1% of the rate, and the shift would be about
+      3×10⁻⁴, against the −1.7×10⁻³ seen.
+    - The 2.4σ stays unexplained. It is within the rule's false-alarm budget; nothing is built on it.
   - Resolved: T 68.3/80 (116.4), CP 32.2/32 (55.5), lowest row p 0.16, lowest SM test p 0.038; item 5 top 17.7/28,
     lab 11.4/16 (selected 14.8/22).
   - Item 6: all 12 vectors pass, 5.6/16 to 27.1/16 (lowest p 0.040).
   - **Open item (f) closed:** Im S of the W⁺, C_tWIm gg top: boosted −0.92 ± 0.12, resolved −0.74 ± 0.43 (×10⁻⁴;
-    errors as predicted, 0.12 and 0.42); difference −0.4σ. The pilots' disagreement was a fluctuation; the common
+    errors as predicted, 0.12 and 0.42); difference −0.4σ. The pilots' disagreement was a fluctuation. The common
     value is non-zero (−7.8σ), as the filter allows.
 - **Pilot quantities at 4M** (value ± error, prediction, pull):
   - σ ratio E1/(nominal × w(ctGRe_p1)) 1.0010 ± 0.0027 (1; +0.4); E3/(nominal × w(ctWRe_p1) × 1.40322)
     0.9994 ± 0.0027 (1; −0.2).
-  - ρ₀₀ (both W) boosted 0.69752 ± 0.00047 against LO 0.69743 (+0.2); resolved 0.69729 ± 0.00048 against 0.69745 (−0.3).
-  - C_tW slope of ρ₀₀, boosted 0.06080 ± 0.00009 (hadronic), 0.06070 ± 0.00009 (leptonic) against +0.0608 (0.0, −1.2);
-    resolved 0.06074, 0.06098 ± 0.00011 (−0.6, +1.6).
-  - Legendre l = 3..8 (fixed test, p < 0.01 = defect): boosted 16.5/12 (p 0.17), resolved 7.7/12, E1 12.1/12, E3 7.0/12.
-  - **E1 flow-A shift per cos θ* bin: surprise, 128/5.** Measured +0.0173 ± 0.0005, +0.0102 ± 0.0007,
-    −0.0003 ± 0.0009, −0.0105 ± 0.0007, −0.0180 ± 0.0005 against the configuration rule on the E1 events
-    (`S/read4m/flowpred_E1_10.json`) +0.0158, +0.0053, 0.0000, −0.0052, −0.0158 (±0.0001): pulls +2.9, +6.9, −0.3,
-    −7.4, −4.2. Localised: E1 (C_tG = 1) agrees with the rule at c = 1 in every bin (|pull| ≤ 1.7); the samples
-    at C_tG = 0 do not. Boosted nominal vs the c = 0 rule: 0.0687, 0.2482, 0.5003, 0.7523, 0.9316 against 0.0700,
-    0.2529, 0.5003, 0.7477, 0.9300 (−3.7, −9, 0, +9, +4.5σ); E3 (ctWRe = 1, other model) the same pattern (−2, −3.4,
-    +1.6, +2.9, +1.3σ); resolved (unfiltered, 48 chunks) −2.2, −0.5, +1.9, +3.2, +2.4σ. So vibegraph's SM gg flow is
-    more asymmetric than MadGraph's configuration rule by up to 0.005, and the E1 − nominal shift is about twice the
-    rule's in |cos θ*| 0.2–0.6. Cause unknown [I]; the cards differ only in the coefficient and the model's coupling
-    list. The earlier statement that vibegraph's gg flow follows the rule holds at C_tG = 1 only.
-  - E1 and E3 qq̄ singlet share against the reweighted nominal: +7.9σ and +7.7σ (0.215%, 0.206% against 0.152%,
-    0.149%). Explained by the generation rule: each sample writes its own point's p_gen, 0.208% at E1 and E3
-    (`S/read4m/out/vgE{1,3}P_flow_criterion.txt`) against about 0.15% at the SM point (0.154% on the SM counting
-    set). The boosted 4M p_gen is not yet measured (its criterion job is still to run).
-  - Flow criterion on E1 and E3 (all events): (c), (a) and (b) pass in every binning (lowest p 0.080 and 0.035); the
-    planted relation is rejected (p_true binning, 1e-85 and 4e-59) and the shifted join fails (about 1e-141);
-    largest weight 8.73; N_eff loss of the qq̄ events 4.2% and 2.8%.
-  - EFT N_eff/N of the 86 hypotheses and the flow price: pending (boosted and resolved flow pass running).
-- **Flow weight** (steps 1–4): new files `<tag>F_<C>.lhe.gz` and `<tag>F_<C>_ids.npz` next to the old ones. The job
-  reproduces the reviewed recipe on pilot chunk 0 byte for byte. E1 and E3 complete (82, 83 chunks): N_eff/N of
-  the generation point 0.968 → 0.961 (E1), 0.977 → 0.972 (E3). Boosted 994 of 995 chunks, resolved running.
+  - ρ₀₀ (both W): boosted 0.69752 ± 0.00047 against LO 0.69743 (+0.2); resolved 0.69729 ± 0.00048 against 0.69745
+    (−0.3).
+  - C_tW slope of ρ₀₀, against +0.0608:
+    - boosted 0.06080 ± 0.00009 (hadronic), 0.06070 ± 0.00009 (leptonic) (0.0, −1.2);
+    - resolved 0.06074, 0.06098 ± 0.00011 (−0.6, +1.6).
+  - Legendre l = 3..8 (fixed test, p < 0.01 = defect): boosted 16.5/12 (p 0.17), resolved 7.7/12, E1 12.1/12,
+    E3 7.0/12.
+- **gg colour flow (A).** Flow A means the top carries the colour of the +z gluon; cos θ* is the angle of the top to
+  +z in the tt̄ frame (`lheTruth`). All tables below use gg events with a hadronic W⁺, in five cos θ* bins from −1 to
+  1.
+  - *Predictions*, each evaluated on the very events of the sample:
+    - rule22: MadGraph's configuration rule (a_s·lc + a_t)/(a_s + a_t + a_u), where a_c is the helicity-summed AMP2
+      of configuration c and lc = |JAMP_A|²/Σ|JAMP|². It is computed by the 2 → 2 standalone at (√ŝ, cos θ*, α_s).
+    - rule26: the same rule from a 2 → 6 standalone of the production's decay chain (`S/mgsa/gg6`: MG 3.6.4, E1's
+      model restriction, `g g > t t~ > b u d~ b~ e- ve~` with NP ≤ 1) on the full event momenta.
+    - LC: the analytic leading-colour share on shell, p_A = τ₂²/(τ₁² + τ₂²) with τ₁,₂ = (1 ∓ β cos θ*)/2, i.e.
+      (m² − û)²/((m² − t̂)² + (m² − û)²). It comes from the standard LO gg → QQ̄ matrix element,
+      ∝ (1/(6τ₁τ₂) − 3/8)(τ₁² + τ₂² + ρ − ρ²/(4τ₁τ₂)) with 1/(τ₁τ₂) = τ₁/τ₂ + τ₂/τ₁ + 2. Its two leading-colour
+      pieces are ∝ τ₂/τ₁ and τ₁/τ₂ [I: the split and its attribution to the flows are my derivation, and no textbook
+      source was re-checked; the next point checks it numerically].
+  - *Our side ruled out.*
+    - The rule cards differ from each other only in ctGRe.
+    - The rule and the records use the same top and the same +z beam.
+    - The analytic LC equals MadGraph's lc to four digits in every bin and sample. This validates the JAMP inputs
+      and the cos θ* convention.
+    - Every comparison uses the sample's own events, not E1's.
+    - Not the cause:
+      - the off-shell tail: 100.00% of the resolved gg events have both tops and both Ws within 15 widths
+        (`flow26split.py`);
+      - the resonance mask: it does not act, since all configurations force the same lines;
+      - helicity pruning: it removes exact zeros only;
+      - α_s: it cancels at C_tG = 0;
+      - a per-helicity configuration draw: rule26 per helicity on E3 is off by +6.5, +11.5, +2.2, −10.4, −7.6σ.
+    - vibegraph draws the configuration ∝ AMP2 at the event's momenta, independently of the integration channel
+      (`hadronic.rs` `select_event`, `compile.rs` `select_config_and_flow`; `sde_strategy = 1` in every card). So
+      neither the channel budget nor the truncated maxima can change the flow at given kinematics.
+  - *Measured against rule26* (flow-A share per cos θ* bin; pull):
+
+    | sample | measured | rule26 | pull |
+    |---|---|---|---|
+    | resolved, 161 chunks, unfiltered, 1.73M events | 0.0949(4), 0.2901(9), 0.5003(11), 0.7103(9), 0.9057(4) | 0.0965, 0.2917, 0.4998, 0.7084, 0.9038 | −3.9, −1.7, +0.5, +2.1, +4.5 |
+    | resolved, against rule22 | | 0.0957, 0.2915, 0.4998, 0.7086, 0.9046 | −2.0, −1.6, +0.5, +1.9, +2.7 |
+    | boosted, 60 chunks | 0.0655, 0.2524, 0.5024, 0.7539, 0.9297 | 0.0694, 0.2511, 0.5002, 0.7493, 0.9306 | −2.1, +0.5, +0.6, +1.6, −0.4 |
+    | boosted, 995 chunks (rule from 60) | 0.0687, 0.2482, 0.5003, 0.7523, 0.9316 | as above | −1.7, −5.4, +0.2, +5.6, +2.4 |
+    | E3, 10 chunks | 0.0675, 0.2487, 0.5057, 0.7532, 0.9306 | 0.0696, 0.2510, 0.5003, 0.7488, 0.9306 | −1.5, −1.1, +2.2, +2.2, 0.0 |
+    | E1 (C_tG = 1), 10 chunks | 0.0865, 0.2628, 0.5008, 0.7423, 0.9128 | 0.0867, 0.2584, 0.5002, 0.7414, 0.9135 | −0.1, +2.2, +0.3, +0.5, −0.5 |
+
+    For scale, LC on the resolved events is 0.0835, 0.2646, 0.4997, 0.7355, 0.9168. At C_tG = 0 the measured share
+    lies 6–15% of the way from the rule toward LC.
+  - *The 2 → 6 rule explains about half* of the 2 → 2 discrepancy in |cos θ*| 0.2–0.6 (boosted: −9σ and +9σ against
+    rule22). The E1 − nominal shift against rule26 is predicted +0.0173, +0.0073, 0, −0.0079, −0.0171 and measured
+    +0.0173, +0.0102, −0.0003, −0.0105, −0.0180 ± 0.0005–0.0009. The outer bins agree; the bins at |cos θ*| 0.2–0.6
+    differ by 0.003.
+  - *Where the residual lives* (resolved, |cos θ*| > 0.2 folded, measured − rule26, `flow26mtt_res.out`):
+    - by m_tt quartile (316–416, 416–484, 484–595, > 595 GeV): +0.0026 ± 0.0007, +0.0025 ± 0.0006,
+      +0.0018 ± 0.0005, −0.0000 ± 0.0004;
+    - by pT(top) quartile: +0.0022, +0.0021, +0.0018, +0.0008 (± 0.0006).
+    - So it sits at m_tt < 600 GeV. Against rule22, one factor k on the s-channel configuration weight fits all m_tt
+      quartiles: k = 1.36 ± 0.12, and k = 1 is disfavoured by 2ΔlnL = 8.2 (`flowk_res.out`). This is a description,
+      not a cause: rule22 and rule26 themselves differ by up to 0.0015 per quartile.
+  - *Not done:* evaluating vibegraph's own AMP2 on the same momenta. That needs a build against its library, which
+    the frozen-binary rule excludes. The leading hypothesis [I] is a difference in the per-diagram AMP2. That
+    quantity is not gauge invariant (the JAMPs are, and they agree), so it is the one place where two correct
+    implementations can differ. This dump is the test that would settle it.
+  - *Size for the showers:* the fraction of gg events whose flow assignment differs from rule26 is
+    Σ_bins n|Δ|/N = 0.16% (resolved), 0.26% against rule22; at most 0.5% in a single bin (boosted). Both flows are
+    physical; the rule is one choice among the conventions for subleading colour, and LC differs from it by up to
+    0.03.
+- **qq̄ colour singlet and flow criterion (B, D).**
+  - E1 and E3 singlet shares against the reweighted nominal are +7.9σ and +7.7σ (0.215%, 0.206% against 0.152%,
+    0.149%). This is explained by the generation rule: each sample writes its own point's p_gen, 0.208% at E1 and E3,
+    against 0.154% at the SM point.
+  - Criterion on all events (`S/read4m/out/vg*P_flow_criterion.txt`):
+
+    | sample | singlet written | p_gen | (c), (a), (b) lowest p | planted relation, p_true binning | shifted join | w_max | N_eff loss qq̄ (all) |
+    |---|---|---|---|---|---|---|---|
+    | boosted (995 chunks, 672 532 qq̄) | 0.152 ± 0.005% | 0.154% | 0.369 | 6e-111 | ≤ 2e-112 | 8.72 | 3.1% (0.53%) |
+    | resolved (161 chunks, 563 125 qq̄) | 0.114 ± 0.005% | 0.121% | 0.0185 (cos, (a)) | 8e-37 | ≤ 3e-79 | 8.82 | 3.2% (0.46%) |
+    | E1 (82 chunks) | 0.215 ± 0.006% | 0.208% | 0.080 | 1e-85 | ≤ 1e-140 | 8.73 | 4.2% (0.75%) |
+    | E3 (83 chunks) | 0.206 ± 0.006% | 0.208% | 0.035 | 4e-59 | ≤ 2e-140 | 8.73 | 2.8% (0.48%) |
+
+    - All pass at the threshold 6.25×10⁻⁴: c_pass and ab_pass are true in every binning.
+    - The resolved cos binning has (a) 0.0185 and (b) 0.0191, the lowest of 16 binnings × tests; a 2σ value among 16
+      is not a surprise.
+    - The resolved written share lies −1.4σ from its p_gen.
+- **Flow weight (steps 1–4)** writes new files `<tag>F_<C>.lhe.gz` and `<tag>F_<C>_ids.npz` next to the old ones.
+  - The job reproduces the reviewed recipe on pilot chunk 0 byte for byte.
+  - All four samples are complete: E1 82, E3 83, boosted 995, resolved 161 chunks.
+  - N_eff/N of the generation point: E1 0.968 → 0.961, E3 0.977 → 0.972, boosted 0.948 → 0.942 (expected 0.942),
+    resolved 0.993 → 0.989.
+  - **N_eff/N of the 86 EFT hypotheses** (`S/read4m/flow/<tag>/<tag>F_flow_neff.json`), toggle off:
+    - Boosted: the minimum is 0.105 (cQj31_p1). 14 singlet four-quark hypotheses are below 0.5: cQj11 and cQj31
+      0.105–0.107, ctj1 0.120, ctu1 0.16, cQu1 0.17, cQd1 0.27, ctd1 0.32. None is below 0.1. The pilot had all of
+      them ≥ 0.257; this is the heavy-tail drop it warned of.
+    - Resolved: the minimum is 0.485 (cQj31_p1), with 3 below 0.5 (pilot chunk 0: all ≥ 0.847).
+    - With the toggle on, the same 14 are refused in both samples. Boosted warns for ctWRe_ctGRe_p2 0.476,
+      ctWRe_ctWIm_m2 0.267, ctWRe_m2 0.463 and ctWRe_ctWIm_p2 0.375.
 
 ## CP-odd null (2026-12-12): method card and result
 Tools and outputs: `S/cpnull/` (`events.py`, `analyse.py`, `pool.py`, `collect.py`, `ewpred.py`, `sa_images.py`,
