@@ -1489,4 +1489,12 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   soft sides above 10⁻⁴: 0.248 ± 0.006% (the pilots' 0.18% was low), the same in every sample; the seed offset
   does not change the rate (reseeds 221 of 90 535). The five late chunks and the chunk-0 pilots of H0, H1 and
   H0r submitted 2026-12-13 04:05 with σ = 11.860333781338408 pb.
+- **2026-12-15, NFS scratch cleaned at the user's request** (quota 214 → 194 GB of 200): 144 finished-study
+  directories of `vpolgen/scratch_claude` removed (Powheg setup and MadSpin outputs, helicity-shower tests, answer
+  and review scratch, `quick_make_*`). Kept: `prod_lhe`, `prod_shower`, `powheg_decay` (off-shell follow-up
+  undecided), `answers_herwig_b` (evidence of the Herwig note), `wp0`, `bench`, `vg_checks`, `vgknown`, `vgtest`,
+  `review_results`, `review_stats`. Scratch paths quoted in `planning/shower_production/*.md` for the removed
+  studies no longer exist; their results are in those files.
+- **Tier 1, Herwig**: chunk-0 pilots of H0, H1, H0r pass the recipe's inspection (known-answer check of the
+  submission); ranges submitted 2026-12-15 10:20 (H0 and H1 chunks 1–994, H0r 1–99; 2 087 jobs, about 1 430 CPU-h).
 
