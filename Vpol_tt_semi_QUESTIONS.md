@@ -368,3 +368,6 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   job seed. (d) The P files are showered, as in the boosted tier 1; the flow-correction weight joins by event id.
   (e) `--partons` on t1rP0 only, as on t1P0. (f) The pilot sets the resolved reference for the rate criteria that
   were set on boosted events (Pythia and Herwig soft sides, H1's dipole fraction).
+- **2026-12-15, user: E1 and E3 at the higher cost.** The two dedicated EFT samples run at about 140 CPU-h each
+  (plan: 60), because production Pythia events take 116–148 ms; about 160 CPU-h more, step 1 stays inside its
+  total. The ranges follow the inspection of their chunk-0 pilots.
