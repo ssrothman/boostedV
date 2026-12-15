@@ -552,8 +552,8 @@ done
   one job is not implemented.
 - Memory: 2 × (425 + 0.10 · 4100) = 1670 MB for Pythia, 2000 MB for Herwig; measured peaks on full production
   chunks 582–810 MB (P1, P5, P4), 340 (H0, 1000 events), 438 (H1). Disk: 3 GB requested, at most 0.35 GB used.
-- Merge: one job per sample, about 1 h for 995 tars [I: 2 min for 34 tars of h40H0], disk request 1.3 × the tars
-  (about 19 GB), memory 2000 MB (99–158 MB used). The tars stay on EOS (a deletion is the user's); of a chunk with
+- Merge: one job per sample, 71 min and 0.6 CPU-h for the 995 tars of t1P1. Disk request 1.3 × the tars + 1 GB
+  (19.4 GB; peak 17.9 GB on t1P1). Memory 2000 MB (743 MB used on t1P1). The tars stay on EOS (a deletion is the user's); of a chunk with
   remade records (`.r<N>.tar`) the merge reads the highest N only and lists what it read in the merged meta
   (`sourceTars`, `supersededTars`).
 - Seeds: distinct within a card, different between two cards on the same chunk; t1H0r differs from t1H0 by 50.
@@ -836,6 +836,89 @@ about 0.56 TB.
 lpcschedd4 lists no completed job beyond its 1–2-day runtime bucket. Every H1 job therefore runs under a 2-day limit,
 well above the longest expected job. The submit files exclude only cmswn2269; excluding cmswn2245 and cmswn2254 as
 well would remove the slow-node tail (the lead's choice).
+
+## Tier 1, the colour-singlet pair: chunk 0
+
+`qqSO_P0` and `qqSS_P0` on `vgQQSO_0` and `vgQQSS_0` (8830 events each), by step 3 of the recipe (lead, 2026-12-15
+10:49, build3, P0 card, `--seed-replica 0 --records --chunk-events 12100`). Inspection on the files read back from
+EOS (S `qq_fetch.sh`, `qq_lhe.py`, `qq_checks.sh`, `qq_reshower.sh`, `qq_compare.py`).
+
+**The two LHE files.** They have the same header and the same 8830 events in the same order. Every event differs
+only in the colour columns of three lines: the incoming quark (d 2819, u 5515, s 363, c 133), the t̄ and the b̄.
+O is all octet and S all singlet, as the card defines. No event has the same colour in both, so the pair itself has
+no events that must shower identically. That statement was tested by reshowering instead.
+
+**Same seeds, same showers where the colour is the same.**
+- **Seeds:** the two jobs have the same job seed (587000), `seedPerEvent` 1, `seedReplica` 0, the same
+  `settingsHash` (19f5fde5) and `codeVersion`, and identical `code.tgz` contents.
+- **The jobs against each other:** comparing them per id (`showerval.identicalEvents`: Part_, Fwd_, Truth_), all
+  8830 hard processes (Hard_) are identical, and all 8830 showers differ.
+- **Local reshower:** the first 60 events were reshowered locally with the job's binary, cards and seeds.
+  - The O events alone reproduce the job's qqSO events bit for bit (60 of 60).
+  - A mixed file, with the even events taken from S and the odd ones from O, was compared with both jobs.
+  - Against qqSO it gives the 30 O events identical and the 30 S events all different.
+  - Against qqSS it gives the 30 S events identical and the 30 O events all different.
+  - So an event's shower depends on its own colour flow only, as the pair needs.
+
+| | qqSO_P0 | qqSS_P0 | criterion |
+|---|---|---|---|
+| ids mismatch; lost unaccounted, missing | 0; 0, 0 (8830 of 8830) | 0; 0, 0 | pass |
+| W, top sums, max relative | 9.8 × 10⁻⁸ | 1.1 × 10⁻⁷ | pass |
+| soft sides > 10⁻⁴ | 12 of 4018 (0.30%) | 10 of 4000 (0.25%) | the 4M rate 0.25% — pass |
+| lepton outside; momentum flag | 0.34%; 0 | 0.29%; 0 | pass |
+| labels: lepW, bTop / expected | 1.00, 0.961/0.948 | 1.00, 0.954/0.940 | — |
+| records: tt, lhe rows; jet rows aligned | 8830, 8830; 11 429, yes | 8830, 8830; 11 045, yes | pass |
+| records: PS groups; LHE weights | 59; 1, finite (no systematics in the card) | 59; 1, finite | pass |
+| NaN rule (rows below the cut); ±inf | 0 exceptions (2); `near__dRmin` only | 0 (1); idem | pass |
+| Meta σ (Pythia's): records meta and file | 3.7387 pb, both | the same | the merge sets the LHE pass's σ |
+| generation ms/event; records s | 104; 115 | 114; 108 | table: P0 148 |
+| CPU s; wall s; peak MB / requested | 1008; 1046; 1658 / 3270 | 1076; 1126; 1719 / 3270 | pass |
+| kB/event: file, tar | 5.27, 3.58 | 5.41, 3.50 | — |
+
+**The other 45 chunks can be submitted** with the recipe's command, for chunks 1–45 (`vgQQS*_{1..45}`).
+- **Cost:** about 13 CPU-h per side (0.29 CPU-h per chunk), 26 CPU-h for both against the table's 36, and 7.1 GB
+  on EOS.
+- **Memory request:** the largest chunk has 8842 records (`vgQQS_<C>_lhe.json`, 8701–8832 events). The measured
+  peak at 8830 events is 1.72 GB, so `--chunk-events 8850` (2620 MB, 1.5 times the peak) would do as well as the
+  pilot's 12 100 (3270 MB). Either is safe; the smaller request only matches faster.
+
+## Tier 1, the first merge: t1P1
+
+The lead submitted it on 2026-12-15 at 10:49: `submit_shower.py P1 --name t1P1 --merge records --dest
+.../20261212_vpolshower/t1P1 --sigma 11.860333781338408`, cluster 31373003 on lpcschedd5. It ran on cmswn2192 from
+11:43 to 12:54 and ended with exit 0. The merged files were read back through the library reader (`records.load` over
+xrootd, nothing copied; S `merge_inspect.py`, `merge_run.sh`, `merge_tarsizes.sh`).
+
+| Check | Result | Expected |
+|---|---|---|
+| meta: nEvents; groups, files | 3 998 419; 995, 995 | 3 998 419 (the LHE pass); 995 |
+| meta: sigma_pb, sigmaSource; eventWeights | 11.860333781338408, `--sigma`; true | the LHE pass's σ |
+| `sourceTars`; `supersededTars` | 995, with `t1P1_0_0_records.r1.tar`; `[t1P1_0_0_records.tar]` | the remake taken |
+| merge log | "superseded by a remade tar, not merged: t1P1_0_0_records.tar", "995 tars merged" | — |
+| tt rows; event ids | 3 998 419; unique and ascending | as nEvents |
+| jets rows | 4 086 793, every event in tt, w finite | 4 086 793 (the jobs' stdout) |
+| Σ w over tt | 1 186 033.378 = σ · 1e3 pb⁻¹/fb⁻¹ · 100 fb⁻¹ exactly | σL |
+| CPU (user + sys); wall; queue | 2 178 s (0.60 h); 4 264 s (71 min); 54 min | about 1 h |
+| memory peak / request | 743 / 2000 MB | — |
+| disk peak / request | 17 435 676 / 18 977 739 kB (92%); the tars are 14.16 GB | 1.3 × the tars + 1 GB |
+| merged output on EOS | 13.89 GB in eight npz files and the meta (lhe 3.92, pairs 3.44, variants 1.64, wide 1.51, jets 1.28, tt 1.11, top3 0.59, ak4 0.40) | table: 14 GB per sample |
+
+**Cost against the table.** One merge costs 0.6 CPU-h, so 14 merges (P0–P8, H0, H1, H0r and the qq pair) take
+at most 8.5 CPU-h against < 15. Scaled by the tar sizes, the nine Pythia merges come to about 126 GB (P0 15.1 GB, the
+others 13.9 GB each), below the table's 157 GB for all samples.
+
+**The other eight merges (P0, P2–P8) can be submitted after one change to the request.**
+- **Disk request:** the peak was 1.26 × the tars. The request of 1.3 × the tars + 1 GB left 8% of the request free,
+  and condor samples the disk use, so the true peak can lie above 17.9 GB. On EOS the selected tars are 15.35 GB for
+  P0 and 14.14–14.18 GB for P2–P8. P0 would then peak near 19.3 GB against a request of 21.0 GB.
+- **Proposed diff** (`submit_shower.py`, the merge jdl): `request_disk` 1.3 → 1.5 × the tars + 1 GB, which is
+  24.0 GB for P0 and 22.3 GB for the others.
+- **Node exclusion:** the merge jdl does not exclude cmswn2269, unlike the shower jobs. Adding the same
+  `requirements` line is advised.
+- **Memory:** 2000 MB stays, about 2.7 × the peak.
+- **Harmless warning:** importing `submit_templates.py` prints a `SyntaxWarning` for `'\.'` in its `MERGE_JOB`
+  (line 94). The shower merge does not use that string, and the pattern reaches grep unchanged anyway; a raw string
+  would silence the warning.
 
 ## Batch use and files
 

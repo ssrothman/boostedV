@@ -450,8 +450,9 @@ def merge(a):
             'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT', 'initialdir = %s' % logs,
             'transfer_output_files = merge.done',
             'request_memory = %d' % (a.memory or 2000), 'request_cpus = 1',
-            # unpacked groups plus one merged kind
-            'request_disk = %d' % (1.3 * tarBytes / 1024 + 1000000),
+            # unpacked groups plus one merged kind: t1P1 peaked at 1.26 x its tars, and condor only samples disk use
+            'request_disk = %d' % (1.5 * tarBytes / 1024 + 1000000),
+            'requirements = (Machine != "cmswn2269.fnal.gov")',
             'output = %s/merge.out' % logs, 'error = %s/merge.err' % logs, 'log = %s/merge.log' % logs, 'queue', '']))
     if a.dry_run:
         return print('merge of %s (%.2f GB of tars) into %s/%s_* (dry run): %s' % (a.name, tarBytes / 1e9,
