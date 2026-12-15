@@ -1046,7 +1046,10 @@ the boosted chunks had about 4 000.
     23.7% (boosted 22.5%).
   - Herwig's hadronic soft sides, ≤ 2% (the hard MEC of W → qq̄, which depends on the W's kinematics [I]).
   - H1's dipole fraction, 20–50% above 1 GeV: a top-frame quantity, expected to carry over [I].
-  - The lepton-outside fraction, monitored only: locally 0.93% (14 of 1500) against 0.27–0.44% boosted.
+  - The lepton-outside fraction, monitored only: locally 0.93% (14 of 1500) against 0.27–0.44% boosted; the pilot
+    measures 0.36% on 224 316 events (section "Tier 1, pilots of the E1/E3/resolved recipe"). The pilot t1rP0 has
+    the same 14 of 1500 on those events (the same seed reproduces them) and 0.39% on the other 23 424, so the local
+    value is an upward fluctuation of those 1500 events (Poisson p ≈ 0.001 at 0.36%).
 - **E1 and E3:** they have the boosted cuts, so every boosted criterion applies. The soft window stays relative to
   the hard b mass.
 - **Guard:** on both Herwig pilots of the resolved sample (chunk 0, 5 parts each), as for boosted; the ranges run
@@ -1138,13 +1141,157 @@ python3 submit_shower.py P0 --name t1E3 --merge records --dest $D/t1E3 --sigma $
 - **`--partons`:** given to t1rP0, as to t1P0 (the nominal keeps the partons). Not given to E1 and E3, which use the
   nominal card but are not the nominal.
 - **`P` or `F` files:** see Inputs.
-- **The dry run writes to EOS:** `submit()` runs `xrdfs mkdir -p <--dest>` before it checks `--dry-run`
-  (`submit_shower.py:316`), so a dry run with `--dest` creates the empty EOS directory. Moving the mkdir under
-  `if not a.dry_run` would avoid it; the dry runs above went through `r_dry.py`, which skips the mkdir.
+- **The dry run wrote to EOS:** `submit()` ran `xrdfs mkdir -p <--dest>` before it checked `--dry-run`, so a dry run
+  with `--dest` created the empty EOS directory. Fixed by the lead (the mkdir now runs only without `--dry-run`); the
+  dry runs above went through `r_dry.py`, which skipped the mkdir.
 - **Pilot inspection:** as for boosted, with two additions per sample.
   - The parts: the ids over the 5 or 10 parts form 0..n−1 of chunk 0, and the lost events are counted against each
     slice's length.
   - The 5 or 10 tars merged locally (`mergeDir`) give unique, ascending events equal to the LHE ids.
+
+## Tier 1, pilots of the E1/E3/resolved recipe and the boosted merges
+
+**Pilots.** Step 1 of the recipe, chunk 0 of the 13 samples (75 jobs), submitted by the lead on 2026-12-15 at 15:00
+(lpcschedd4, clusters from 5223615).
+- **Completion:** every job ended with exit 0, none held.
+- **How they were inspected:** on the files read back from EOS (S `rp_inspect.sh`, `rp_part.py`, `rp_records.py`,
+  `rp_summary.py`, `rp_cost.py`).
+  - Per part: ids against the whole chunk, lost events against the part's slice (n (p+1)//K − n p//K), truth, and
+    with the guard the 14 roles.
+  - Per sample: the parts pooled, and the 5 or 10 tars merged locally by `mergeDir`.
+
+| | t1rP0 | t1rP1–P8 | t1rH0 | t1rH1 | t1E1 | t1E3 | criterion |
+|---|---|---|---|---|---|---|---|
+| events of the chunk | 24 924 of 24 924 | 24 924 each | 24 921 (3 passed over) | 24 921 (3 passed over) | 49 022 of 49 022 | 48 617 of 48 617 | — |
+| ids: mismatch, not in LHE, repeated; in their slice | 0, 0, 0; yes | the same | the same | the same | the same | the same | pass |
+| lost: unaccounted, missing (against the slices) | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 0, 0 | pass |
+| W sums, max relative | 1.0e-7 | ≤ 1.1e-7 | 1.1e-7 | 9.6e-8 | 1.1e-7 | 1.1e-7 | pass |
+| guard: 14 roles, paired; over 1e-4 (max) | — | — | 24 921 paired; 0 (5.9e-8) | 24 921 paired; 0 (5.9e-8) | — | — | pass |
+| dipole (H1): above 1 GeV lep, had; W turn q99 | — | — | — | 29.9%, 30.5%; 1.8e-7 rad | — | — | 20–50% — pass |
+| lepton outside | 0.43% | 0.32–0.39% | 0.56% | 0% | 0.29% | 0.28% | monitored |
+| labels: lepW; bTop / expected | 1.00; 0.954/0.944 | 1.00; 0.948–0.956 / 0.939–0.945 | 1.00; 0.952/0.949 | 1.00; 0.873/0.862 | 1.00; 0.949/0.938 | 1.00; 0.949/0.937 | pass |
+| records per part: rows, alignment, slice, lhe rows and ids, LHE weights finite | yes | yes | yes | yes | yes | yes | pass |
+| records: PS groups; LHE weights | 59; 297 | 0; 297 | 0; 297 | 0; 297 | 59; 1 | 59; 1 | as the cards and LHE files |
+| NaN rule: off the rule (rows below the cut); ±inf | 0 (0); `near__dRmin` only | 0; idem | 0 (1); idem | 0; idem | 0 (7); idem | 0 (4); idem | pass |
+| local merge: unique, ascending; event ≠ LHE id; lhe = chunk | yes; 0; yes | yes; 0; yes | yes; 5 415 (after the passed-over events); yes | yes; 6 086; yes | yes; 0; yes | yes; 0; yes | pass |
+
+- **Soft sides, Pythia resolved** (W decays with m_bX² − m_b² < 8.2 GeV², |Δcos θ*| > 10⁻⁴):
+
+| | P0 | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 |
+|---|---|---|---|---|---|---|---|---|---|
+| sides above 10⁻⁴ / soft sides | 36/11 326 | 32/11 129 | 33/11 256 | 24/11 167 | 27/11 267 | 52/11 060 | 14/11 287 | 27/11 201 | 31/11 283 |
+| rate | 0.32% | 0.29% | 0.29% | 0.21% | 0.24% | **0.47%** | **0.12%** | 0.24% | 0.27% |
+
+  - **Pooled:** 276 of 100 976 soft sides (0.273% ± 0.016%), the same on hadronic (0.276%) and leptonic (0.271%)
+    sides. The soft fraction is 22.2–22.7% (boosted 22.5%).
+  - **Not homogeneous:** χ² 28.2 for 8 degrees of freedom (p ≈ 4 × 10⁻⁴), from P5 (+3.0σ from the pooled rate)
+    and P6 (−2.9σ). The other seven give 210 of 78 629 (0.267% ± 0.018%; χ² about 3.5 / 6).
+  - **A possible cause [I]:** P5 (CP5-CR2, gluon-move reconnection) and P6 (early resonance decays) are the two cards
+    whose colour reconnection reaches the top-decay system. On boosted events (4M) they did not differ (0.255%,
+    0.245%).
+  - **The test is the ranges:** with 160 times the events the rate is measured to ±0.0014%. A real effect stays
+    near 0.45% and 0.13%; a fluctuation of chunk 0 returns to about 0.27%.
+  - **Resolved reference:** 0.267% ± 0.018% for P0–P4, P7 and P8. P5 and P6 stay open until their ranges.
+- **Herwig resolved:**
+  - **H0 soft sides:** 0 of 8 105 leptonic, 84 of 8 198 hadronic (1.02% ± 0.11%; the criterion is ≤ 2%, boosted
+    1.57%). The hard MEC's share is therefore lower on resolved events; this is the resolved reference.
+  - **H1 dipole:** the fractions above 1 GeV are 29.9% (lep) and 30.5% (had), against 31% and 39–42% on boosted
+    events. The criterion (20–50%) holds; these are the resolved reference.
+  - **Lepton outside:** monitored, no criterion. H0 0.56%; resolved Pythia 0.36% pooled (810 of 224 316, χ² 6.3 /
+    8); H1 0%, as on boosted events.
+- **E1 and E3: the boosted criteria hold.** Soft sides 56 of 22 218 (0.25% ± 0.03%) and 65 of 22 041
+  (0.30% ± 0.04%), against the 4M reference 0.248% (boosted P0 0.279%). Lepton outside, labels, NaN rule and the
+  exact checks are as for boosted P0. The E LHE files carry one weight (no systematics).
+- **Hard-process join:** within a chunk the reader's join (`lheTruth.match`) keeps 99.6% (resolved) and 99.3–99.4%
+  (E1, E3). On merged samples it keeps far less (see "Hard-process join" below).
+
+**Cost of the pilots, projected to the ranges** (S `rp_cost.py`; CPU per event = the jobs' CPU over their events):
+
+| Sample | generation ms/event, median (range) | records ms/event | CPU ms/event | CPU-h for the sample | wall per job, median (max) | memory peak / request | disk peak / request |
+|---|---|---|---|---|---|---|---|
+| t1rP0 | 124 (85–134) | 6.5 | 126 | 141 | 11 (12) min | 780 / 1847 MB | 0.15 / 3 GB |
+| t1rP1–P3, P6–P8 | 27–42 (25–47) | 5.6–6.6 | 35–44 | 39–49 each, 266 | 3–5 (6) min | 782 / 1847 MB | 0.15 / 3 GB |
+| t1rP4 | 68 (66–104) | 6.4 | 88 | 98 | 6 (10) min | 779 / 1847 MB | 0.15 / 3 GB |
+| t1rP5 | 64 (45–69) | 6.1 | 63 | 70 | 6 (7) min | 782 / 1847 MB | 0.13 / 3 GB |
+| t1rH0 | 298 (289–506) | 5.0 | 339 | 378 | 26 (43) min | 782 / 2000 MB | 1.75 / 3 GB (guard) |
+| t1rH1 | 719 (695–1172) | 5.5 | 811 | 904 | 61 (99) min | 782 / 2000 MB | 2.0 / 3 GB (guard) |
+| t1E1 | 140 (87–150) | 10.3 | 133 | 148 | 13 (13) min | 872 / 1830 MB | 0.10 / 3 GB |
+| t1E3 | 92 (86–147) | 9.3 | 110 | 123 | 9 (13) min | 861 / 1827 MB | 0.10 / 3 GB |
+
+- **Resolved:** 1 860 CPU-h for the 11 samples (recipe estimate 1 830). That is inside the plan's 2 210–2 560 for
+  shower and records.
+- **E1 and E3:** 148 and 123 CPU-h, 271 together, against 2 × 60 in the plan. The recipe's estimate of about 140
+  each is confirmed: 2.1–2.5 times the plan, because production events take 110–133 ms per event, not the plan's
+  25–55.
+- **Memory:** the peak is the slicer's 0.78 GB on resolved chunks, 0.87 GB on E chunks; 42–48% of the requests.
+- **Disk:** the guard jobs (pilots only) reach 2.0 GB of 3. The ranges, without the guard, use 0.10–0.15 GB.
+- **EOS, from the pilots' files:**
+  - Resolved: files 241 GB (P0 32.5, P1–P8 21.4 each, H0 18.0, H1 18.7), tars 1.8 kB per event (78 GB), merged about
+    78 GB: 0.40 TB (plan 0.35 TB).
+  - E1 and E3: files 45 GB, tars 25 GB, merged about 25 GB: 0.09 TB (plan 0.07 TB).
+  - The guard HepMC files of the two Herwig pilots: 4.4 GB.
+
+**The ranges (step 2) can be submitted, all 13, with the recipe's commands unchanged.** Every exact check passes on
+every sample. The one open point, the P5 and P6 soft-side rates, is a measurement the ranges themselves settle; it
+needs no change to the jobs. Wall times stay below 2 h (H1 99 min on the slowest pilot node).
+
+**Boosted merges.** Submitted by the lead: t1P0, t1P2–P8 and t1H0 at 12:58–14:43, t1H0r and the qq pair at 14:48.
+- **Completion:** all ended with exit 0.
+- **How they were read:** through `records.load` over xrootd (S `merge_all.sh`, `merge_inspect.py`,
+  `merge_table.py`), like t1P1.
+- **σ:** the LHE pass's, `--sigma`: 11.860333781338408 pb for the boosted samples, 3.283663275535262 pb for the qq
+  pair.
+
+| Merge | events (LHE) | remade chunk-0 tar taken (superseded) | tt: unique, ascending; Σw / σL − 1 | jet rows (jobs' sum) | CPU h; wall min | disk peak / request | memory MB | GB on EOS |
+|---|---|---|---|---|---|---|---|---|
+| t1P0 | 3 998 419 (3 998 419) | — | yes, yes; 0 | 4 086 954 (=) | 0.62; 80 | 18.0 / 23.5 GB (77%) | 1122 | 15.07 |
+| t1P1 | 3 998 419 | `.r1` (`t1P1_0_0_records.tar`) | yes, yes; 0 | 4 086 793 (=) | 0.60; 71 | 17.4 / 19.0 GB (92%, at 1.3 ×) | 743 | 13.89 |
+| t1P2 | 3 998 419 | — | yes, yes; 0 | 4 093 622 (=) | 0.73; 81 | 16.9 / 21.8 GB (78%) | 610 | 13.90 |
+| t1P3 | 3 998 419 | `.r1` (job tar) | yes, yes; 0 | 4 084 566 (=) | 0.73; 82 | 16.9 / 21.7 GB (78%) | 707 | 13.89 |
+| t1P4 | 3 998 417 (2 time limits) | `.r1` (job tar) | yes, yes; 2e-16 | 4 086 187 (=) | 0.54; 116 | 17.4 / 21.7 GB (80%) | 618 | 13.89 |
+| t1P5 | 3 998 419 | — | yes, yes; 0 | 4 083 619 (=) | 0.73; 110 | 17.4 / 21.7 GB (80%) | 605 | 13.89 |
+| t1P6 | 3 998 419 | — | yes, yes; 0 | 4 084 314 (=) | 0.66; 97 | 17.4 / 21.7 GB (80%) | 618 | 13.88 |
+| t1P7 | 3 998 419 | `.r1` (job tar) | yes, yes; 0 | 4 092 727 (=) | 0.71; 126 | 17.6 / 21.8 GB (81%) | 614 | 13.90 |
+| t1P8 | 3 998 419 | `.r1` (job tar) | yes, yes; 0 | 4 079 892 (=) | 0.69; 116 | 17.5 / 21.7 GB (81%) | 606 | 13.87 |
+| t1H0 | 3 998 003 (416 passed over by Herwig) | — | yes, yes; 0 | 3 848 375 (=) | 1.13; 97 | 17.1 / 21.0 GB (82%) | 753 | 13.38 |
+| t1H0r | 402 295 (402 341; 46 passed over) | — | yes, yes; 0 | 387 194 (=) | 0.07; 8 | 1.6 / 3.0 GB | 136 | 1.35 |
+| qqSO_P0 | 403 499 (403 499) | — | yes, yes; −2e-16 | 527 222 (=) | 0.04; 3 | 1.5 / 3.1 GB | 184 | 1.45 |
+| qqSS_P0 | 403 499 (403 499) | — | yes, yes; −2e-16 | 511 140 (=) | 0.04; 3 | 1.5 / 3.1 GB | 156 | 1.42 |
+
+- **Remakes:** the `.r1` tars are taken exactly for k = 1, 3, 4, 7, 8, the samples whose chunk-0 records the m/E fix
+  changed. P0, P2, P5 and P6 had no remake.
+- **Events:** every merge's events equal the sum of its jobs' records, and the jet rows equal the jobs' sum.
+- **Cost:** the 13 merges took 7.3 CPU-h (table: < 15). Their wall time was 71–126 min, against "about 1 h", on
+  slower nodes (the t1H0 merge on cmswn2245). The disk peaks used 77–82% of the 1.5 × request.
+- **Size:** 144 GB merged; with t1H1 (about 13.4 GB) the total reaches the table's 157 GB.
+- **t1H1 merge: can be submitted.** Chunks 791, 850 and 912 ran 2.1–3.3 h and were removed by the lead, then
+  resubmitted with the same seeds (clusters 5224213–5224215). All three ended with exit 0 by 17:05 after 59–69 min of
+  CPU (0.86–1.03 s per event), with 4000 of 4000, 4083 of 4084 and 4029 of 4030 events (one Herwig event passed over
+  in each of the last two). The memory peak was 0.54–0.66 GB and the disk use 0.1 GB. EOS now holds 995 t1H1 records
+  tars (13.9 GB) and 995 ROOT files. The command is the recipe's, with the 1.5 × disk request (about 22 GB).
+
+**Hard-process join: `records.loadHP` drops 28% of a merged 4M sample, most of them near the W mass peak.**
+- **How the join works:** `lheTruth.match` pairs LHE and tt rows by the two W masses in cells of 2 MeV and drops
+  every pair whose cell is not unique. The number of shared cells grows with the sample (S `hp_match.py`,
+  `hp_bias.py`, `hp_id.py`).
+
+| t1P1 (merged) | first chunk | first 10 | first 100 | all 995 |
+|---|---|---|---|---|
+| tt rows dropped | 0.17% | 0.57% | 4.1% | **28.3%** |
+
+- **Which events go:** the dropped share is 47% for \|m_Wh − 80.4\| < 0.5 GeV, 38% at 0.5–1 GeV, 24% at 1–2 GeV,
+  9% at 2–5 GeV and 1.4% beyond. So a merged sample read through `loadHP` loses statistics and is biased in
+  everything correlated with the W masses. qqSO_P0 and t1H0r (400k) lose 4.2%.
+- **None of the kept pairs is wrong:** every one agrees with the pairing by LHE id.
+- **The fix is available in the records:** the production records carry the LHE id on both sides, tt `lheId` and
+  the lhe kind's `lheIndex`.
+  - On t1P1, t1H0, t1H0r and qqSO_P0 every tt row's `lheId` is found among the `lheIndex` values, which are unique,
+    with both W masses equal within 8 × 10⁻⁶ GeV.
+  - tt `event` is not the id after Herwig's passed-over events: 3 276 837 of 3 998 003 in t1H0.
+- **Proposed:** join on `lheId` = `lheIndex` when both columns exist, and keep the mass matching for the template
+  records without ids. A library change (`records.loadHP`, `lheTruth.match`); not made here.
+- **This blocks no production.** It must be fixed before any analysis of the merged records uses the hard-process
+  truth.
 
 ## Batch use and files
 
