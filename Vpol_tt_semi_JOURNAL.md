@@ -9,6 +9,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-03 Review round 3: agent reviews](#2026-12-03-review-round-3-agent-reviews)
 - [2026-12-05 Review round 4](#2026-12-05-review-round-4)
 - [2026-12-08 Round 4 closing reviews](#2026-12-08-round-4-closing-reviews)
+- [2026-12-15 R&D: NLO top and W→qq̄ decays in POWHEG and MG5_aMC](#2026-12-15-rd-nlo-top-and-wqq-decays-in-powheg-and-mg5_amc)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -316,3 +317,29 @@ Final read (23 items), fresh read (22), and three code reviews (agent-review-4-c
   sample A/B and the assumed production-model difference (question 12), the baseline (pT, |η|) binning, the recoil
   default (question 13).
 
+
+## 2026-12-15 R&D: NLO top and W→qq̄ decays in POWHEG and MG5_aMC
+Cite-checked against the full texts (cache `literature/.cache/<id>/`; no extractor notes yet) and the installed codes.
+- **POWHEG hvq** (0707.3088): NLO QCD on-shell tt̄; decays LO with approximate spin correlations (FLMW,
+  hep-ph/0702198); "neither exact LO spin correlations nor radiative corrections to decays" (1412.1828 §4.3).
+  MiNNLOPS tt̄ (2112.12135 §4.4): NNLO QCD production, same LO decays. No POWHEG tt̄ with NLO EW found (INSPIRE;
+  bb4l: EW "will follow in the future", 1607.04538 p. 37).
+- **POWHEG-BOX-V2 ttb_NLO_dec** (1412.1828): NLO QCD in production and in t→Wb *and* W→qq̄ (NWA, exact spin
+  correlations; MCFM O(αs) W→qq̄ virtual, width normalised by eqs. 2.1–2.3); finite width and non-resonant terms by
+  LO reweighting. `allrad 1` puts one POWHEG emission in every resonance (production, t, t̄, hadronic W); `nlowhich 1`
+  switches decay radiation off (LO decays + shower), so one generator gives the NLO-decay on/off comparison.
+  `topdec/tbardec 1` = hadronic. CMS: 2017 13 TeV dilepton gridpacks only (`phys_generator/gridpacks/2017/13TeV/
+  powheg/V2/ttb_nlo_dec/`); shower hook `PowhegResHook` (ttb_NLO_dec and bb4l) in CMSSW_15_0.
+- **bb4l-sl** (2307.15653 §5.2–5.3): full off-shell ℓνjjbb̄ at NLO QCD, resonance-aware; built as a plugin that
+  re-decays a bb4l-dl W hadronically and adds one POWHEG W→qq̄′(+g) emission with exact spin correlations (DPA), the
+  W→qq̄ virtual only as a constant BR factor (eq. 5.7). Not in the public POWHEG-BOX-RES svn (b_bbar_4l, r4084).
+- **MG5_aMC 3.6.4**: NLO QCD (+ complete NLO EW at fixed order only; NLO+PS for QCD splittings, 1804.10017 p. 7 and
+  UpdateNotes 3.0.1/3.6.3); decays LO via MadSpin (1405.0301 §2.5). Tested: NLO decay chains refused ("ML5 cannot yet
+  decay a core process including loop corrections"); `w+ > u d~ [QCD]` runs only at fixed order
+  (`amcatnlo_run_interface.py:1966`), Γ_NLO/Γ_LO = 1.0380 ± 0.0005 vs 1 + αs(M_W)/π = 1.0384.
+- **Pythia decay ME corrections** (hep-ph/0010012 eqs. 14–17) depend only on (x1, x2, r), so (inference) they are blind
+  to the W polarization. Size at stake: O(αs) final-state corrections flatten the polarized-W polar distribution
+  (convexity −6 to −8%, A_FB −1.5%, massless quarks; 1204.5295 p. 23).
+- **Conclusion:** no bolt-on is needed; ttb_NLO_dec semileptonic (allrad vs nlowhich 1) is the route. A home-made
+  bolt-on to hvq/MG5 LHE would re-implement bb4l-sl. Not yet in LCG_109 as an executable (only `libttb_NLO_dec.so`),
+  and Pythia 8.317 has no resonance hook: vpolgen would need `PowhegResHook` ported.
