@@ -60,9 +60,6 @@ MAX_SECONDS = {'pythia': 120, 'herwig': 300}
 # measured peak RSS x 2 (pilot 5.2; MB); with --records the peak is slim_records': 425 MB + 0.10 MB per event
 MEMORY = {'pythia': 1000, 'herwig': 2000}
 RECORDS_MEMORY_MB = lambda nEvents: int(2 * (425 + 0.10 * nEvents))
-# LPC nodes that failed jobs (2269) or ran them about 3x slower (the rest), 2026-12-13 to 12-16
-BAD_NODES = ['cmswn2269', 'cmswn2245', 'cmswn2254', 'cmswn2235', 'cmswn2187', 'cmswn2170', 'cmswn2167', 'cmswn2231']
-REQUIREMENTS = 'requirements = ' + ' && '.join('(Machine != "%s.fnal.gov")' % n for n in BAD_NODES)
 CHUNK_EVENTS = 10000      # default of --chunk-events
 
 JOB = r'''#!/bin/bash
@@ -136,6 +133,8 @@ done
 t1=$(date +%s.%N)
 if [ $k -eq 0 ]; then mv seg_0.root $name.root; else hadd -f $name.root $segs > hadd.log; fi
 if [ -n "$FULLLOG" ]; then cat vpol*_*.log; else tail -n 3 vpol*_*.log; fi
+# Herwig's own event log (errors, discarded events) of the last segment
+[ -z "$FULLLOG" ] || [ ! -f LHE.log ] || { echo "== LHE.log"; cat LHE.log; }
 echo "TIMING generator $(python3 -c "print($t1 - $t0)") s for $(python3 -c "import uproot; print(uproot.open('$name.root')['Events'].num_entries)") events"
 if [ -n "$RECORDS" ]; then
   ./vpolrecluster --in $name.root --out nt.root > recluster.log 2>&1
@@ -306,7 +305,7 @@ def environment(a, dest):
 
 
 def submit(a):
-    from utilities.condor import condorSubmit, proxyPath
+    from utilities.condor import condorSubmit, proxyPath, requirements
     logs = os.path.join(a.logs, 'condor', a.name)
     os.makedirs(logs, exist_ok=True)
     code = os.path.join(logs, 'code.tgz')
@@ -342,7 +341,7 @@ def submit(a):
                  'request_memory = %d' % (a.memory or max(MEMORY[prog], RECORDS_MEMORY_MB(
                      (a.nevents if a.nevents > 0 else a.chunk_events) / a.parts) if a.records else 0)),
                  'request_cpus = 1',
-                 'request_disk = 3000000', REQUIREMENTS,
+                 'request_disk = 3000000', requirements(),
                  'output = %s/%s.out' % (logs, tag), 'error = %s/%s.err' % (logs, tag), 'log = %s/condor.log' % logs]
         # without a list condor brings every file of the sandbox back to initialdir
         lines.append('initialdir = %s' % logs)
@@ -429,7 +428,7 @@ def merge(a):
     """Submits the condor job that merges the records tars of production a.name (a.merge_kind: records,
     records_<source>) from EOS (--dest) into merged records <a.name>[_<source>] (or --merge-as) in EOS dir
     --records-eos; --sigma is required (the generator's mean weight is not the cross section on collapsed files)."""
-    from utilities.condor import condorSubmit, proxyPath
+    from utilities.condor import condorSubmit, proxyPath, requirements
     if not a.dest:
         raise SystemExit('--merge reads the tars from EOS: give --dest')
     if not a.sigma:
@@ -459,7 +458,7 @@ def merge(a):
             # unpacked groups plus one merged kind: peaks of 1.26 x the tars (boosted t1P1) and 1.48 x (resolved t1rP*,
             # whose LHE records dominate); condor only samples disk use
             'request_disk = %d' % (2 * tarBytes / 1024 + 1000000),
-            REQUIREMENTS,
+            requirements(),
             'output = %s/merge.out' % logs, 'error = %s/merge.err' % logs, 'log = %s/merge.log' % logs, 'queue', '']))
     if a.dry_run:
         return print('merge of %s (%.2f GB of tars) into %s/%s_* (dry run): %s' % (a.name, tarBytes / 1e9,
@@ -513,7 +512,7 @@ def main():
                          'pair showered alike also needs the same job seed (same card, chunk, part, --seed-offset)')
     ap.add_argument('--raw', action='store_true')
     ap.add_argument('--full-log', action='store_true', help='the whole generator log in the job output (Pythia::stat '
-                    'with its warning counts), not its last 3 lines')
+                    'with its warning counts; Herwig: also its LHE.log), not its last 3 lines')
     ap.add_argument('--records', action='store_true')
     ap.add_argument('--guard', action='store_true', help='Herwig: HepMC to a file, read also by hepmcTruth.py')
     ap.add_argument('--sources', nargs='+', help='with --records and --raw: records also from raw, raw@STEP, indep')

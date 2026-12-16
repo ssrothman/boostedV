@@ -1530,3 +1530,20 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   aborts, one trailing pass-over; about 1 per million events) and the empty-truth events of H1 (Σw short by
   2 × 10⁻⁵) are documented, not corrected (lead's decision: below every statistical error). The step-2 tars stay on
   EOS until the user decides. Slow or faulty LPC nodes are excluded by default (`submit_shower.BAD_NODES`).
+- **2026-12-16, WP0/WP0b finished for the new note** (agent wp0-library; card and evidence `planning/wp0_finish.md`).
+  The round-4 "12 migrated scripts checked only locally" item was already closed by full-size runs of 12-10/12-11
+  (make_top, make_fsr, make_mccheck `out.tar` equal to the committed files; the other nine by the two-step reports
+  and the interval regeneration). New: `tools/numdiff.py` (changed macros and table cells between two versions of
+  the AN; reproduces the detgap/containment lines of the 12-15 list); `vpolconst.py` (constants and the EOS record
+  directories, re-exported by `records`); report steps load no record module (`anResults.lazyImport`) and
+  `quick.py` runs each through `reportguard.py` (fails on the old code and on two planted defects; the eight reports
+  write 42 `.tex` and 18 figures byte-identical to before); `submit_an.py` finds records in the group area too and
+  `--lazy` jobs read the tier-1 records by column over xrootd (t1H0r: 44 columns equal to xrdcp copies; t1P0: three
+  4M-row columns in 0.6 s, 0.4 GB), `--dryrun`, xrootd clients from the LCG view on login nodes without them;
+  `utilities.condor.jdl`/`writeJdl` for `submit_an.py` and `analysis/condor.py` (same JDL lines plus the node
+  exclusion), `utilities.condor.BAD_NODES` (moved from `submit_shower.py`). Conventions in the an-writing skill.
+  Not done (lead): two-step form and reruns of round-4 scripts the new outline drops; per-file `slim_records`.
+  Fixed: `test_recordsSelection` (9 errors since `loadLHE` passes `skip=`). Trap: the dev env's `utilities` and
+  `bvana` are the main checkout's (editable installs); tests of a worktree run as
+  `PYTHONPATH=<worktree>:<worktree>/analysis:<worktree>/analysis/studies/vpol python3 -m unittest <test files>` with
+  the dev env's python (pytest is not installed).

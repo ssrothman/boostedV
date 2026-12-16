@@ -9,11 +9,11 @@ The script runs with VPOL_QUICK=1 (scripts and loaders may use it to read a subs
 they are set (default: the NFS records), AN_FIGURES in the scratch directory and VPOL_RESULTS in its copy of the AN
 directory; --no-container uses the calling interpreter instead of the image. A script run with --compute (the analysis
 step of a script with two steps) is followed by its report step (the script without arguments) on the result just
-written. Outputs: the .tex, diag_*.npz and result_* files the script wrote, listed with their scratch paths, to be read
-against the prediction of the method card; a stamp in quickstamp.STAMPS, with the arguments of the
-run, when the script exits 0 within the limit and no source changed during the run. A script that cannot finish within
-the limit is not ready for a quick run: give it a subsample mode or reduced arguments, or submit with
-`submit_an.py --skip-quick "<reason>"`.
+written, through reportguard.py: a report step that loads a record module or opens a record file fails the run.
+Outputs: the .tex, diag_*.npz and result_* files the script wrote, listed with their scratch paths, to be read against
+the prediction of the method card; a stamp in quickstamp.STAMPS, with the arguments of the run, when the script exits 0
+within the limit and no source changed during the run. A script that cannot finish within the limit is not ready for a
+quick run: give it a subsample mode or reduced arguments, or submit with `submit_an.py --skip-quick "<reason>"`.
 """
 import argparse
 import glob
@@ -61,7 +61,7 @@ def main():
     try:
         status = subprocess.run(cmd + [name] + a.args, cwd=an, env=env, timeout=a.limit).returncode
         if status == 0 and '--compute' in a.args:
-            status = subprocess.run(cmd + [name], cwd=an, env=env, timeout=a.limit).returncode
+            status = subprocess.run(cmd + ['reportguard.py', name], cwd=an, env=env, timeout=a.limit).returncode
     except subprocess.TimeoutExpired:
         raise SystemExit('quick run exceeded %d s: no stamp written (%s)' % (a.limit, work))
     seconds = time.time() - start

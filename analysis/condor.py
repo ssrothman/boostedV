@@ -30,7 +30,7 @@ import sys
 import tarfile
 import time
 
-from utilities.condor import condorCommand, parseSubmit, proxyPath
+from utilities.condor import condorCommand, jdl as condorJdl, parseSubmit, proxyPath
 
 ANALYSIS = os.path.dirname(os.path.abspath(__file__))
 STUDIES_DIR = os.path.join(ANALYSIS, 'studies')
@@ -107,24 +107,13 @@ def jdl(workDir, state):
     d, kind = workDir, kindOf(state)
     part = PART[kind].replace('%d', '$(idx)')
     run = kind == 'run'
-    return '\n'.join([
-        'universe = vanilla',
-        'executable = %s/inputs/job.sh' % d,
-        'arguments = ' + ('$(idx) %d $(chunksize)' % state['cpus'] if run else '$(idx)'),
-        '+ApptainerImage = "%s"' % IMAGE,
-        'transfer_input_files = %s/inputs/analysis.tgz, %s/inputs/job_$(idx).json' % (d, d),
-        'should_transfer_files = YES',
-        'when_to_transfer_output = ON_EXIT',
-        'transfer_output_files = %s' % part,
-        'transfer_output_remaps = "%s = %s/parts/%s"' % (part, d, part),
-        'x509userproxy = %s' % state['proxy'],
-        'request_cpus = %d' % state.get('cpus', 1),
-        'request_memory = %d' % state['memory'],
-        'output = %s/logs/job_$(idx)_$(Cluster).out' % d,
-        'error = %s/logs/job_$(idx)_$(Cluster).err' % d,
-        'log = %s/logs/condor.log' % d,
-        'queue %s from %s/inputs/queue.txt' % ('idx, chunksize' if run else 'idx', d),
-        ''])
+    return condorJdl(executable='%s/inputs/job.sh' % d,
+                     arguments='$(idx) %d $(chunksize)' % state['cpus'] if run else '$(idx)',
+                     inputs=['%s/inputs/analysis.tgz' % d, '%s/inputs/job_$(idx).json' % d], outputs=[part],
+                     remaps={part: '%s/parts/%s' % (d, part)}, out='%s/logs/job_$(idx)_$(Cluster).out' % d,
+                     err='%s/logs/job_$(idx)_$(Cluster).err' % d, log='%s/logs/condor.log' % d,
+                     memory=state['memory'], cpus=state.get('cpus', 1), image=IMAGE, proxy=state['proxy'],
+                     queue='queue %s from %s/inputs/queue.txt' % ('idx, chunksize' if run else 'idx', d))
 
 
 def queue(workDir, state, jobs, dryrun):

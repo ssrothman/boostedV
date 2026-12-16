@@ -35,10 +35,11 @@ import numpy as np
 
 import anNumbers
 import anResults
-import records as rec
-import vpolcommon as vc
 from bvana import closure, polar
-from records import EVEN_EST, cols, fitShift, hasCols, selection
+from vpolconst import CHARGES, EVEN_EST, NOMINAL_4M
+# record modules load when the analysis step first uses them (reportguard.py)
+rec = anResults.lazyImport('records')
+vc = anResults.lazyImport('vpolcommon')
 
 EXACT_EST = ('P2x', 'cos2phi', 'sin2phi', 'sDx_cos', 'sDx_sin', 'Dx_cos', 'Dx_sin')
 SHOW = ('rho_00', 'Re_rho_pm', 'Re_D')
@@ -78,7 +79,7 @@ ODD_VARIANTS = [('$\\kappa=%g$' % k, 'Qk%g' % k) for k in (0.0, 0.2, 0.3, 0.5, 0
     ('$\\kappa=0.5$, $\\pt$ weights', 'Qk0.5ptw'), ('$\\kappa=0$, $\\pt>1\\GeV$', 'Qk0pt1'),
     ('$\\kappa=0$, $\\pt>2\\GeV$', 'Qk0pt2'), ('$\\kappa=0$, $\\pt>4\\GeV$', 'Qk0pt4'),
     ('two subjets, subjet charges', 'decl2Q')]
-CH = rec.NOMINAL_4M[0]
+CH = NOMINAL_4M[0]
 HAD = (('reseed', 'reseed'), ('CP5CR2', 'CP5-CR2'), ('Herwig', 'Herwig 7'), ('vincia1', 'Vincia'))
 STAGES = (('stageLO', 'partons, no shower'), ('stageFSR', '+ FSR (partons)'), ('stageHad', '+ hadronisation'),
           ('', '+ ISR and MPI (nominal)'))
@@ -115,8 +116,8 @@ def fsrErrors(d, k, g, w, r, psNames, nboot=30):
     for _ in range(nboot):
         b = closure.pairedPoisson([d['lheRow']], rng)
         wb = w * b(d['lheRow'][k])
-        v0 = fitShift(d, k, g, wb, wb, r)
-        fsr.append([fitShift(d, k, g, wb, wb * d['PSWeight'][k, psNames.index(nm)], r) - v0
+        v0 = rec.fitShift(d, k, g, wb, wb, r)
+        fsr.append([rec.fitShift(d, k, g, wb, wb * d['PSWeight'][k, psNames.index(nm)], r) - v0
                     for nm in ('fsr.murfac=0.5', 'fsr.murfac=2.0')])
     return np.std(fsr, axis=0, ddof=1).max(axis=0)
 
@@ -126,13 +127,14 @@ def varErrors(d, k, g, w, r, dv, prefix, names, nboot=30):
     event, common to the nominal and the varied sample (paired by lheRow), so that only the independent showers
     contribute."""
     rng = np.random.default_rng(29)
-    kv = selection(dv, prefix, names)
+    kv = rec.selection(dv, prefix, names)
     var = []
     for _ in range(nboot):
         b = closure.pairedPoisson([d['lheRow'], dv['lheRow']], rng)
         wb = w * b(d['lheRow'][k])
         dvb = dict(dv, w=dv['w'] * b(dv['lheRow']))
-        var.append(fitShift(d, k, g, wb, wb, r, dvb, kv, cols(dv, prefix, names, kv)) - fitShift(d, k, g, wb, wb, r))
+        var.append(rec.fitShift(d, k, g, wb, wb, r, dvb, kv, rec.cols(dv, prefix, names, kv)) -
+                   rec.fitShift(d, k, g, wb, wb, r))
     return np.std(var, axis=0, ddof=1)
 
 
@@ -183,32 +185,32 @@ def compute():
     psNames = vc.meta(CH)['psWeightNames']
     rowsInfo = []
     for i, (lab, prefix, names, *cut) in enumerate(EVEN_VARIANTS):
-        if not hasCols(d, prefix, names):
+        if not rec.hasCols(d, prefix, names):
             continue
         extra = cut[0] if cut else (lambda x: True)
-        k = selection(d, prefix, names) & extra(d)
-        g = cols(d, prefix, names, k)
+        k = rec.selection(d, prefix, names) & extra(d)
+        g = rec.cols(d, prefix, names, k)
         s = stat(d, k, g, rA, rB, polar.EVEN, None)
         w = d['w'][k]
-        v0 = fitShift(d, k, g, w, w, r)
-        sh = [fitShift(d, k, g, w, w * d['PSWeight'][k, psNames.index(nm)], r) - v0
+        v0 = rec.fitShift(d, k, g, w, w, r)
+        sh = [rec.fitShift(d, k, g, w, w * d['PSWeight'][k, psNames.index(nm)], r) - v0
               for nm in ('fsr.murfac=0.5', 'fsr.murfac=2.0')]
         # g is not kept (memory): cols() gives the same array again
         rowsInfo.append(dict(prefix=prefix, names=names, extra=extra, k=k, w=w, v0=v0,
                              out={'variant': i, 'sigma': s, 'fsrShifts': np.array(sh), 'had': {}}))
     first = rowsInfo[0]
-    gFirst = cols(d, first['prefix'], first['names'], first['k'])
+    gFirst = rec.cols(d, first['prefix'], first['names'], first['k'])
     R['evenErr'] = {'fsr': fsrErrors(d, first['k'], gFirst, first['w'], r, psNames), 'had': {}}
     for tag, _ in HAD:
         dv = withVariants(tag, hp=True)
         for ri in rowsInfo:
-            if dv is None or not hasCols(dv, ri['prefix'], ri['names']):
+            if dv is None or not rec.hasCols(dv, ri['prefix'], ri['names']):
                 ri['out']['had'][tag] = None
                 continue
-            kv = selection(dv, ri['prefix'], ri['names']) & ri['extra'](dv)
-            g = cols(d, ri['prefix'], ri['names'], ri['k'])
-            ri['out']['had'][tag] = fitShift(d, ri['k'], g, ri['w'], ri['w'], r, dv, kv,
-                                             cols(dv, ri['prefix'], ri['names'], kv)) - ri['v0']
+            kv = rec.selection(dv, ri['prefix'], ri['names']) & ri['extra'](dv)
+            g = rec.cols(d, ri['prefix'], ri['names'], ri['k'])
+            ri['out']['had'][tag] = rec.fitShift(d, ri['k'], g, ri['w'], ri['w'], r, dv, kv,
+                                                 rec.cols(dv, ri['prefix'], ri['names'], kv)) - ri['v0']
         R['evenErr']['had'][tag] = None if dv is None else \
             varErrors(d, first['k'], gFirst, first['w'], r, dv, first['prefix'], first['names'])
         del dv
@@ -219,21 +221,21 @@ def compute():
     d = {key: x for key, x in d.items() if '__' not in key or key.split('__')[0] in oddKeep}
 
     # odd-parameter variants, per W charge: precision on Delta and Re S, all eight parameters fitted
-    halvesQ = {c: rec.halves(c) for c, *_ in vc.CHARGES}
+    halvesQ = {c: rec.halves(c) for c, *_ in CHARGES}
     reseed = None                     # loaded only if a variant exists only in the reseeded sample
     R['odd'] = []
     for i, (lab, prefix) in enumerate(ODD_VARIANTS):
         # variants added after the nominal production exist only in the variation samples: the reseeded nominal
-        if not hasCols(d, prefix, polar.CHARGE_ESTIMATORS) and reseed is None:
+        if not rec.hasCols(d, prefix, polar.CHARGE_ESTIMATORS) and reseed is None:
             reseed = withVariants('reseed', hp=True)
-        do = d if hasCols(d, prefix, polar.CHARGE_ESTIMATORS) else reseed
-        if do is None or not hasCols(do, prefix, polar.CHARGE_ESTIMATORS):
+        do = d if rec.hasCols(d, prefix, polar.CHARGE_ESTIMATORS) else reseed
+        if do is None or not rec.hasCols(do, prefix, polar.CHARGE_ESTIMATORS):
             continue
         charges = []
-        for c, *_ in vc.CHARGES:
-            g = np.concatenate([cols(do, 'E3d', EVEN_EST, slice(None)), cols(do, prefix, polar.CHARGE_ESTIMATORS,
-                                                                                slice(None))])
-            k = selection(do, 'E3d', EVEN_EST, c) & np.all(np.isfinite(g), axis=0)
+        for c, *_ in CHARGES:
+            g = np.concatenate([rec.cols(do, 'E3d', EVEN_EST, slice(None)),
+                                rec.cols(do, prefix, polar.CHARGE_ESTIMATORS, slice(None))])
+            k = rec.selection(do, 'E3d', EVEN_EST, c) & np.all(np.isfinite(g), axis=0)
             s = stat(do, k, g[:, k], *halvesQ[c], polar.THETA, None)
             # no-information control: the charge-flow observables permuted across jets
             gc = g[:, k].copy()
@@ -251,13 +253,14 @@ def compute():
             ds['pMinus'] = np.ones(len(ds['w']))
         if ds is None:
             continue
-        g = np.concatenate([cols(ds, 'E3d', EVEN_EST, slice(None)), cols(ds, 'Qk0.5', polar.CHARGE_ESTIMATORS,
-                                                                            slice(None))])
+        g = np.concatenate([rec.cols(ds, 'E3d', EVEN_EST, slice(None)),
+                            rec.cols(ds, 'Qk0.5', polar.CHARGE_ESTIMATORS, slice(None))])
         row = {'tag': tag, 'charges': []}
-        for charge in (None,) + tuple(c for c, *_ in vc.CHARGES):
+        for charge in (None,) + tuple(c for c, *_ in CHARGES):
             # contained decays only: at parton level an uncontained decay leaves a one-parton jet, whose estimators
             # are 0/0 (no angular information)
-            k = selection(ds, 'E3d', EVEN_EST, charge) & ds['contained'].astype(bool) & np.all(np.isfinite(g), axis=0)
+            k = rec.selection(ds, 'E3d', EVEN_EST, charge) & ds['contained'].astype(bool) & \
+                np.all(np.isfinite(g), axis=0)
             hA, hB = rec.halves(charge)
             c, sn, p_ = ds['cosTheta'][k], np.sin(ds['thetaStar'][k]), ds['phiStar'][k]
             ideal = np.array([(3 * c * c - 1) / 2, np.cos(2 * p_), np.sin(2 * p_), sn * c * np.cos(p_),
@@ -322,7 +325,7 @@ def report(R):
         if row['reseeded']:
             lab += ' (reseeded sample)'
         cells = []
-        for (_, _, key, *_), q in zip(vc.CHARGES, row['charges']):
+        for (_, _, key, *_), q in zip(CHARGES, row['charges']):
             s, sc = arr(q['sigma']), arr(q['control'])
             cells.append('%s / %s (%s / %s)' % (fmt(s[iD]), fmt(s[iS]), fmt(sc[iD]), fmt(sc[iS])))
             if prefix == 'Qk0.5':
@@ -333,7 +336,7 @@ def report(R):
         f.write('%% Generated by make_estimators.py; do not edit.\n\\begin{tabular}{lcc}\n\\toprule\n')
         f.write(' & \\multicolumn{2}{c}{$\\sigma(\\Delta)$ / $\\sigma(\\Re S)$ (control), $%d<\\pt^W<%d\\GeV$} \\\\\n'
                 % tuple(R['meta']['ptRange']))
-        f.write('Charge weights & ' + ' & '.join(q[1] for q in vc.CHARGES) + ' \\\\\n\\midrule\n')
+        f.write('Charge weights & ' + ' & '.join(q[1] for q in CHARGES) + ' \\\\\n\\midrule\n')
         f.write('\n'.join(orows) + '\n\\bottomrule\n\\end{tabular}\n')
 
     srows = []
@@ -349,7 +352,7 @@ def report(R):
         f.write('Simulation stage & \\multicolumn{7}{c}{$\\sigma$(E1C) / $\\sigma$(true angles)} \\\\\n'
                 ' & \\multicolumn{3}{c}{both charges} & \\multicolumn{2}{c}{%s} & \\multicolumn{2}{c}{%s} \\\\\n'
                 ' & $\\rhoz$ & $\\Re\\rho_{+-}$ & $\\Re D$ & $\\Delta$ & $\\Re S$ & $\\Delta$ & $\\Re S$ \\\\\n'
-                '\\midrule\n' % tuple(q[1] for q in vc.CHARGES))
+                '\\midrule\n' % tuple(q[1] for q in CHARGES))
         f.write('\n'.join(srows) + '\n\\bottomrule\n\\end{tabular}\n')
     anNumbers.writeNumbers('numbers_estimators.tex', numbers, __file__)
 

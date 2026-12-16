@@ -33,16 +33,17 @@ import numpy as np
 
 import anNumbers
 import anResults
-import lheTruth
-import make_intervals as mi
-import records as rec
-import ttcommon as tc
 from bvana import polar, spin
+# record modules load when the analysis step first uses them (reportguard.py)
+rec = anResults.lazyImport('records')
+tc = anResults.lazyImport('ttcommon')
+mi = anResults.lazyImport('make_intervals')
+lheTruth = anResults.lazyImport('lheTruth')
 
 EDGES = np.array([0.0, 0.3, 0.6, 0.8, 1.0])
 FLAV = {'ud': (1, 2), 'cs': (3, 4)}
 # record columns read here and in make_intervals.data besides the loaders' own (records.setColumns)
-COLUMNS = ['tt_Wh_d1Id', 'tt_Wh_d2Id', 'matched'] + mi.COLUMNS
+COLUMNS = ['tt_Wh_d1Id', 'tt_Wh_d2Id', 'matched']     # and make_intervals.COLUMNS
 # the results the report step reads without an option ('' = the nominal)
 REPORTED = ('', 'Herwig', 'stageFSR', 'stageHad', 'Partons', 'PartonsNoB', 'PartonsCont')
 
@@ -138,7 +139,7 @@ def compute(samples, tag, partons):
     meta: samples, quick stride."""
     R = {'meta': {'script': os.path.basename(__file__), 'samples': list(samples), 'quickStride': rec.quickStride()},
          'tag': tag, 'partons': partons, 'coupling': {}}
-    rec.setColumns(COLUMNS)
+    rec.setColumns(COLUMNS + mi.COLUMNS)
     tot = counts(samples, partons)
     R['counts'] = [{'sign': sgn, 'flavour': flav, 'bin': i, 'side': side, 'all': n, 'selected': s}
                    for (sgn, flav, i, side), (n, s) in tot.items()]

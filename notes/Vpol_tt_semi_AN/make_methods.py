@@ -62,9 +62,11 @@ import anNumbers
 import anPaths
 import anResults
 import cmsplot
-import records as rec
-import ttcommon as tc
 from bvana import intervals, joint, polar, spin
+from vpolconst import EVEN_EST
+# record modules load when the analysis step first uses them (reportguard.py)
+rec = anResults.lazyImport('records')
+tc = anResults.lazyImport('ttcommon')
 
 # independent hard-process events in each role (TTsemi_tmpl2 repeats TTsemi_chain's MadGraph seed and is not used)
 TEMPLATES = ['TTsemi_tmpl%d_r4' % k for k in range(5)]
@@ -83,7 +85,7 @@ TAG = ['RhoZero', 'RePM', 'ImPM', 'ReD', 'ImD', 'Delta', 'ReS', 'ImS']
 NAMES = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\\Im D$', '$\\Delta$', '$\\Re S$',
          '$\\Im S$']
 # record columns read here besides the loaders' own (records.setColumns)
-COLUMNS = ['V_id', 'jet_mass', 'jet_all_M2'] + ['E3d__' + e for e in rec.EVEN_EST] + \
+COLUMNS = ['V_id', 'jet_mass', 'jet_all_M2'] + ['E3d__' + e for e in EVEN_EST] + \
     ['Qk%s__%s' % (k, e) for k in ('0.3', '0.5', '1') for e in polar.CHARGE_ESTIMATORS]
 
 

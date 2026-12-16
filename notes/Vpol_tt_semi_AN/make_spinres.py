@@ -26,14 +26,16 @@ from scipy.stats import chi2 as chi2dist
 
 import anNumbers
 import anResults
-import make_precision as mp
-import make_stages as ms
-import records as rec
-import ttcommon as tc
 from bvana import polar
+from vpolconst import EVEN_EST
+# record modules load when the analysis step first uses them (reportguard.py)
+rec = anResults.lazyImport('records')
+tc = anResults.lazyImport('ttcommon')
+mp = anResults.lazyImport('make_precision')
+ms = anResults.lazyImport('make_stages')
 
 # record columns read here besides the loaders' own (records.setColumns)
-COLUMNS = ['V_id'] + ['E3d__' + e for e in rec.EVEN_EST]
+COLUMNS = ['V_id'] + ['E3d__' + e for e in EVEN_EST]
 
 
 def basis(c, phi):

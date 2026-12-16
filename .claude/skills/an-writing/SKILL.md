@@ -28,45 +28,70 @@ PATH).
 Each round starts from the outline the study's current objectives call for (status file); existing sections are moved
 into it, rewritten or dropped, and generated files and scripts that no longer feed the note are deleted with them.
 
+## Two-step scripts (analysis, then report)
+Every `make_*.py` that reads records is written in two steps; the scripts that read none (metadata tables, analytic
+numbers) stay in one.
+- **Analysis step**, `python3 make_X.py --compute [samples ...]`: reads the records, fits, and writes the unrounded
+  numbers with `anResults.writeResult('<name>', R[, arrays])` (`result_<name>.json`, large arrays in
+  `result_<name>.npz`). `R['meta']` holds at least `script` (`os.path.basename(__file__)`), `samples` (every sample
+  read) and `quickStride` (`records.quickStride()`); `writeResult` adds the code version, the job and the time. The
+  sample names are arguments (default in the script), not edits. Declare the record columns read in a module-level
+  `COLUMNS` and call `records.setColumns(COLUMNS)` first; random streams are seeded per quantity, so that adding one
+  does not move the others.
+- **Report step**, `python3 make_X.py`: `anResults.readResult('<name>')`, then every format, table
+  (`anNumbers.writeTable`), macro (`anNumbers.writeNumbers`) and figure. It reads result files only: no record module
+  is loaded (`records`, `lheTruth`, `ttcommon`, `vpolcommon`, and the scripts that import them) and no record file
+  (`<sample>_<kind>.npz`, `<sample>_meta.json`) is opened. Import those modules with
+  `rec = anResults.lazyImport('records')` (they load when the analysis step first uses them) and the shared constants
+  from `vpolconst` (`EVEN_EST`, `NOMINAL_4M`, `THETA_TEX`, `CHARGES`, `LUMI`, `PT_RANGE`, ...); `bvana` constants and
+  closed forms are allowed. `reportguard.py` enforces this (also when the script catches the ImportError) in the report
+  step that `quick.py` runs after a run with `--compute`.
+- Results are read from `anResults.RESULTS` (NFS), or from `VPOL_RESULTS=<dir>`; the result of a job is copied there
+  from its `out.tar`. A wording, rounding or style change is then a local report run of seconds, without a job.
+- A regeneration lists the numbers that moved before they are quoted: `python3 tools/numdiff.py HEAD:<AN> <dir with the
+  new .tex> [--rel TOL]` (macros of `numbers_*.tex` and cells of the generated tables; exit 1 on a difference).
+
 ## Known-answer runs
 `python3 quick.py make_X.py [--args ...]` runs a script to the end as its condor job would (a scratch copy of what the
 job receives, the coffea image) and lists the files it wrote; read them against the method card's prediction. A run
-with `--compute` (the analysis step of a two-step script, below) is followed by the report step on its result.
+with `--compute` is followed by the report step on its result, through `reportguard.py`.
 It stamps the code state (the script, what it imports, its inputs in the repository, the libraries), and
 `submit_an.py` refuses a script without a current stamp (`--skip-quick "<reason>"` overrides and is recorded in the
 job directory) and prints the arguments of the quick run next to the submitted ones: a mode that the quick run did
 not exercise is not validated. A script too slow for it needs reduced arguments or a subsample mode (`VPOL_QUICK`
 is set in the run; the loaders of `analysis/studies/vpol/records.py` then read about 1 event in 10, chosen by a hash
-of the event number (`records.quickKeep`), weights scaled by 10).
+of the event number (`records.quickKeep`), weights scaled by 10). Local runs of agents set a private `VPOL_RECORDS`
+(a directory of symlinks to the NFS records will do): a record copied by a run then never lands in the shared one.
 
 ## Long scripts on condor
-A `make_*.py` that runs longer than a few minutes goes to condor with `<AN>/submit_an.py` (its docstring has the
-details), never to the login node:
+The analysis step of a script that runs longer than a few minutes goes to condor with `<AN>/submit_an.py` (its
+docstring has the details), never to the login node:
 ```
-python3 submit_an.py make_X.py --samples S1 S2 ... [--reco TAG ...] [--memory MB] --args <script arguments>
+python3 submit_an.py make_X.py --samples S1 S2 ... --kinds jets tt ... --lazy --no-publish [--memory MB] \
+    --args --compute S1 S2 ...
 ```
-- `--samples` stages only the records of the samples listed (`<sample>_*.npz`, `_meta.json`): list every sample the
-  script reads, including variation samples: one not listed is absent in the job.
+- `--samples` names every sample the script reads, including variation samples: one not listed is absent in the job.
+  Records are found on NFS or in either EOS area of `vpolconst.EOS_RECORD_DIRS` (the shower productions, e.g.
+  `t1P0`, are in the group area).
+- `--lazy` for every script on large records (the shower productions: 8-18 GB per sample): the job copies no `.npz`,
+  and the loaders read only the declared columns over xrootd (three 4M-row columns of t1P0 in 0.6 s). Without
+  it the records listed by `--kinds` are copied to the job's disk first.
+- `--no-publish`: the job writes nothing on EOS (the user area takes no writes; its result copies predate the exact
+  hard-process join of 2026-12-15).
 - `--reco TAG` also stages the detector-level records (the job sets `VPOL_RECO`); such jobs get 40 GB of disk.
-- `--memory` defaults to 16000 MB. The script's own options go after `--args`, and `submit_an.py`'s options before it.
-- Scripts that read many 4M-event sets (estimators, stages, categories): `--kinds` with only the record kinds read, and
-  `--lazy` (each `.npz` copied from EOS when read and deleted after it, so the disk holds one sample at a time).
+- `--memory` defaults to 16000 MB: give the measured peak with a margin. The script's own options go after `--args`,
+  and `submit_an.py`'s options before it. `--dryrun` writes the job directory and submits nothing.
+- Jobs stay off the slow or failing nodes of `utilities.condor.BAD_NODES`. `xrdfs`/`xrdcp` come from the LCG view when
+  the login node lacks them.
 - The job ships `analysis/bvana`, `analysis/studies/vpol`, `simon-cmsplot/src/cmsplot` and `<AN>` as they are at
   submission.
-- Two-step scripts (`make_precision.py` so far): the job runs the analysis step (`--args --compute <samples>`), which
-  writes the unrounded numbers to `result_<name>.json` (`anResults.py`); the job returns it in `out.tar`, from where it
-  is copied to `anResults.RESULTS` (NFS), the results the note is built from. The report step (`python3 make_X.py`, no
-  arguments; `VPOL_RESULTS=<dir>` reads another directory) writes the `.tex` and figures locally in seconds, so
-  wording, rounding and style changes need no job. Submit with `--no-publish`: the EOS copies of the results
-  (`anResults.EOSDIR`) predate the exact hard-process join of 2026-12-15, and the user area takes no writes.
-- Macro names are checked only when `numbers_<step>.tex` is written, at the end of the job: map tags with digits
-  to letters (`vincia1` → `Vincia`, `CP5CR2` → `CPFiveCRtwo`) before a multi-hour job.
-- Long scans go one point per job (e.g. `make_intervals.py --points I`, merged by `--combine`): a fit that has to
-  search harder near the physical boundary made one Δ scan need 1.6 h per grid point.
+- Macro names are checked only when `numbers_<step>.tex` is written: map tags with digits to letters (`vincia1` →
+  `Vincia`, `CP5CR2` → `CPFiveCRtwo`).
+- Long scans go one point per job (e.g. `make_intervals.py --points I`, merged by `--combine`).
 - Outputs: `/uscms_data/d3/srothman/vpolgen/condor/an/<script>_<time>/out.tar` holds only the `.tex`, `diag_*.npz` and
-  `result_*` files the script wrote, and its figures. Unpack it into a temporary directory, then copy the `.tex` files to `<AN>`
-  and the figures to `<figures>`. First check the job's exit code (`return value` in `condor.log`). A failed script
-  still returns `out.tar`, with partial outputs that are not copied, and its traceback is in `job.err`.
+  `result_*` files the script wrote, and its figures. First check the job's exit code (`return value` in
+  `condor.log`; a failed script still returns `out.tar`, its traceback is in `job.err`). Then copy the `result_*`
+  files to `anResults.RESULTS` and run the report step locally.
 
 ## Reviews
 - Substance pass: `general-kit:reviewer`, file `<AN>/agent-review-<N>-<topic>.md`. Reader pass:

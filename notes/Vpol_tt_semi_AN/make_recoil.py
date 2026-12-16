@@ -29,9 +29,11 @@ import numpy as np
 
 import anNumbers
 import anResults
-import make_estimators as me
-import records as rec
 from bvana import closure, polar, spin
+from vpolconst import EVEN_EST
+# record modules load when the analysis step first uses them (reportguard.py)
+rec = anResults.lazyImport('records')
+me = anResults.lazyImport('make_estimators')
 
 VARIATIONS = [('', 'Pythia CP5 (nominal)'), ('recoilRF1', 'Pythia, RF recoil option 1'),
               ('noMEC', 'Pythia, no ME corrections'), ('globalRecoil', 'Pythia, global recoil'),
@@ -43,7 +45,7 @@ TAGS = {'': 'Nominal', 'recoilRF1': 'RecoilRF', 'noMEC': 'NoMEC', 'globalRecoil'
 NBOOT = 30
 SHOW = ('rho_00', 'Re_rho_pm', 'Re_D')
 # record columns read here besides the loaders' own (records.setColumns)
-COLUMNS = ['matched', 'V_id'] + ['E3d__' + e for e in rec.EVEN_EST]
+COLUMNS = ['matched', 'V_id'] + ['E3d__' + e for e in EVEN_EST]
 
 
 def wShift(d, k):

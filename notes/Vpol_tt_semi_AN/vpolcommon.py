@@ -10,14 +10,13 @@ import numpy as np
 
 # record input and weights (re-exported for the scripts)
 from records import LUMI, RECORDS, chargeMask, fetch, load, loadSample, meta, release  # noqa: F401
+from vpolconst import CHARGES  # noqa: F401  (sign of V_id, LaTeX label, macro suffix, colour)
 
 PT_BINS = [200, 300, 450, 700, 1000]
 # channel: (LaTeX label, matplotlib label, samples, Petroff-10 colour)
 CHANNELS = {
     'TTsemi': (r'$t\bar t$ ($\ell$+jets)', r'$t\bar t$ ($\ell$+jets)', ['TTsemi'], '#832db6'),
 }
-# hadronic-W charge: (sign of V_id, LaTeX label, macro suffix, Petroff-10 colour)
-CHARGES = ((1, '$W^+$', 'Plus', '#3f90da'), (-1, '$W^-$', 'Minus', '#bd1f01'))
 
 
 def loadChannel(channel, kind):

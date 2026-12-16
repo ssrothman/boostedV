@@ -118,9 +118,9 @@ class Store:
     def __init__(self, files):
         self.files = files
 
-    def readNpz(self, name, columns=None):
+    def readNpz(self, name, columns=None, skip=()):
         d = self.files[name]
-        return {k: np.array(d[k]) for k in (d if columns is None else columns)}
+        return {k: np.array(d[k]) for k in (d if columns is None else columns) if not k.startswith(tuple(skip))}
 
     def __enter__(self):
         self.patches = [mock.patch.object(records, 'readNpz', self.readNpz),

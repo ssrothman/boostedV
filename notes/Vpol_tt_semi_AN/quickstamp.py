@@ -45,8 +45,9 @@ def generator(path):
 
 def sources(script):
     """Files whose content decides what `script` computes (relative to REPO): the script and the make_*.py it imports
-    (transitively); the other modules and the hand-written data files of this directory; the generated .tex files that
-    these name and a script other than `script` writes (upstream numbers); everything else in SHIPPED."""
+    (transitively, by import statements or anResults.lazyImport); the other modules and the hand-written data files of
+    this directory; the generated .tex files that these name and a script other than `script` writes (upstream
+    numbers); everything else in SHIPPED."""
     todo, scripts = [os.path.basename(script)], set()
     while todo:
         s = todo.pop()
@@ -55,8 +56,9 @@ def sources(script):
         scripts.add(s)
         with open(os.path.join(HERE, s)) as f:
             text = f.read()
-        todo += [m + '.py' for m in re.findall(r'^\s*(?:import|from)\s+(make_\w+)', text, re.M)
-                 if os.path.exists(os.path.join(HERE, m + '.py'))]
+        found = re.findall(r'^\s*(?:import|from)\s+(make_\w+)', text, re.M) + \
+            re.findall(r'lazyImport\(\s*[\'"](make_\w+)[\'"]', text)
+        todo += [m + '.py' for m in found if os.path.exists(os.path.join(HERE, m + '.py'))]
     names = sorted(os.listdir(HERE))
     modules = scripts | {f for f in names if f.endswith('.py') and not f.startswith(('make_', 'test_'))}
     text = ''.join(open(os.path.join(HERE, m)).read() for m in sorted(modules))

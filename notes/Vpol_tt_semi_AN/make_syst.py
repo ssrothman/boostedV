@@ -35,12 +35,14 @@ import numpy as np
 
 import anNumbers
 import anResults
-import records as rec
-import ttcommon as tc
-import vpolcommon as vc
 from bvana import polar
+from vpolconst import EVEN_EST, NOMINAL_4M
+# record modules load when the analysis step first uses them (reportguard.py)
+rec = anResults.lazyImport('records')
+tc = anResults.lazyImport('ttcommon')
+vc = anResults.lazyImport('vpolcommon')
 
-NOMINAL = rec.NOMINAL_4M
+NOMINAL = NOMINAL_4M
 SHOWERS = [('reseed', 'other seeds'), ('CP5up', 'CP5 up'), ('CP5down', 'CP5 down'), ('CP5CR1', 'CP5-CR1'),
            ('CP5CR2', 'CP5-CR2'), ('CRoff', 'no colour reconnection'), ('MPIoff', 'no MPI'), ('Herwig', 'Herwig 7'),
            ('vincia1', 'Vincia')]
@@ -53,7 +55,7 @@ KEYS = {'FSR $\\mu_R\\times2$': 'FsrUp', 'FSR $\\mu_R\\times\\frac12$': 'FsrDown
 NBOOT = 50
 SHOW = (0, 1, 3)        # rho_00, Re rho_+-, Re D
 # record columns read here besides the loaders' own (records.setColumns); wJets looks for PSWeight
-COLUMNS = ['matched', 'V_id', 'PSWeight'] + ['E3d__' + e for e in rec.EVEN_EST]
+COLUMNS = ['matched', 'V_id', 'PSWeight'] + ['E3d__' + e for e in EVEN_EST]
 
 
 WINDOW = True

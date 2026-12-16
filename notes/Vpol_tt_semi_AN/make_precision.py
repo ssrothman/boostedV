@@ -37,16 +37,18 @@ import numpy as np
 
 import anNumbers
 import anResults
-import records as rec
-import ttcommon as tc
 from bvana import joint, polar, spin
+from vpolconst import EVEN_EST
+# record modules load when the analysis step first uses them (reportguard.py)
+rec = anResults.lazyImport('records')
+tc = anResults.lazyImport('ttcommon')
 
 RUN3 = float(anNumbers.readNumbers(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'numbers_lumi.tex'))
              ['lumiTotal'])   # fb^-1: the full Run 3 luminosity of the projection
 
 TEMPLATES = ['TTsemi_chain']       # the samples load() reads (set by compute() and by make_intervals)
 # record columns read here besides the loaders' own (records.setColumns)
-COLUMNS = ['V_id'] + ['E3d__' + e for e in rec.EVEN_EST] + ['Qk0.5__' + e for e in polar.CHARGE_ESTIMATORS]
+COLUMNS = ['V_id'] + ['E3d__' + e for e in EVEN_EST] + ['Qk0.5__' + e for e in polar.CHARGE_ESTIMATORS]
 NBOOT = 30
 NAMES = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\\Im D$', '$\\Delta$', '$\\Re S$',
          '$\\Im S$']

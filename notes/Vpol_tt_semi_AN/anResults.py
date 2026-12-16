@@ -11,22 +11,22 @@ results the note is built from (the result_* files of the jobs' out.tar are copi
 xrootd URL (EOSDIR holds results of the hard-process mass join of before 2026-12-15), read with fsspec-xrootd, or
 without it xrdcp to a temporary directory; never through the /eos mount.
 
+The report step of a script reads result files only: it loads no record module (reportguard.py, which quick.py runs
+on every report step, enforces it); a script imports those modules with lazyImport, so that they load when its
+analysis step first uses them.
+
 Environment: any python3 with numpy (reading from EOS: fsspec-xrootd or xrdcp).
 """
 import datetime
+import importlib.util
 import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 
 import numpy as np
-
-try:
-    import fsspec
-    import fsspec_xrootd  # noqa: F401  (registers root://)
-except ImportError:
-    fsspec = None
 
 EOS = 'root://cmseos.fnal.gov/'
 EOSDIR = '/store/user/srothman/vpolresults'
@@ -68,6 +68,11 @@ def _read(name, load):
     if not where.startswith('root://'):
         with open(where, 'rb') as f:
             return load(f)
+    try:        # imported only here: the XRootD client's exit hook inspects every object, lazy modules included
+        import fsspec
+        import fsspec_xrootd  # noqa: F401  (registers root://)
+    except ImportError:
+        fsspec = None
     if fsspec is not None:
         with fsspec.open(where, 'rb') as f:
             return load(f)
@@ -89,3 +94,17 @@ def readResult(name):
 def readArrays(name):
     """The arrays of result_<name>.npz, as a dict."""
     return _read('result_%s.npz' % name, lambda f: dict(np.load(f)))
+
+
+def lazyImport(name):
+    """The module `name`, executed only when one of its attributes is first used (importlib.util.LazyLoader)."""
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.find_spec(name)
+    if spec is None:
+        raise ImportError('no module named %r' % name)
+    spec.loader = importlib.util.LazyLoader(spec.loader)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module

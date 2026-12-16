@@ -43,11 +43,13 @@ import anNumbers
 import anPaths
 import anResults
 import cmsplot
-import lheTruth as L
-import records as rec
-import ttcommon as tc
-import vpolcommon as vc
 from bvana import polar, spin
+from vpolconst import EVEN_EST
+# record modules load when the analysis step first uses them (reportguard.py)
+rec = anResults.lazyImport('records')
+tc = anResults.lazyImport('ttcommon')
+vc = anResults.lazyImport('vpolcommon')
+L = anResults.lazyImport('lheTruth')
 
 CHAIN = 'TTsemi_chain'
 DIRECT = {'L': 'TTsemi_W0', 'T': 'TTsemi_WT'}
@@ -67,7 +69,7 @@ NBOOT_FACT = 200        # replicas of the factorisation test (total and each sid
 MIX = 0.4               # share of the other state in the intermediate states wL + MIX wT and wT + MIX wL
 # record columns read here besides the loaders' own (records.setColumns)
 COLUMNS = ['matched', 'V_id', 'jet_mass'] + ['jet_all_' + e for e in ('P2', 'cos2phi', 'D_cos', 'sDcos')] + \
-    ['E3d__' + e for e in rec.EVEN_EST] + ['Qk0.5__' + e for e in polar.CHARGE_ESTIMATORS]
+    ['E3d__' + e for e in EVEN_EST] + ['Qk0.5__' + e for e in polar.CHARGE_ESTIMATORS]
 # rows of the distribution table (part 2): observable, label
 LABELS = {'cos_F': r'$\cos\theta$ (frame F)', 'phi_F': r'$\phi$ (frame F)', 'cos_lab': r'$\cos\theta$ (lab)',
           'phi_lab': r'$\phi$ (lab)', 'cos_top': r'$\cos\theta$ (top frame)',

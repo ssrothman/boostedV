@@ -31,23 +31,12 @@ try:
 except ImportError:
     fsspec = None
 from bvana import kinematics, polar, spin
+from vpolconst import (EL_PT, EOS_RECORD_DIRS, EVEN_EST, LUMI, MT, MU_PT, MW, NOMINAL_4M, PT_RANGE,  # noqa: F401
+                       RECORDS_NFS, THETA_TEX, WINDOW)
 
-RECORDS = os.environ.get('VPOL_RECORDS', '/uscms_data/d3/srothman/vpolgen/records')
-EOS_DIRS = [u for u in os.environ.get('VPOL_EOS', ','.join(
-    'root://cmseos.fnal.gov//store/' + d for d in ('user/srothman/vpolrecords',
-                                                   'group/lpcpfnano/srothman/boostedV/vpolrecords'))).split(',') if u]
+RECORDS = os.environ.get('VPOL_RECORDS', RECORDS_NFS)
+EOS_DIRS = [u for u in os.environ.get('VPOL_EOS', ','.join(EOS_RECORD_DIRS)).split(',') if u]
 QUICK_STRIDE = 10
-
-LUMI = 100.0                  # fb^-1: projections are quoted per 100 fb^-1 (statistical sigma scales as 1/sqrt(L))
-MT = 172.5                    # top mass of the simulation (MadGraph sm param card)
-MW = 80.399                   # W mass of the MadGraph sm param card
-PT_RANGE = (200.0, 450.0)     # hadronic-W pT range of the measurement
-WINDOW = (65.0, 105.0)        # soft-drop mass window
-MU_PT, EL_PT = 27.0, 33.0     # offline lepton thresholds of the detector-level selection (Wmunu, Wenu channels)
-NOMINAL_4M = ['TTsemi_tmpl%d_r4' % k for k in range(10)]   # the 4M-event set; variations share its LHE events
-EVEN_EST = ('P2', 'cos2phi', 'sin2phi', 'sDcos', 'sDsin', 'D_cos', 'D_sin')   # column order of the even estimators
-THETA_TEX = ['$\\rho_{00}$', '$\\Re\\rho_{+-}$', '$\\Im\\rho_{+-}$', '$\\Re D$', '$\\Im D$', '$\\Delta$', '$\\Re S$',
-             '$\\Im S$']      # LaTeX labels of polar.THETA
 
 
 def quickStride():
