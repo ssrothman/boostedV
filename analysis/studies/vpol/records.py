@@ -275,6 +275,18 @@ LOADER_COLUMNS = ('jet_pt', 'jet_eta', 'jet_phi', 'jet_sdMass', 'dRb', 'tt_Wl_d1
                   'V_eta', 'V_phi', 'weight', 'tt_weight')
 
 
+def truthLepton(d, prefix='tt_'):
+    """(passes, eta, phi) of the truth charged lepton of the rows of d (tt columns with `prefix`): muon pT > MU_PT,
+    |eta| < 2.4; electron pT > EL_PT, |eta| < 2.5 outside 1.4442-1.566."""
+    lpt, leta, lphi, _ = kinematics.ptEtaPhiM(leptonicSide(d, prefix)[0])
+    lid = np.where(np.isin(np.abs(d[prefix + 'Wl_d1Id']), (11, 13)), np.abs(d[prefix + 'Wl_d1Id']),
+                   np.abs(d[prefix + 'Wl_d2Id']))
+    aeta = np.abs(leta)
+    ok = np.where(lid == 13, (lpt > MU_PT) & (aeta < 2.4),
+                  (lpt > EL_PT) & (aeta < 2.5) & ((aeta < 1.4442) | (aeta > 1.566)))
+    return ok, leta, lphi
+
+
 def genSelection(d, choice='leading', window=True):
     """Generator-level selection mirroring the detector-level one (rows of loadAllJets): one charged lepton (muon
     pT > MU_PT, |eta| < 2.4; electron pT > EL_PT, |eta| < 2.5 outside 1.4442-1.566); the candidate AK8 jet with
@@ -282,11 +294,7 @@ def genSelection(d, choice='leading', window=True):
     no top-decay b quark within Delta R 0.8 ('bveto'); a top-decay b quark with pT > 30 GeV, |eta| < 2.5 outside the jet
     (the b tag, efficiency not modelled), and none inside; optionally the soft-drop mass WINDOW. Returns the row mask
     (at most one row per event)."""
-    lpt, leta, lphi, _ = kinematics.ptEtaPhiM(leptonicSide(d)[0])
-    lid = np.where(np.isin(np.abs(d['tt_Wl_d1Id']), (11, 13)), np.abs(d['tt_Wl_d1Id']), np.abs(d['tt_Wl_d2Id']))
-    aeta = np.abs(leta)
-    lepOk = np.where(lid == 13, (lpt > MU_PT) & (aeta < 2.4),
-                     (lpt > EL_PT) & (aeta < 2.5) & ((aeta < 1.4442) | (aeta > 1.566)))
+    lepOk, leta, lphi = truthLepton(d)
     jetOk = (d['jet_pt'] > 200) & (np.abs(d['jet_eta']) < 2.4) & \
         (kinematics.deltaR(d['jet_eta'], d['jet_phi'], leta, lphi) > 0.8)
     if choice == 'bveto':
