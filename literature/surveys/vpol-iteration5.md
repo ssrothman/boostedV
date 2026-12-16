@@ -191,7 +191,8 @@ quark"]; charm mass O(2%), NLO QCD < O(4%) for R = 0.4. LEP read the hadronic W 
 "considering only the absolute value of the cosine of the polar decay angle"] (L3) and decay functions symmetric under
 quark ↔ antiquark (DELPHI).
 
-*Open (B).* No hadronic W or Z polarisation, and no hadronic top analysing power, is measured in data; no hadronic
+*Open (B).* No boosted hadronic W or Z polarisation (the hadronic W of tt̄ was used as a polarisation analyser only
+with resolved jets, ATLAS 1612.02577), and no hadronic top analysing power, is measured in data; no hadronic
 polarimeter is calibrated against leptonic decays; no NLO correction to a boosted W polarimeter; no boosted
 analysing power of W jet charge or charm tagging; shower systematics only as the roadmap's ∼40% (reader B).
 
@@ -417,7 +418,7 @@ and averaging go with each number.
   ≈ −0.24 (hadron level, read from Fig. 1 inset, approximate) and depends on string parameters (2407.12082). The
   ultimate analyser is the d̄ quark (κ = 0.966 at NLO); the kinematic optimal top polarimeter gives 0.64 at LO,
   0.57–0.59 at NLO (1401.3021).
-- No hadronic W/Z polarisation is measured at the LHC and generators model hadronic decays at LO only (2612.04515):
+- No boosted hadronic W/Z polarisation is measured at the LHC (resolved only: ATLAS 1612.02577) and generators model hadronic decays at LO only (2612.04515):
   an in-situ calibration against leptonic W bosons or the parent top has no precedent in these sources.
 
 **(d) SMEFT operators worth studying with W density matrices and W–W / W–top correlations** (95% CL, Λ = 1 TeV, each
