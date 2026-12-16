@@ -239,7 +239,8 @@ def softEvents(ev, dm2=8.2):
     """Per side: |cos theta*(ii) - cos theta*(i)| (helicity frame in the top rest frame, the fermion) for the soft
     events, whose b plus decay radiation (top - W, level ii, as helicity_after_shower.md) has m_bX^2 - m_b(i)^2 below
     dm2 GeV^2, m_b(i) the hard-process b mass (8.2 is m_bX < 5.5 GeV for the 4.7-GeV b of the templates); whether
-    each such side's W decays hadronically (had<side>); and the soft fraction."""
+    each such side's W decays hadronically (had<side>); the indices of those events (index<side>); and the soft
+    fraction."""
     hard = hardLevel(ev)
     out = {}
     for s in (0, 1):
@@ -251,6 +252,7 @@ def softEvents(ev, dm2=8.2):
         c1 = cosThetaStar(hard['W%d' % s], hard['f%d' % s], hard['top%d' % s])
         out['dcos%d' % s] = np.abs(c2 - c1)[soft]
         out['had%d' % s] = (np.abs(hard['fid%d' % s]) < 11)[soft]
+        out['index%d' % s] = np.flatnonzero(soft)
         out['softFraction%d' % s] = float(soft.mean())
     return out
 
@@ -457,7 +459,8 @@ def identicalEvents(a, b, prefixes=('Part_', 'Fwd_', 'Truth_')):
 # ---- the probe of the weight checks
 
 CHARGED = {11, 13, 211, 321, 2212, 3112, 3222, 3312, 3334}
-NEUTRAL = {12, 14, 16, 22, 130, 310, 2112, 3122, 3322}
+# f0(1370) and Sigma_b0: each seen once undecayed in 200k events (t1P2, t1P3)
+NEUTRAL = {12, 14, 16, 22, 130, 310, 2112, 3122, 3322, 10221, 5212}
 
 
 def wConeCharged(ev, dr=0.8):

@@ -10,7 +10,9 @@ check tests that the two LHE records agree event by event).
 Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol).
 Inputs: the merged records <nominal>_* and <reseed>_* in VPOL_RECORDS (submit_shower.py --merge).
 Rows carry their event weights (records 'w'); N_eff/N = (sum w)^2 / (N sum w^2) of the selected rows is reported.
-Usage: python3 nullByChunk.py <nominal> <reseed> [--nboot N] [--out null.json] [--plant-unpaired]
+Usage: python3 nullByChunk.py <nominal> <reseed> [--nboot N] [--group G] [--lhe-chunks LO HI] [--out null.json]
+[--plant-unpaired]
+(--group: pulls per group of G LHE chunks, chunk // G; --lhe-chunks: only those chunks, in both samples.)
 (--plant-unpaired: the planted defect of the null test, the reseed's events bootstrapped independently; the pulls of
 (i) must then fall well below width 1.)
 Output: per chunk and in total, the table on stdout; with --out the same as JSON.
@@ -32,24 +34,6 @@ def storedIds(d, sample):
     return tt['lheId'][np.searchsorted(tt['event'], d['event'])]
 
 
-def pairedPull(x, ix, y, iy, wx=None):
-    """(mean, naive error, pull, pairs, correlation of x and y) of y - x over the ids present once in both (ix, iy: the
-    ids of the rows), weighted by the event weights wx of the x rows (the LHE weight, the same in both; default 1):
-    mean sum(w d) / sum(w), error sqrt(sum(w^2 (d - mean)^2)) / sum(w); the correlation is that of two showers of the
-    same hard event (unweighted)."""
-    ux, cx = np.unique(ix, return_counts=True)
-    uy, cy = np.unique(iy, return_counts=True)
-    both = np.intersect1d(ux[cx == 1], uy[cy == 1])
-    mx, my = np.isin(ix, both), np.isin(iy, both)
-    ox = np.argsort(ix[mx])
-    xs, ys = x[mx][ox], y[my][np.argsort(iy[my])]
-    w = np.ones(len(xs)) if wx is None else np.asarray(wx, float)[mx][ox]
-    diff = ys - xs
-    m = (w * diff).sum() / w.sum()
-    e = np.sqrt((w ** 2 * (diff - m) ** 2).sum()) / w.sum()
-    return float(m), float(e), float(m / e), len(diff), float(np.corrcoef(xs, ys)[0, 1])
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('nominal')
@@ -57,9 +41,11 @@ def main():
     ap.add_argument('--nboot', type=int, default=50)
     ap.add_argument('--out')
     ap.add_argument('--plant-unpaired', action='store_true', help='planted defect: an unpaired bootstrap')
+    ap.add_argument('--group', type=int, default=1, help='LHE chunks per group: pulls per group (chunk // GROUP)')
+    ap.add_argument('--lhe-chunks', nargs=2, type=int, metavar=('LO', 'HI'), help='only LHE chunks LO..HI')
     a = ap.parse_args()
-    d, _ = pb.loadSet(a.nominal)
-    dv, _ = pb.loadSet(a.reseed)
+    d, _ = pb.loadSet(a.nominal, a.lhe_chunks)
+    dv, _ = pb.loadSet(a.reseed, a.lhe_chunks)
     out = {'pairing': {}}
     for s, x in ((a.nominal, d), (a.reseed, dv)):
         stored = storedIds(x, s)
@@ -71,7 +57,7 @@ def main():
     m = rec.lheMap(a.reseed, a.nominal)
     rowsN = (d['lheRow'], dv['lheRow'] if m is None else m[dv['lheRow']])    # rows of the nominal's LHE record
     lhe = rec.loadLHE(a.nominal)
-    cn, cv = lhe['lheChunk'][rowsN[0]], lhe['lheChunk'][rowsN[1]]
+    cn, cv = lhe['lheChunk'][rowsN[0]] // a.group, lhe['lheChunk'][rowsN[1]] // a.group
     ids = [eventId(lhe['lheChunk'][r], lhe['lheEvent'][r]) for r in rowsN]
     if a.plant_unpaired:     # planted defect: the reseed's events drawn independently of the nominal's
         ids[1] = ids[1] + 10 ** 10
@@ -90,7 +76,7 @@ def main():
         kvc = kv & (cv == c) if c is not None else kv
         sh, er, _ = rec.shiftWithError(d, kc, g[:, kc], rA, dv, kvc, gv[:, kvc], free=free, nboot=a.nboot,
                                        rng=np.random.default_rng(23), ids=(ids[0], ids[1]))
-        naive = pairedPull(g[p2, kc], ids[0][kc], gv[p2, kvc], ids[1][kvc], d['w'][kc])
+        naive = rec.pairedPull(g[p2, kc], ids[0][kc], gv[p2, kvc], ids[1][kvc], d['w'][kc])
         rows.append({'chunk': 'all' if c is None else int(c), 'rows': int(kc.sum()), 'rowsReseed': int(kvc.sum()),
                      'shift': dict(zip(free, sh.tolist())), 'sigma': dict(zip(free, er.tolist())),
                      'pull': dict(zip(free, (sh / er).tolist())),

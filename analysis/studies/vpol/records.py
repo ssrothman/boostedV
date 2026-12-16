@@ -15,6 +15,7 @@ binomial fluctuation of the kept fraction); LHE records (no event number) are re
 Column selection (setColumns, memory): the loaders then read only the declared columns of the kinds in KIND_PREFIX.
 """
 import fnmatch
+import functools
 import json
 import os
 import shutil
@@ -143,14 +144,15 @@ def selectedColumns(name, files):
             any(fnmatch.fnmatchcase(KIND_PREFIX[kind] + k, p) for p in _COLUMNS)]
 
 
-def readNpz(name, columns=None):
-    """dict of the arrays (`columns`, else those of selectedColumns) of the record file `name`, subsampled in the
-    subsample mode when it has an `event` column (then `columns` must include it for the record kinds to stay
-    joinable)."""
+def readNpz(name, columns=None, skip=()):
+    """dict of the arrays (`columns`, else those of selectedColumns, less those starting with a prefix in `skip`) of
+    the record file `name`, subsampled in the subsample mode when it has an `event` column (then `columns` must
+    include it for the record kinds to stay joinable)."""
     u = remote(name)
     p = None if u else fetch(name)
     with (fsspec.open(u, 'rb') if u else open(p, 'rb')) as fh, np.load(fh) as f:
-        d = {k: f[k] for k in (selectedColumns(name, f.files) if columns is None else columns)}
+        d = {k: f[k] for k in (selectedColumns(name, f.files) if columns is None else columns)
+             if not k.startswith(tuple(skip))}
     if p:
         release(p)
     s = quickStride()
@@ -158,6 +160,17 @@ def readNpz(name, columns=None):
         k = quickKeep(d['event'], s)
         d = {key: x[k] for key, x in d.items()}
     return d
+
+
+def npzColumns(name):
+    """The column names of the record file `name`."""
+    u = remote(name)
+    p = None if u else fetch(name)
+    with (fsspec.open(u, 'rb') if u else open(p, 'rb')) as fh, np.load(fh) as f:
+        files = list(f.files)
+    if p:
+        release(p)
+    return files
 
 
 def weights(sample, n, eventWeight=None):
@@ -193,9 +206,10 @@ def loadTT(sample):
     return loadSample(sample, 'tt')
 
 
-def loadLHE(sample):
-    """Hard-process record of lheTruth (one row per LHE event; no weights added)."""
-    return readNpz(sample + '_lhe.npz')
+def loadLHE(sample, reweighting=False):
+    """Hard-process record of lheTruth (one row per LHE event; no weights added); the per-event reweighting columns
+    rw_* (EFT and systematics, 297 per event in the production) only with `reweighting`."""
+    return readNpz(sample + '_lhe.npz', skip=() if reweighting else ('rw_',))
 
 
 def joinOnEvent(rows, table, prefix, skip=('event', 'w')):
@@ -463,6 +477,41 @@ def fitShift(d, k, g, w, wResp, r, dv=None, kv=None, gv=None, free=polar.EVEN):
     return polar.fitFixed(gbar, cov, resp, free, polar.paramsToTheta(r))[0]
 
 
+def pairedPull(x, ix, y, iy, wx=None):
+    """(mean, naive error, pull, pairs, correlation of x and y) of y - x over the ids present once in both (ix, iy: the
+    ids of the rows), weighted by the event weights wx of the x rows (the LHE weight, the same in both; default 1):
+    mean sum(w d) / sum(w), error sqrt(sum(w^2 (d - mean)^2)) / sum(w); the correlation is that of two showers of the
+    same hard event (unweighted)."""
+    ux, cx = np.unique(ix, return_counts=True)
+    uy, cy = np.unique(iy, return_counts=True)
+    both = np.intersect1d(ux[cx == 1], uy[cy == 1])
+    mx, my = np.isin(ix, both), np.isin(iy, both)
+    ox = np.argsort(ix[mx])
+    xs, ys = x[mx][ox], y[my][np.argsort(iy[my])]
+    w = np.ones(len(xs)) if wx is None else np.asarray(wx, float)[mx][ox]
+    diff = ys - xs
+    m = (w * diff).sum() / w.sum()
+    e = np.sqrt((w ** 2 * (diff - m) ** 2).sum()) / w.sum()
+    return float(m), float(e), float(m / e), len(diff), float(np.corrcoef(xs, ys)[0, 1])
+
+
+def truthEven(x, w):
+    """The even parameters (polar.EVEN) of the density matrix of the true decay angles x = (theta, phi) (2, n) with
+    weights w (spin.extract with pMinus 1: the even parameters do not depend on it). A `fit` for shiftWithError."""
+    return polar.paramsToTheta(spin.extract(x[0], x[1], 1.0, w)[0])[:len(polar.EVEN)]
+
+
+@functools.lru_cache(maxsize=1)
+def _momentInverse():
+    return np.linalg.inv(spin.momentMatrix(1.0))
+
+
+def truthEvenOfMoments(g, w):
+    """truthEven from g = spin.testFunctions of the angles (9, n): linear in the weighted means of g, so a bootstrap
+    replica costs one matrix-vector product instead of the trigonometry of every row."""
+    return polar.paramsToTheta(_momentInverse() @ (g @ w / w.sum()))[:len(polar.EVEN)]
+
+
 PAIR_TOL = 1e-6      # rad: rows paired as one LHE event must agree in their hard-process angles to this
 
 
@@ -477,27 +526,38 @@ def checkPairing(ids, theta, phi, tol=PAIR_TOL):
                                                                                                     len(bad)))
 
 
-def shiftWithError(d, k, g, r, dv, kv, gv, free=polar.EVEN, nboot=50, rng=None, ids=None, nIds=None):
+def shiftWithError(d, k, g, r, dv, kv, gv, free=polar.EVEN, nboot=50, rng=None, ids=None, nIds=None, fit=None,
+                   resampleResponse=False):
     """Shift of the parameters `free` fitted to the estimator means of a variation (rows kv of dv, estimators gv
     (K, kv.sum())) with respect to the nominal (rows k of d, estimators g (K, k.sum())), both with the response of
     the nominal rows (as fitShift), and its statistical uncertainty: (shift, sigma, replicas (nboot, len(free))).
     sigma is the spread over Poisson bootstrap replicas in which an LHE event has the same count in both samples, so
-    that what the two share cancels as in the shift. The response is common to both fits and not resampled.
+    that what the two share cancels as in the shift. The response is common to both fits; it is the same in every
+    replica unless resampleResponse.
     ids: (ids of all rows of d, of all rows of dv) naming the LHE event, the same id for the same event in both
     (default the columns 'lheRow', which pair only when both samples have the same LHE record in the same order; else
     map them with lheMap); checkPairing on thetaStar, phiStar refuses ids that do not name the same events.
     nIds: with integer ids in [0, nIds), the count of an event is drawn for its id value, so that calls with the same
     rng seed and nIds share the counts of every event (across variations too); default: one count per distinct id
-    of the two samples."""
+    of the two samples.
+    fit: callable(x, w) -> values, used in place of the response fit for any statistic of per-row arrays x (columns
+    = rows) with weights w (e.g. the density matrix of true angles), with the same counts per LHE event.
+    resampleResponse: each replica also rebuilds the response from the nominal rows with that replica's counts (the
+    response noise, which a shift that is not small, e.g. an injected truth, carries at first order)."""
     rng = np.random.default_rng(0) if rng is None else rng
     idn, idv = (d['lheRow'], dv['lheRow']) if ids is None else ids
     checkPairing(np.concatenate([idn, idv]), np.concatenate([d['thetaStar'], dv['thetaStar']]),
                  np.concatenate([d['phiStar'], dv['phiStar']]))
-    resp = polar.responseMatrix(g, d['thetaStar'][k], d['phiStar'][k], np.ones(k.sum()), r, d['w'][k])
-    t0 = polar.paramsToTheta(r)
+    basis = None
+    if fit is None:
+        t0 = polar.paramsToTheta(r)
+        basis = polar._densityBasis(d['thetaStar'][k], d['phiStar'][k], np.ones(k.sum()), r)
+        resp = polar._responseOfBasis(g, basis, d['w'][k])
 
-    def fit(x, w):
-        return polar.fitFixed(*polar.meanAndCov(x, w), resp, free, t0)[0]
+        def fit(x, w, resp=resp):
+            return polar.fitFixed(*polar.meanAndCov(x, w), resp, free, t0)[0]
+    elif resampleResponse:
+        raise ValueError('resampleResponse applies to the response fit only')
 
     wn, wv = d['w'][k], dv['w'][kv]
     central = fit(gv, wv) - fit(g, wn)
@@ -511,5 +571,9 @@ def shiftWithError(d, k, g, r, dv, kv, gv, free=polar.EVEN, nboot=50, rng=None, 
     reps = []
     for _ in range(nboot):
         c = rng.poisson(1.0, n)
-        reps.append(fit(gv, wv * c[ev]) - fit(g, wn * c[en]))
+        if resampleResponse:
+            rc = polar._responseOfBasis(g, basis, wn * c[en])
+            reps.append(fit(gv, wv * c[ev], rc) - fit(g, wn * c[en], rc))
+        else:
+            reps.append(fit(gv, wv * c[ev]) - fit(g, wn * c[en]))
     return central, np.std(reps, axis=0, ddof=1), np.array(reps)

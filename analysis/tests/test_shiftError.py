@@ -121,5 +121,121 @@ class ShiftError(unittest.TestCase):
                          np.concatenate([d['phiStar'], dv['phiStar']]))
 
 
+
+class TruthShift(unittest.TestCase):
+    """shiftWithError with fit=records.truthEven: the shift of the density matrix of true angles between two samples of
+    the same events, with the paired bootstrap of the estimator fits."""
+
+    def experiment(self, rng, delta, nboot=40, same=False):
+        # the variation: the nominal's events and angles (a 90% subset of them in another order, or with `same` the
+        # nominal's own rows), reweighted to rho_00 + delta (exact in expectation)
+        d, _, [(dv, _, perm)] = samples(rng)
+        if same:
+            dv, perm = dict(d), np.arange(N)
+        r1 = R0 + np.array([-delta / 2, delta, -delta / 2, 0, 0, 0, 0, 0, 0])
+        from bvana import spin
+        dens = lambda r, th, ph: spin.decayDistribution(th, ph, spin.rhoMatrix(r), 1.0)
+        dv = dict(dv, w=dens(r1, dv['thetaStar'], dv['phiStar']) / dens(R0, dv['thetaStar'], dv['phiStar']))
+        x, xv = np.array([d['thetaStar'], d['phiStar']]), np.array([dv['thetaStar'], dv['phiStar']])
+        k, kv = np.ones(len(d['w']), bool), np.ones(len(dv['w']), bool)
+        return rec.shiftWithError(d, k, x, R0, dv, kv, xv, ids=(d['lheRow'], perm[dv['lheRow']]),
+                                  rng=np.random.default_rng(int(rng.integers(1 << 30))), nboot=nboot, nIds=N,
+                                  fit=rec.truthEven)
+
+    def test_same_angles_give_zero(self):
+        sh, sig, _ = self.experiment(np.random.default_rng(21), 0.0, same=True)
+        np.testing.assert_allclose(sh, 0, atol=1e-12)
+        np.testing.assert_allclose(sig, 0, atol=1e-12)
+
+    def test_injected_shift_and_sigma(self):
+        # 100 pseudo-experiments: the mean shift is the injected +0.05 in rho_00 and 0 elsewhere, and the bootstrap
+        # sigma is the spread of the shift (known to 7%; 3 sigma 0.21)
+        rng = np.random.default_rng(22)
+        r = [self.experiment(rng, 0.05) for _ in range(100)]
+        x, s = np.array([a[0] for a in r]), np.array([a[1] for a in r])
+        spread = x.std(axis=0, ddof=1)
+        np.testing.assert_allclose(s.mean(axis=0), spread, rtol=0.21)
+        pull = (x.mean(axis=0) - np.array([0.05, 0, 0, 0, 0])) / (spread / np.sqrt(len(x)))
+        self.assertLess(np.max(np.abs(pull)), 3.5, pull)
+
+    def test_injected_estimator_shift_with_response_noise(self):
+        # an injected rho_00 + 0.3 on a variation (by reweighting): (planted - unplanted) shift of the estimator fit
+        # is 0.3, and with resampleResponse the sigma of that difference (replica differences) is its spread over
+        # 120 pseudo-experiments (known to 6.5%; 3 sigma 0.2); with the response fixed it is 1.28 times the spread
+        rng = np.random.default_rng(31)
+        from bvana import spin
+        dens = lambda r, th, ph: spin.decayDistribution(th, ph, spin.rhoMatrix(r), 1.0)
+        r1 = R0 + np.array([-0.15, 0.3, -0.15, 0, 0, 0, 0, 0, 0])
+        x, s = [], []
+        for _ in range(120):
+            d, g, [(dv, gv, perm)] = samples(rng)
+            dp = dict(dv, w=dens(r1, dv['thetaStar'], dv['phiStar']) / dens(R0, dv['thetaStar'], dv['phiStar']))
+            k, kv = np.ones(len(d['w']), bool), np.ones(len(dv['w']), bool)
+            seed = int(rng.integers(1 << 30))
+            a, b = (rec.shiftWithError(d, k, g, R0, y, kv, gv, ids=(d['lheRow'], perm[dv['lheRow']]),
+                                       rng=np.random.default_rng(seed), nboot=40, nIds=N, resampleResponse=True)
+                    for y in (dp, dv))
+            x.append(a[0] - b[0])
+            s.append(np.std(a[2] - b[2], axis=0, ddof=1))
+        x, s = np.array(x), np.array(s)
+        spread = x.std(axis=0, ddof=1)
+        np.testing.assert_allclose(s.mean(axis=0), spread, rtol=0.2)
+        pull = (x.mean(axis=0) - np.array([0.3, 0, 0, 0, 0])) / (spread / np.sqrt(len(x)))
+        self.assertLess(np.max(np.abs(pull)), 3.5, pull)
+
+    def test_even_parameters_do_not_depend_on_pMinus(self):
+        from bvana import polar, spin
+        th, ph = sampleDecays(R0, 2000, np.random.default_rng(23))
+        a = polar.paramsToTheta(spin.extract(th, ph, 1.0)[0])[:5]
+        b = polar.paramsToTheta(spin.extract(th, ph, 0.3)[0])[:5]
+        np.testing.assert_allclose(a, b, atol=1e-12)
+        np.testing.assert_allclose(rec.truthEven(np.array([th, ph]), np.ones(len(th))), a, atol=1e-12)
+
+    def test_truth_from_moments_equals_extract(self):
+        from bvana import spin
+        th, ph = sampleDecays(R0, 2000, np.random.default_rng(29))
+        w = np.random.default_rng(30).uniform(0.2, 2.0, len(th))
+        np.testing.assert_allclose(rec.truthEvenOfMoments(spin.testFunctions(th, ph), w),
+                                   rec.truthEven(np.array([th, ph]), w), atol=1e-12)
+
+
+class PairedPull(unittest.TestCase):
+    """records.pairedPull: y - x per LHE id, weighted by the x rows' weights, over the ids present once in both."""
+
+    @staticmethod
+    def pair(rng, n=4000, shift=0.0, noise=1.0):
+        """x and y of the same n ids, each in its own random order, with an id only in x, one only in y and one repeated in y;
+        y = x + shift * (1 + id/n) + noise; weights depend on the id."""
+        ids = np.arange(n)
+        x = rng.normal(5.0, 2.0, n)
+        w = 0.5 + ids / n
+        d = shift * (1 + ids / n) + rng.normal(0, noise, n)
+        perm, px = rng.permutation(n), rng.permutation(n)
+        ix = np.append(ids[px], n + 1)
+        xx, wx = np.append(x[px], 99.0), np.append(w[px], 1.0)
+        iy = np.concatenate([ids[perm], [n + 2, 7]])
+        yy = np.concatenate([(x + d)[perm], [-99.0, 1e6]])
+        return xx, ix, yy, iy, wx, d, w, ids
+
+    def test_injected_shift_known_mean(self):
+        xx, ix, yy, iy, wx, d, w, ids = self.pair(np.random.default_rng(41), shift=0.3, noise=0.0)
+        keep = ids != 7     # id 7 appears twice in y: dropped
+        m, e, _, n, _ = rec.pairedPull(xx, ix, yy, iy, wx)
+        self.assertEqual(n, keep.sum())
+        self.assertAlmostEqual(m, (w[keep] * d[keep]).sum() / w[keep].sum(), places=12)
+        self.assertAlmostEqual(e, np.sqrt((w[keep] ** 2 * (d[keep] - m) ** 2).sum()) / w[keep].sum(), places=12)
+
+    def test_error_is_the_spread(self):
+        means, errs = [], []
+        for k in range(200):
+            xx, ix, yy, iy, wx, *_ = self.pair(np.random.default_rng(100 + k), n=1000, shift=0.2)
+            m, e, *_ = rec.pairedPull(xx, ix, yy, iy, wx)
+            means.append(m)
+            errs.append(e)
+        expected = 0.2 * np.average(1 + np.arange(1000) / 1000, weights=0.5 + np.arange(1000) / 1000)
+        self.assertLess(abs(np.mean(means) - expected), 4 * np.std(means) / np.sqrt(200))
+        self.assertAlmostEqual(np.std(means, ddof=1) / np.mean(errs), 1.0, delta=0.15)
+
+
 if __name__ == '__main__':
     unittest.main()
