@@ -387,3 +387,12 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   when a study needs it. The Herwig dipole (H1) behaviour gets a dedicated study
   (`planning/shower_production/herwig_dipole.md`). Consequence: the P0/P1 replication (D2) and the choice of one
   configuration for nominal and variations wait for the next production.
+- **2026-12-16, outline of the iteration-5 note** (lead, on the writer's proposal). Sections: introduction; spin
+  states of one and two W; SM states at the hard process (WP2, WP2b); showered samples (tier 1, exact join,
+  validations, vibegraph checks); observables (WP3, step-1 read, open surprises stated); measurement, correlations at
+  detector level, new physics (placeholders; Re C_tW slope and cHQ3 null filled); conclusions; appendices samples,
+  validations, luminosity and cross sections. Round-4 method, precision, intervals, systematics, foundation, merged,
+  resolved, frames, stages, recoil and selection appendices dropped (superseded by the tier-1 work, stale through the
+  join, or resting on faulty Herwig records; reachable in git); the round-4 precision baseline not carried (one
+  unexplained 2.3σ check). Results the note quotes are written to `anResults.RESULTS` with provenance, never read
+  from `scratch_claude`.
