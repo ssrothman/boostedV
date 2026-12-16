@@ -67,8 +67,9 @@ def byRole(x, hadPlus):
     return np.concatenate(th + pl)
 
 
-def sampleSums(fn):
-    d = np.load(fn)
+def frameSums(d, name):
+    """The sums '<name>|<frame>|<key>' of the first usage form for the loaded record columns d (an NpzFile or a dict of
+    arrays: the parts of lheTruth.PARTS, Wh_id, in1_id, in2_id, weight), without the dupkey."""
     n = len(d['weight'])
     acc = {}
     for lo in range(0, n, CHUNK):
@@ -98,12 +99,17 @@ def sampleSums(fn):
                     lo_.append(np.zeros_like(v[-1]))
                     lo0.append(np.zeros_like(v[-1]))
             v, lo_, lo0 = np.concatenate(v), np.concatenate(lo_), np.concatenate(lo0)
-            w = d['weight'][sl].astype(float) if 'weight' in d.files else np.ones(v.shape[1])
+            w = d['weight'][sl].astype(float)
             accumulate(acc.setdefault(f, {}), v, lo_, lo0, w)
             if f == 'top':
                 accumulate(acc.setdefault('role', {}), *(byRole(x, hadPlus) for x in (v, lo_, lo0)), w)
+    return {'%s|%s|%s' % (name, f, k): np.asarray(x) for f, s in acc.items() for k, x in s.items()}
+
+
+def sampleSums(fn):
+    d = np.load(fn)
     name = os.path.basename(fn).replace('_lhe.npz', '')
-    out = {'%s|%s|%s' % (name, f, k): np.asarray(x) for f, s in acc.items() for k, x in s.items()}
+    out = frameSums(d, name)
     mom = np.stack([d['th_px'], d['th_py'], d['th_pz'], d['tl_px'], d['tl_py'], d['tl_pz']], axis=1)
     out[name + '|dupkey'] = np.array([int.from_bytes(hashlib.blake2b(r.tobytes(), digest_size=8).digest(), 'little')
                                       for r in mom], dtype=np.uint64)

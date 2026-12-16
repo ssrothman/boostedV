@@ -31,10 +31,13 @@ MAP = {
 }
 
 
-def main():
-    d = np.load(sys.argv[1])
-    suffix = ('_p1', '_m1') if 'rw_ctGRe_p1' in d.files else ('_p', '_m')
-    names = sorted(k[3:-len(suffix[0])] for k in d.files if k.startswith('rw_') and k.endswith(suffix[0]))
+def fits(d):
+    """{'<coefficient>|<set>': {'n', 'A', 'eA', 'B', 'eB'}} of the fit per coefficient and set (gg, u-type, d-type) of
+    the records d (an NpzFile or a dict of arrays, as in Usage); {'n', 'mean', 'emean'} where no production term is
+    predicted."""
+    files = list(d.keys())
+    suffix = ('_p1', '_m1') if 'rw_ctGRe_p1' in files else ('_p', '_m')
+    names = sorted(k[3:-len(suffix[0])] for k in files if k.startswith('rw_') and k.endswith(suffix[0]))
     tt = lheTruth.p4(d, 'th') + lheTruth.p4(d, 'tl')
     top = np.where(d['Wh_id'] > 0, lheTruth.p4(d, 'th'), lheTruth.p4(d, 'tl'))
     s = tt[0] ** 2 - tt[1] ** 2 - tt[2] ** 2 - tt[3] ** 2
@@ -44,17 +47,18 @@ def main():
     cos = pz / np.sqrt(pz ** 2 + top[1] ** 2 + top[2] ** 2) * np.where(gluons, 1, np.sign(d['in1_id']))
     sets = (('gg', gluons, 0), ('u-type', ~gluons & (np.abs(d['in1_id']) % 2 == 0), 0),
             ('d-type', ~gluons & (np.abs(d['in1_id']) % 2 == 1), 1))
+    out = {}
     for name in names:
         a1 = (d['rw_' + name + suffix[0]].astype(float) - d['rw_' + name + suffix[1]]) / 2
         for label, m, k in sets:
             n = m.sum()
+            r = out['%s|%s' % (name, label)] = {'n': int(n)}
             chg, cV, cA = MAP.get(name, ((0, 0, 0),) * 2)[k]
             even = eftweights.ttbarLinear(s[m], cos[m], d['alphas'][m], label == 'gg', chg=chg, cV=cV)
             odd = eftweights.ttbarLinear(s[m], cos[m], d['alphas'][m], label == 'gg', cA=cA)
             cols = [x for x in (even, odd) if np.any(x != 0)]
             if not cols:
-                print('%-8s %-6s n %6d  no production term predicted: mean %+.5f +- %.5f' % (
-                    name, label, n, a1[m].mean(), a1[m].std() / np.sqrt(n)))
+                r['mean'], r['emean'] = float(a1[m].mean()), float(a1[m].std() / np.sqrt(n))
                 continue
             # the four-quark terms grow with s: fitted in units of s / gs^2, so that a few events do not dominate
             scale = s[m] * 1e-6 / (4 * np.pi * d['alphas'][m]) if cV or cA else 1.0
@@ -63,9 +67,21 @@ def main():
             fit, *_ = np.linalg.lstsq(X, y, rcond=None)
             H = np.linalg.inv(X.T @ X)
             cov = H @ (X.T * (y - X @ fit) ** 2) @ X @ H
-            print('%-8s %-6s n %6d  ' % (name, label, n) + '  '.join(
-                '%s = %.4f +- %.4f' % (lab, f, e) for lab, f, e in zip(
-                    ('A', 'B') if len(cols) == 2 or np.any(even != 0) else ('B',), fit, np.sqrt(np.diag(cov)))))
+            for lab, f, e in zip(('A', 'B') if len(cols) == 2 or np.any(even != 0) else ('B',), fit,
+                                 np.sqrt(np.diag(cov))):
+                r[lab], r['e' + lab] = float(f), float(e)
+    return out
+
+
+def main():
+    for key, r in fits(np.load(sys.argv[1])).items():
+        name, label = key.split('|')
+        if 'mean' in r:
+            print('%-8s %-6s n %6d  no production term predicted: mean %+.5f +- %.5f' % (
+                name, label, r['n'], r['mean'], r['emean']))
+        else:
+            print('%-8s %-6s n %6d  ' % (name, label, r['n']) + '  '.join(
+                '%s = %.4f +- %.4f' % (lab, r[lab], r['e' + lab]) for lab in ('A', 'B') if lab in r))
 
 
 if __name__ == '__main__':
