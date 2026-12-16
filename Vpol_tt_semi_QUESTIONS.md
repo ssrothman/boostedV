@@ -396,3 +396,7 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   join, or resting on faulty Herwig records; reachable in git); the round-4 precision baseline not carried (one
   unexplained 2.3σ check). Results the note quotes are written to `anResults.RESULTS` with provenance, never read
   from `scratch_claude`.
+- **2026-12-16, WP3: the top-frame F₀ is a consistency test, not a calibration** (lead, after the design check
+  `reviews/20261216-wp3-design.md` item 3). Higher orders move F₀ by about −0.011 and the recoil maps act per
+  generator (−0.0006 P0, −0.0040 H0, −0.0135 H1 in the top frame), so a slope fitted on it calibrates nothing beyond
+  a floor of 0.017; the leptonic-W studies (C1, C2) carry the calibration.
