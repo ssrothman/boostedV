@@ -383,3 +383,7 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   the same jobs in every sample of a set): about 250 000 events per sample, as the boosted step 2 checked about
   200 000, which settles a soft-side rate to ± 0.016%. Reason: no submissions were allowed, and the check takes
   13 s per job locally (about 4 min per sample at 4 jobs at a time, nothing kept but JSON and small npz in `/tmp`).
+- **2026-12-16, user: step 2 (12M) held; physics on the tier-1 samples first.** More Monte Carlo is produced later
+  when a study needs it. The Herwig dipole (H1) behaviour gets a dedicated study
+  (`planning/shower_production/herwig_dipole.md`). Consequence: the P0/P1 replication (D2) and the choice of one
+  configuration for nominal and variations wait for the next production.
