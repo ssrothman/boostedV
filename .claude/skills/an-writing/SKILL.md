@@ -54,10 +54,11 @@ python3 submit_an.py make_X.py --samples S1 S2 ... [--reco TAG ...] [--memory MB
 - The job ships `analysis/bvana`, `analysis/studies/vpol`, `simon-cmsplot/src/cmsplot` and `<AN>` as they are at
   submission.
 - Two-step scripts (`make_precision.py` so far): the job runs the analysis step (`--args --compute <samples>`), which
-  writes the unrounded numbers to `result_<name>.json` (`anResults.py`); the job returns it in `out.tar` and copies it
-  to EOS (`anResults.EOSDIR`). The report step (`python3 make_X.py`, no arguments; `VPOL_RESULTS=<dir>` reads a local
-  result instead of EOS) writes the `.tex` and figures locally in seconds, so wording, rounding and style changes need
-  no job.
+  writes the unrounded numbers to `result_<name>.json` (`anResults.py`); the job returns it in `out.tar`, from where it
+  is copied to `anResults.RESULTS` (NFS), the results the note is built from. The report step (`python3 make_X.py`, no
+  arguments; `VPOL_RESULTS=<dir>` reads another directory) writes the `.tex` and figures locally in seconds, so
+  wording, rounding and style changes need no job. Submit with `--no-publish`: the EOS copies of the results
+  (`anResults.EOSDIR`) predate the exact hard-process join of 2026-12-15, and the user area takes no writes.
 - Macro names are checked only when `numbers_<step>.tex` is written, at the end of the job: map tags with digits
   to letters (`vincia1` → `Vincia`, `CP5CR2` → `CPFiveCRtwo`) before a multi-hour job.
 - Long scans go one point per job (e.g. `make_intervals.py --points I`, merged by `--combine`): a fit that has to

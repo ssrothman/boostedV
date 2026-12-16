@@ -10,7 +10,7 @@ Environment: coffea container (condor) or mambaforge dev (PYTHONPATH=<repo>/anal
 directory>); the report reads no records.
 Inputs: analysis: records.RECORDS/TTsemi_tmpl{0..9}_r4[_<variation>]_{jets,variants,wide,tt,lhe}.npz (the 4M-event
 nominal and its variations from the same LHE events; slim_records.py); report: result_estimators.json
-(anResults.readResult: env VPOL_RESULTS, else EOS).
+(anResults.readResult: env VPOL_RESULTS, else anResults.RESULTS).
 Variants that exist only in the variation samples (added after the nominal production) are evaluated on the reseeded
 nominal.
 Method: W jets among the candidates of the generator-level selection (records.genSelection: leading jet, soft-drop mass

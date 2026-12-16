@@ -25,7 +25,7 @@ Two steps:
 Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this
 directory>); the report reads no records and fits nothing.
 Inputs: analysis: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz of the samples (default TTsemi_chain) and
-numbers_lumi.tex; report: result_precision.json (anResults.readResult: env VPOL_RESULTS, else EOS).
+numbers_lumi.tex; report: result_precision.json (anResults.readResult: env VPOL_RESULTS, else anResults.RESULTS).
 Outputs: analysis: result_precision.json (anResults.writeResult; contents in compute()); report:
 precision_table_single.tex, precision_table_joint.tex, precision_table_bins.tex, numbers_precision.tex and the figures
 precision_joint_<plus|minus> in anPaths.FIGURES.

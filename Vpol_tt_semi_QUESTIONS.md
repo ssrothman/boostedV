@@ -371,3 +371,15 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
 - **2026-12-15, user: E1 and E3 at the higher cost.** The two dedicated EFT samples run at about 140 CPU-h each
   (plan: 60), because production Pythia events take 116–148 ms; about 160 CPU-h more, step 1 stays inside its
   total. The ranges follow the inspection of their chunk-0 pilots.
+- **2026-12-15, AN results on NFS** (lead). The results the note is built from are in `anResults.RESULTS`
+  (`/uscms_data/d3/srothman/vpolgen/vpolresults`), the default of the report steps; jobs are submitted with
+  `submit_an.py --no-publish`, which writes nothing on EOS. Reason: the EOS copies (`/store/user/srothman/vpolresults`)
+  hold results of the hard-process mass join and must not be read by accident (a step without a result on NFS now
+  fails instead; `VPOL_RESULTS=root://cmseos.fnal.gov//store/user/srothman/vpolresults` reads them on purpose), and
+  the user area takes no writes. Whether the EOS copies are replaced or removed is the
+  user's decision (the lead asks).
+- **2026-12-15, content checks of the resolved and E1/E3 ranges run on the login node, on 50 jobs per sample**
+  (writer-format). "50 random chunks" is read as 50 random chunks with one random part each (numpy seed 20261215,
+  the same jobs in every sample of a set): about 250 000 events per sample, as the boosted step 2 checked about
+  200 000, which settles a soft-side rate to ± 0.016%. Reason: no submissions were allowed, and the check takes
+  13 s per job locally (about 4 min per sample at 4 jobs at a time, nothing kept but JSON and small npz in `/tmp`).

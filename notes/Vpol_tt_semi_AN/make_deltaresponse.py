@@ -22,7 +22,7 @@ Two steps:
 Environment: coffea container (condor) or mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:
 <this directory>); the report reads no records.
 Inputs: analysis: records (jets, variants, tt, lhe) of the samples; report: result_deltaresp[_NAME].json
-(anResults.readResult: env VPOL_RESULTS, else EOS).
+(anResults.readResult: env VPOL_RESULTS, else anResults.RESULTS).
 Outputs: analysis: result_deltaresp[_NAME].json (anResults.writeResult; contents in compute()); report:
 deltaresp_table[_NAME].tex, numbers_deltaresp[_NAME].tex (macros drespNAME...).
 """

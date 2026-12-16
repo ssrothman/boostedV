@@ -44,7 +44,7 @@ Environment: coffea container (analysis/condor.py IMAGE; scikit-learn) or mambaf
 PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<repo>/simon-cmsplot/src:<this directory>; the report reads
 no records and fits nothing.
 Inputs: analysis: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz of TEMPLATES, PSEUDO, TRAIN; report:
-result_methods[_swap].json and .npz (anResults.readResult, readArrays: env VPOL_RESULTS, else EOS).
+result_methods[_swap].json and .npz (anResults.readResult, readArrays: env VPOL_RESULTS, else anResults.RESULTS).
 Outputs: analysis: result_methods[_swap].json and .npz (anResults.writeResult; contents in compute()); report:
 methods_table_sigma[_swap].tex, methods_table_closure[_swap].tex, methods_table_replica[_swap].tex,
 numbers_methods[_swap].tex, <figures>/methods_residuals[_swap].pdf/png, methods_residuals_abs[_swap].pdf/png,

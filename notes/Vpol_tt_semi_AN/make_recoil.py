@@ -18,7 +18,7 @@ Two steps:
 Environment: coffea container (condor) or mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:
 <this directory>); the report reads no records.
 Inputs: analysis: records of the samples (jets, variants, tt, lhe); report: result_recoil.json (anResults.readResult:
-env VPOL_RESULTS, else EOS).
+env VPOL_RESULTS, else anResults.RESULTS).
 Outputs: analysis: result_recoil.json (anResults.writeResult; contents in compute()); report: recoil_table.tex,
 numbers_recoil.tex.
 """

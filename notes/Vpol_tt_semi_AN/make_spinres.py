@@ -13,8 +13,8 @@ Two steps:
 Environment: coffea container (condor) or mambaforge dev (PYTHONPATH as make_precision.py); the report reads no
 records.
 Inputs: analysis: records (jets, variants, tt, lhe) of TTsemi_tmpl0-9_r4, lhe of TTsemi_incl0-9_r4; report:
-result_spinres.json (anResults.readResult: env VPOL_RESULTS, else EOS) and numbers_precision.tex (the statistical
-sigma).
+result_spinres.json (anResults.readResult: env VPOL_RESULTS, else anResults.RESULTS) and numbers_precision.tex (the
+statistical sigma).
 Outputs: analysis: result_spinres.json (anResults.writeResult; contents in compute()); report: numbers_spinres.tex.
 """
 import argparse

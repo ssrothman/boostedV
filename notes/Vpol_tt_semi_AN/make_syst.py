@@ -24,7 +24,7 @@ the suffix _nowindow, macro prefix systNoWin instead of syst).
 Environment: coffea container (condor) or mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this
 directory>); the report reads no records.
 Inputs: analysis: vpolcommon.RECORDS/TTsemi_tmpl{0..9}_r4{,_<variation>}_{jets,variants,tt,lhe}.npz; report:
-result_syst[_nowindow].json (anResults.readResult: env VPOL_RESULTS, else EOS).
+result_syst[_nowindow].json (anResults.readResult: env VPOL_RESULTS, else anResults.RESULTS).
 Outputs: analysis: result_syst[_nowindow].json (anResults.writeResult; contents in compute()); report:
 syst_table_had[_nowindow].tex, numbers_syst[_nowindow].tex.
 """

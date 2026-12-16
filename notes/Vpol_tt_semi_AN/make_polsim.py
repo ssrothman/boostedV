@@ -28,7 +28,7 @@ Environment: coffea container (condor) or mambaforge dev (PYTHONPATH=<repo>/anal
 <repo>/simon-cmsplot/src:<this directory>); the report reads no records.
 Inputs: analysis: vpolcommon.RECORDS/TTsemi_chain_{jets,variants,tt,lhe,me}.npz, TTsemi_{W0,WT}_lhe.npz and the records
 that records.loadHP reads of TTsemi_W0 and TTsemi_W0_notrunc_r4; report: result_polsim.json (anResults.readResult: env
-VPOL_RESULTS, else EOS).
+VPOL_RESULTS, else anResults.RESULTS).
 Outputs: analysis: result_polsim.json (anResults.writeResult; contents in compute()); report: polsim_table_purity.tex,
 polsim_table_dist.tex, polsim_table_fit.tex, polsim_table_fact.tex, numbers_polsim.tex,
 <figures>/polsim_purity_pt.pdf/png.

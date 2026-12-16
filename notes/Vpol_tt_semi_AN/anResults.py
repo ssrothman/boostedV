@@ -6,8 +6,10 @@ Files: result_<name>.json (dict; numpy arrays as nested lists, numpy scalars as 
 Infinity and NaN) and, for arrays too large for JSON, result_<name>.npz. Its 'meta' dict gets the code version (env
 VPOL_CODE_VERSION, set by submit_an.py; else 'unknown'), the job (env VPOL_JOB; else 'local') and the UTC time.
 Writing: to the directory of env VPOL_RESULTS if set, else the working directory (a submit_an.py job returns the files
-in out.tar and copies them to EOSDIR). Reading: from VPOL_RESULTS if set, else from EOSDIR through xrootd
-(fsspec-xrootd, or without it xrdcp to a temporary directory); never through the /eos mount.
+in out.tar and, without --no-publish, copies them to EOSDIR). Reading: from VPOL_RESULTS if set, else from RESULTS, the
+results the note is built from (the result_* files of the jobs' out.tar are copied there); VPOL_RESULTS may be an
+xrootd URL (EOSDIR holds results of the hard-process mass join of before 2026-12-15), read with fsspec-xrootd, or
+without it xrdcp to a temporary directory; never through the /eos mount.
 
 Environment: any python3 with numpy (reading from EOS: fsspec-xrootd or xrdcp).
 """
@@ -28,6 +30,7 @@ except ImportError:
 
 EOS = 'root://cmseos.fnal.gov/'
 EOSDIR = '/store/user/srothman/vpolresults'
+RESULTS = '/uscms_data/d3/srothman/vpolgen/vpolresults'
 
 
 def _plain(x):
@@ -57,8 +60,7 @@ def writeResult(name, result, arrays=None):
 
 def location(name):
     """Where readResult reads the file `name` (a path or an xrootd URL)."""
-    d = os.environ.get('VPOL_RESULTS')
-    return os.path.join(d, name) if d else EOS + os.path.join(EOSDIR, name)
+    return os.path.join(os.environ.get('VPOL_RESULTS') or RESULTS, name)
 
 
 def _read(name, load):
