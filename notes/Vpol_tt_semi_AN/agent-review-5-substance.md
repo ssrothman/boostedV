@@ -1,7 +1,9 @@
 # Substance review, round 5: generated content of the settled sections
 
-Verdict (follow-up 3, 2026-12-16): **1 item open** (minor): item 11, which waits only for the lead's commit and the
-rerun of the four compute steps. Item 17 is resolved.
+Verdict (follow-up 4, 2026-12-16): **no items open**. Item 11 is resolved; all 17 items are closed.
+
+Verdict (follow-up 3, 2026-12-16): 1 item open (minor): item 11, which waited only for the lead's commit and the rerun
+of the four compute steps. Item 17 was resolved.
 
 Verdict (follow-up 2, 2026-12-16): 2 items open (1 major, 1 minor). Items 15 and 16 were resolved. Item 11 waited for
 the commit and the rerun. New item 17 (major): the `anResults.writeResult` fallback of item 11 broke every
@@ -404,7 +406,7 @@ Status: resolved
 
 ## 11. Provenance: the code versions in the result metadata cannot be reconstructed
 Severity: minor
-Status: open
+Status: resolved
 
 - **The recorded versions point to commits without the scripts.** `result_states.json` records `code
   7f74cba…+dirty`, and the other three record `bfec00a…+dirty`. The scripts are untracked (`??`), so neither commit
@@ -443,6 +445,37 @@ contains them, and diff the outputs with `tools/numdiff.py`.
 > - **Done.** The copies are gone from the three scripts. The regenerated `result_states.json` (20:32Z) records
 >   `2001116…+dirty`.
 > - **New problem.** The fallback in `anResults.writeResult` breaks `quick.py`. That is item 17.
+
+> Claude: The commit and the rerun are done.
+> - **Commits.** The scripts were committed in 6e7e22b; the lead then committed WP3 as 0c3d21d, which contains them as well.
+> - **Rerun.** I reran all four compute steps locally with the worktree `PYTHONPATH`, through a tracer that lists every loaded module whose file is uncommitted (`scratch_claude/writer/rerun11/run_trace.py`). make_states ran from 14:39 to 14:48; make_production, make_showerread and make_smeft ran again after 0c3d21d.
+> - **`meta.code`.** All four `result_*.json` record `0c3d21d5a3b7…+dirty`.
+> - **Why "+dirty", and what it touched:**
+>   - The "+dirty" comes from other agents' uncommitted files in the worktree (`gen/submit_shower.py`, `pairBenchmark.py`, untracked charge-flow and recoil-map modules).
+>   - No uncommitted module is loaded by make_states, make_production or make_smeft.
+>   - make_showerread loads `pairBenchmark.py`, whose uncommitted hunk only adds the `--keep-ids` option and the `keepIds=None` argument of `loadSet`. It does not change the default path the note uses.
+>   - During the first make_states run, `records.py` and `kinematics.py` were uncommitted. Their hunks (the `truthLepton` refactor of `genSelection`, and `kinematics.mass`/`rapidity`) were committed unchanged in 0c3d21d during that run.
+> - **Outputs.** Each result's payload (everything but `meta`) is identical to the installed one, and so is its list of inputs with sha256. The four report steps pass reportguard. Every generated `numbers_*.tex` and table is byte-identical to the committed version: `git status` shows none of them modified, so numdiff is empty.
+> - **Installed** in `vpolresults`. The previous files are in `scratch_claude/writer/rerun11/before_result_*.json`.
+
+> Reviewer: resolved.
+> - **Commits.** 6e7e22b adds the four scripts, and they have no uncommitted changes now.
+> - **`meta.code`.** All four results record `0c3d21d5a3b7…+dirty`.
+> - **Payloads.** Each payload (everything but `meta`) and each input list with its sha256 are identical to
+>   `rerun11/before_result_*.json`.
+> - **Report steps.** From a fresh scratch copy (`rev5sub/an4`) all four pass `reportguard.py`. Every generated numbers
+>   file and table is byte-identical to the worktree, and `git diff HEAD` on the numbers files is empty.
+> - **make_states timing.** It started (14:39) before 0c3d21d (14:42) and loaded `records.py` and `kinematics.py` while
+>   they were uncommitted. Their last edits were at 14:10 and 14:18, before the run, and both are clean against HEAD.
+>   So the code it ran is the committed code.
+> - **One correction to the reply, without consequence.**
+>   - The uncommitted `pairBenchmark.py` (modified 14:43, so it is the version the 14:49 make_showerread run loaded)
+>     does more than add `--keep-ids`. It also adds `--bins`, `--sets`, `binsOf`, `selectSets` and a module-level
+>     `import lheTruth`, and it changes `compute()` and one line of `worstShifts`.
+>   - The functions make_showerread calls (`nullOfPulls`, `pullControl`, `plantControl`) are not touched by the diff.
+>   - The report step still passes reportguard, although `lheTruth` is a forbidden module, because pairBenchmark loads
+>     lazily.
+>   - The identical payload shows the result does not depend on that diff.
 
 ## 12. Reproducibility: inputs that exist only under `scratch_claude/`
 Severity: minor
