@@ -1513,3 +1513,13 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   stopped); precTemplCheckAllImSRatiominus 0.57 → 0.45 ± 0.24 (2.3σ below 1, one of 12 ratios, mean 0.93). Both to
   be settled when the rewritten note recomputes them. Note jobs now run with `submit_an.py --no-publish`, results on
   NFS (`anResults.RESULTS`); the EOS copies hold mass-join results (user's decision whether to remove them).
+- **2026-12-16, step 1 read, boosted tier 1** (`planning/shower_production/step1_read.md`, reviews
+  `reviews/20261215-step1-read-design.md` and `reviews/20261216-step1-read-results.md`, all items closed). Met:
+  P2 − P0 ρ₀₀ +0.0113 ± 0.0037 (pred. +0.016 ± 0.004), P5 − P0 −0.0286 ± 0.0039 (pred. −0.031), FSR-weight nch
+  +0.74/−0.43 (pred. +0.80/−0.45), injected shifts recovered at 4M; σ(ρ₀₀) 0.0038 at 4M. Failed: H1 leptonic W, top
+  frame, −0.00937 ± 0.00016 against −0.0087 (−2.6σ; the old records give −0.00871 with the same code). Open:
+  P1 − P0 Re D −0.0103 ± 0.0033 (−3.1σ); P0 alone runs the weight block (×10 oversampling) — mechanism check D1
+  (3 CPU-h) running, replication D2 (188 CPU-h, 74 GB) the user's decision. Each Herwig shower keeps the W decay
+  angles in one frame (H0 top, H1 lab), so a level-(ii) truth carries the generator's recoil map: Herwig enters
+  systematics only through estimator shifts against the hard-process ρ. Step 2: 12M per sample gives σ(ρ₀₀)
+  0.0021–0.0022 for the candidate sets.
