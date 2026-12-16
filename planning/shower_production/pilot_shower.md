@@ -1257,18 +1257,47 @@ needs no change to the jobs. Wall times stay below 2 h (H1 99 min on the slowest
 | t1H0r | 402 295 (402 341; 46 passed over) | — | yes, yes; 0 | 387 194 (=) | 0.07; 8 | 1.6 / 3.0 GB | 136 | 1.35 |
 | qqSO_P0 | 403 499 (403 499) | — | yes, yes; −2e-16 | 527 222 (=) | 0.04; 3 | 1.5 / 3.1 GB | 184 | 1.45 |
 | qqSS_P0 | 403 499 (403 499) | — | yes, yes; −2e-16 | 511 140 (=) | 0.04; 3 | 1.5 / 3.1 GB | 156 | 1.42 |
+| t1H1 | 3 997 115 (1 300 passed over, 4 lost in Herwig aborts) | — | yes, yes; −1.2e-5 (47 events without tt row) | 3 944 931 (=) | 0.56; 119 | 17.1 / 21.4 GB (80%) | 798 | 13.62 |
 
 - **Remakes:** the `.r1` tars are taken exactly for k = 1, 3, 4, 7, 8, the samples whose chunk-0 records the m/E fix
   changed. P0, P2, P5 and P6 had no remake.
 - **Events:** every merge's events equal the sum of its jobs' records, and the jet rows equal the jobs' sum.
-- **Cost:** the 13 merges took 7.3 CPU-h (table: < 15). Their wall time was 71–126 min, against "about 1 h", on
+- **Cost:** the 14 merges took 7.9 CPU-h (table: < 15). Their wall time was 71–126 min, against "about 1 h", on
   slower nodes (the t1H0 merge on cmswn2245). The disk peaks used 77–82% of the 1.5 × request.
-- **Size:** 144 GB merged; with t1H1 (about 13.4 GB) the total reaches the table's 157 GB.
-- **t1H1 merge: can be submitted.** Chunks 791, 850 and 912 ran 2.1–3.3 h and were removed by the lead, then
-  resubmitted with the same seeds (clusters 5224213–5224215). All three ended with exit 0 by 17:05 after 59–69 min of
-  CPU (0.86–1.03 s per event), with 4000 of 4000, 4083 of 4084 and 4029 of 4030 events (one Herwig event passed over
-  in each of the last two). The memory peak was 0.54–0.66 GB and the disk use 0.1 GB. EOS now holds 995 t1H1 records
-  tars (13.9 GB) and 995 ROOT files. The command is the recipe's, with the 1.5 × disk request (about 22 GB).
+- **Size:** 157.5 GB merged, as the table's 157 GB.
+- **t1H1** (chunks 791, 850 and 912 rerun by the lead with the same seeds, exit 0 by 17:05; merge cluster 5224721 on
+  cmswn2244, exit 0 at 19:07; S `merge_hp.sh`, `merge_hp.py`, `h1_short.py`, `h1_602.sh`):
+  - **Events:** 3 997 115 in 995 groups = the jobs' sum. Against the 3 998 419 LHE events: 1 300 passed over by
+    Herwig (counted) and 4 lost, one each in chunks 364, 602, 698 and 989. In each of those four jobs Herwig aborted
+    (core dump) in its first segment and the resume started after the event it aborted on (chunk 602: segment 0 wrote
+    LHE indices 0–39, index 40 is absent, `lostCheck` gives 0 unaccounted and 1 missing). A loss of 1 × 10⁻⁶,
+    uncounted in the meta but caught by `lostCheck`'s `missing`.
+  - **Meta:** σ 11.860333781338408 pb (`--sigma`), 995 `sourceTars`, no `supersededTars`, `eventWeights`.
+  - **tt rows: 3 997 068, 47 fewer than the events.** These 47 events (in 46 chunks) have an empty truth record in
+    the shower file (`nTruth` 0; checked on chunk 6, row 2252), so `vpolio.ttRecords` keeps no row for them, silently
+    (its message covers only W ≠ d1 + d2). Their 91 jet rows are the only jets without a tt row; `loadAllJets` drops
+    them. Σw over tt = σL (1 − 1.2 × 10⁻⁵). The other 13 merges have tt rows = events. Why Herwig's H1 truth finder
+    returns nothing in 1.2 × 10⁻⁵ of events is not known; its size makes it harmless for every use so far.
+  - **Read through `records.load` and the join of bcfbf80:** `lheTruth.join(lhe, tt)` pairs all 3 997 068 tt rows (iT
+    = 0..n−1) with the LHE row of the same id; the 3 998 419 LHE ids are unique. `records.loadHP(selection=None)`
+    keeps 3 944 840 jet rows, every jet row whose event has a tt row (all 3 944 931 less the 91 above), with finite
+    angles. The LHE and tt records were read with the columns the join uses: the whole 3.9 GB LHE record does not fit
+    the login node (killed at 10.7 GB resident).
+  - **Proposal: document, do not correct the merged files** (the lead decides; nothing was changed).
+    - The meta is right as it stands. `nEvents` counts the events written, and `weightSum` is their sum of weights,
+      so the event weights σL w / weightSum are right for every event in the file.
+    - The 4 lost events are random aborts, so they bias nothing. The 47 tt-less events take 1.2 × 10⁻⁵ of Σw out of
+      every tt-based distribution, a normalisation shift 10³ below the statistical precision of a 4M sample.
+    - Rewriting the meta of a merged 13.6 GB sample would also need a new merge or an in-place edit on EOS, for no
+      change to any result.
+    - Two small changes would make the next production report these cases instead of hiding them:
+      - `vpolio.ttRecords` should report, as it does for W ≠ d1 + d2, the events it drops for not being l+jets
+        (empty truth included). That is a library change, with its test.
+      - The merge could record per group the LHE events neither written nor counted (`lostCheck`'s `missing`, 4 here)
+        in the meta.
+      - Both are for the next productions. Neither is needed for t1H1, whose numbers are here.
+- **The boosted tier 1 is complete and merged:** 14 samples in `vpolrecords` (t1P0–P8, t1H0, t1H1, t1H0r, qqSO_P0,
+  qqSS_P0), 157.5 GB.
 
 **Hard-process join: `records.loadHP` drops 28% of a merged 4M sample, most of them near the W mass peak.**
 - **How the join works:** `lheTruth.match` pairs LHE and tt rows by the two W masses in cells of 2 MeV and drops
@@ -1505,6 +1534,220 @@ no rerun: its matching check calls `matchByMass` on purpose.
   then go.
 - `TTsemi_ext1_CP5CR2` and `TTsemi_ext1_reseed` have no `_lhe.npz`. `loadHP` could never read them, and nothing was
   changed for them.
+
+## Tier 1 step 2: the resolved and E1/E3 ranges
+
+The 13 ranges of the recipe were submitted by the lead at about 17:00 on 2026-12-15 (chunks 1–160 of `vgResolvedP` in
+5 parts, 1–81 of `vgE1P` and 1–82 of `vgE3P` in 10 parts). Each sample below counts its 805, 820 or 830 jobs, the
+chunk-0 pilot included.
+
+**How the samples were checked** (S `rs_eos.sh`, `rs_status.py`, `rs_pick.py`, `rs_content.sh`, `rs_job.sh`,
+`rs_part.py`, `rs_records.py`, `rs_summary.py`, `rs_table.py`; watcher `rs_loop.sh`; outputs in `/tmp/wf_s2r`):
+- **Completeness, every job:**
+  - the `.done` file;
+  - vpolgen's segment lines: events written plus the losses it counts (failures, filtered, passed over) against the
+    slice of the chunk, n(p+1)//K − n p//K, with n the `events_out` of the LHE chunk json;
+  - the records line (events = written);
+  - stderr beyond the LHAPDF banner;
+  - `condor_history` on lpcschedd4, 5 and 6: exit code, starts, CPU, wall, memory, disk, node;
+  - the EOS listing: the shower file and records tar of every (C, p), bytes per event within a factor 1.5 of the
+    median.
+- **Content, on 50 jobs per sample:**
+  - The jobs are 50 random chunks with one random part each (numpy seed 20261215). The same jobs are used in every
+    sample of a set (resolved, E1, E3), and the chunk-0 pilot comes on top.
+  - The checks are the pilot's: ids against the full LHE chunk and inside the slice; lost events against the slice
+    (`showerval.lostCheck`, unaccounted and missing); W and top sums; soft sides above 10⁻⁴ (`showerval.softEvents`);
+    lepton outside; labels; momentum flag; for H1, the dipole fraction.
+  - The records of the same job: meta = entries, kinds aligned on (event, jetIdx), tt unique and in the slice, lhe
+    rows = the slice with `lheIndex` its ids, LHE weights finite, the NaN rule (`s2_nan.py`).
+  - Events with an empty truth record (`nTruth` 0, as in t1H1) are counted and left out of the truth checks
+    (`rs_part.py`). The pilot's `rp_part.py` stops with a ValueError on such an event: checked on t1H1 chunk 6, where
+    `rs_part.py` counts 1 (LHE id 602254).
+  - Decision: 50 jobs rather than 50 whole chunks, run on the login node (13 s per job), because no submission was
+    allowed (`Vpol_tt_semi_QUESTIONS.md`, Decisions made).
+- **Soft-side reference:** 0.267% ± 0.018% (the resolved pilots of P0–P4, P7, P8). z adds the job count's Poisson
+  error and the reference error in quadrature.
+- **Slow jobs:** a running job is flagged above 3 × its sample's median wall time and reported to the lead with its
+  node.
+
+**Completeness and cost**
+
+| Sample | jobs: exit 0, 1st start | events (= slices) | lost counted | files + tars on EOS; outliers | CPU-h | gen ms/ev median; CPU ms/ev | wall median (max) min | memory MB; disk GB | GB files, tars |
+|---|---|---|---|---|---|---|---|---|---|
+| t1rP0 | 805 of 805: 805, 805 | 4 012 281 (yes) | 0 | 805 + 805; 0 | 127.5 | 94.5; 114.4 | 9.8 (40.3) | 784; 0.17 | 32.49, 7.96 |
+| t1rP1 | 805 of 805: 805, 805 | 4 012 281 (yes) | 0 | 805 + 805; 0 | 43.8 | 28.8; 39.3 | 4.0 (26.1) | 782; 0.17 | 21.41, 7.18 |
+| t1rP2 | 805 of 805: 805, 805 | 4 012 281 (yes) | 0 | 805 + 805; 0 | 45.0 | 30.5; 40.4 | 4.1 (23.7) | 783; 0.17 | 21.40, 7.18 |
+| t1rP3 | 805 of 805: 805, 805 | 4 012 281 (yes) | 0 | 805 + 805; 0 | 44.8 | 30.1; 40.2 | 4.1 (38.9) | 783; 0.17 | 21.44, 7.18 |
+| t1rP4 | 805 of 805: 805, 805 | 4 012 281 (yes) | 0 | 805 + 805; 0 | 100.3 | 77.0; 89.9 | 7.8 (39.0) | 784; 0.17 | 21.57, 7.18 |
+| t1rP5 | 805 of 805: 805, 805 | 4 012 281 (yes) | 0 | 805 + 805; 0 | 69.5 | 50.1; 62.3 | 5.8 (57.2) | 783; 0.17 | 21.32, 7.18 |
+| t1rP6 | 805 of 805: 805, 805 | 4 012 281 (yes) | 0 | 805 + 805; 0 | 43.7 | 30.5; 39.2 | 4.2 (18.4) | 784; 0.15 | 21.39, 7.18 |
+| t1rP7 | 805 of 805: 805, 805 | 4 012 281 (yes) | 0 | 805 + 805; 0 | 46.1 | 34.1; 41.4 | 4.3 (34.9) | 784; 0.17 | 21.73, 7.19 |
+| t1rP8 | 805 of 805: 805, 804 | 4 012 281 (yes) | 0 | 805 + 805; 0 | 42.0 | 31.1; 37.6 | 4.2 (34.4) | 783; 0.15 | 20.98, 7.18 |
+| t1E1 | 820 of 820: 820, 820 | 4 002 382 (yes) | 0 | 820 + 820; 0 | 130.5 | 105.7; 117.3 | 10.1 (38.8) | 963; 0.12 | 22.23, 12.22 |
+| t1E3 | 830 of 830: 830, 829 | 4 028 965 (yes) | 0 | 830 + 830; 0 | 124.8 | 101.0; 111.5 | 10.3 (32.2) | 936; 0.12 | 22.36, 12.19 |
+
+**Content of the 50 jobs**
+
+| Sample | jobs; events | ids: mismatch, not in LHE, repeated; lost: unaccounted, missing | W, top sums max | soft sides > 1e-4 (50 jobs) | χ² / ndf | z vs ref | pilot (chunk 0); pilot vs range | lepton outside | NaN rule: off; below cut; ±inf |
+|---|---|---|---|---|---|---|---|---|---|
+| t1rP0 | 50; 249 232 | 0, 0, 0; 0, 0 | 1.1e-07, 1.1e-07 | 307 / 112 562 = 0.273% ± 0.016% | 70.6 / 49 | +0.2 | 0.318%; +0.8σ | 0.37% | 0; 9; `near__dRmin` only |
+| t1rP1 | 50; 249 232 | 0, 0, 0; 0, 0 | 1.1e-07, 1.0e-07 | 300 / 112 058 = 0.268% ± 0.015% | 49.5 / 49 | +0.0 | 0.288%; +0.4σ | 0.36% | 0; 1; `near__dRmin` only |
+| t1rP2 | 50; 249 232 | 0, 0, 0; 0, 0 | 1.1e-07, 1.1e-07 | 311 / 112 379 = 0.277% ± 0.016% | 41.7 / 49 | +0.4 | 0.293%; +0.3σ | 0.35% | 0; 6; `near__dRmin` only |
+| t1rP3 | 50; 249 232 | 0, 0, 0; 0, 0 | 1.1e-07, 1.1e-07 | 310 / 112 071 = 0.277% ± 0.016% | 46.5 / 49 | +0.4 | 0.215%; -1.3σ | 0.35% | 0; 3; `near__dRmin` only |
+| t1rP4 | 50; 249 232 | 0, 0, 0; 0, 0 | 1.1e-07, 1.1e-07 | 317 / 112 288 = 0.282% ± 0.016% | 43.5 / 49 | +0.6 | 0.240%; -0.9σ | 0.37% | 0; 2; `near__dRmin` only |
+| t1rP5 | 50; 249 232 | 0, 0, 0; 0, 0 | 1.1e-07, 1.1e-07 | 316 / 112 558 = 0.281% ± 0.016% | 66.7 / 49 | +0.6 | 0.470%; +2.8σ | 0.38% | 0; 4; `near__dRmin` only |
+| t1rP6 | 50; 249 232 | 0, 0, 0; 0, 0 | 1.1e-07, 1.1e-07 | 297 / 112 029 = 0.265% ± 0.015% | 63.9 / 49 | -0.1 | 0.124%; -3.9σ | 0.37% | 0; 4; `near__dRmin` only |
+| t1rP7 | 50; 249 232 | 0, 0, 0; 0, 0 | 1.1e-07, 1.1e-07 | 325 / 111 900 = 0.290% ± 0.016% | 59.1 / 49 | +1.0 | 0.241%; -1.0σ | 0.37% | 0; 2; `near__dRmin` only |
+| t1rP8 | 50; 249 232 | 0, 0, 0; 0, 0 | 1.1e-07, 1.1e-07 | 326 / 112 872 = 0.289% ± 0.016% | 48.6 / 49 | +0.9 | 0.275%; -0.3σ | 0.37% | 0; 4; `near__dRmin` only |
+| t1E1 | 50; 243 998 | 0, 0, 0; 0, 0 | 1.0e-07, 1.0e-07 | 282 / 110 224 = 0.256% ± 0.015% | 43.3 / 49 | +0.5 | 0.252%; -0.1σ | 0.27% | 0; 23; `near__dRmin` only |
+| t1E3 | 50; 242 607 | 0, 0, 0; 0, 0 | 1.1e-07, 1.1e-07 | 294 / 109 027 = 0.270% ± 0.016% | 31.3 / 49 | +1.3 | 0.295%; +0.6σ | 0.27% | 0; 21; `near__dRmin` only |
+
+The z of the resolved samples is against the resolved reference (0.267% ± 0.018%). The z of E1 and E3 is against the
+boosted 4M rate (0.248% ± 0.006%), since they have the boosted cuts.
+
+**Pythia and E1/E3: complete, and every check passes** (status at 21:47).
+- **Completeness:**
+  - Every job has exit code 0 and its shower file and records tar on EOS, with no size outlier. Every job's events
+    equal its slice; no event is lost and no job has more than one segment.
+  - The jobs started twice were removed or held and redone by the lead: t1rP5 100/4 (slow on cmswn2245), t1rP8
+    58/0 and t1E3 33/7 (both held after Pythia segfaulted at the start on cmswn2170, 19:41), t1E1 73/8 (slow on
+    cmswn2254) and t1E3 81/4 (slow on cmswn2167). Only the last record of each counts.
+- **Content (50 jobs per sample):** ids 0 mismatches, 0 not in the LHE chunk, 0 repeated, all inside the slice;
+  lost 0 unaccounted, 0 missing.
+  - W and top sums ≤ 1.1 × 10⁻⁷; momentum flag 0.
+  - Records: every part consistent (rows, alignment, slices, `lheIndex`). NaN rule 0 off, with 1–23 rows below the
+    cut per sample; ±inf only in `near__dRmin`.
+  - No event with an empty truth record.
+  - Lepton labels lepW 0.99999–1.0: 0–2 of about 244 000 leptons are not labelled lepW. The label check is a
+    nearest-lepton match within ΔR 0.05, not exact.
+  - b labels 0.946–0.953 against 0.936–0.942 expected, as in the pilots.
+- **Soft sides: P5 and P6 settled.** The ranges agree with the reference in every sample (z from −0.1 to +1.0).
+  - The nine Pythia samples agree with each other: χ² 2.4 for 8 degrees of freedom. Pooled: 2 809 of 1 010 717
+    sides, **0.278% ± 0.005%**; hadronic 0.273%, leptonic 0.283%.
+  - P5 range: 0.281% ± 0.016%. P6 range: 0.265% ± 0.015%.
+  - The pilots' deviations are confined to chunk 0. P5 had 52 for 30.7 expected (P(≥ 52) = 2.9 × 10⁻⁴); P6 had 14
+    for 31.4 (P(≤ 14) = 4.2 × 10⁻⁴). Each excess or deficit is spread over all five parts (P5 8, 6, 16, 14, 8; P6 2,
+    1, 6, 0, 5), so no single job seed causes it.
+  - The job-to-job spread in the ranges is close to Poisson: χ² summed over the nine samples 490 / 441 (p = 0.05),
+    the largest P0 at 70.6 / 49 (p = 0.02).
+  - Why chunk 0 gave two counts this far out is not known. The boosted step 2 also met its two extremes on chunks 0–4
+    (t1P8 chunk 0 high, p8r low). It is not needed for production: the reference for the resolved samples is the
+    ranges' 0.278% ± 0.005%.
+  - **Reshower test of chunk 0** (approved by the lead; prepared, to be submitted by the lead):
+    - **Jobs:** `t1rP5z` and `t1rP6z`, chunk 0 of `vgResolvedP` in the pilots' 5 parts, the same events and slices,
+      no records.
+    - **Seeds:** `--seed-offset 600000`, so P5 912000–912004 and P6 1466000–1466004. These collide with no seed of
+      any earlier submission of the same card, restarts included; the nearest other seed is 344 401 away
+      (S `z_seeds.py`).
+    - **Outputs:** shower files to the pilot area `20261211_vpolshower-pilot/t1rP5z` and `t1rP6z`; neither name
+      existed on EOS or under `condor/`.
+    - **Nodes:** slow and faulty nodes excluded in the jdl (S `z_dry.sh`: the dry run of `submit_shower.py`, then
+      the requirements line). The lead replaced that line with the full exclusion list, which adds cmswn2235 and
+      2187.
+    - **Submitted** by the lead on lpcschedd5: clusters 31378182–31378186 (t1rP5z parts 0–4) and 31378187–31378191
+      (t1rP6z). Read by `z_read.sh`.
+    - **Result: both inside the predicted range.** P5 37 of 11 222 sides (0.330%; 31.2 expected), P6 29 of 11 377
+      (0.255%; 31.6 expected). Per part: P5 8, 8, 6, 7, 8; P6 6, 7, 3, 7, 6.
+    - All 10 jobs are complete: ids 0 mismatches, lost 0 unaccounted and 0 missing, events = slices.
+    - On the same chunk-0 events with new seeds, neither card repeats its pilot (52 and 14). The deviations are not a
+      property of the chunk-0 events with those cards: they were a chance pair, or something tied to the pilots'
+      five seeds per card, which no further test here can tell apart.
+    - The resolved reference is the ranges' 0.278% ± 0.005%.
+  - **Is the pilot chunk 0 of P5 and P6 the product of its own card?** The lead pointed out that the two pilot counts
+    are each about 3.5σ, in opposite directions, so that chance is a poor reading (pair probability about 10⁻⁷).
+    Checks (S `z_meta.py`, `z_det.py`, `z_corr.py`, `z_chunks.sh`, `z_seedmove.sh`):
+    - **Job definition:** pilot (`submit_0_<p>.jdl`, 15:01), range (`submit_57_0.jdl`, 17:22) and z jdl are the same
+      apart from the intended differences.
+      - Same executable script, binaries (build3 of 2026-12-12 00:50, unchanged since), card argument, part count,
+        memory (1847 MB; z 1000, no records), environment (`RECORDS` on for pilot and range, off for z) and LHE file
+        (chunk 0 for pilot and z).
+      - The seeds follow seed0 + offset + 100 C + p: P5 512000–512004 (pilot), 912000–912004 (z), 512200+ (range).
+      - The pilot's `code.tgz` was overwritten by the range submission (same directory). Its content is pinned by
+        the Meta below.
+    - **Settings actually used** (each output's Meta, read over xrootd; 5 pilot, 5 z and 5 range files per card):
+      - one `codeVersion` (5c817c1bc6df0855);
+      - the card's own `settingsFiles` (`nominal.cmnd`, `P5.cmnd` or `P6.cmnd`);
+      - one `settingsHash` per card (P5 d33cf25086eac43c, P6 ebb827abfac724d8), with `settingsText` identical line
+        by line within each card;
+      - each part's own seed;
+      - `lheChunk` 0 with the part's positions, `sigmaGen` equal between pilot and z part by part (the same events).
+    - **No swap between the two cards:**
+      - The settings hashes are each the pilot's own card.
+      - The final-state multiplicity per event is a card-sensitive observable:
+
+        | | P5 | P6 |
+        |---|---|---|
+        | pilot, mean of 5 parts | 552.7 | 546.7 |
+        | z, mean of 5 parts | 553.2 | 547.5 |
+        | range, 5 files | 552.6–559.4 | 544.8–548.1 |
+
+      - Each part's mean is ± 3.0 (P5) or ± 2.6 (P6). The two cards differ by about 6, so each pilot group sits on its
+        own card.
+    - **The pilot outputs are reproducible:** P5 part 2 (seed 512002) rerun on the login node from the same slice
+      gives all 4 985 events identical to the stored pilot file (Part, Fwd and Truth arrays), the same `weightSum`,
+      and the same 16 soft sides. Nothing about the node or the time of the pilot jobs enters.
+    - **The five parts' random streams are independent:** the per-event multiplicity of event i in part p against
+      part q correlates at |r| ≤ 0.025, as for z, range chunk 2 and P1's pilot (independence: 0.014 rms over the
+      4 984 events).
+    - **Job-to-job spread in whole chunks:** all 5 parts of 20 chunks of the range.
+      - P5: χ² of the chunks 16.3 / 19, of the parts 102.4 / 99 (Poisson).
+      - P6: chunks 38.6 / 19 (p = 0.005), parts 135.1 / 99 (p = 0.009), within the chunks 101.6 / 80 (p = 0.05).
+        The P6 soft-side count per job is overdispersed, so the pilot's 14 is less extreme than its Poisson
+        probability says; P5's 52 is not explained this way.
+      - The LHE slices do not drive the counts: per-slice totals over the nine cards give χ² 49.6 / 49, and the
+        pulls of two cards on the same slice correlate at −0.006 ± 0.024.
+    - **The pilot seeds on other events** (local, as on a worker): the five P5 pilot seeds 512000–512004 and the five
+      P6 seeds 1066000–1066004 on the slices of chunk 2 (`--seed-offset 199800`).
+      - P5: 37 of 11 237 sides (31.2 expected); per part 12, 7, 4, 12, 2.
+      - P6: 29 of 11 444 (31.8 expected); per part 2, 6, 10, 5, 6.
+      - The totals equal those of the z test by coincidence: the parts differ, and so do the events and the sides.
+    - **Conclusion:** the deviation needs both the chunk-0 events and the pilot's seeds.
+      - The same seeds on other events are normal (seed-move), and so are the same events with other seeds (z).
+      - The settings are the card's own, the code is the same, and the output is reproduced bit for bit.
+      - With those three fixed, a shower job's count is a deterministic function of its events and its random
+        stream. Nothing else differs between the pilot and the ranges.
+      - So the two counts are draws of their own cards. They are improbable under Poisson (pair about 10⁻⁷; among
+        the 9 cards about 10⁻⁵). For P6, the overdispersion measured above makes 14 less extreme than its Poisson
+        probability; P5 has no such explanation. That remains an unexplained fluctuation, not a defect found.
+    - **Merges: keep chunk 0 in t1rP5 and t1rP6** (proposal). It matches its card by every test above, it is 25 000
+      of 4.0M events (0.6%), and it moves each sample's soft-side rate by about 0.001% (P5 +21 and P6 −17 sides out of
+      about 1.8M), against the ± 0.016% of each sample's 50-job check. Excluding it (`--merge-chunks 1..160`) would be the choice only if a defect had been found.
+    - **Cost:** 10 jobs of about 5 000 events at the ranges' 55 (P5) and 32 (P6) ms of CPU per event without the
+      records, about 0.6 CPU-h. My earlier "about 0.2 CPU-h" was too low. 0.3 GB on EOS.
+    - **Prediction:** at the ranges' 0.278%, each sample has 31 ± 6 soft sides above 10⁻⁴ (about 11 200 sides;
+      95% range 20–42).
+      - P5 again near 52 and P6 near 14, with new seeds, would point at the chunk-0 events together with the card,
+        since only the seeds change.
+      - Both inside 20–42 would make the pilots a chance pair, or something tied to those five seeds.
+      - Read with `rs_part.py`, as the ranges.
+  - E1 0.256% ± 0.015% and E3 0.270% ± 0.016%, against the boosted 0.248% (z +0.5, +1.3). The boosted criteria hold.
+  - The resolved Pythia rate is above the boosted 4M rate (0.248% ± 0.006%) by 0.030% ± 0.008%, a kinematic
+    difference between the two selections [I]. The window is relative to the b mass in both.
+  - Lepton outside (monitored): resolved Pythia 0.37% pooled (pilot 0.36%), E1 and E3 0.27%.
+- **Cost against the pilot's projection** (CPU-h, chunk 0 included):
+
+  | Sample | measured | pilot projection |
+  |---|---|---|
+  | t1rP0 | 127.5 | 141 |
+  | t1rP1–P3, P6–P8 | 42.0–46.1 each, 265.4 together | 39–49 each, 266 |
+  | t1rP4 | 100.3 | 98 |
+  | t1rP5 | 69.5 | 70 |
+  | resolved Pythia | 562.7 | 575 |
+  | t1E1 | 130.5 | 148 |
+  | t1E3 | 124.8 | 123 |
+
+  - E1 and E3 come to 255 CPU-h together, against the 271 projected and the user's "about 140 each".
+  - Memory peaks: 782–784 MB (resolved) and 936–963 MB (E) of 1 827–1 847 requested.
+  - Disk: 0.12–0.17 GB of 3.
+  - Wall time median 4–10 min; the longest job that counted took 57 min.
+- **EOS:** resolved Pythia 203.7 GB of shower files and 65.4 GB of tars; E1 and E3 44.6 GB of files and 24.4 GB of
+  tars. The pilots' projection was 241 + 78 GB for all 11 resolved samples and 45 + 25 GB for E.
+- **Merges: all 11 can be submitted now** with the recipe's commands (step 3; σ `SR` for t1rP0–P8, `S1` and `S3`
+  for t1E1 and t1E3).
+  - Each sample has one tar per (C, p): 805, 820 and 830, with no `.r<N>`.
+  - Disk requests at 1.5 × tars + 1 GB: t1rP0 12.9 GB, t1rP1–P8 11.8 GB each, t1E1 and t1E3 19.3 GB each.
+
+<!-- RS_HERWIG -->
 
 ## Batch use and files
 
