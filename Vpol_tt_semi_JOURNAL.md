@@ -1498,3 +1498,18 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
 - **Tier 1, Herwig**: chunk-0 pilots of H0, H1, H0r pass the recipe's inspection (known-answer check of the
   submission); ranges submitted 2026-12-15 10:20 (H0 and H1 chunks 1–994, H0r 1–99; 2 087 jobs, about 1 430 CPU-h).
 
+- **2026-12-15, hard-process join made exact** (commit bcfbf80, review `reviews/20261215-hard-process-join.md`,
+  details `planning/shower_production/pilot_shower.md`, "Hard-process join by id"). The W-mass join dropped 4.0–4.2%
+  of the 400k template events (about 7% of those within 0.5 GeV of the W peak) and 28% of a 4M merge; now by id, or
+  by order for sets without ids, every shower event paired or the reader raises. The resolved tier 1 (t1rP0–P8,
+  t1rH0, t1rH1) and E1/E3 ranges submitted 17:00 (10 430 jobs) with the code before the fix; the shower jobs do not
+  use the join.
+- **2026-12-15, round-4 note numbers through the join are stale; regeneration stopped** (the note is rebuilt on the
+  tier-1 records). Partial regeneration with the exact join (outputs `vpolgen/vpolresults/`, list
+  `vpolgen/scratch_claude/prod_lhe/join/regen/numdiff_partial.txt`): yields +4.4% and data terms × 1/√1.044 as
+  expected; the abstract's gapSelEffNNLOplus 0.50 → 0.48 and gapEffScaleplus 1.16 → 1.19; template terms move by
+  their replica noise (±15–20%). Not explained: the ρ₀₀–Δ slope drespSlope +2.6% (W⁺) and +2.9% (W⁻), +7.6% and
+  +16.6% on a paired 10% subsample, so attributing it to the join is an inference (the full-sample control was
+  stopped); precTemplCheckAllImSRatiominus 0.57 → 0.45 ± 0.24 (2.3σ below 1, one of 12 ratios, mean 0.93). Both to
+  be settled when the rewritten note recomputes them. Note jobs now run with `submit_an.py --no-publish`, results on
+  NFS (`anResults.RESULTS`); the EOS copies hold mass-join results (user's decision whether to remove them).
