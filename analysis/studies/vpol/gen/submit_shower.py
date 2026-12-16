@@ -451,7 +451,7 @@ def merge(a):
             'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT', 'initialdir = %s' % logs,
             'transfer_output_files = merge.done',
             'request_memory = %d' % (a.memory or 2000), 'request_cpus = 1',
-            # unpacked groups plus one merged kind: peaks of 1.26 x the tars (boosted t1P1) and 1.74 x (resolved t1rP7,
+            # unpacked groups plus one merged kind: peaks of 1.26 x the tars (boosted t1P1) and 1.48 x (resolved t1rP*,
             # whose LHE records dominate); condor only samples disk use
             'request_disk = %d' % (2 * tarBytes / 1024 + 1000000),
             'requirements = (Machine != "cmswn2269.fnal.gov")',
