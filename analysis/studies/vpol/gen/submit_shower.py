@@ -60,6 +60,9 @@ MAX_SECONDS = {'pythia': 120, 'herwig': 300}
 # measured peak RSS x 2 (pilot 5.2; MB); with --records the peak is slim_records': 425 MB + 0.10 MB per event
 MEMORY = {'pythia': 1000, 'herwig': 2000}
 RECORDS_MEMORY_MB = lambda nEvents: int(2 * (425 + 0.10 * nEvents))
+# LPC nodes that failed jobs (2269) or ran them about 3x slower (the rest), 2026-12-13 to 12-16
+BAD_NODES = ['cmswn2269', 'cmswn2245', 'cmswn2254', 'cmswn2235', 'cmswn2187', 'cmswn2170', 'cmswn2167', 'cmswn2231']
+REQUIREMENTS = 'requirements = ' + ' && '.join('(Machine != "%s.fnal.gov")' % n for n in BAD_NODES)
 CHUNK_EVENTS = 10000      # default of --chunk-events
 
 JOB = r'''#!/bin/bash
@@ -337,7 +340,7 @@ def submit(a):
                  'request_memory = %d' % (a.memory or max(MEMORY[prog], RECORDS_MEMORY_MB(
                      (a.nevents if a.nevents > 0 else a.chunk_events) / a.parts) if a.records else 0)),
                  'request_cpus = 1',
-                 'request_disk = 3000000', 'requirements = (Machine != "cmswn2269.fnal.gov")',
+                 'request_disk = 3000000', REQUIREMENTS,
                  'output = %s/%s.out' % (logs, tag), 'error = %s/%s.err' % (logs, tag), 'log = %s/condor.log' % logs]
         # without a list condor brings every file of the sandbox back to initialdir
         lines.append('initialdir = %s' % logs)
@@ -454,7 +457,7 @@ def merge(a):
             # unpacked groups plus one merged kind: peaks of 1.26 x the tars (boosted t1P1) and 1.48 x (resolved t1rP*,
             # whose LHE records dominate); condor only samples disk use
             'request_disk = %d' % (2 * tarBytes / 1024 + 1000000),
-            'requirements = (Machine != "cmswn2269.fnal.gov")',
+            REQUIREMENTS,
             'output = %s/merge.out' % logs, 'error = %s/merge.err' % logs, 'log = %s/merge.log' % logs, 'queue', '']))
     if a.dry_run:
         return print('merge of %s (%.2f GB of tars) into %s/%s_* (dry run): %s' % (a.name, tarBytes / 1e9,
