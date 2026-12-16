@@ -1,16 +1,23 @@
 %=======================================================================================================================
-\section{Spin-density matrices of $W$ bosons}
+\section{Spin states of one and two $W$ bosons}
 \label{sec:formalism}
 
-This section collects everything the rest of the note uses about the polarization of a $W$ boson: what the spin-density
-matrix is and which properties it must have (Section~\ref{sec:formalism:rho}), in which coordinate frame it is defined
-(Section~\ref{sec:formalism:frame}), how it determines the angular distribution of the decay products
-(Section~\ref{sec:formalism:decay}), how its eight parameters can be interpreted
-(Section~\ref{sec:formalism:interp}), how the two $W$ bosons of a $t\bar t$ event are described together
-(Section~\ref{sec:formalism:joint}), how the $W^+$ and the $W^-$ are related by CP (Section~\ref{sec:formalism:cp}),
-and which observables of a hadronic decay carry which part of the information (Section~\ref{sec:formalism:flows}).
-Derivations that are standard are sketched; the results that the measurement relies on are derived and were checked
-numerically.
+This section collects everything the rest of the note uses about the spin of the $W$ bosons:
+\begin{itemize}
+\item what the spin-density matrix is and which properties it must have (Section~\ref{sec:formalism:rho});
+\item in which coordinate frames it is defined (Section~\ref{sec:formalism:frame});
+\item how it determines the angular distribution of the decay products (Section~\ref{sec:formalism:decay});
+\item how its eight parameters can be interpreted (Section~\ref{sec:formalism:interp});
+\item how the two $W$ bosons of a $t\bar t$ event are described together (Section~\ref{sec:formalism:joint});
+\item how their joint state follows from the spin state of the top-quark pair (Section~\ref{sec:formalism:map});
+\item how the $W^+$ and the $W^-$ are related by CP (Section~\ref{sec:formalism:cp});
+\item which observables of a hadronic decay carry which part of the information (Section~\ref{sec:formalism:flows});
+\item what a density matrix averaged over a bin of phase space is a property of (Section~\ref{sec:formalism:binned});
+\item how entanglement of the two $W$ bosons is tested with the parameters that can actually be measured
+(Section~\ref{sec:formalism:witness}).
+\end{itemize}
+Standard derivations are sketched. The results that the measurement relies on are derived, and were checked
+numerically against independent implementations.
 
 \subsection{The density matrix and its properties}
 \label{sec:formalism:rho}
@@ -85,12 +92,32 @@ beam on the $W$'s side, this symmetry maps a $W$ at $\eta_W$ onto one at $-\eta_
 forward and backward $W$ bosons can be combined. At $\eta_W=0$ the two beam directions are equivalent and the elements
 odd under $x\to-x$ ($\Re D$, $\Im D$, $\Re S$, $\Im S$) vanish.
 
-Two other frames appear in this note. MadGraph defines the helicity of a polarized $W$ in the frame set by its
-\code{me\_frame} parameter, by default the rest frame of the two incoming partons~\cite{BuarqueFranzosi:2019boy}
-(App.~A.3 there), which for our decay chains is the $t\bar t$ rest frame (Section~\ref{sec:sim:pol}); and the Standard Model
-prediction for a $W$ from a top decay is simplest in the top rest frame, where $\rho$ is diagonal
-(Appendix~\ref{app:top}). An alternative $x$ axis, along the $b$ quark of the same top, is studied in
-Section~\ref{sec:truthrho}.
+For a $W$ from a top decay the Standard-Model prediction is simplest in the rest frame of its parent top. This frame is
+not reached from the laboratory by one boost but by a chain, and the chain defines the axes. We use the following frames,
+named as in the library (\code{bvana.ttspin.frameTriads}); the parent of the $W^+$ is the top, the parent of the $W^-$
+the antitop.
+\begin{itemize}
+\item \emph{Laboratory helicity frame} (``lab''), as above.
+\item \emph{$t\bar t$ helicity frame} (``tt''): the same construction with the $W$ momentum taken in the $t\bar t$ rest
+frame, reached by a pure boost from the laboratory.
+\item \emph{Top-rest-frame helicity frame} (``top''): reached by the boost chain laboratory $\to t\bar t\to$ parent
+$\to W$, with $z$ along the $W$ momentum in the parent's rest frame, and $x$ in the plane of $z$ and the parent's direction
+of flight in the $t\bar t$ frame, on the side of the parent. The $x$ axis is undefined when the $W$ is emitted along its
+parent's direction of flight; this set has zero measure, but near it the azimuth is poorly defined, which matters at high
+$W$ momentum, where the $W$ tends to be emitted forward.
+\item Variants of the top frame with another reference for $x$: the $b$ quark of the same top in the $W$ rest frame,
+and the beam (``topBeam'').
+\item \emph{Fixed basis} (``fixed''): each $W$ state mapped back through its decay map
+(Section~\ref{sec:formalism:map}) onto the spin of its parent in the $\{k,r,n\}$ basis of the $t\bar t$
+spin-correlation literature~\cite{Bernreuther:2015yna}. This is the $t\bar t$ spin state measured with the $W$ decays
+as analysers, and its axes do not turn with the $W$ direction.
+\item \emph{Pair frame} (``pair''): for the two $W$ bosons together, $z$ along each $W$'s direction in its parent's rest
+frame, both parents' rest frames reached by pure boosts from the $t\bar t$ frame, and $x$ toward the other $W$'s
+direction; undefined only for parallel or antiparallel $W$ bosons.
+\end{itemize}
+MadGraph defines the helicity of a polarized $W$ in yet another frame, set by its \code{me\_frame} parameter, by default
+the rest frame of the two incoming partons~\cite{BuarqueFranzosi:2019boy} (App.~A.3 there). The polarized samples of
+earlier rounds of this study used it; none of the results of this note do.
 
 \subsection{The decay distribution}
 \label{sec:formalism:decay}
@@ -125,11 +152,11 @@ with $c=\cos\theta$ and $s=\sin\theta$ (verified numerically against the $D$-fun
 \begin{enumerate}
 \item \emph{Linearity.} $W$ is linear in $\rho$, hence in $\xi$. The mean of \emph{any} function of the decay angles
 over $W$-bosons with density matrix $\rho$ is therefore linear in $\xi$; this is the property on which the extraction
-of Section~\ref{sec:method} rests.
+of Section~\ref{sec:obs:linear} rests.
 \item \emph{Completeness with $l\leq2$.} The products of two spin-1 rotation functions contain only spherical harmonics
 with $l\leq2$, so Eq.~\eqref{eq:W} contains the nine harmonics $Y_{lm}$, $l\leq2$, and no others: one constant and eight
 harmonics with one coefficient each, the eight parameters. The moments of the decay angles with $l=3,4$ vanish for any
-$\rho$; Section~\ref{sec:sim:decay} verifies this in the simulation.
+$\rho$; Section~\ref{sec:truth:single} verifies this for the generators used in this note.
 \item \emph{Parity split.} The five parameters in the first line multiply harmonics even under the exchange of fermion
 and antifermion ($\theta\to\pi-\theta$, $\phi\to\phi+\pi$), the three in the second line harmonics odd under it.
 Measuring the odd ones requires telling the fermion from the antifermion.
@@ -227,7 +254,7 @@ In semileptonic $t\bar t$ events, $t\bar t\to(bW^+)(\bar bW^-)$ with one $W$ dec
 charged lepton and a neutrino. Each $W$ is analysed in its own laboratory helicity frame. For the leptonic $W$ the
 fermion is the neutrino ($W^+\to\ell^+\nu$) or the charged lepton ($W^-\to\ell^-\bar\nu$), both with $A_f=1$; the charged
 lepton therefore measures all eight parameters of the leptonic $W$, the odd ones included, once the neutrino momentum is
-reconstructed (Appendix~\ref{app:nu}).
+reconstructed.
 
 \paragraph{Joint density matrix.} The two spins together are a $9\times9$ density matrix $\rho_{12}$: Hermitian with unit
 trace, it has $81-1=80$ real parameters. To write it in the parameters already used for one $W$, note that
@@ -271,11 +298,69 @@ f_\Delta=-2c,\qquad f_{\Re S}=-\sqrt2\,s\cos\phi,\qquad f_{\Im S}=\sqrt2\,s\sin\
 (\code{bvana.joint.dualFunctions}). They are, up to normalisation, the Wigner $P$ symbols of
 Ref.~\cite{Ashby-Pickering:2022umy}, where each parameter of one or two decaying spin-1 particles is likewise a sample
 average of $P$ symbols (Eqs.~4.17 and 5.20 there). That reference assumes no selection of the
-decays (its Sec.~8.1); with a selection the averages are biased, which is why this note extracts the parameters with
-a response from the simulation (Section~\ref{sec:method}). The same holds for two decays: $\Theta_{ab}=\langle f_a(\Omega_1)f_b(\Omega_2)\rangle$,
+decays (its Sec.~8.1); with a selection the averages are biased, which is why the measurement extracts the parameters
+with a response from the simulation (Section~\ref{sec:obs:rw}). The same holds for two decays: $\Theta_{ab}=\langle f_a(\Omega_1)f_b(\Omega_2)\rangle$,
 exactly and for every $\rho_{12}$ (\code{bvana.joint}; unit tests check the duality, the reconstruction of $\rho_{12}$ and of its partial traces,
-the extraction from toy decays of random joint matrices, and the template fit of Section~\ref{sec:method}, each with a
+the extraction from toy decays of random joint matrices, and the template fit, each with a
 negative control).
+
+\subsection{The $W$ pair as the $t\bar t$ spin state seen through the two decays}
+\label{sec:formalism:map}
+The two $W$ bosons inherit their spins from the top quarks. At leading order (LO), with a massless $b$ quark, the
+$V-A$ coupling and narrow widths, the decay $t\to bW^+$ is a linear map of the top spin onto the $W$ spin. In the top
+rest frame let $\hat q$ be the $W$ direction. The $b$ quark is left-handed and moves along $-\hat q$, so its spin
+projection on $\hat q$ is $+\tfrac12$. Angular momentum along $\hat q$ is conserved, so a top with spin projection
+$m=\pm\tfrac12$ on $\hat q$ produces a $W^+$ of helicity $\lambda=m-\tfrac12$, that is $0$ or $-1$. The two decay
+amplitudes are in the ratio $m_t/m_W:\sqrt2$, and the decay is the map
+\begin{equation}
+\label{eq:decaymap}
+K_{W^+}(\hat q)\propto\tfrac{m_t}{m_W}\,|0\rangle\langle\uparrow_{\hat q}|+\sqrt2\,|{-1}\rangle\langle\downarrow_{\hat q}|,
+\end{equation}
+with $|\uparrow_{\hat q}\rangle,|\downarrow_{\hat q}\rangle$ the top spin states along $\hat q$ (up to phase conventions).
+For the antitop the $\bar b$ is right-handed and the $W^-$ has helicity $0$ or $+1$. For an unpolarized top,
+Eq.~\eqref{eq:decaymap} gives the helicity fractions $F_0=m_t^2/(m_t^2+2m_W^2)$, $F_-=2m_W^2/(m_t^2+2m_W^2)$ and
+$F_+=0$ for the $W^+$, and the mirror image for the $W^-$. These values are \stFzeroMassless, \stFminusMassless{} and 0 at
+$m_t=\stMt\GeV$, $m_W=\stMw\GeV$, the masses of the simulation. The $b$ mass gives $F_+$ a value of a few $10^{-4}$
+(\stFplusMassivePole{} at $m_b=\stMbPole\GeV$; \code{bvana.ttspin.wHelicityFractions}), in line with the leakage of less
+than half a per mil quoted in Ref.~\cite{Czarnecki:2010gb} for $m_b=4.8\GeV$. Higher orders move the fractions by
+more: with a massless $b$, the QCD corrections at NLO and NNLO lower $F_0$ by $0.0075$ and $0.0023$ and raise $F_+$ to
+$0.0013$; with the $b$ mass and the electroweak corrections the prediction is $F_0=0.687(5)$, $F_+=0.0017(1)$,
+$F_-=0.311(5)$~\cite{Czarnecki:2010gb,Do:2002ky}. The simulation of this note is LO in the decay, so its reference is
+the LO map; a calibration against the top frame in data would carry the higher orders as a theory uncertainty.
+
+Let $\rho_{t\bar t}$ be the spin state of the top pair at a given point of the production phase space. The state of the
+two $W$ bosons at fixed $W$ directions $\hat q_1,\hat q_2$ in their parents' rest frames is then
+\begin{equation}
+\label{eq:rhoww}
+\rho_{WW}(\xi)\propto(K_1\otimes K_2)\,\rho_{t\bar t}\,(K_1\otimes K_2)^\dagger,
+\end{equation}
+where $\xi$ stands for the production kinematics and the two $W$ directions. The analytic LO spin state of
+$gg\to t\bar t$ and $q\bar q\to t\bar t$ (\code{bvana.ttspin.correlationLO}), inserted in Eq.~\eqref{eq:rhoww}, is the
+prediction against which the simulated decay angles are compared in Section~\ref{sec:truth}. Its implementation was
+checked against independent ones:
+\begin{itemize}
+\item the $t\bar t$ correlations against explicit Dirac traces of the two production processes, to $10^{-13}$;
+\item the $W$ pair against the closed form of the decay chain of polarized tops, to $10^{-13}$
+(\code{tests/test\_ttspin\_exact.py}).
+\end{itemize}
+These tests were seen to fail for a flipped sign of one $gg$ correlation coefficient, for a missing rotation between the
+frames of the two $W$ bosons, and for a wrong relative sign of the decay amplitudes.
+
+Three consequences are used throughout the note.
+\begin{itemize}
+\item \emph{Each decay map is invertible onto its image.} It maps the two-dimensional top spin space one to one onto two
+of the three $W$ helicity states. A local invertible map neither creates nor destroys entanglement. So, at each point of
+phase space, the $W$ pair is entangled exactly where the $t\bar t$ pair is, and in the top-frame helicity basis it is
+a two-qubit state on the supported helicities. The note therefore measures the known $t\bar t$ entanglement through new
+analysers, with a computable prediction; it does not look for a new entanglement.
+\item \emph{The single $W$ is diagonal in its top frame} when its parent is unpolarized. All its off-diagonal elements
+vanish there, and the diagonal is fixed by the masses. The top frame is therefore a reference in which every
+off-diagonal parameter has a known null value.
+\item \emph{With $F_+=0$ the rank-1 parameters of the hadronic $W$ in the top frame follow from its rank-2 parameters},
+since only two helicities are populated. Energy flow alone then fixes the whole hadronic matrix, under this
+assumption. The assumption fails for operators that couple the $b$ quark right-handedly (Section~\ref{sec:bsm}). In the
+Standard Model it holds up to the $F_+$ of the $b$ mass and of the higher orders.
+\end{itemize}
 
 \subsection{The $W^+$ and the $W^-$: one measurement per charge, related by CP}
 \label{sec:formalism:cp}
@@ -284,7 +369,7 @@ fractions $F_0\approx0.7$, $F_-\approx0.3$, $F_+\approx0$~\cite{Czarnecki:2010gb
 $F_+$ and $F_-$ exchanged. The two density matrices therefore differ, most visibly in the net helicity $\Delta$, which has
 opposite signs. Two consequences follow.
 
-\paragraph{The two charges are measured separately.} The extraction (Section~\ref{sec:method}) reweights simulated decays
+\paragraph{The two charges are measured separately.} The extraction (Section~\ref{sec:obs:rw}) reweights simulated decays
 with the production density matrix of the sample. If the two charges were pooled, a change of the odd parameters of the
 pooled matrix would reweight $W^+$ and $W^-$ decays differently and change the charge composition of the sample;
 observables whose mean depends on the $W$ charge, such as the jet charge, would then respond to the odd parameters
@@ -317,7 +402,15 @@ differences of those predicted equal) are compatible with zero ($\chi^2=\cpChiTw
 \cpMaxPull$\sigma$). The test is only as sensitive as the uncertainties of Table~\ref{tab:cp}, which are of the size of
 the expected precision of the measurement: it excludes CP-odd combinations larger than a few times these uncertainties,
 not small ones. The parameters predicted to change sign, in contrast, are large ($\Delta=\cpDeltaPlus$ for the $W^+$ and $\cpDeltaMinus$ for the $W^-$).
-The imaginary parts vanish in this leading-order simulation, so for them the test is trivially passed.
+The imaginary parts vanish in this leading-order simulation, so for them the test is trivially passed. The sample is a
+MadGraph decay chain with a requirement on the hadronic $W$ (\code{TTsemi\_chain}). Such samples distort the decay angle in
+the top frame (Section~\ref{sec:truth:artifact}). The distortion is not exactly CP symmetric. In the top frame, the
+template samples, which carry the same requirement, give $\Delta^++\Delta^-=\stTmplCPDeltaSum$
+($\stTmplCPDeltaSumPull\sigma$ from LO) and $\rhoz^+-\rhoz^-=\stTmplCPRhoDiff$ ($\stTmplCPRhoDiffPull\sigma$), while
+the samples without the requirement (the inclusive decay chain and MadSpin) give these combinations within
+$\stCPMGMSMaxPull\sigma$ of LO. A CP-odd part of this size is smaller than the uncertainties of
+Table~\ref{tab:cp}, so it does not change the conclusion of that test. A test at the precision of the
+measurement needs a sample without the distortion.
 
 The CP relation has three uses. It halves the number of independent parameters in a fit that assumes CP (the two
 charges then measure the same eight numbers, with twice the statistics); the CP-odd combinations (the sums of the
@@ -351,7 +444,7 @@ unit average over directions, is $\tfrac32(\hat n\cdot\boldsymbol J)^2$, which i
 the value of a current of free fermions at the lower end of the positivity bound $-\tfrac12\leq a_{\mathcal E}\leq1$, which
 QCD radiation moves toward zero (for the electromagnetic vector current at next-to-leading order,
 $a_{\mathcal E}=-\tfrac12+\tfrac{9C_F}{8}\tfrac{\alpha_s}{\pi}$~\cite{Riembau:2025wjc}). The estimators of
-Section~\ref{sec:est} are lab-frame proxies of the energy flow; their sensitivity after shower and hadronisation, the
+Section~\ref{sec:obs} are lab-frame proxies of the energy flow; their sensitivity after shower and hadronisation, the
 analogue of $|a_{\mathcal E}|$, is part of the response.
 
 \paragraph{Charge flow.} With charges $Q_f$ and $Q_{\bar f'}$ of the two partons, the charge flow of the decay is
@@ -372,11 +465,102 @@ observables, so this cross-talk is part of the response and costs nothing. For t
 the rank-1 term remains~\cite{Gao:2026hoj}.
 
 The charge flow is not infrared and collinear safe~\cite{Krohn:2012fg}: after hadronisation the charges of the partons
-are carried by the hadrons only statistically, and the charge analysing power is much smaller than $\tfrac16$
-(Section~\ref{sec:est:charge}). Identifying the flavour of the decay quarks (for example the charm quark of
+are carried by the hadrons only statistically, and the charge analysing power after hadronisation is much smaller
+than $\tfrac16$. Identifying the flavour of the decay quarks (for example the charm quark of
 $W\to c\bar s$) tells the fermion from the antifermion directly and is the other route to the odd parameters.
 
 Gao et al.~\cite{Gao:2026hoj} also express the energy flow in terms of rest-frame structure functions and the frame of the detector pair;
 their rank language and our parameters $\xi$ are related by a fixed linear map (Table~\ref{tab:params}, column
 ``Rank''). We use the rank language for interpretation and the parameters $\xi$, in which the decay distribution has
 one parameter per harmonic, for the fit.
+
+Energy-only correlators of any order carry the rank-0 and rank-2 parts of the density matrix (up to hadron-mass effects
+suppressed by $\Lambda^2_{\mathrm{QCD}}/Q^2$); the rank-1 part needs correlators of a charge that tells the quark from
+the antiquark, such as electric charge~\cite{Riembau:2025isw,Riembau:2024tom}. For the measurement this means:
+\begin{itemize}
+\item the hadronic side gives the five rank-2 parameters ($\rhoz$, $\Re\rho_{+-}$, $\Im\rho_{+-}$, $\Re D$, $\Im D$) for
+either $W$ charge, from energy flow alone;
+\item the three rank-1 parameters ($\Delta$, $\Re S$, $\Im S$) need a charge or flavour observable;
+\item every statement about the joint state uses only the parameters that are measured (Section~\ref{sec:formalism:witness}),
+or the top-frame relation of Section~\ref{sec:formalism:map}.
+\end{itemize}
+
+\subsection{What a density matrix averaged over a bin is a property of}
+\label{sec:formalism:binned}
+A measured matrix is an average over the events of a bin. Each event's state is expressed in that event's frame, and
+two frames differ by a rotation that depends on the event's kinematics. When the frame changes, the averaged matrix
+changes by a different rotation for each event, not by one common rotation. Its eigenvalues, its purity and its other
+rotation invariants therefore depend on the frame. This is the ``fictitious state'' of the $t\bar t$
+literature~\cite{Afik:2022kwm,Cheng:2024btk}. Three kinds of statement do not depend on the frame.
+\begin{enumerate}[label=(\alph*)]
+\item Quantities at a point of phase space, where the state is a property of the production and decay amplitudes.
+\item The statement ``this bin contains entangled states''. Suppose every event's state $\rho(\xi)$ is separable. A
+local rotation of each $W$ keeps it separable, and a mixture of separable states is separable. So the average in any
+frame is then separable, and a partial transpose with a negative eigenvalue~\cite{Peres:1996dw} in any one frame shows
+that some state in the bin is entangled. The best frame gives the strongest such statement; no frame excludes it.
+\item The support statements of the top frame (Section~\ref{sec:formalism:map}): which helicities are populated.
+\end{enumerate}
+The objective of frame-independent statements about the $W$ bosons is answered with these three kinds.
+
+A consequence of (b) is that the frame and the bins decide whether entanglement is seen at all. The axes of a $W$
+helicity frame turn with each event's $W$ direction. A state that is entangled event by event can then be separable once
+it is integrated over the $W$ directions. Section~\ref{sec:truth:ww} computes this for the planned bins before any test
+is designed on it.
+
+\subsection{Testing entanglement with the measurable parameters}
+\label{sec:formalism:witness}
+\paragraph{Partial transpose.} A positive partial transpose is necessary for separability in any
+dimension~\cite{Peres:1996dw}; for a two-qubit or a qubit--qutrit state it is also sufficient~\cite{Horodecki:1996nc}. In the top frame the $W$ pair is such a state on the supported helicities
+(Section~\ref{sec:formalism:map}), so there the criterion decides. For two qutrits it is sufficient for entanglement
+only.
+
+\paragraph{Dropping the parameters that are not measured.} Energy flow measures the rank-2 parameters of the hadronic $W$
+(indices 0--5 of the basis $B_a$ of Section~\ref{sec:formalism:joint}, index 0 being the unit term) and not its rank-1
+parameters (indices 6--8). Setting the rank-1 parameters of one $W$ to zero is the map
+$\Lambda=\tfrac12(\mathrm{id}+\mathcal T)$ on that $W$. Here $\mathcal T$ is the time reversal of the spin, which
+reverses the vector polarization and keeps the alignment. $\Lambda$ is positive and trace preserving, so
+$(\Lambda\otimes\mathbf 1)$ maps a product of states onto a product of states, and a separable state onto a separable
+state. An entanglement test built on the measured parameters alone is therefore valid: if
+$(\Lambda\otimes\mathbf 1)\rho$ is shown to be entangled, so is $\rho$.
+
+\paragraph{An event-dependent witness.} An entanglement witness is an observable whose expectation is non-negative on
+every separable state and negative on some entangled state~\cite{Guhne:2008qic}. For each event with kinematics $\xi$
+(the $t\bar t$ velocity $\beta$, the production angle $\cos\Theta$, the initial state, and the two $W$ directions in
+their parents' rest frames) the predicted state is Eq.~\eqref{eq:rhoww}, normalised. The witness of the event is the
+projector $P(\xi)$ on the eigenvector of the lowest eigenvalue $\lambda(\xi)$ of $(\Lambda\otimes\mathbf 1)\rho(\xi)$ or
+of its partial transpose, whichever eigenvalue is lower; for the partial transpose, the projector is partially
+transposed back. Its coefficients in the basis of the measurable parameters are $c_{ab}(\xi)=\operatorname{tr}[P\,B_a\otimes
+B_b]$, zero for the dropped indices. The estimator of one event is
+\begin{equation}
+\label{eq:witness}
+w=\sum_{ab}c_{ab}(\xi)\,f_a(\Omega_1)\,f_b(\Omega_2),
+\end{equation}
+with $f_a$ the dual functions of Eq.~\eqref{eq:dual}, whose product has the conditional mean $\Theta_{ab}(\xi)$ for any
+state. The test statistic is the mean of $w$ over the events of a region. It may be weighted by any $h(\xi)\geq0$ that
+depends on $\xi$ only. We use $h=\max(0,-\lambda)/\operatorname{Var}(w\,|\,\xi)$, with the variance taken from the
+prediction. An event whose prediction is not entangled has no witness and counts as zero.
+
+\paragraph{What it tests.} If the true conditional state $\rho_{\mathrm{true}}(\xi)$ is separable for every $\xi$, then
+$E[w]\geq0$, whatever prediction was used to build $c$: the prediction decides the power of the test, not its validity.
+A significantly negative mean therefore rejects ``separable at every $\xi$''. The statement is the same in every choice of
+frames, since a change of frame is a local rotation per event. It concerns the spin state of the $W$ pair at given $W$
+directions. With the $b$ momenta fixed this is, at LO, the $t\bar t$ spin state seen through the decays. It says that
+the entanglement is carried by the $W$ bosons after the decays. It does not say that the $W$ pair with the $b$ quarks and
+the $W$ directions integrated out is entangled; Section~\ref{sec:truth:ww} shows that this integrated state is
+separable in most frames and bins.
+
+\paragraph{Conditions.} At truth level the statement holds under three conditions:
+\begin{enumerate}
+\item $c$ depends on $\xi$ only;
+\item no selection depends on the decay angles;
+\item the dual functions are exact.
+\end{enumerate}
+The initial state is not observable. The prediction used in the test is therefore the mixture of the $gg$ and $q\bar q$
+states, with the probability of gluon fusion given $(\beta,|\cos\Theta|,|y_{t\bar t}|)$ and their decay rates into the
+event's $W$ directions. The prediction with each event's own initial state is used only as a reference.
+
+\paragraph{Beyond the hard process.} The witness is tight: its minimum over product states is zero. Any mis-scaling of the
+measured correlations can therefore move a separable state below zero. A selection that depends on the decay angles makes
+the expectation a ratio, which is no longer linear in $\Theta$. The detector-level test (Section~\ref{sec:ent}) is
+therefore a test of ``separable at truth level, folded through the response'', with the response uncertainty in the null
+hypothesis.

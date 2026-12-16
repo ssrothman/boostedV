@@ -35,10 +35,11 @@ semileptonic $t\bar t$ is normalised with the NLO cross section of its POWHEG ge
 samples in bins of the boson $\pt$ with the NLO cross sections of their MadGraph5\_aMC@NLO generation; these values were
 given by the analysis team as the generator cross sections of the samples (\code{analysis/xsec.yaml} records the source
 and date of each) and are to be checked against the generator group's cross-section database. The slice value in particular is not consistent with the inclusive
-sample: the stitching factor $k=\fsStitchK$ of Section~\ref{sec:sim:full} means that the slice's nominal cross section is
-almost twice what the inclusive NNLO-normalised sample contains in the same $m_{t\bar t}$ range, too large for a
-higher-order correction. Its cause (decay modes, a generator-level filter, or the cross-section value itself) is not yet
-known; the stitching normalises the slice to the inclusive sample, so the detector-level yields do not depend on it.
+sample. When the slice is stitched to the inclusive sample in its $m_{t\bar t}$ range (\code{make\_fullsim.py}), the
+stitching factor is $k=\fsStitchK$. So the slice's nominal cross section is almost twice what the inclusive
+NNLO-normalised sample contains in the same range, too large for a higher-order correction. Its cause (decay modes, a
+generator-level filter, or the cross-section value itself) is not yet known. The stitching normalises the slice to the
+inclusive sample, so the detector-level yields do not depend on it.
 
 \begin{table}[htbp]
 \centering

@@ -14,6 +14,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-09 W pair: substance review, all null controls, generator diagnostics](#2026-12-09-w-pair-substance-review-all-null-controls-generator-diagnostics)
 - [2026-12-11 Powheg hvq own decays: cause of the disagreement with LO](#2026-12-11-powheg-hvq-own-decays-cause-of-the-disagreement-with-lo)
 - [2026-12-12 Shower production: LHE chain reviewed, pilots of the 4M generation submitted](#2026-12-12-shower-production-lhe-chain-reviewed-pilots-of-the-4m-generation-submitted)
+- [2026-12-16 Correction: the C_tW slope prediction](#2026-12-16-correction-the-c_tw-slope-prediction)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -1547,3 +1548,11 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   `bvana` are the main checkout's (editable installs); tests of a worktree run as
   `PYTHONPATH=<worktree>:<worktree>/analysis:<worktree>/analysis/studies/vpol python3 -m unittest <test files>` with
   the dev env's python (pytest is not installed).
+
+## 2026-12-16 Correction: the C_tW slope prediction
+- Correction to the entry of 2026-12-10 (WP6, "Re ctW … against +0.06064"): +0.06064 is the odd part
+  (ρ(+1) − ρ(−1))/2 of the published formula at g_R = 0.0857, and it was compared with a measured derivative at 0
+  (`slopeAtZero`), an unlike comparison. The predicted derivative at 0 is +0.06080 (g_R unrounded, √2 v²/Λ² with v
+  from G_F; +0.06078 at 0.0857); the measured slopes, +0.06062 ± 0.00020 and +0.06065 ± 0.00018, are 0.9σ below
+  it. Rounding g_R moves the derivative by 2×10⁻⁵ only. Source: `make_smeft.py` (`result_smeft.json`); review
+  `notes/Vpol_tt_semi_AN/agent-review-5-substance.md`, item 4.

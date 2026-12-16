@@ -1,0 +1,379 @@
+%=======================================================================================================================
+\section{Observables of the hadronic $W$}
+\label{sec:obs}
+This section covers the observables of the hadronic $W$:
+\begin{itemize}
+\item their definitions (Section~\ref{sec:obs:def});
+\item why the mean of any of them is a known function of $\rho$ (Section~\ref{sec:obs:linear}), and how that function is
+obtained from the simulation (Section~\ref{sec:obs:rw});
+\item how their response depends on the model of the shower and the hadronisation (Section~\ref{sec:obs:model}).
+\end{itemize}
+The information each observable carries, its calibration with the leptonic $W$, and the comparison with the traditional
+observables are in progress (Sections~\ref{sec:obs:info} to~\ref{sec:obs:trad}).
+
+\subsection{Definitions}
+\label{sec:obs:def}
+\paragraph{One-point energy correlators.} The decay distribution Eq.~\eqref{eq:W} is a sum of harmonics of the fermion
+direction $(\theta,\phi)$ in the $W$ rest frame. For a boosted $W$ the two decay quarks are collimated in the
+laboratory, and their directions relative to the $W$ direction encode $(\theta,\phi)$:
+\begin{itemize}
+\item the quark emitted forward in the rest frame ($\cos\theta\to1$) is harder and closer to the axis;
+\item the angle between the two quarks scales as $m_W/E_W$;
+\item the azimuth of the pair about the $W$ direction is the rest-frame azimuth $\phi$.
+\end{itemize}
+Energy correlators make this quantitative without reconstructing the rest frame or the individual quarks. For each
+particle $i$ of a jet, let $z_i=E_i/\sum_jE_j$ be its energy fraction, $\psi_i$ its angle to the jet axis and $\phi_i$
+its azimuth about the axis, measured in the laboratory helicity frame of Section~\ref{sec:formalism:frame}. The moments
+of the one-point energy correlator (E1C) are
+\begin{equation}
+M_p=\sum_iz_i\psi_i^p,\qquad Q_2=\frac{1}{M_2}\sum_iz_i\psi_i^2e^{2i\phi_i},\qquad \mathcal D=\sum_iz_ie^{i\phi_i}.
+\end{equation}
+Take a two-body decay of a $W$ of energy $E$ into massless partons, with $\gamma=E/m_W$. At leading order in $1/\gamma$,
+\begin{equation}
+\label{eq:exact}
+M_2=\frac{m_W^2}{E^2},\qquad\frac{M_1^2}{M_2}=\sin^2\theta,\qquad Q_2=e^{2i\phi},\qquad\mathcal D=\cos\theta\,e^{i\phi},
+\end{equation}
+and the forms $\sum_iz_i\sin\psi_i=(m/E)\sin\theta$ and $\mathcal D=\beta\cos\theta e^{i\phi}$ hold exactly at any boost.
+Each observable therefore estimates a fixed function of the decay angles. (The dipole $\mathcal D$ is an observable, not
+the density-matrix combination $D$ of Eq.~\eqref{eq:thetadefs}.)
+\begin{gather}
+\hat P_2=1-\tfrac32\frac{M_1^2}{M_2}\to P_2(\cos\theta),\qquad g_{\cos2\phi}+ig_{\sin2\phi}=Q_2\to e^{2i\phi},\\
+g_{c\cos\phi}+ig_{c\sin\phi}=\mathcal D\to\cos\theta\,e^{i\phi},\qquad
+g_{sc\cos\phi}+ig_{sc\sin\phi}=\mathcal D\sqrt{M_1^2/M_2}\to\sin\theta\cos\theta\,e^{i\phi}.
+\end{gather}
+These seven energy-flow observables are symmetric under the exchange of the two partons, and they measure the five even
+parameters. $P_2(\cos\theta)$, $e^{2i\phi}$ and $\sin\theta\cos\theta\,e^{i\phi}$ are harmonics of Eq.~\eqref{eq:W}.
+$\cos\theta\,e^{i\phi}$ is not, but its mean measures $\Re D$ and $\Im D$ through its projection onto
+$\sin\theta\cos\theta\,e^{i\phi}$.
+
+The rest-frame angle $\theta$ is estimated without knowing the boost, although every laboratory angle depends on it. At
+small angles each decay product's angle to the axis is $\psi_i\approx(m_W/E)\,a_i(\theta)$, with $a_i$ a function of the
+rest-frame decay angle only, so the whole pattern shrinks by the common factor $m_W/E$ as the boost grows. Ratios of
+moments of equal total power in $\psi$, such as $M_1^2/M_2$ and $Q_2$, do not depend on that factor. The boost sets the
+size of the pattern and the decay angles its shape, and the observables measure the shape. The small-angle forms deviate
+from the harmonics by terms of order $1/\gamma^2$. For exactly boosted two-parton decays the mean $|\hat P_2-P_2|$ is
+\loDevPtwoTwoHalf{} at $\gamma=2.5$ and \loDevPtwoFive{} at $\gamma=5$ (Figure~\ref{fig:logamma}). The \emph{finite-boost
+forms} replace $\psi_i$ by $\sin\psi_i$ and use the jet's $m/E$ and $\beta$; they are exact for two partons at any boost
+(deviation below \loMaxExact). The nominal observables are the small-angle forms, about the jet axis with all
+constituents. Both forms are valid, since the method needs only means that are linear in $\rho$
+(Section~\ref{sec:obs:linear}); the $1/\gamma^2$ deviation is part of the response.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/estimators_lo_gamma.pdf}
+\caption{Mean absolute deviation of the small-angle observables $\hat P_2$ and $\mathcal D$ from the true harmonics against
+the boost, for exactly boosted two-parton decays ($m=80.4\GeV$, uniform decay angles, $|\eta|<2.4$;
+\code{make\_lo.py}). The finite-boost forms deviate by less than \loMaxExact.}
+\label{fig:logamma}
+\end{figure}
+
+\paragraph{Charge flow.} The charge-flow observables are $Q_z=\sum_iQ_iz_i^\kappa$ and
+$Q_{\mathrm{dip}}=\sum_iQ_iz_i^\kappa e^{i\phi_i}$ (and $Q_{\mathrm{dip}}\sqrt{M_1^2/M_2}$), with $Q_i$ the electric charge
+and the exponent $\kappa=0.5$. They are odd under the exchange of the partons and measure the three odd parameters
+(Section~\ref{sec:formalism:flows}).
+
+\paragraph{Subjets.} Two estimator sets use the two exclusive $k_{\mathrm T}$ subjets of the jet constituents:
+\begin{itemize}
+\item \emph{two subjets as axes}: the one-point forms with the subjet directions in place of the quark directions;
+\item \emph{declustering}: the decay angles $(\theta_a,\phi_a)$ of subjet $a$ in the rest frame of the sum of the two
+subjet four-momenta, in the helicity frame built on that sum (subjet masses kept, the same $x$ convention).
+\end{itemize}
+The even declustering estimators are $P_2(\cos\theta_a)$, $\sin^2\theta_a e^{2i\phi_a}$, $\cos\theta_ae^{i\phi_a}$ and
+$\sin\theta_a\cos\theta_ae^{i\phi_a}$. They are unchanged under $a\leftrightarrow b$, so no ordering of the subjets is
+needed. A variant restricts both subjets to the constituents that survive soft-drop grooming. The odd estimators,
+$\cos\theta_a$ and $\sin\theta_ae^{i\phi_a}$, take as $a$ the subjet of larger jet charge.
+
+\paragraph{Two-point correlators.} For a jet with axis $\hat a$, particle $i$ has the position
+$r_i=\sin\psi_i(\cos\phi_i,\sin\phi_i)$ in the plane transverse to the axis. For an ordered pair $i\neq j$, let
+$\theta_{ij}=|r_i-r_j|$, let $\phi_{ij}$ be the azimuth of $r_i-r_j$, and let the scaled separation be
+$u=\theta_{ij}E_J/(2m)$, with $E_J$ the energy of all constituents of the ungroomed jet and $m=80.4\GeV$. A two-body
+decay of massless partons at mass $m$ has $u=\sin\theta/(1-\beta^2\cos^2\theta)$, which tends to $1/\sin\theta\geq1$ for
+$\beta\to1$. The two-point correlator with energy power $n$ (E2C$^{(n)}$) and its alignment are, per bin $k$ of $u$,
+\begin{equation}
+\mathrm{E2C}^{(n)}_k=\sum_{u\in k}(z_iz_j)^n,\qquad A^{(n)}_k=\sum_{u\in k}(z_iz_j)^n\,e^{2i\phi_{ij}},
+\end{equation}
+with the self-pairs $z_i^{2n}$ in the first bin and the bin edges of $u$ at 0, 0.5, 0.8, 1, 1.1, 1.25, 1.5, 2, 3 and
+$\infty$. The separation spectrum carries the $\sin^2\theta$ information, that is $\rhoz$, through the pairs
+between the two prongs. The alignment carries $\Re\rho_{+-}$ and $\Im\rho_{+-}$. For $n=1$ the spectrum is the standard
+correlator and collinear safe bin by bin; $n\neq1$ is not, and weights the hard core ($n=2$) or the soft particles
+($n=0.5$). A collinear-safe pair sum is symmetric in the pair, so it carries no harmonic that is odd under
+$\phi\to\phi+\pi$: the $D$-type parameters and all charge-odd ones are outside it. The \emph{pair moments} at $n=1$,
+$s_2=2S_1^2/S_2$ with $S_k=\sum z_iz_j\theta_{ij}^k$ and $A=\sum z_iz_j\theta_{ij}^2e^{2i\phi_{ij}}/S_2$, have the
+two-body values $1-\beta^2\cos^2\theta$ and $e^{2i\phi}$. About the energy centroid they equal the one-point quantities,
+so at $n=1$ the pair forms differ from the one-point forms only through the axis. Each set is also formed from the
+charged constituents only.
+The implementation (\code{bvana.polar.pairEstimators}, \code{subjetEstimators}) reproduces these values:
+\begin{itemize}
+\item two-body decays at $\gamma=2$, 4 and 10;
+\item a hand-computed three-particle jet;
+\item the centroid identities;
+\item collinear splitting, which leaves every $n=1$ quantity unchanged and changes the $n\neq1$ ones;
+\item for declustering, the decay angles of two subjets.
+\end{itemize}
+Six planted defects each fail these tests (\code{tests/test\_pairs.py}).
+
+\paragraph{Estimator sets.} Section~\ref{sec:obs:model} compares the following sets, each fitted for the even parameters
+it can constrain:
+\begin{itemize}
+\item the one-point set about the jet axis (nominal), its finite-boost form, and its charged-only form;
+\item the two-subjet set;
+\item the two declustering sets (all constituents, soft-drop constituents);
+\item the pair moments;
+\item E2C$^{(n)}$ for $n=0.5,1,2$, all particles and charged only, as the spectrum alone ($\rhoz$ only) or the spectrum
+with the alignment ($\rhoz$, $\Re\rho_{+-}$, $\Im\rho_{+-}$);
+\item two combined sets: the nominal set with the E2C$^{(1)}$ spectrum, and the nominal set with the declustering set.
+\end{itemize}
+
+\subsection{Why the mean of any observable is a known function of $\rho$}
+\label{sec:obs:linear}
+\paragraph{The measured quantity.} The target is the production density matrix of the $W$, in a stated frame
+(Section~\ref{sec:formalism:frame}), for all $W$ bosons of a given charge in a bin of the production kinematics, before
+any requirement that depends on how the $W$ decayed. In the simulation it is computed from the decay angles of the hard
+process, as written by the matrix-element generator, by the method of moments (Section~\ref{sec:formalism:decay}).
+Section~\ref{sec:samples:truth} explains why the truth after the shower is not used.
+
+\paragraph{Factorisation.} Write an event as $(\Phi,\Omega,X)$:
+\begin{itemize}
+\item $\Phi$, the production kinematics (everything fixed before the $W$ decays);
+\item $\Omega=(\theta,\phi)$, the decay angles of the $W$ fermion in the helicity frame;
+\item $X$, everything afterwards: the parton shower, the hadronisation, the detector response, the reconstructed objects.
+\end{itemize}
+The probability density of an event is
+\begin{equation}
+\label{eq:factor}
+p_\rho(\Phi,\Omega,X)=p(\Phi)\;W_{\rho(\Phi)}(\Omega)\;p(X\,|\,\Phi,\Omega).
+\end{equation}
+This is the narrow-width factorisation of production and decay. It contains one physical assumption: the evolution after
+the decay, $p(X\,|\,\Phi,\Omega)$, does not depend on $\rho$. The shower, the hadronisation and the detector act on the
+decay products, whose momenta are fixed by $\Phi$ and $\Omega$. Their spin states are fixed too: for massless quarks the
+$V-A$ coupling makes the quark left-handed and the antiquark right-handed whatever the $W$ helicity was. The decay products
+therefore carry information about $\rho$ only through their directions. (The charm-quark mass breaks the helicity rule
+at order $m_c^2/m_W^2\approx4\times10^{-4}$.)
+
+\paragraph{The response.} Let $g(X)$ be any observable and $s(X)\in\{0,1\}$ the event selection. Integrating
+Eq.~\eqref{eq:factor},
+\begin{equation}
+\label{eq:lin}
+E_\rho[g\,s]=\int d\Phi\,p(\Phi)\int d\Omega\,W_{\rho(\Phi)}(\Omega)\;G(\Phi,\Omega),\qquad
+G(\Phi,\Omega)=\int dX\,p(X\,|\,\Phi,\Omega)\,g(X)\,s(X).
+\end{equation}
+$W_\rho$ is linear in $\rho$ (Section~\ref{sec:formalism:decay}), so $E_\rho[g\,s]$ is linear in $\rho$, and so is the
+selected fraction $E_\rho[s]$ (the case $g=1$). Write the decay distribution as $W_\xi=w_0+\sum_j\xi_jw_j$
+(Section~\ref{sec:formalism:joint}). If every $W$ in the bin has the same $\rho$,
+\begin{equation}
+\label{eq:response}
+\langle g_k\rangle_\xi=\frac{E_\xi[g_k\,s]}{E_\xi[s]}=\frac{c_k+\sum_jR_{kj}\xi_j}{1+\sum_j \varepsilon_j\xi_j},
+\end{equation}
+with three sets of constants:
+\begin{itemize}
+\item $c_k$, the mean at $\xi=0$;
+\item $R_{kj}$, the \emph{response}: how much the numerator changes per unit of parameter $j$;
+\item $\varepsilon_j$, the relative change of the selected yield per unit of parameter $j$ (the decay-dependent
+acceptance).
+\end{itemize}
+The origin $\xi=0$ is the physical state $\rho=\mathrm{diag}(\frac12,0,\frac12)$. If instead $\rho$ varies within the
+bin, $\xi(\Phi)=\bar\xi+\delta\xi(\Phi)$, the numerator gains the term $\sum_j\int d\Phi\,p(\Phi)\,\delta\xi_j(\Phi)\int
+d\Omega\,w_jG_k$. This is a covariance over the bin between the local deviation of $\rho$ and the local response. It
+vanishes when the response does not depend on $\Phi$ within the bin, and it is the same in data and simulation when
+$\delta\xi(\Phi)$ is. Otherwise it is a production-model dependence, which narrow bins in the variables on which $G$
+depends most reduce.
+
+Equation~\eqref{eq:response} holds for \emph{any} observable $g$. The observable does not need to be linear in the
+harmonic it is designed to estimate. All non-linearities, the dilution by the shower and the detector, the correlations
+between observables and the cross-talk between parameters are inside $(c,R,\varepsilon)$. The linearity in $\rho$ comes
+from quantum mechanics and from the factorisation, not from the design of $g$. How well $g$ tracks its harmonic decides
+how \emph{precise} the measurement is, not whether it is \emph{accurate}. The constants depend on the observables, the
+selection, the shower, the hadronisation and the detector, and must come from a simulation that describes them. How well
+they are known is the central systematic question, studied in Section~\ref{sec:obs:model}.
+
+\subsection{The response from the simulation: reweighting the decays}
+\label{sec:obs:rw}
+The constants of Eq.~\eqref{eq:response} are computed from simulated events by reweighting. A simulated event was
+generated with the decay distribution $W_{\rho_{\mathrm{gen}}(\Phi)}(\Omega)$, and its true decay angles $\Omega$ are
+known. Had the $W$ had a density matrix $\rho$ instead, the same event would have been produced with a probability larger
+by the factor
+\begin{equation}
+\label{eq:rw}
+w_\rho(\Phi,\Omega)=\frac{W_\rho(\Omega)}{W_{\rho_{\mathrm{gen}}(\Phi)}(\Omega)},
+\end{equation}
+and nothing else would have changed (Eq.~\eqref{eq:factor}). Weighted averages of $g\,s$ and of $s$ therefore estimate
+the numerator and denominator of Eq.~\eqref{eq:response} for that $\rho$ (importance sampling). Evaluating them at $\xi=0$
+and at each unit vector $\xi=e_a$ gives $c$, $R$ and $\varepsilon$ (\code{bvana.polar.responseMatrix}). In practice one
+matrix $\rho_{\mathrm{gen}}$, the production matrix of the sample in the bin, is used in the denominator of
+Eq.~\eqref{eq:rw}. This makes the reweighting exact for the decay distribution averaged over the bin, but not locally;
+the remainder is the production-model dependence of Section~\ref{sec:obs:linear}. The generated density must be positive
+wherever events lie; \code{responseMatrix} refuses a sample where it is not. A reference state on the boundary
+of the physical region, such as the top-frame state with $\rho_{++}=0$, would give weights of divergent variance and needs
+another construction (Section~\ref{sec:obs:calib}).
+
+The truth in the weight must be the decay angles of the hard process, because the density matrix is defined by the hard
+process. The decay angles after the shower contain the generator's treatment of recoil, which differs between
+generators (Section~\ref{sec:samples:truth}).
+
+\subsection{Dependence on the shower and hadronisation model}
+\label{sec:obs:model}
+The response constants of Section~\ref{sec:obs:linear} come from a simulation of the shower and the hadronisation. Their
+dependence on that model is measured as the shift of each estimator between a variation $v$ of the shower and the
+nominal P0 (Section~\ref{sec:samples:showers}), on the same $\srCommonEvents$ events of the boosted hard process. Each
+estimator set is fitted with P0's response, so a shift $E(v)-E(\mathrm{P0})$ is the error that the measurement would
+make if $v$ were the truth and P0 the model. Both samples share the hard-process $\rho$ of every event, which no shower
+changes. The errors come from a bootstrap paired on the LHE events. This subsection reports the first read of these
+samples (step~1 of the shower study); the statistical precision is not yet the final one, and a second step with more
+events is in preparation.
+
+\paragraph{Validation.} Three checks were fixed before the read.
+\begin{itemize}
+\item \emph{Injected truth.} A change of $+0.020$ in $\rho_{00}$, $\Re\rho_{+-}$ or $\Re D$, planted in P1 by reweighting
+its hard-process decays, is recovered by every estimator set (Table~\ref{tab:model:plant}).
+\item \emph{Reseed nulls.} The reseed P1 differs from P0 only by the random numbers and the shower weights. Its
+$\srNullPulls$ pulls over all sets and parameters have an rms of $\srNullRms$, inside the band $\srNullBandLo$--$\srNullBandHi$
+expected for this number of correlated pulls; the largest is $\srNullMaxPull$ (p-value $\srNullMaxP$). Without $\Re D$
+the rms is $\srNullRmsNoReD$. The reseed of the angular-ordered Herwig on a tenth of the events (H0r) gives an rms of
+$\srHzerorRms$ (Table~\ref{tab:model:nulls}).
+\item \emph{A planted unpaired bootstrap} makes the per-chunk pulls of P1 too narrow, as it must.
+\end{itemize}
+
+\paragraph{Predictions met.} The predictions written before the read, from the shower variations of the template samples
+(work package WP3a), are met within their errors (Table~\ref{tab:model:pred}). The recoil of the top-decay radiation to the $b$ (P2) shifts $\rho_{00}$ of the
+nominal set by $\srPtwoNom\pm\srPtwoNomErr$ against $\srPtwoPred\pm\srPtwoPredErr$, and the gluon-move reconnection (P5)
+by $\srPfiveNom\pm\srPfiveNomErr$ against $\srPfivePred\pm\srPfivePredErr$; every other set agrees with its
+prediction within $\srPtwoMaxPull\sigma$. The shower weights of the final-state renormalisation scale move the
+charged multiplicity of the $W$ cone by $\srNchFsrHiTwo$ and $\srNchFsrLoTwo$ against the predicted $\srNchFsrHiPred$ and
+$\srNchFsrLoPred$. The statistical error of a shift of the nominal set is $\srSigmaNom$ at four million events, against
+$\srSigmaNomPred$ predicted.
+
+\paragraph{The shifts.} Table~\ref{tab:model:rho} and Figure~\ref{fig:model:shifts} give the shift of $\rho_{00}$ for every
+set and variation, and Table~\ref{tab:model:even} the five even parameters of the nominal set.
+\begin{itemize}
+\item Every Pythia variation other than the reseed moves at least one set by $\srPythiaMinMaxSetPull\sigma$ or more. The
+sets differ in their sensitivity: the colour reconnection moves the nominal one-point set and hardly the declustering
+sets; the recoil of the decay radiation moves the pair moments most.
+\item The two Herwig showers move the nominal set by $\srHzeroRhoZero\pm\srHzeroRhoZeroErr$ (angular ordered) and
+$\srHoneRhoZero\pm\srHoneRhoZeroErr$ (dipole). These shifts bundle the shower, the hadronisation and the recoil map of
+each generator (below); they are the quantity to use in a systematic uncertainty.
+\end{itemize}
+Which sets are carried into the measurement, and with which uncertainty, is decided in work package WP5 on the second
+step of these samples.
+
+\paragraph{The truth after the shower.} Table~\ref{tab:model:truth} gives the change of $\rho_{00}$ between the
+hard-process truth (i) and the truth after the shower (ii). In every Pythia variation the after-shower truth of the
+hadronic $W$ stays within $\srTruthPythiaBound$ of P0's
+(shift plus twice its error). One element is a surprise: P2 moves the hadronic $W$ in the
+laboratory frame, all events, by $\srTruthPtwoHadLab\pm\srTruthPtwoHadLabErr$ ($\srTruthPtwoHadLabPull\sigma$). It is
+not understood.
+
+\paragraph{The recoil maps of Herwig (provisional).} The following is the result of the step-1 read; a dedicated study
+of the Herwig showers is in progress. Each Herwig shower keeps the $W$ decay angles of the hard process exactly in one
+frame, and the frame differs:
+\begin{itemize}
+\item the angular-ordered shower (H0) keeps them in the top rest frame, except where it radiates in the $W$ decay;
+\item the dipole shower (H1) keeps them in the laboratory helicity frame: the leptonic $W$ in every event, the hadronic
+$W$ except where it radiates in its decay.
+\end{itemize}
+Pythia keeps neither exactly. The change between levels (i) and (ii) therefore contains each generator's recoil map in
+the other frame. For H1 in the top frame it is $\srHelHone\pm\srHelHoneErr$ for the leptonic $W$, all events; for H0 in
+the laboratory frame it is about $\srFrameHzeroKeptPart$ for the hadronic $W$ in the mass window. An after-shower truth is
+therefore not a generator-independent reference in any frame, and the near-zero difference between H1 and H0 in the
+laboratory frame is a cancellation of different parts, not evidence that each part is zero. No mechanism is claimed here.
+The estimator shifts above are referred to the hard-process $\rho$ and are not affected by this.
+
+One prediction failed. The H1 change in the top frame for the leptonic $W$ was predicted from the round-four dipole
+samples as $\srTruthHonePred\pm\srTruthHonePredErr$, from unweighted events. The measurement in the same
+convention is $\srHelHone\pm\srHelHoneErr$ ($\srHelHonePull\sigma$); with the event weights, as in
+Table~\ref{tab:model:truth}, it is $\srTruthHoneLepTop\pm\srTruthHoneLepTopErr$ ($\srTruthHoneLepTopPull\sigma$). The round-four records rerun with the same code give $\srHelTmpl$, so the samples differ,
+not the code. The two hard processes use different $b$ masses ($\srBMassTmpl$ and $\srBMassProd$~GeV); whether this
+is the cause is not tested.
+
+\paragraph{Open.} Two further deviations of the reseed null are not understood.
+\begin{itemize}
+\item P1 $-$ P0 in $\Re D$ of the nominal set is $\srPoneReD\pm\srPoneReDErr$ ($\srPoneReDPull\sigma$), and every set
+that measures $\Re D$ deviates by $\srPoneReDSetsPullMax$ to $\srPoneReDSetsPullMin\sigma$. P0 runs the shower-weight
+block and P1 does not; the data do not say which sample is off. A regeneration of $\srDoneEvents$ events with and without the
+block found no capped final-state emission and no shift of the $W$ or $b$ showers beyond $3\sigma$, but a different
+rate of capped initial-state emissions; an effect of the weight block is not excluded.
+\item P1 $-$ P0 in $\rho_{00}$ of the charged E2C set with $n=2$ is $\srPoneEtwoChargedRho\pm\srPoneEtwoChargedRhoErr$
+($\srPoneEtwoChargedPull\sigma$).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/showerread_shifts.pdf}
+\caption{Shift of $\rho_{00}$ between each shower variation and the nominal P0 for the candidate estimator sets and the
+hard-process truth set, boosted tier~1, the same four million events in every sample; errors from a bootstrap paired on
+the LHE events. Generated by \texttt{make\_showerread.py}.}
+\label{fig:model:shifts}
+\end{figure}
+\begin{table}[htbp]
+\centering
+\caption{Shift of $\rho_{00}$, $v-\mathrm{P0}$, for every estimator set and shower variation; boosted tier~1, the same
+events in every sample. The last four rows are truth sets. Generated by \texttt{make\_showerread.py}.}
+\label{tab:model:rho}
+\input{sr_table_rho.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Shifts $v-\mathrm{P0}$ of the five even parameters, nominal set. Generated by \texttt{make\_showerread.py}.}
+\label{tab:model:even}
+\input{sr_table_even.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Shifts of $\rho_{00}$ for the recoil to the $b$ (P2) and the gluon-move reconnection (P5) against the
+predictions written before the read. Generated by \texttt{make\_showerread.py}.}
+\label{tab:model:pred}
+\small
+\input{sr_table_pred.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Change of $\rho_{00}$ between the hard-process truth (i) and the truth after the shower (ii): P0, and the
+differences of each variation from P0; for Herwig, (ii) $-$ (i) of the sample itself. Hadronic $W$ in the laboratory
+frame (all events and in the mass window) and in the top frame; leptonic $W$ in the top frame. Generated by
+\texttt{make\_showerread.py}.}
+\label{tab:model:truth}
+\input{sr_table_truth.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Reseed nulls of the estimator shifts: pulls over all sets, the two open single values, and the per-chunk pulls
+with the planted unpaired bootstrap. Generated by \texttt{make\_showerread.py}.}
+\label{tab:model:nulls}
+\input{sr_table_nulls.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Recovery of a planted change of the hard-process $\rho$, four million events. Generated by
+\texttt{make\_showerread.py}.}
+\label{tab:model:plant}
+\input{sr_table_plant.tex}
+\end{table}
+
+\subsection{Information against the parton level and the in-jet bound}
+\label{sec:obs:info}
+\begin{inprogress}
+For each estimator set, parameter, topology and bin: the information per event relative to the parton-level decay angles
+and relative to the in-jet bound. A hadronic $W$ whose two quarks must lie in one jet loses the part of the decay-angle
+range beyond an edge set by $m_W/(\pt R)$, which bounds every hadronic observable of the boosted topologies. Validation:
+the exactly polarized samples as known truths, and the no-information control (azimuth randomised). Work package WP3.
+\end{inprogress}
+
+\subsection{Calibration with the leptonic $W$}
+\label{sec:obs:calib}
+\begin{inprogress}
+The model is stated before code: which response parameters float (rank 2 only for energy flow; a matrix, not ratios per
+parameter, since several parameters are near zero), and how many independent states across bins identify them. The
+method's irreducible systematic uncertainty is measured at truth level: the $W^+$ matrix after the full $\ell^-$
+selection against the $W^+$ matrix after the full $\ell^+$ selection, per bin. It is repeated with the $t\bar t$ spin
+correlation scaled between the Standard-Model state and the uncorrelated state by reweighting, and with a planted response
+defect that is not a scale. The second route is the hadronic $W^+$ against the leptonic $W^-$ of the same events, through
+the CP map (Section~\ref{sec:formalism:cp}). Work package WP3.
+\end{inprogress}
+
+\subsection{Comparison with the traditional observables}
+\label{sec:obs:trad}
+\begin{inprogress}
+Declustering, hadronic angles of resolved jets, soft-drop subjet observables and N-subjettiness (as a control) against the
+energy-correlator sets, on precision and on stability under the variations of Section~\ref{sec:obs:model}, per topology.
+The soft-drop mass carries no direct polarization information; it enters through the selection
+(Section~\ref{sec:meas:sel}). Work package WP3.
+\end{inprogress}

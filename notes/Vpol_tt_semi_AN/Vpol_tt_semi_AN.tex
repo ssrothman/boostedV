@@ -22,63 +22,27 @@
 \newcommand{\GeV}{\ensuremath{\,\mathrm{GeV}}}
 \newcommand{\TeV}{\ensuremath{\,\mathrm{TeV}}}
 \newcommand{\fbinv}{\ensuremath{\,\mathrm{fb}^{-1}}}
+\newcommand{\pb}{\ensuremath{\,\mathrm{pb}}}
 \newcommand{\ptV}{\pt^{V}}
 \newcommand{\ptW}{\pt^{W}}
+\newcommand{\mtt}{m_{t\bar t}}
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\rhoz}{\rho_{00}}
 \renewcommand{\Re}{\operatorname{Re}}
 \renewcommand{\Im}{\operatorname{Im}}
-\input{numbers_truth.tex}
-\input{numbers_axes.tex}
-\input{numbers_estimators.tex}
-\input{numbers_linearity.tex}
-\input{numbers_charge.tex}
+% A placeholder for work in progress: what the subsection will contain and where it comes from.
+\newenvironment{inprogress}{\begin{quote}\small\textbf{In progress.}\ }{\end{quote}}
+
 \input{numbers_formalism.tex}
-\input{numbers_top.tex}
-\input{numbers_fullsim.tex}
-\input{numbers_detgap.tex}
-\input{numbers_bkgreq.tex}
-\input{numbers_noinfo.tex}
-\input{numbers_gensamples.tex}
-\input{numbers_lo.tex}
-\input{numbers_budget.tex}
-\input{numbers_spinres.tex}
-\input{numbers_recoil.tex}
-\input{numbers_jointcheck.tex}
-\input{numbers_calib.tex}
 \input{numbers_cp.tex}
-\input{numbers_stages.tex}
-\input{numbers_xaxis.tex}
-\input{numbers_polsim.tex}
-\input{numbers_truthdef.tex}
-\input{numbers_mgtests.tex}
-\input{numbers_containment.tex}
-\input{numbers_genselection.tex}
-\input{numbers_precision.tex}
-\input{numbers_intervals.tex}
+\input{numbers_lo.tex}
 \input{numbers_lumi.tex}
 \input{numbers_xsec.tex}
-\input{numbers_syst.tex}
-\input{numbers_syst_nowindow.tex}
-\input{numbers_methods.tex}
-\input{numbers_mccheck.tex}
-\input{numbers_foundation.tex}
-\input{numbers_resolved.tex}
-\input{numbers_methods_swap.tex}
-\input{numbers_deltaresp.tex}
-\input{numbers_deltaresp_Herwig.tex}
-\input{numbers_deltaresp_stageFSR.tex}
-\input{numbers_deltaresp_stageHad.tex}
-\input{numbers_deltaresp_PartonsCont.tex}
-\input{numbers_deltaresp_Partons.tex}
-\input{numbers_deltaresp_PartonsNoB.tex}
-\input{numbers_merged.tex}
-\input{numbers_fsr.tex}
-\input{numbers_frames.tex}
-\input{numbers_framesrho.tex}
-\input{numbers_sideband.tex}
-\input{numbers_categories.tex}
-\input{numbers_recocat.tex}
+\input{numbers_fullsim.tex}
+\input{numbers_states.tex}
+\input{numbers_production.tex}
+\input{numbers_showerread.tex}
+\input{numbers_smeft.tex}
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -86,8 +50,8 @@
 \rhead{boostedV: \code{Vpol\_tt\_semi}}
 \cfoot{\thepage}
 
-\title{Spin-density matrices of the $W$ bosons in semileptonic $t\bar t$ events from laboratory-frame energy correlators:
-design of a Run~3 measurement (\code{Vpol\_tt\_semi})}
+\title{Spin states of the two $W$ bosons of semileptonic $t\bar t$ events: the Standard-Model states, their measurement
+with energy correlators, and their sensitivity to new physics (\code{Vpol\_tt\_semi}, iteration five)}
 \author{Simon Rothman}
 \date{Draft of \today}
 
@@ -96,10 +60,6 @@ design of a Run~3 measurement (\code{Vpol\_tt\_semi})}
 \maketitle
 
 \begin{abstract}
-\emph{Status: second draft of \code{Vpol\_tt\_semi} (\code{Vpol\_tt\_semi.md}), after review round 3
-(\code{notes/Vpol\_tt\_semi\_AN/human-review-3.md}, answered inline). Generator level with a 2024 full-simulation pilot; the
-data are not analysed. Open questions: \code{Vpol\_tt\_semi\_QUESTIONS.md}.}
-
 \input{abstract.tex}
 \end{abstract}
 
@@ -108,24 +68,17 @@ data are not analysed. Open questions: \code{Vpol\_tt\_semi\_QUESTIONS.md}.}
 
 \input{sec_intro.tex}
 \input{sec_formalism.tex}
-\input{sec_sim.tex}
-\input{sec_obs.tex}
-\input{sec_method.tex}
-\input{sec_est.tex}
-\input{sec_truthrho.tex}
-\input{sec_sel.tex}
-\input{sec_methods.tex}
-\input{sec_precision.tex}
-\input{sec_merged.tex}
-\input{sec_resolved.tex}
-\input{sec_syst.tex}
-\input{sec_plan.tex}
+\input{sec_truth.tex}
+\input{sec_samples.tex}
+\input{sec_observables.tex}
+\input{sec_measurement.tex}
+\input{sec_entanglement.tex}
+\input{sec_bsm.tex}
+\input{sec_conclusions.tex}
 
 \appendix
-\input{app_top_nu_sel.tex}
+\input{app_samples.tex}
 \input{app_lumi_xsec.tex}
-\input{app_hadronisation.tex}
-\input{app_recoil.tex}
 
 \printbibliography
 

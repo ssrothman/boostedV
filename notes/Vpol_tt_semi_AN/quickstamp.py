@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -98,3 +99,19 @@ def current(script):
     except FileNotFoundError:
         return None
     return stamp if stamp['code'] == codeHash(script) else None
+
+
+def codeVersion():
+    """The git commit of REPO, with +dirty if a shipped file differs from it (or is untracked); 'unknown' where REPO is
+    not a git checkout or git is missing (a job's copy)."""
+    git = ['git', '--no-optional-locks']
+    try:
+        head = subprocess.run(git + ['rev-parse', '--show-toplevel', 'HEAD'], cwd=REPO, capture_output=True,
+                              text=True).stdout.split()
+        if len(head) != 2 or os.path.realpath(head[0]) != os.path.realpath(REPO):
+            return 'unknown'
+        dirty = subprocess.run(git + ['status', '--porcelain', '--'] + list(SHIPPED), cwd=REPO, capture_output=True,
+                               text=True).stdout.strip()
+    except FileNotFoundError:
+        return 'unknown'
+    return head[1] + ('+dirty' if dirty else '')

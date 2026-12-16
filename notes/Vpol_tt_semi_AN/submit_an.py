@@ -112,13 +112,7 @@ def listing(url):
     return out
 
 
-def codeVersion():
-    """The git commit of the repository, with +dirty if a shipped file differs from it (or is untracked)."""
-    git = ['git', '--no-optional-locks']
-    head = subprocess.run(git + ['rev-parse', 'HEAD'], cwd=REPO, capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(git + ['status', '--porcelain', '--'] + list(quickstamp.SHIPPED), cwd=REPO,
-                           capture_output=True, text=True).stdout.strip()
-    return (head or 'unknown') + ('+dirty' if dirty else '')
+codeVersion = quickstamp.codeVersion
 
 
 def main():

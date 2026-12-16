@@ -2,76 +2,58 @@
 \section{Introduction}
 \label{sec:intro}
 
-\paragraph{Physics motivation.} The $W$ boson is a massive spin-1 particle. When it is produced, its spin is in general
-neither in a definite helicity state nor completely random: it is described by a $3\times3$ spin-density matrix $\rho$,
-with eight real parameters (Section~\ref{sec:formalism}). The diagonal entries are the probabilities of the three helicity
-states; the off-diagonal entries record the quantum interference between them, and hence the relative phases of the
-production amplitudes. Measuring all of $\rho$ is quantum state tomography of the $W$ spin. It tests the structure of the
-production and decay amplitudes beyond what the helicity fractions alone can see, it gives access to naive-time-reversal-odd
-quantities (the imaginary parts of $\rho$) that probe absorptive phases and CP violation, and, for the two $W$ bosons of
-one event, it gives access to their spin correlation and to quantum-information properties of the pair such as
-entanglement.
+The $W$ boson is a massive spin-1 particle. When it is produced, its spin is in general neither in a definite helicity
+state nor random: it is described by a $3\times3$ spin-density matrix $\rho$ with eight real parameters. The diagonal
+entries are the probabilities of the three helicities. The off-diagonal entries record the quantum interference between
+helicities, and hence the relative phases of the production amplitudes. Two $W$ bosons of one event are described by a
+$9\times9$ joint matrix with 80 parameters, which also contains their spin correlation and can be entangled.
 
-Top-quark decays are a natural laboratory. In the Standard Model the top decays almost always to $Wb$, and the $W$ is
-produced with a well-predicted polarization: in the top rest frame its helicity fractions are $F_0\approx0.7$,
-$F_-\approx0.3$ and $F_+\approx0$~\cite{Czarnecki:2010gb}, measured by CMS and ATLAS from the angle of the charged lepton
-in the top rest frame~\cite{CMS:2020ezf,ATLAS:2022rms}. These measurements determine the diagonal of $\rho$ in one frame.
-Spin correlations of the top quarks themselves have been measured with the two charged leptons of dilepton
-events~\cite{CMS:2019nrx,CMS:2024pts}. This note aims beyond these: the full density matrix of the
-hadronically and of the leptonically decaying $W$ of $t\bar t$ events, and their joint density matrix.
+Semileptonic $t\bar t$ events, $t\bar t\to(bq\bar q')(b\ell\nu)$, contain two $W$ bosons from the decays of a top-quark
+pair whose spin state is well understood. Spin correlation in $t\bar t$ was first observed by ATLAS~\cite{ATLAS:2012ao},
+and entanglement has been observed near the production threshold by ATLAS and CMS~\cite{ATLAS:2023fsd,CMS:2024pts}. CMS
+has also measured all coefficients of the top polarization vectors and of the spin-correlation matrix in lepton+jets
+events, and observed entanglement at high $\mtt$~\cite{CMS:2024zkc}. In the Standard Model each top decay passes the top
+spin on to its $W$ through a known map (Section~\ref{sec:formalism:map}), so the $W$ pair carries the $t\bar t$ spin
+state into new variables. No measurement of entanglement between a top quark and a $W$ boson, or between the two $W$
+bosons, after the top decays has been published. Such measurements have been proposed for dileptonic $t\bar t$ at parton
+level~\cite{Aguilar-Saavedra:2023hss}; near threshold the $t$--$W^-$ state is separable once integrated over all $W$
+directions, but stays entangled when the $W$ direction is restricted to a cone~\cite{Aguilar-Saavedra:2024hwd}. No
+polarization of a boosted, hadronically decaying $W$ or $Z$ boson has been measured at the LHC: diboson and
+vector-boson-scattering polarization measurements use leptonic decays~\cite{Allene:2026hxe}, and the hadronic $W$ of
+$t\bar t$ has served as a polarization analyser only with resolved jets~\cite{ATLAS:2016fbc}.
 
-\paragraph{Why the hadronic $W$ is hard and how energy correlators help.} For a leptonic decay the charged lepton gives the
-decay angles directly (after the neutrino is reconstructed), and it is a perfect analyser: it tells the fermion from the
-antifermion. For a hadronic decay the two quarks become a single jet when the $W$ is boosted, and which hadrons came from
-the quark and which from the antiquark is not observable. Ref.~\cite{Gao:2026hoj} showed that the energy flow of the
-decay products measures the five parameters of $\rho$ that do not require distinguishing the quark from the antiquark
-(the tensor polarization), and that the charge flow measures the other three (the vector polarization). Ref.~\cite{Gao:2026hoj}
-works in the $W$ rest frame. This note uses laboratory-frame one-point energy correlators of the jet constituents (E1C
-moments, Section~\ref{sec:est}), whose means are, at leading order, exactly the harmonics of the decay distribution, and
-which need neither the $W$ rest frame nor a jet-substructure clustering.
-The single jet is the boosted topology. The quarks of a $W$ with transverse momentum $\pt$ are separated by
-$\Delta R\approx 2m_W/\pt$, which exceeds the jet radius 0.8 below $\pt\approx 200\GeV$. There the two quarks form two
-separate jets (the resolved topology), whose axes estimate the quark directions directly, as in the classic analyses of
-top-quark decays. At high top-quark $\pt$ the $b$ quark joins the $W$ jet as well (the boosted-top topology). The note
-treats the three topologies as exclusive categories (Section~\ref{sec:sel}).
-
-\paragraph{The channel.} The predecessor study of this project (\code{Vpol}, \code{notes/Vpol\_AN/}) compared the
-processes with boosted hadronic $W$ bosons and found semileptonic $t\bar t$ to be the only one with a large and pure
-sample, with the further advantage that the other $W$ of the event decays leptonically and can be analysed in the same
-way with a perfect analyser. This note designs the measurement in semileptonic $t\bar t$ events,
-$t\bar t\to(bq\bar q')(b\ell\nu)$, with the CMS Run~3 data of 2022--2026. Its luminosity, for the certified data (the ``golden'' JSON files of the data
-certification; \code{brilcalc}), is \lumiTwentyTwo{}, \lumiTwentyThree{}, \lumiTwentyFour{}, \lumiTwentyFive{} and \lumiTwentySix{}~$\fbinv$
-in 2022, 2023, 2024, 2025 and 2026 (certified so far), in total \lumiTotal~$\fbinv$. The 2025 and 2026 values are the
-online luminosity, since the offline normalisation of these years is not yet released (Appendix~\ref{app:lumi}).
-
-\paragraph{Targets.} The measurement determines, separately for the two charge configurations of the event
-($W^+_{\mathrm{had}}W^-_{\mathrm{lep}}$ and $W^-_{\mathrm{had}}W^+_{\mathrm{lep}}$), and in bins of the transverse momentum
-and pseudorapidity of the hadronic $W$:
-\begin{enumerate}[label=(\alph*)]
-\item the eight parameters of the density matrix of the hadronic $W$;
-\item the eight parameters of the density matrix of the leptonic $W$;
-\item the 80 parameters of the joint density matrix of the two $W$ bosons, which contain (a) and (b) and 64 parameters
-describing their correlation (Section~\ref{sec:formalism:joint}),
+This note is organised by three questions.
+\begin{enumerate}
+\item \emph{What is the state?} The spin-density matrices of the hadronic $W$, of the leptonic $W$, and of the pair:
+their correlations and entanglement, other quantum-information quantities, and the statements about them that do not
+depend on the choice of frame (Sections~\ref{sec:formalism} and~\ref{sec:truth}).
+\item \emph{How well does each observable measure it?} Energy flow, charge flow, two-point energy correlators with energy
+powers $n\neq1$, declustering, hadronic angles and soft-drop observables: their response, their information, and their
+dependence on the shower, the hadronisation, the multiparton interactions and the detector. Calibration against the
+leptonic $W$ and against the known top-decay physics (Sections~\ref{sec:samples} and~\ref{sec:obs}).
+\item \emph{What new physics moves it?} Operators of the Standard Model effective field theory (SMEFT) in production and
+decay, their CP-even and CP-odd parts, on the single and the joint matrices (Section~\ref{sec:bsm}).
 \end{enumerate}
-each with its full covariance matrix, including the imaginary parts, which the Standard Model predicts to be very small.
+The results are to be binned in the $t\bar t$ invariant mass $\mtt$, the $W$ momentum, the $W$ rapidity, and the topology
+of the hadronic top: resolved (three jets $b$, $q$, $q'$), boosted $W$ (two jets $b$ and $W\to q\bar q'$) and boosted top
+(one jet). They are to come with realistic systematic uncertainties and intervals of checked coverage
+(Sections~\ref{sec:meas} and~\ref{sec:ent}).
 
-\paragraph{Status and scope of this note.} The note is the design of the measurement up to the analysis of the data
-(``unblinding''), which is not done. Its foundation is a set of generator-level simulations, validated to the precision
-needed (Section~\ref{sec:sim}); the event selection is designed with a 2024 full-simulation pilot covering about 2\% of
-the relevant simulated samples (Section~\ref{sec:sel}). Projected uncertainties are quoted per $100\fbinv$ unless stated
-otherwise: statistical uncertainties scale as $1/\sqrt L$. The cross sections used to normalise the simulated samples
-are listed in Appendix~\ref{app:xsec}.
+\paragraph{What is measured and what is not.} The charged lepton tells the fermion from the antifermion, so the leptonic
+$W$ gives all eight parameters once the neutrino is reconstructed. In a hadronic decay it is not observable which hadrons
+come from the quark and which from the antiquark. Energy flow therefore gives the five parameters that are even under
+the exchange of the two quarks (the tensor polarization), and the other three need a charge or flavour observable
+(Section~\ref{sec:formalism:flows}). Every entanglement statement of the note uses only parameters that are measured
+(Section~\ref{sec:formalism:witness}).
 
-\paragraph{Structure.} Section~\ref{sec:formalism} introduces the spin-density matrix, its parameters and their
-interpretation, the decay distribution, the joint matrix of the two $W$ bosons and the CP relation between the $W^+$ and
-the $W^-$. Section~\ref{sec:sim} describes the simulation and the tests that establish it as a reliable foundation:
-polarized samples, the truth definition, the shower and hadronisation models, and the generator-level selection.
-Section~\ref{sec:est} defines the observables of the hadronic $W$. Section~\ref{sec:method} explains the measurement
-method: what is measured, why its expectation is linear in $\rho$, how the response is obtained from the simulation by
-reweighting, how it is validated, and how the precision is computed. Section~\ref{sec:esteval} follows the observables
-through the simulation stages and settles their variants. Section~\ref{sec:truthrho} gives the density matrices
-predicted in the selected phase space. Section~\ref{sec:sel} defines the detector-level selection, the categories and
-the backgrounds. Section~\ref{sec:methods} compares extraction methods. Section~\ref{sec:precision} gives the projected
-precision for the three targets. Section~\ref{sec:merged} discusses the fully merged top regime,
-Section~\ref{sec:resolved} the resolved category, Section~\ref{sec:syst} the systematic uncertainties, and
-Section~\ref{sec:plan} the measurement plan.
+\paragraph{Status.} The note is the design of the measurement up to the analysis of the data, which is not done.
+\begin{itemize}
+\item Settled: the states at the hard process (Section~\ref{sec:truth}) and the generator-level samples of the
+measurement with their validation (Section~\ref{sec:samples}).
+\item First results: the model dependence of the hadronic observables under the shower variations
+(Section~\ref{sec:obs:model}) and the first validation of the SMEFT weights (Section~\ref{sec:bsm}).
+\item In progress, marked as such in their sections: the information of the observables and their calibration with the
+leptonic $W$; the selection, the reconstruction and the backgrounds; the extraction, the systematic uncertainties and the
+expected precision; the detector-level entanglement test; and the new-physics sensitivity.
+\end{itemize}
+The integrated luminosity of the certified Run~3 data of 2022--2026 is \lumiTotal~$\fbinv$ (Appendix~\ref{app:lumi}).

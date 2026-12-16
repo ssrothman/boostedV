@@ -4,7 +4,8 @@ writes the .tex tables, number macros and figures (locally, in seconds).
 
 Files: result_<name>.json (dict; numpy arrays as nested lists, numpy scalars as numbers, inf and nan as Python's
 Infinity and NaN) and, for arrays too large for JSON, result_<name>.npz. Its 'meta' dict gets the code version (env
-VPOL_CODE_VERSION, set by submit_an.py; else 'unknown'), the job (env VPOL_JOB; else 'local') and the UTC time.
+VPOL_CODE_VERSION, set by submit_an.py and quick.py; else quickstamp.codeVersion()), the job (env VPOL_JOB; else
+'local') and the UTC time.
 Writing: to the directory of env VPOL_RESULTS if set, else the working directory (a submit_an.py job returns the files
 in out.tar and, without --no-publish, copies them to EOSDIR). Reading: from VPOL_RESULTS if set, else from RESULTS, the
 results the note is built from (the result_* files of the jobs' out.tar are copied there); VPOL_RESULTS may be an
@@ -46,7 +47,8 @@ def writeResult(name, result, arrays=None):
     given, to result_<name>.npz; returns the path of the .json."""
     out = os.environ.get('VPOL_RESULTS') or '.'
     os.makedirs(out, exist_ok=True)
-    meta = dict(result.get('meta', {}), code=os.environ.get('VPOL_CODE_VERSION', 'unknown'),
+    code = os.environ.get('VPOL_CODE_VERSION') or importlib.import_module('quickstamp').codeVersion()
+    meta = dict(result.get('meta', {}), code=code,
                 job=os.environ.get('VPOL_JOB', 'local'),
                 created=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'))
     if arrays:

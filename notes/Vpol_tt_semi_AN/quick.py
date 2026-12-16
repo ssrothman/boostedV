@@ -52,7 +52,7 @@ def main():
     an = os.path.join(work, quickstamp.AN)
     env = dict(os.environ, VPOL_QUICK='1', AN_FIGURES=os.path.join(work, 'figures'),
                VPOL_RECORDS=os.environ.get('VPOL_RECORDS', RECORDS), VPOL_RECO=os.environ.get('VPOL_RECO', RECO),
-               VPOL_RESULTS=an,
+               VPOL_RESULTS=an, VPOL_CODE_VERSION=quickstamp.codeVersion(),
                PYTHONPATH=os.pathsep.join(os.path.join(work, p) for p in quickstamp.PYTHONPATH))
     os.makedirs(env['AN_FIGURES'])
     cmd = [sys.executable] if a.no_container else ['apptainer', 'exec', '-B', '/uscms_data', '-B', '/cvmfs', IMAGE,

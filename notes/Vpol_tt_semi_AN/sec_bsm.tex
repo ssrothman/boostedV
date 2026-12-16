@@ -1,0 +1,146 @@
+%=======================================================================================================================
+\section{New physics}
+\label{sec:bsm}
+New physics enters through operators of the SMEFT that act in the production of the top pair, in the top decay, or in
+both. The density matrices of this note respond to them in different ways.
+\begin{itemize}
+\item Operators at the $tbW$ vertex change the decay map of Section~\ref{sec:formalism:map}, and with it the single-$W$
+matrix in the top frame.
+\item Production operators change $\rho_{t\bar t}$, and reach the single-$W$ matrix in the top frame only if they
+polarize the tops.
+\item CP-odd operators enter linearly only through phases between amplitudes, that is through off-diagonal elements
+and correlations. By the CP map of Section~\ref{sec:formalism:cp}, the CP-odd observables are combinations of the $W^+$ and
+$W^-$ matrices.
+\end{itemize}
+The imaginary parts are odd under naive time reversal but not under CP. They are non-zero in the Standard Model beyond
+LO, so their vanishing tests the LO simulation only.
+
+\subsection{Simulation of the operator effects}
+\label{sec:bsm:sim}
+The hard process of tier 1 (Section~\ref{sec:samples:hp}) is generated at the Standard-Model point of
+SMEFTsim~\cite{Brivio:2020onw} (flavour assumption topU3l, input scheme $\{m_W,m_Z,G_F\}$) with $\Lambda=1$~TeV. Each event carries
+the ratios $|M(c)|^2/|M(0)|^2$ of its squared matrix element, production and decay, at $\eftNHyp$ hypotheses of
+$\eftNCoef$ Wilson coefficients: $c=\pm1$ along each coefficient and points on four diagonals of pairs of
+coefficients. A distribution at another value of one coefficient is the SM sample weighted by the quadratic
+polynomial through these points. Points off the stored lines are not reachable: the quadratic terms of all pairs would
+need far more hypotheses than the generator can afford per event, and the polynomial is not exact for a point with
+two coefficients off the stored diagonals. Two samples generated at $C_{tG}=1$ (E1) and $C_{tW}=1$ (E3) test the weights on events drawn from the
+modified distribution; their rates agree with the weighted SM sample (Section~\ref{sec:samples:hp}), and the
+comparison of the spin parameters is part of WP6 (Section~\ref{sec:samples:hp}).
+
+\paragraph{The weights against MadGraph.} The MadGraph standalone of the same process, model and restriction gives
+$|M(c)|^2/|M(0)|^2$ at the momenta and $\alpha_s$ of $\eftMGNEvents$ vibegraph events ($\eftMGNGG$ of them $gg$, from
+$\eftMGNFiles$ independent files) for all $\eftNHyp$ hypotheses. With a top width of $10^{-6}$~GeV in MadGraph the two
+agree for every hypothesis to $\eftMGZero$, the precision of the printed weights. At the physical width they still
+agree to $\eftMGNoTop$ for $C_{\varphi q}^{(3)}$, $C_{bW}$ and the $\eftNFourQuark$ four-quark coefficients, and in the $q\bar q$
+events for all coefficients ($\eftMGWidthQQ$); in the $gg$ events they differ by up to $\eftMGWidthCtW$ for $C_{tW}$,
+$\eftMGWidthCtG$ for $C_{tG}$ and $\eftMGWidthCHtb$ for $C_{\varphi tb}$, with means below $\eftMGWidthMeanPairs$. The
+resonant top propagators are common to all diagrams and cancel in the ratio; what remains is the width in the
+$t$-channel top propagator of $gg\to t\bar t$, which MadGraph keeps and the vibegraph weights do not have. Its effect
+on the averages is negligible. The four CP-odd hypotheses agree to $\eftMGCPodd$ on $\eftMGCPoddN$ $q\bar q$ events.
+
+\paragraph{Production: the linear terms against the literature.} At LO the linear term of the $t\bar t$ cross section
+in the chromomagnetic operator and in the colour-octet four-quark operators is given in closed form, for $gg$ and for
+$q\bar q$ initial states, as $d\sigma/dt$ in terms of the partonic $s$ and $t$ (equivalently the scattering angle), in
+Eqs.~(27), (28) and (32) of Ref.~\cite{Degrande:2010kt}. All terms there are even in the scattering angle except those
+of the axial four-quark combinations. Per event the weight ratio depends also on the decay angles, so only averages are compared:
+the mean linear coefficient of the weights in bins of the partonic kinematics is fitted as $A$ times the part of the
+prediction even in the scattering angle plus $B$ times the odd part, with $A=B=1$ if the weights are right. The four-quark operators of SMEFTsim map onto the vector and axial
+combinations of Ref.~\cite{Degrande:2010kt} with the same operator definitions; for the chromomagnetic operator
+the relative sign of the two conventions depends on the Higgs-doublet contraction and the sign of the covariant
+derivative and is not stated in either reference, so this test checks the size and the angular shape of the $C_{tG}$
+term, not its sign. On a
+pilot sample of $\eftKnownNPilot$ events (Table~\ref{tab:eftknown}), $\Re C_{tG}$ gives $A=\eftKnownCtGgg$ in $gg$
+($\eftKnownCtGNgg$ events), $\eftKnownCtGU$ in $u\bar u$ and $\eftKnownCtGD$ in $d\bar d$; the seven octets give $A$
+between $\eftKnownOctAMin$ and $\eftKnownOctAMax$ (errors $\eftKnownOctAErrMin$--$\eftKnownOctAErrMax$) and $B$ between
+$\eftKnownOctBMin$ and $\eftKnownOctBMax$ (errors $\eftKnownOctBErrMin$--$\eftKnownOctBErrMax$); the largest deviation from one is
+$\eftKnownMaxPull\sigma$.
+\begin{table}[htbp]
+\centering
+\caption{Linear terms of the vibegraph weights in $t\bar t$ production against the LO prediction~\cite{Degrande:2010kt}:
+the factors $A$ (part even in the scattering angle) and $B$ (odd part), both 1 if the weights are right; pilot
+of $\eftKnownNPilot$ events, $\Lambda=1$~TeV. $C_{Qj}^{(1,8)}$ and $C_{Qj}^{(3,8)}$ map onto the same combination of the reference.
+Generated by \texttt{make\_smeft.py}.}
+\label{tab:eftknown}
+\resizebox{\textwidth}{!}{\input{eft_table_known.tex}}
+\end{table}
+
+\subsection{First results: the $tbW$ vertex and a normalisation-only operator}
+\label{sec:bsm:first}
+\paragraph{The $tbW$ vertex: $C_{tW}$.} In the top rest frame the single-$W$ $\rho_{00}$ equals the longitudinal
+fraction $F_0$. The partial widths into each $W$ helicity, and hence the fractions $F_i=\Gamma_i/\Gamma$, are given in
+closed form in Sec.~2 of Ref.~\cite{Aguilar-Saavedra:2010ljg}, to first order in $m_b/m_t$, in terms of the form
+factors of its Eq.~(5). The operator $O_{tW}$ gives the right-handed tensor coupling
+$g_R=\sqrt2\,v^2/\Lambda^2\,C_{tW}=\eftgR\,C_{tW}$ (with $v$ from $G_F$ of the sample). Table~\ref{tab:eftrho} compares
+$\rho_{00}$ of the $\eftNEvents$ SM events of the inclusive vibegraph sample (the sample of Section~\ref{sec:truth}, without the
+generation filter: $\eftWhadPtFracBelow\%$ of its events have $\pt(W_\mathrm{had})<\eftWhadPtCut$~GeV, median
+$\eftWhadPtMedian$~GeV), reweighted, with this prediction. The prediction uses a massless $b$; for $g_R$ alone its
+first-order $m_b$ terms vanish. It is evaluated in two ways: at the pole masses, and averaged over the top and $W$
+masses of the events. The measured $\rho_{00}$ is an average over the events with their own masses, so the event-mass
+average is the like-for-like reference; the pole-mass value is shown for comparison. Errors come from $\eftNGroups$
+groups of events (delete-one-group jackknife).
+\begin{itemize}
+\item The slope in $\Re C_{tW}$ at $0$ is $\eftCtWSlopePlus$ ($W^+$) and $\eftCtWSlopeMinus$ ($W^-$), against
+$\eftCtWSlopePredEvPlus$ ($\eftCtWSlopePullEvPlus\sigma$, $\eftCtWSlopePullEvMinus\sigma$). The shift at $\Re C_{tW}=+1$
+agrees equally well ($\eftCtWShiftPullEvPlus\sigma$, $\eftCtWShiftPullEvMinus\sigma$). This is the first settled result
+of the section: the weights move the hadronic $W$ matrix along the $tbW$ coupling as the vertex formula predicts, with a
+statistical precision of $\eftCtWSlopeRelErrPlus\%$ of the slope.
+\item The parts even in the coefficient, $(\rho(+1)+\rho(-1))/2-\rho(0)$, do not agree with the event-mass prediction.
+For $\Re C_{tW}$ they are $\eftCtWReEvenPlus$ and $\eftCtWReEvenMinus$ against $\eftCtWReEvenPredEvPlus$
+($\eftCtWReEvenPullEvPlus\sigma$, $\eftCtWReEvenPullEvMinus\sigma$). For $\Im C_{tW}$ they are $\eftCtWImEvenPlus$ and
+$\eftCtWImEvenMinus$ against $\eftCtWImEvenPredEvPlus$ ($\eftCtWImEvenPullEvPlus\sigma$, $\eftCtWImEvenPullEvMinus\sigma$).
+Against the pole-mass prediction the $\Re C_{tW}$ parts agree ($\eftCtWReEvenPullPlus\sigma$, $\eftCtWReEvenPullMinus\sigma$)
+and the $\Im C_{tW}$ parts lie $\eftCtWImEvenPullPlus\sigma$ and $\eftCtWImEvenPullMinus\sigma$ away. Both even parts are
+open surprises, not agreements. Their cause is not known. The candidates are the terms that the first-order formula
+leaves out, and a fluctuation. The test is the exact massive-$b$ formula, or more events.
+\item The other vertex coefficients move $\rho_{00}$ far less: the slope is $\eftCbWSlopePlus$ for $\Re C_{bW}$ and
+$\eftCHtbSlopePlus$ for $\Re C_{\varphi tb}$ ($W^+$; the $W^-$ values are in Table~\ref{tab:eftrho}). Both couple
+to the right-handed $b$, whose interference with the Standard-Model amplitude is suppressed by $m_b/m_t$; slopes $\eftCtWOverCbWPlus$ and
+$\eftCtWOverCHtbPlus$ times smaller than that of $C_{tW}$ are consistent with this (an expectation, not compared with a calculation).
+For the production operators $\Re C_{tG}$ and $C_{tu}^{(8)}$ the expected slope is zero: integrated over the $W$
+direction, $\rho_{00}$ in the top frame is $F_0$ of the decay map whatever the top polarization. $\Re C_{tG}$ gives
+$\eftCtGSlopePlus$ and $\eftCtGSlopeMinus$ ($\eftCtGSlopePullPlus\sigma$, $\eftCtGSlopePullMinus\sigma$). $C_{tu}^{(8)}$ gives $\eftCtuSlopeMinus$ for the $W^-$ but $\eftCtuSlopePlus$
+for the $W^+$, $\eftCtuSlopePullPlus\sigma$ from zero and $\eftCtWOverCtuPlus$ times smaller than the $C_{tW}$
+slope. This is open; it is one of the many comparisons of Table~\ref{tab:eftrho}, and the test is the same slope on more
+events.
+\end{itemize}
+\begin{table}[htbp]
+\centering
+\caption{The single-$W$ $\rho_{00}$ in the top rest frame, all events of the inclusive vibegraph sample, and its
+response to the Wilson coefficients ($\Lambda=1$~TeV), against the closed-form $W$ helicity widths of
+Ref.~\cite{Aguilar-Saavedra:2010ljg} at the pole masses and averaged over the masses of the events. Generated by
+\texttt{make\_smeft.py}.}
+\label{tab:eftrho}
+\resizebox{\textwidth}{!}{\input{eft_table_rho.tex}}
+\end{table}
+
+\paragraph{A normalisation-only operator: $C_{\varphi q}^{(3)}$.} In the $gg$ events $C_{\varphi q}^{(3)}$ only
+rescales the left-handed $tbW$ coupling of both top decays, so the weight is the same constant on every event,
+$(1+c\,v^2/\Lambda^2)^4$. The fitted per-event polynomial has the coefficients
+$\eftHQCoefOne$, $\eftHQCoefTwo$, $\eftHQCoefThree$, $\eftHQCoefFour$ against $\eftHQCoefPredOne$, $\eftHQCoefPredTwo$,
+$\eftHQCoefPredThree$, $\eftHQCoefPredFour$, the same on all $\eftHQNGG$ $gg$ events to $\eftHQCoefMaxDev$. The
+operator must then leave every normalised spin matrix unchanged: the largest shift of $\rho_{00}$ is $\eftHQNullRho$,
+of any element of the joint matrix in the top frame $\eftHQNullTop$, and of any element in any frame and bin
+$\eftHQNullMax$. These shifts are not exactly zero because the $q\bar q$ events also contain electroweak
+$q\bar q\to t\bar t$, where $C_{\varphi q}^{(3)}$ enters the $Z$ coupling: there the weight at $c=+1$ ranges from
+$\eftHQQQMin$ to $\eftHQQQMax$ (an inference from the initial-state dependence; not tested separately).
+
+\subsection{Operators, effects and expected limits}
+\label{sec:bsm:limits}
+\begin{inprogress}
+The operator set is a result, not an input: the operators of the top-sector conventions that enter the chain, ranked by
+their expected $\chi^2$ at the present bounds, with the ones the literature singles out for spin observables. The figure
+of merit is the expected $\chi^2$ of each operator with the covariance of the measurement (Section~\ref{sec:meas}), per
+topology. It is estimated without the bias of the template statistics, as the product of the shifts in two independent
+halves of the sample, $\sum_i\Delta_i^A\Delta_i^B/\sigma_i^2$. The fit uses the per-event polynomial truncated at second
+order; the linear-only result is quoted next to it, and their difference is the truncation uncertainty. Work package WP6.
+\end{inprogress}
+
+\subsection{CP-odd observables}
+\label{sec:bsm:cp}
+\begin{inprogress}
+The CP-odd combinations of the single and joint matrices (sums of $\Im\rho_{+-}$, $\Im D$, $\Delta$, $\Re S$ of the two
+charges, differences of the others), their response to $\Im C_{tW}$ and $\Im C_{tG}$, and their null expectation. The
+null expectation must subtract the electroweak $q\bar q\to t\bar t$ contribution, whose polarized tops give a
+non-zero linear term (Section~\ref{sec:samples:hp}). Work package WP6.
+\end{inprogress}

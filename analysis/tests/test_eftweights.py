@@ -72,6 +72,21 @@ class PolynomialTest(unittest.TestCase):
         np.testing.assert_allclose(Fp, Fm, atol=1e-15)
         self.assertAlmostEqual(eftweights.wtbFormFactors(gR=0.01j)[3], 2 * a * 0.01 * (1 - 1 / a ** 2))
 
+    def test_wtbArrays(self):
+        # SM, massless b: F0 = mt^2 / (mt^2 + 2 mW^2), F+ = 0, width ratio 1, per event for array masses
+        mt, mW = np.array([172.5, 172.5, 160.0]), np.array([80.399, 80.399, 79.0])
+        F, rate = eftweights.wtbHelicityFractions(mt=mt, mW=mW)
+        self.assertEqual(F.shape, (3, 3))
+        np.testing.assert_allclose(F[0], mt ** 2 / (mt ** 2 + 2 * mW ** 2), rtol=1e-12)
+        np.testing.assert_allclose(F[1], 0.0, atol=1e-15)
+        np.testing.assert_allclose(rate, 1.0, rtol=1e-12)
+        # with a coupling (two identical events and a third): each column is the scalar result at its masses
+        F, rate = eftweights.wtbHelicityFractions(gR=0.0857, mt=mt, mW=mW)
+        single = [eftweights.wtbHelicityFractions(gR=0.0857, mt=t, mW=w) for t, w in zip(mt, mW)]
+        np.testing.assert_allclose(F.sum(axis=0), 1.0, rtol=1e-12)
+        np.testing.assert_allclose(F, np.stack([s[0] for s in single], axis=1), rtol=1e-12)
+        np.testing.assert_allclose(rate, [s[1] for s in single], rtol=1e-12)
+
     def test_ttbarLinear(self):
         # massless top, one chirality pair (RR or LL: cV = cA = c/2; LR: cV = -cA = c/2): the contact term rescales
         # one of the four helicity amplitudes of gluon exchange by (1 + c s / gs^2), whose share of the rate is

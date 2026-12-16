@@ -46,14 +46,9 @@ def eventWeights(d, sl):
     return names, np.array(cols, dtype=float)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('out')
-    ap.add_argument('records')
-    ap.add_argument('--max', type=int)
-    a = ap.parse_args()
-    d = np.load(a.records)
-    n = len(d['weight']) if a.max is None else min(a.max, len(d['weight']))
+def sums(d, n=None):
+    """The output arrays of the docstring (a dict) of the records d (an NpzFile or dict of arrays), first n events."""
+    n = len(d['weight']) if n is None else min(n, len(d['weight']))
     out, names = {}, None
     for lo in range(0, n, wwState.CHUNK):
         sl = slice(lo, min(lo + wwState.CHUNK, n))
@@ -75,7 +70,16 @@ def main():
                 out[key] = out.get(key, 0) + np.stack([w[:, m & (group == g)] @ x[:, m & (group == g)].T
                                                        for g in range(GROUPS)], axis=1)
         print(lo, flush=True)
-    np.savez_compressed(a.out, weights=np.array(names), frames=np.array(FRAMES), bins=np.array(BINS), **out)
+    return dict(weights=np.array(names), frames=np.array(FRAMES), bins=np.array(BINS), **out)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('out')
+    ap.add_argument('records')
+    ap.add_argument('--max', type=int)
+    a = ap.parse_args()
+    np.savez_compressed(a.out, **sums(np.load(a.records), a.max))
 
 
 if __name__ == '__main__':

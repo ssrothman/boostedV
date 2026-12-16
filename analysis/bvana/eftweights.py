@@ -70,7 +70,7 @@ def wtbHelicityFractions(**couplings):
         return np.array([A0, B0 + (1 - xW ** 2) * B1, B0 - (1 - xW ** 2) * B1])
     g = widths(**couplings)
     sm = widths(**{k: v for k, v in couplings.items() if k in ('mt', 'mW', 'mb')})
-    return g / g.sum(), g.sum() / sm.sum()
+    return g / g.sum(axis=0), g.sum(axis=0) / sm.sum(axis=0)
 
 
 def ttbarLinear(s, cos, alphas, gluons, chg=0.0, cV=0.0, cA=0.0, mt=172.5, v=246.22):
