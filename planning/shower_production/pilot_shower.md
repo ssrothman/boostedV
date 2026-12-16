@@ -1747,7 +1747,123 @@ boosted 4M rate (0.248% ± 0.006%), since they have the boosted cuts.
   - Each sample has one tar per (C, p): 805, 820 and 830, with no `.r<N>`.
   - Disk requests at 1.5 × tars + 1 GB: t1rP0 12.9 GB, t1rP1–P8 11.8 GB each, t1E1 and t1E3 19.3 GB each.
 
-<!-- RS_HERWIG -->
+### Herwig: t1rH0 and t1rH1
+
+| Sample | jobs: exit 0, 1st start | events (slices) | lost counted | files + tars on EOS; outliers | CPU-h | gen ms/ev median; CPU ms/ev | wall median (max) min | memory MB | GB files, tars |
+|---|---|---|---|---|---|---|---|---|---|
+| t1rH0 | 805 of 805: 805, 805 | 4 011 867 (4 012 281) | 414 | 805 + 805; 0 | 396.8 | 332.2; 356.0 | 29.5 (74.4) | 783 | 18.04, 6.91 |
+| t1rH1 | 805 of 805: 805, 805 | 4 011 123 (4 012 281) | 1 154 | 805 + 805; 0 | 983.9 | 848.0; 883.0 | 72.5 (126.3) | 783 | 18.64, 7.02 |
+
+| Sample | jobs; events | ids: mismatch, not in LHE, repeated; lost: unaccounted, missing | W, top sums max | soft sides > 10⁻⁴ | χ² / ndf | pilot (chunk 0); pilot vs range | lepton outside | NaN rule: off; below cut; ±inf |
+|---|---|---|---|---|---|---|---|---|
+| t1rH0 | 50; 249 211 | 0, 0, 0; 0, 0 | 1.1e-7, 1.1e-7 | 933 / 166 097 = 0.562% ± 0.018% | 51.2 / 49 | 0.515%; −0.8σ | 0.52% | 0; 13; `near__dRmin` only |
+| t1rH1 | 51; 254 149 | 0, 0, 0; 0, 1 | 1.1e-7, 0.38 (dipole recoil) | 159 895 / 167 235 = 95.6% ± 0.2% | 2.1 / 50 | 95.6%; −0.1σ | 0% | 0; 7; `near__dRmin`, `jets:dRV`, `jets:dRb` (the 3 jets of empty-truth events) |
+
+- **Completeness:**
+  - Both samples have every job at exit 0 and every (C, p) file and tar on EOS, with no size outliers.
+  - Events plus counted losses equal the slices for t1rH0. It lost 413 events passed over by Herwig and 1 at a time
+    limit: job 28_1 restarted after "no event within the time limit after LHE position 1971", and its second segment
+    wrote 3 010 events.
+  - t1rH1 is 4 events short of its slices, all identified:
+    - 3 are lost in Herwig aborts (jobs 25_4, 97_0 and 151_3, each restarted as a second segment). The aborted event
+      is not counted, as in t1H1.
+    - 1 is a trailing pass-over: in job 153_1 the missing id is 15309970, the slice's last event. `LheMatcher`
+      (`vpolshower.h`) counts an event as passed over only when a later event matches, so a dropped last event is
+      neither written nor counted in `lhePassed`.
+    - At t1rH1's pass-over rate (2.9 × 10⁻⁴ per event) 0.23 of the 805 jobs are expected to end on one, so a single
+      case is unremarkable (P(≥ 1) = 0.21).
+  - Jobs that ran twice:
+    - t1rH0 22_2: its first run, on cmswn2245, was removed.
+    - t1rH1 96_3 and 97_0: removed after 6 min on cmswn2167.
+    - t1rH1 83_2 and 84_2: removed after 3.0 h on cmswn2231, against a median of 72.5 min, which I had flagged.
+      They were resubmitted with the same seeds on lpcschedd5 (31379463 and 31379464), with cmswn2231 excluded, and
+      took 56 and 73 min.
+    - The CPU-h above counts each job's last run only. The removed runs add 7.4 CPU-h: 5.9 from the two on
+      cmswn2231, 1.4 from t1rH0 22_2 and 0.1 from the two on cmswn2167.
+- **Content** (the 50 random jobs; for t1rH1 also job 153_1, read for its missing event):
+  - **H0 soft sides:** hadronic 933 of 82 911 = 1.13% ± 0.04%, against the pilot's 1.02% ± 0.11% (z +0.9). Leptonic
+    0 of 83 186. Both meet their criteria (≤ 2%; 0).
+  - **H1 dipole fraction above 1 GeV:** leptonic 30.4% and hadronic 30.4%, against the pilot's 29.9% and 30.5%;
+    the criterion is 20–50%.
+    - The soft-side rate (95.6%) has no criterion: the dipole moves nearly every decay. It equals the pilot's.
+    - Top sums reach 0.38 by design (the recoil of the dipole shower); the W sums stay at 1.1 × 10⁻⁷.
+  - **Empty truth:** 6 t1rH1 events of the 254 149 checked (2.4 × 10⁻⁵; t1H1 had 47 in 4.0M) have no truth tops.
+    `ttRecords` drops them, as in t1H1.
+    - Their 3 jets have no tt row.
+    - They are exactly the rows with ±inf `jets:dRV` and `jets:dRb`, since there is no truth V or b.
+    - The NaN rule holds on every other row.
+  - **Lepton outside:** H0 0.52% (pilot 0.56%), H1 0% (pilot 0%).
+- **Cost against the pilot's projection:**
+  - t1rH0 396.8 CPU-h, against 378 projected (+5%).
+  - t1rH1 983.9 CPU-h, against 904 (+9%). Its generation is slower than the pilot's 719 ms per event (median 848),
+    which the pilot's 5 jobs could not pin down (their range was 695–1172).
+  - The resolved tier 1 comes to 1 943 CPU-h (Pythia 562.7, H0 396.8, H1 983.9), against the 1 860 projected
+    (+4%). With E1 and E3 (255, projected 271) the total is 2 198 CPU-h, against 2 131.
+  - Memory 783 of 2 000 MB. Disk: the jobs' values are HTCondor's DiskUsage, which is rounded up (see the merges).
+- **EOS:** t1rH0 18.04 + 6.91 GB and t1rH1 18.64 + 7.02 GB, against the projected 18.0 and 18.7 GB of files.
+- **Merges:**
+  - t1rH0 was submitted by the lead (lpcschedd6 86836494) and is inspected below.
+  - t1rH1 was ready at 01:16 (σ `SR`, 805 tars, no `.r<N>`) and submitted by the lead (lpcschedd5 31380762). It
+    peaked at 10.5 GB, as predicted (1.5 × 7.02 GB).
+- **Proposal on the uncounted losses** (Herwig aborts and trailing pass-overs; documented here, no merged file
+  changed):
+  - They are about 1 per million events (4 in t1H1, 4 in t1rH1, 0 in t1H0 and t1rH0), below every statistical
+    use.
+  - `vpolhepmc` could drain the reader after its loop and count the rest of the slice as passed over.
+  - The merge meta could record `lostCheck`'s `missing`.
+  - Either is a code change for the lead to decide.
+
+### The merges of the 13 samples
+
+All 13 merges ended with exit 0. Each was read back as the boosted ones were: `merge_inspect.py` and `merge_hp.py`
+(S `merge_hp.sh`), reading column subsets, since the whole LHE kind (3.9 GB) does not fit the login node. Disk peaks
+are the unrounded values of the termination event in `merge.log`.
+
+| Merge | events (LHE) | groups; sourceTars; superseded | σ_pb | tt: unique, ascending; Σw / σL − 1 | jet rows (jobs' sum) | join: tt rows paired; loadHP rows = jets in tt | CPU h; wall min | disk peak / request | memory MB | GB on EOS |
+|---|---|---|---|---|---|---|---|---|---|---|
+| t1rP0 | 4 012 281 (4 012 281) | 805; 805; 0 | 161.5254299999459 | yes, yes; 0e+00 | 759 189 (=) | 4 012 281 of 4 012 281; 759 189 of 759 189 | 0.45; 79 | 11.4 / 12.7 GB | 1071 | 7.74 |
+| t1rP1 | 4 012 281 (4 012 281) | 805; 805; 0 | 161.5254299999459 | yes, yes; 0e+00 | 760 284 (=) | 4 012 281 of 4 012 281; 760 284 of 760 284 | 0.50; 89 | 10.6 / 11.5 GB | 333 | 6.95 |
+| t1rP2 | 4 012 281 (4 012 281) | 805; 805; 0 | 161.5254299999459 | yes, yes; 0e+00 | 758 880 (=) | 4 012 281 of 4 012 281; 758 880 of 758 880 | 0.37; 106 | 10.6 / 11.5 GB | 334 | 6.95 |
+| t1rP3 | 4 012 281 (4 012 281) | 805; 805; 0 | 161.5254299999459 | yes, yes; 0e+00 | 760 268 (=) | 4 012 281 of 4 012 281; 760 268 of 760 268 | 0.39; 116 | 10.7 / 11.5 GB | 334 | 6.96 |
+| t1rP4 | 4 012 281 (4 012 281) | 805; 805; 0 | 161.5254299999459 | yes, yes; 0e+00 | 759 671 (=) | 4 012 281 of 4 012 281; 759 671 of 759 671 | 0.37; 110 | 10.6 / 11.5 GB | 334 | 6.95 |
+| t1rP5 | 4 012 281 (4 012 281) | 805; 805; 0 | 161.5254299999459 | yes, yes; 0e+00 | 757 705 (=) | 4 012 281 of 4 012 281; 757 705 of 757 705 | 0.45; 183 | 10.5 / 11.5 GB | 337 | 6.95 |
+| t1rP6 | 4 012 281 (4 012 281) | 805; 805; 0 | 161.5254299999459 | yes, yes; 0e+00 | 760 107 (=) | 4 012 281 of 4 012 281; 760 107 of 760 107 | 0.50; 126 | 10.7 / 11.5 GB | 334 | 6.96 |
+| t1rP7 | 4 012 281 (4 012 281) | 805; 805; 0 | 161.5254299999459 | yes, yes; 0e+00 | 762 018 (=) | 4 012 281 of 4 012 281; 762 018 of 762 018 | 0.81; 91 | 10.6 / 11.5 GB | 341 | 6.96 |
+| t1rP8 | 4 012 281 (4 012 281) | 805; 805; 0 | 161.5254299999459 | yes, yes; 0e+00 | 758 409 (=) | 4 012 281 of 4 012 281; 758 409 of 758 409 | 3.15; 283 | 10.7 / 11.5 GB | 341 | 6.95 |
+| t1rH0 | 4 011 867 (4 012 281) | 805; 805; 0 | 161.5254299999459 | yes, yes; -3e-16 | 623 311 (=) | 4 011 867 of 4 011 867; 623 311 of 623 311 | 0.36; 143 | 10.3 / 14.5 GB | 321 | 6.68 |
+| t1rH1 | 4 011 123 (4 012 281) | 805; 805; 0 | 161.5254299999459 | yes, yes; -2e-05 | 663 695 (=) | 4 011 031 of 4 011 031; 663 633 of 663 633 | 0.44; 63 | 10.5 / 14.7 GB | 326 | 6.79 |
+| t1E1 | 4 002 382 (4 002 382) | 820; 820; 0 | 9.477358788052863 | yes, yes; -3e-16 | 4 139 318 (=) | 4 002 382 of 4 002 382; 4 139 318 of 4 139 318 | 0.52; 273 | 15.2 / 18.9 GB | 1501 | 12.08 |
+| t1E3 | 4 028 965 (4 028 965) | 830; 830; 0 | 11.865463267616333 | yes, yes; 0e+00 | 4 118 922 (=) | 4 028 965 of 4 028 965; 4 118 922 of 4 118 922 | 0.40; 105 | 14.9 / 18.9 GB | 1083 | 12.05 |
+
+- **Events and tars:**
+  - Every merge has all its groups and tars (805, 820, 830), none superseded, and σ equal to the recipe's (`SR`,
+    `S1`, `S3`).
+  - The events equal step 2's counts. For the Herwig samples these are the slices less the losses: t1rH0 414 counted;
+    t1rH1 1 154 counted plus the 4 uncounted.
+  - The tt rows are unique and ascending.
+- **Join:** `records.loadHP` pairs every tt row with its hard process, by id (since `bcfbf80`), and its rows equal the
+  jets that have a tt row, in all 13 samples.
+- **Events without a tt row:** in t1rH1, 92 events (2.3 × 10⁻⁵, as the 6 of 254 149 in the step-2 check) have an empty
+  truth record, and `ttRecords` drops them.
+  - Their 62 jets have no tt row.
+  - Σw falls short of σL by the same 2.3 × 10⁻⁵.
+  - This is t1H1's case (47 events), and the proposal there holds: document; do not change the files.
+- **Cost:**
+  - 8.7 CPU-h for the 13 merges, with wall times of 63–283 min.
+  - t1rP8 took 283 min and 3.15 CPU-h on cmswn2245. Its process waited on the node's disk (state D; the LHE kind
+    alone took 1 h 49 min). t1E1 took 273 min on cmswn2270.
+  - Memory 321–1 501 MB of 2 000.
+- **Disk:**
+  - The resolved merges peak at 10.3–11.4 GB, about 1.48 × the tars, which is 92–93% of their 1.5 × + 1 GB requests.
+    E1 and E3 peak at 15.2 and 14.9 GB (1.25 ×).
+  - `condor_history`'s `DiskUsage` rounds these up in 2.5-GB steps (10.6 → 12.5 GB). That rounding, not an
+    overrun, is the "1.74 ×" of commit `2556154`.
+  - The 2 × default now in `submit_shower.py` (t1rH0 and t1rH1 ran with it: 10.3 of 14.5 and 10.5 of 14.7 GB) is
+    conservative. Its comment now says 1.48 ×.
+- **EOS:**
+  - 101.0 GB of merged records: resolved 76.8 GB (projected about 78), E1 and E3 24.1 GB (projected about 25).
+  - The step-2 tars stay on EOS; their deletion is the user's decision.
+- **Tier 1 is complete and merged:** the 14 boosted samples and the 13 resolved, E1 and E3 ones.
 
 ## Batch use and files
 

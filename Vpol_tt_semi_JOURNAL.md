@@ -1523,3 +1523,10 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   angles in one frame (H0 top, H1 lab), so a level-(ii) truth carries the generator's recoil map: Herwig enters
   systematics only through estimator shifts against the hard-process ρ. Step 2: 12M per sample gives σ(ρ₀₀)
   0.0021–0.0022 for the candidate sets.
+- **2026-12-16, tier 1 complete and merged** (`planning/shower_production/pilot_shower.md`, "Herwig: t1rH0 and
+  t1rH1", "The merges of the 13 samples"). All 27 tier-1 samples (14 boosted, t1rP0–P8, t1rH0, t1rH1, t1E1, t1E3)
+  are merged in `vpolrecords` and read back: events = step 2, σ as recorded, every tt row paired by id. Resolved and
+  E samples 2 198 CPU-h against 2 131 projected; merged records 101 GB (boosted 157.5 GB). Uncounted losses (Herwig
+  aborts, one trailing pass-over; about 1 per million events) and the empty-truth events of H1 (Σw short by
+  2 × 10⁻⁵) are documented, not corrected (lead's decision: below every statistical error). The step-2 tars stay on
+  EOS until the user decides. Slow or faulty LPC nodes are excluded by default (`submit_shower.BAD_NODES`).
