@@ -62,7 +62,7 @@ def deltaR(e1, p1, e2, p2):
 def eventTruth(sample):
     """Per tt event (vpolio event index, sorted): hard-process angles and kinematics of the hadronic W."""
     lhe, tt = npz(sample, 'lhe'), npz(sample, 'tt')
-    iL, iT = lheTruth.match(lhe, tt)
+    iL, iT = lheTruth.join(lhe, tt)
     W, f = lheTruth.p4(lhe, 'Wh')[:, iL], lheTruth.p4(lhe, 'Wh_f')[:, iL]
     th, ph = spin.helicityAnglesP4(W, f)
     pt = np.hypot(W[1], W[2])

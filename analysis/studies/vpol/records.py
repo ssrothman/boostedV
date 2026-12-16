@@ -265,11 +265,11 @@ def leptonicSide(d, prefix='tt_'):
     return lep, nu, p4(d, prefix + 'tl_d1'), nuIsF
 
 
-# joined columns that the loaders read themselves (genSelection with leptonicSide, loadHP with lheTruth.match,
+# joined columns that the loaders read themselves (genSelection with leptonicSide, loadHP with lheTruth.join,
 # withVariantsOne): always read under setColumns
 LOADER_COLUMNS = ('jet_pt', 'jet_eta', 'jet_phi', 'jet_sdMass', 'dRb', 'tt_Wl_d1*', 'tt_Wl_d2*', 'tt_tl_d1*',
-                  'tt_th_d1*', 'thetaStar', 'phiStar', 'cosTheta', 'tt_Wh_mass', 'tt_Wl_mass', 'V_pt', 'V_eta', 'V_phi',
-                  'weight', 'tt_weight')
+                  'tt_th_d1*', 'thetaStar', 'phiStar', 'cosTheta', 'tt_Wh_mass', 'tt_Wl_mass', 'tt_lheId', 'V_pt',
+                  'V_eta', 'V_phi', 'weight', 'tt_weight')
 
 
 def genSelection(d, choice='leading', window=True):
@@ -307,8 +307,8 @@ def loadHP(sample, variants=True, selection=('leading', True)):
     """Candidate jets (genSelection with `selection` = (choice, window); None: all jets) joined with the hard-process
     truth: thetaStar, phiStar, cosTheta of the hadronic W and hp_Wl_theta, hp_Wl_phi of the leptonic W are the
     laboratory helicity angles of the LHE W and fermion (lheTruth; the shower-level values are kept with suffix
-    _shower); hp_Wh_pt, hp_Wh_eta the LHE W kinematics; me_T, me_L the ME weights when <sample>_me.npz exists. Events
-    whose LHE record cannot be matched (W masses at rounding edges, independent of the decay angles) are dropped."""
+    _shower); hp_Wh_pt, hp_Wh_eta the LHE W kinematics; me_T, me_L the ME weights when <sample>_me.npz exists. Every
+    shower event is paired with its LHE event (lheTruth.join), or ValueError."""
     d = loadAllJets(sample, variants)
     if selection is not None:
         k = genSelection(d, *selection)
@@ -322,7 +322,7 @@ def loadHP(sample, variants=True, selection=('leading', True)):
             raise ValueError(sample + ': ME weights not aligned with the LHE truth')
         lhe['me_T'], lhe['me_L'] = m['T'] / m['all'], m['L'] / m['all']
     tt = loadTT(sample)
-    iL, iT = lheTruth.match(lhe, tt)
+    iL, iT = lheTruth.join(lhe, tt)
     rowOf = np.full(len(tt['event']), -1)
     rowOf[iT] = iL
     pos = np.searchsorted(tt['event'], d['event'])

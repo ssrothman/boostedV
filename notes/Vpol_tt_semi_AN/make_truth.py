@@ -74,13 +74,13 @@ def hardProcess(samples):
 
 
 def matchingCheck(samples):
-    """The LHE events the shower records cannot be matched to (lheTruth.match) against all: rho_00 of the hadronic W
-    with 200 <= pT < 450 GeV, |eta| < 2.4, both charges, from the hard-process angles."""
+    """The LHE events that the legacy mass join (lheTruth.matchByMass) cannot pair with a shower record against all:
+    rho_00 of the hadronic W with 200 <= pT < 450 GeV, |eta| < 2.4, both charges, from the hard-process angles."""
     import lheTruth as L
     th, ph, ok, win = [], [], [], []
     for smp in samples:
         lhe, tt = tc.loadLHE(smp), tc.loadTT(smp)
-        iL, _ = L.match(lhe, tt)
+        iL, _ = L.matchByMass(lhe, tt)
         W, f = L.p4(lhe, 'Wh'), L.p4(lhe, 'Wh_f')
         a, b = spin.helicityAnglesP4(W, f)
         pt = np.hypot(W[1], W[2])

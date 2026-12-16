@@ -180,7 +180,7 @@ def compute():
                             for a, b in zip(PT_BINS[:-1], PT_BINS[1:])]
     # ---------------------------------------------------------------------------------------------------------- 2
     tt = vc.load(CHAIN, 'tt')
-    iL, iT = L.match(d, tt)
+    iL, iT = L.join(d, tt)
     R['nMatched'], R['nLHE'] = len(iL), len(d['weight'])
     obs = {}
     thTop, _ = frameAngles(d, 'top')

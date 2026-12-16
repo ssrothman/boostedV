@@ -4,7 +4,7 @@ hadronic W depends on which decay quark goes forward, and the fit then couples r
 (1) Efficiency asymmetry: the W jets of make_estimators.selection (generator-level selection with the mass window,
     200 <= pT_W < 450 GeV, |eta_W| < 2.4) over all hadronic W of the LHE events in the same range, for the fermion
     forward (cos theta > 0) and backward, in bins of |cos theta|, per W charge and decay flavour (ud, cs; from the tt
-    records matched to the LHE events, lheTruth.match).
+    records paired with the LHE events, lheTruth.join).
 (2) Coupling: the seven energy-flow and five charge-flow (kappa 0.5) observables, all eight parameters free: the
     correlation of rho_00 with Delta (Fisher information without debiasing), the precision of rho_00 with Delta free and
     fixed, and drho_00/dDelta = V(rho_00, Delta) / V(Delta, Delta): the shift of the fitted rho_00 per unit change of
@@ -58,7 +58,7 @@ def counts(samples, partons=None):
         inRange = (pt >= rec.PT_RANGE[0]) & (pt < rec.PT_RANGE[1]) & (np.abs(np.arcsinh(W[3] / pt)) < 2.4)
         c = np.cos(spin.helicityAnglesP4(W, f)[0])
         tt = tc.loadTT(smp)
-        iL, iT = lheTruth.match(lhe, tt)
+        iL, iT = lheTruth.join(lhe, tt)
         up = np.zeros(len(c), int)           # the up-type quark of the decay (u or c); 0 if unmatched
         d1, d2 = np.abs(tt['Wh_d1Id'][iT]).astype(int), np.abs(tt['Wh_d2Id'][iT]).astype(int)
         up[iL] = np.where(np.isin(d1, (2, 4)), d1, d2)

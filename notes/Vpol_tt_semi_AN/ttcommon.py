@@ -80,10 +80,10 @@ def productionJointHP(sample, sgn):
 
 def hpByEvent(sample, events):
     """Hard-process lab helicity angles (theta, phi) of the hadronic W for the record events `events` (vpolio event
-    index), via lheTruth.match; nan where the event is not matched."""
+    index), via lheTruth.join; nan where the event has no shower record."""
     lhe = loadLHE(sample)
     tt = loadTT(sample)
-    iL, iT = lheTruth.match(lhe, tt)
+    iL, iT = lheTruth.join(lhe, tt)
     th, ph = spin.helicityAnglesP4(lheTruth.p4(lhe, 'Wh')[:, iL], lheTruth.p4(lhe, 'Wh_f')[:, iL])
     ev = tt['event'][iT]
     order = np.argsort(ev)

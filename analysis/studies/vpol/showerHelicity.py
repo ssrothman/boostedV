@@ -2,8 +2,8 @@
 
 cos theta = the charged lepton in the W rest frame against the W direction in the top rest frame (spin.helicityAnglesP4,
 the top frame of singleW.py). Level (i): the LHE top, W and lepton (lheTruth); level (ii): the last copies of the top
-and the W and the lepton from the W decay before QED radiation (vpolio.ttRecords of the showered sample), matched with
-lheTruth.match. Estimators: rho_00 = F0 = 2 - 5<c^2>, F+ (wrong helicity: rho_++ of the W+, rho_-- of the W-) =
+and the W and the lepton from the W decay before QED radiation (vpolio.ttRecords of the showered sample), paired with
+lheTruth.join. Estimators: rho_00 = F0 = 2 - 5<c^2>, F+ (wrong helicity: rho_++ of the W+, rho_-- of the W-) =
 (1 - F0 + 2<c>)/2, and 2<cos> = F- - F+ = -2<c> (dominant helicity positive, as singleW.py); LO = ttspin.wHelicityFractions
 at each event's LHE masses (b = top - W).
 
@@ -48,7 +48,7 @@ def cosTheta(top, W, lep):
 
 
 def eventColumns(tt, lhe):
-    iL, iT = lheTruth.match(lhe, tt)
+    iL, iT = lheTruth.join(lhe, tt)
     g = lambda k: tt[k][iT].astype(np.float64)
     P = lambda pre: spin.p4(g(pre + 'Pt'), g(pre + 'Eta'), g(pre + 'Phi'), g(pre + 'Mass'))
     top2, W2 = spin.p4(g('tl_pt'), g('tl_eta'), g('tl_phi'), g('tl_mass')), \
@@ -165,8 +165,9 @@ def main():
         lhe = dict(np.load(a.args[2]))
     else:
         import records
-        tt = records.readNpz(a.args[1] + '_tt.npz', TT_COLS)
         lhe = records.loadLHE(a.args[2] if len(a.args) > 2 else a.args[1])
+        # production records carry the LHE id on both sides
+        tt = records.readNpz(a.args[1] + '_tt.npz', TT_COLS + (['lheId'] if 'lheChunk' in lhe else []))
     cols = eventColumns(tt, lhe)
     print('%s: %d of %d shower events matched to %d LHE events' % (a.args[1], len(cols['c1']), len(tt['event']),
                                                                     len(lhe['weight'])), file=sys.stderr)

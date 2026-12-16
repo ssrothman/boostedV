@@ -4,7 +4,8 @@ nominal one-point estimators with its error from records.shiftWithError (Poisson
 and (ii) the paired mean difference of the one-point P2 estimator with the naive error std(d)/sqrt(n) over events
 with a jet in both samples (the metric of answers_herwig.md, nullcheck.py); then the rms of the pulls. First, the
 pairing check of plan 4.5: records.checkPairing on the LHE ids stored in each sample's shower files (tt 'lheId'),
-with the hard-process decay angles of each sample's own records.
+with the hard-process decay angles that each sample's own LHE record gives (records.loadHP joins by these ids, so the
+check tests that the two LHE records agree event by event).
 
 Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol).
 Inputs: the merged records <nominal>_* and <reseed>_* in VPOL_RECORDS (submit_shower.py --merge).
@@ -26,10 +27,9 @@ from lheChain import eventId
 
 
 def storedIds(d, sample):
-    """The LHE id stored in the shower file of each row of d, and the id of the LHE record the row was matched to."""
-    tt, lhe = rec.loadTT(sample), rec.loadLHE(sample)
-    pos = np.searchsorted(tt['event'], d['event'])
-    return tt['lheId'][pos], eventId(lhe['lheChunk'][d['lheRow']], lhe['lheEvent'][d['lheRow']])
+    """The LHE id stored in the shower file of each row of d."""
+    tt = rec.loadTT(sample)
+    return tt['lheId'][np.searchsorted(tt['event'], d['event'])]
 
 
 def pairedPull(x, ix, y, iy, wx=None):
@@ -62,8 +62,8 @@ def main():
     dv, _ = pb.loadSet(a.reseed)
     out = {'pairing': {}}
     for s, x in ((a.nominal, d), (a.reseed, dv)):
-        stored, matched = storedIds(x, s)
-        out['pairing'][s] = {'rows': len(stored), 'storedVsMatched': int((stored != matched).sum())}
+        stored = storedIds(x, s)
+        out['pairing'][s] = {'rows': len(stored)}
         x['lheIdStored'] = stored
     rec.checkPairing(np.concatenate([d['lheIdStored'], dv['lheIdStored']]),
                      np.concatenate([d['thetaStar'], dv['thetaStar']]), np.concatenate([d['phiStar'], dv['phiStar']]))

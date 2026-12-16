@@ -3,7 +3,7 @@ products) decay angles of the same events. The shower moves the W (it absorbs th
 its top), and the decay products move with it, so the helicity angles change.
 
 Environment: mambaforge dev (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this directory>).
-Inputs: records.RECORDS/<sample>_{lhe,tt}.npz for the samples of SAMPLES (events paired by lheTruth.match).
+Inputs: records.RECORDS/<sample>_{lhe,tt}.npz for the samples of SAMPLES (events paired by lheTruth.join).
 Per sample: the fraction of events paired, the median and 99% quantile of |Delta cos theta| (lab helicity frame), and
 the shift of rho_00 (lab frame, both charges) from the hard-process to the shower-level angles, with its statistical
 uncertainty from the paired differences.
@@ -24,7 +24,7 @@ def main():
     for s, key in SAMPLES.items():
         lhe = rec.loadLHE(s)
         tt = rec.loadTT(s)
-        iL, iT = L.match(lhe, tt)
+        iL, iT = L.join(lhe, tt)
         th, _ = spin.helicityAnglesP4(L.p4(lhe, 'Wh')[:, iL], L.p4(lhe, 'Wh_f')[:, iL])
         cL, cS = np.cos(th), tt['Wh_cosTheta'][iT]
         d = 5 * (cL ** 2 - cS ** 2)                   # rho_00 = 2 - 5 <cos^2>, per-event difference shower - LHE

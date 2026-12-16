@@ -109,10 +109,101 @@ def p4(d, name):
     return np.stack([d['%s_%s' % (name, c)] for c in ('E', 'px', 'py', 'pz')])
 
 
-def match(lhe, tt, tol=2e-3):
-    """Indices (iLhe, iTT) pairing LHE events with vpolio.ttRecords rows of the same events: the hadronic- and
-    leptonic-W masses, which shower recoil (a Lorentz transformation of the boson) leaves unchanged, agree within `tol`
-    GeV (the records store float32). Pairs that are not unique are dropped."""
+MASS_TOL = 1e-4   # GeV: an LHE W mass against its float32 copy in the shower records
+
+
+def wMasses(lhe):
+    """(hadronic-W, leptonic-W) masses of the LHE rows."""
+    m = lambda P: np.sqrt(np.maximum(P[0] ** 2 - (P[1:] ** 2).sum(axis=0), 0))  # noqa: E731
+    return m(p4(lhe, 'Wh')), m(p4(lhe, 'Wl'))
+
+
+def eventIds(lhe):
+    """LHE id (lheChain.eventId of the #lheid chunk and index) of each row of a record of read()."""
+    from lheChain import eventId
+    if 'lheChunk' not in lhe or 'lheEvent' not in lhe:
+        raise ValueError('LHE record without #lheid columns (lheChunk, lheEvent)')
+    return eventId(lhe['lheChunk'], lhe['lheEvent'])
+
+
+def massCheck(lhe, tt, iL, iT, tol=MASS_TOL):
+    """Raises ValueError unless every pair (iL, iT) has both W masses equal within tol GeV: shower recoil is a Lorentz
+    transformation of each W, so a pair of different events fails."""
+    mh, ml = wMasses(lhe)
+    bad = (np.abs(mh[iL] - tt['Wh_mass'][iT]) > tol) | (np.abs(ml[iL] - tt['Wl_mass'][iT]) > tol)
+    if bad.any():
+        raise ValueError('%d of %d pairs with W masses that differ by more than %g GeV' % (bad.sum(), len(bad), tol))
+
+
+def match(lhe, tt, tol=MASS_TOL):
+    """Indices (iLhe, iTT) pairing every vpolio.ttRecords row with the LHE row of the same id (tt 'lheId' against
+    eventIds(lhe)), iTT = 0..n-1; LHE rows without a shower row (passed over by Herwig, failed, not tt l+jets after the
+    shower) are left out. ValueError: ids missing on either side, a repeated id, a shower id absent from the LHE record
+    (records of another chunk or sample), or a pair failing massCheck(tol)."""
+    if 'lheId' not in tt:
+        raise ValueError('shower records without lheId: use matchOrdered for records without LHE ids')
+    lid, sid = eventIds(lhe), np.asarray(tt['lheId'], dtype=np.int64)
+    for ids, side in ((lid, 'LHE'), (sid, 'shower')):
+        if len(np.unique(ids)) != len(ids):
+            raise ValueError('repeated ids in the %s records' % side)
+    order = np.argsort(lid)
+    pos = np.minimum(np.searchsorted(lid[order], sid), len(lid) - 1)
+    missing = lid[order][pos] != sid
+    if missing.any():
+        raise ValueError('%d of %d shower ids not in the LHE record' % (missing.sum(), len(sid)))
+    iL, iT = order[pos], np.arange(len(sid))
+    massCheck(lhe, tt, iL, iT, tol)
+    return iL, iT
+
+
+def matchOrdered(lhe, tt, tol=MASS_TOL, window=1000, block=4096, maxJumps=1000):
+    """match for records without LHE ids whose shower wrote the LHE events in their order, each at most once, in
+    groups that may be concatenated in another order than the LHE chunks (the template productions): each tt row, in
+    'event' order, is paired with the first unused LHE row (in 'lheIndex' order) within `window` rows after the
+    previous pair whose two W masses agree within tol GeV, else with the only unused LHE row anywhere that agrees (the
+    start of another group); the LHE rows passed over have no shower row. ValueError if 'event' or 'lheIndex' is not
+    ascending, a row has no such partner or several, or more than maxJumps rows need the search anywhere (the order
+    is not kept)."""
+    if np.any(np.diff(tt['event']) <= 0) or np.any(np.diff(lhe['lheIndex']) <= 0):
+        raise ValueError('tt events or LHE indices not ascending')
+    mh, ml = wMasses(lhe)
+    th, tl = np.asarray(tt['Wh_mass'], float), np.asarray(tt['Wl_mass'], float)
+    agree = lambda a, b: (np.abs(mh[a] - th[b]) <= tol) & (np.abs(ml[a] - tl[b]) <= tol)  # noqa: E731
+    nT, nL = len(th), len(mh)
+    iL, used = np.empty(nT, np.int64), np.zeros(nL, bool)
+    i, off, jumps = 0, 0, 0                         # tt row i is tried against LHE row i + off
+    while i < nT:
+        r = np.arange(i, min(nT, i + block, max(i, nL - off)))
+        ok = agree(r + off, r) & ~used[r + off]
+        n = len(r) if ok.all() else int(np.argmin(ok))
+        iL[i:i + n] = r[:n] + off
+        used[r[:n] + off] = True
+        i += n
+        if i == nT or (len(r) and n == len(r)):
+            continue
+        c = np.arange(i + off + 1, min(nL, i + off + 1 + window))
+        hit = c[agree(c, i) & ~used[c]]
+        if not len(hit):
+            jumps += 1
+            if jumps > maxJumps:
+                raise ValueError('more than %d shower rows out of LHE order' % maxJumps)
+            hit = np.flatnonzero(agree(np.arange(nL), i) & ~used)
+            if len(hit) != 1:
+                raise ValueError('shower row %d (event %d): %d unused LHE rows with its W masses' %
+                                 (i, tt['event'][i], len(hit)))
+        off = hit[0] - i
+    return iL, np.arange(nT)
+
+
+def join(lhe, tt):
+    """The exact pairing of these records: match when either side carries LHE ids, else matchOrdered."""
+    return match(lhe, tt) if 'lheId' in tt or 'lheChunk' in lhe else matchOrdered(lhe, tt)
+
+
+def matchByMass(lhe, tt, tol=2e-3):
+    """Legacy pairing of records whose events are neither identified nor in LHE order: the two W masses in cells of
+    tol GeV, cells shared by several events dropped, which loses a share growing with the sample (28% of 4M events,
+    most near the W peak). Use join where it applies."""
     def mass(P):
         return np.sqrt(np.maximum(P[0] ** 2 - (P[1:] ** 2).sum(axis=0), 0))
     key = lambda a, b: np.round(a / tol).astype(np.int64) * 10 ** 9 + np.round(b / tol).astype(np.int64)

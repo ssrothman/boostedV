@@ -140,7 +140,8 @@ class Store:
 
 class LoadHP(unittest.TestCase):
     """Events 0..N-1 with injected LHE helicity angles; the LHE rows are a permutation of the events plus LHE events
-    never showered; event MISSING_TT has no shower truth, event MISSING_LHE no LHE row; two jet rows per event."""
+    never showered; event MISSING_TT has no shower truth, event MISSING_LHE neither an LHE row nor shower truth (with
+    shower truth it is an error: test_shower_event_without_lhe); two jet rows per event; LHE ids of chunk 3."""
     N, MISSING_TT, MISSING_LHE = 60, 7, 11
 
     def setUp(self):
@@ -156,13 +157,15 @@ class LoadHP(unittest.TestCase):
         # LHE rows: the events except MISSING_LHE in the order perm, then 5 unshowered events
         perm = rng.permutation(np.setdiff1d(np.arange(N), [self.MISSING_LHE]))
         extra = wMomenta(np.full(5, 300.0), np.zeros(5), np.zeros(5), 85.0 + 0.01 * np.arange(5))
-        lhe = {'weight': np.ones(len(perm) + 5), 'lheIndex': np.arange(len(perm) + 5)}
+        lhe = {'weight': np.ones(len(perm) + 5), 'lheIndex': np.arange(len(perm) + 5),
+               'lheChunk': np.full(len(perm) + 5, 3), 'lheEvent': np.arange(len(perm) + 5)}
         for name, P in (('Wh', self.Wh), ('Wl', Wl), ('Wh_f', fh), ('Wl_f', fl)):
             setP4(lhe, name, np.concatenate([P[:, perm], extra if name[:2] in ('Wh', 'Wl') else extra / 2], axis=1))
         self.lheRowOf = np.full(N, -1)
         self.lheRowOf[perm] = np.arange(len(perm))
-        ev = np.setdiff1d(np.arange(N), [self.MISSING_TT])
-        tt = {'event': ev, 'Wh_mass': mh[ev].astype(np.float32), 'Wl_mass': ml[ev].astype(np.float32)}
+        ev = np.setdiff1d(np.arange(N), [self.MISSING_TT, self.MISSING_LHE])
+        tt = {'event': ev, 'Wh_mass': mh[ev].astype(np.float32), 'Wl_mass': ml[ev].astype(np.float32),
+              'lheId': 300000 + self.lheRowOf[ev]}
         jev = np.repeat(np.arange(N), 2)
         jets = {'event': jev, 'jetIdx': np.tile([0, 1], N), 'thetaStar': 10.0 + jev, 'phiStar': 20.0 + jev,
                 'cosTheta': 30.0 + jev}
@@ -172,6 +175,16 @@ class LoadHP(unittest.TestCase):
         self.files = {'S_jets.npz': jets, 'S_tt.npz': tt, 'S_lhe.npz': lhe, 'S_me.npz': me}
 
     def test_rows_get_their_own_event(self):
+        self.checkOwnEvents()
+
+    def test_rows_get_their_own_event_without_ids(self):
+        # template records: no ids on either side, the LHE rows a permutation of the shower order (matchOrdered)
+        del self.files['S_tt.npz']['lheId']
+        for k in ('lheChunk', 'lheEvent'):
+            del self.files['S_lhe.npz'][k]
+        self.checkOwnEvents()
+
+    def checkOwnEvents(self):
         with Store(self.files):
             d = records.loadHP('S', variants=False, selection=None)
         ev = d['event']
@@ -194,6 +207,14 @@ class LoadHP(unittest.TestCase):
         me = self.files['S_me.npz']
         me['Wh_mass'] = me['Wh_mass'][::-1]
         with Store(self.files), self.assertRaises(ValueError):
+            records.loadHP('S', variants=False, selection=None)
+
+    def test_shower_event_without_lhe(self):
+        tt = self.files['S_tt.npz']
+        i = np.searchsorted(tt['event'], self.MISSING_LHE)
+        self.files['S_tt.npz'] = {k: np.insert(v, i, {'event': self.MISSING_LHE, 'lheId': 399999}.get(k, 80.0))
+                                  for k, v in tt.items()}
+        with Store(self.files), self.assertRaisesRegex(ValueError, 'not in the LHE record'):
             records.loadHP('S', variants=False, selection=None)
 
 

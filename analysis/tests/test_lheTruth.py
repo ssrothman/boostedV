@@ -1,6 +1,6 @@
-"""Known-answer tests of analysis/studies/vpol/lheTruth.py: parseEvent on a hand-written LHE event and match on
-synthetic LHE and shower records with a known permutation (python -m unittest tests.test_lheTruth from analysis/,
-dev env)."""
+"""Known-answer tests of analysis/studies/vpol/lheTruth.py: parseEvent on a hand-written LHE event; match (by LHE
+id), matchOrdered and matchByMass on synthetic LHE and shower records with a known pairing, and their planted defects
+(python -m unittest tests.test_lheTruth from analysis/, dev env)."""
 import os
 import sys
 import unittest
@@ -95,7 +95,7 @@ def lheRecord(mh, ml, rng):
     return d
 
 
-class Match(unittest.TestCase):
+class MatchByMass(unittest.TestCase):
     def test_permutation_and_shared_cells(self):
         rng = np.random.default_rng(11)
         n = 400
@@ -107,7 +107,7 @@ class Match(unittest.TestCase):
         lhe = lheRecord(mh, ml, rng)
         perm = rng.permutation(n)                                  # shower record row i is LHE event perm[i]
         tt = {'Wh_mass': mh[perm].astype(np.float32), 'Wl_mass': ml[perm].astype(np.float32)}
-        iL, iT = lheTruth.match(lhe, tt)
+        iL, iT = lheTruth.matchByMass(lhe, tt)
         np.testing.assert_array_equal(perm[iT], iL)
         np.testing.assert_array_equal(np.sort(iL), np.arange(2, n))
 
@@ -119,7 +119,7 @@ class Match(unittest.TestCase):
         lhe = lheRecord(np.array([80.0019, 80.0119]), np.array([79.3, 79.3]), rng)
         for mass, expect in ((80.0021, []), (80.0019, [0])):
             tt = {'Wh_mass': np.array([mass], np.float32), 'Wl_mass': np.array([79.3], np.float32)}
-            iL, iT = lheTruth.match(lhe, tt)
+            iL, iT = lheTruth.matchByMass(lhe, tt)
             np.testing.assert_array_equal(iL, expect)
             np.testing.assert_array_equal(iT, [0] * len(expect))
 
@@ -129,14 +129,149 @@ class Match(unittest.TestCase):
         lhe = lheRecord(np.array([80.1, 80.2, 80.3]), np.array([79.1, 79.2, 79.3]), rng)
         tt = {'Wh_mass': np.array([80.3, 80.2, 80.2004, 80.1], np.float32),
               'Wl_mass': np.array([79.3, 79.2, 79.2003, 79.1], np.float32)}
-        iL, iT = lheTruth.match(lhe, tt)
+        iL, iT = lheTruth.matchByMass(lhe, tt)
         self.assertEqual(sorted(zip(iL.tolist(), iT.tolist())), [(0, 3), (2, 0)])
         # and the mirror case: two LHE events in one cell, the shower record of one of them
         lhe = lheRecord(np.array([80.1, 80.2, 80.2004, 80.3]), np.array([79.1, 79.2, 79.2003, 79.3]), rng)
         tt = {'Wh_mass': np.array([80.3, 80.2004, 80.1], np.float32),
               'Wl_mass': np.array([79.3, 79.2003, 79.1], np.float32)}
-        iL, iT = lheTruth.match(lhe, tt)
+        iL, iT = lheTruth.matchByMass(lhe, tt)
         self.assertEqual(sorted(zip(iL.tolist(), iT.tolist())), [(0, 2), (3, 0)])
+
+
+def production(rng, chunks=(0, 1, 2), n=300, masses=None):
+    """LHE record of a production (n events per chunk, #lheid chunk and index) whose W masses are drawn from `masses`
+    (pairs (m_Wh, m_Wl); default: continuous)."""
+    c = np.repeat(chunks, n)
+    if masses is None:
+        mh, ml = rng.uniform(78, 83, len(c)), rng.uniform(78, 83, len(c))
+    else:
+        mh, ml = np.array(masses)[rng.integers(0, len(masses), len(c))].T
+    lhe = lheRecord(mh, ml, rng)
+    lhe.update(lheChunk=c, lheEvent=np.tile(np.arange(n), len(chunks)), lheIndex=np.arange(len(c)))
+    return lhe, mh, ml
+
+
+def showered(rng, lhe, mh, ml, keep, order):
+    """Shower records of the LHE rows `keep`, written in the order `order` of those rows, with the LHE id."""
+    rows = keep[order]
+    return {'event': np.arange(len(rows)), 'lheId': 100000 * lhe['lheChunk'][rows] + lhe['lheEvent'][rows],
+            'Wh_mass': mh[rows].astype(np.float32), 'Wl_mass': ml[rows].astype(np.float32)}, rows
+
+
+class MatchById(unittest.TestCase):
+    """Production records: the shower rows a permutation of 90% of the LHE events (Herwig-style passed-over events),
+    with W masses repeated across many events (four values), which the mass join cannot tell apart."""
+
+    def setUp(self):
+        rng = np.random.default_rng(31)
+        self.lhe, mh, ml = production(rng, masses=[(80.40, 80.30), (80.41, 80.38), (79.9, 80.4), (80.4, 80.4)])
+        keep = np.sort(rng.choice(len(mh), int(0.9 * len(mh)), replace=False))
+        self.tt, self.rows = showered(rng, self.lhe, mh, ml, keep, rng.permutation(len(keep)))
+
+    def test_every_shower_row_paired(self):
+        iL, iT = lheTruth.match(self.lhe, self.tt)
+        np.testing.assert_array_equal(iT, np.arange(len(self.rows)))
+        np.testing.assert_array_equal(iL, self.rows)
+        np.testing.assert_array_equal(lheTruth.join(self.lhe, self.tt)[0], self.rows)
+        self.assertEqual(len(lheTruth.matchByMass(self.lhe, self.tt)[0]), 0)   # every mass cell is shared
+
+    def test_ids_shifted_by_one(self):
+        tt = dict(self.tt, lheId=self.tt['lheId'] + 1)
+        tt = {k: v[tt['lheId'] % 100000 < 300] for k, v in tt.items()}           # all shifted ids exist
+        with self.assertRaisesRegex(ValueError, 'W masses'):
+            lheTruth.match(self.lhe, tt)
+
+    def test_records_of_another_chunk(self):
+        tt = dict(self.tt, lheId=self.tt['lheId'] + 100000 * 7)           # chunks 7-9 instead of 0-2
+        with self.assertRaisesRegex(ValueError, 'not in the LHE record'):
+            lheTruth.match(self.lhe, tt)
+
+    def test_repeated_and_missing_ids(self):
+        tt = {k: np.concatenate([v, v[:1]]) for k, v in self.tt.items()}
+        with self.assertRaisesRegex(ValueError, 'repeated'):
+            lheTruth.match(self.lhe, tt)
+        with self.assertRaisesRegex(ValueError, 'without lheId'):
+            lheTruth.match(self.lhe, {k: v for k, v in self.tt.items() if k != 'lheId'})
+        with self.assertRaisesRegex(ValueError, '#lheid'):
+            lheTruth.match({k: v for k, v in self.lhe.items() if k != 'lheChunk'}, self.tt)
+        with self.assertRaisesRegex(ValueError, '#lheid'):       # one side with ids is not a template: no fallback
+            lheTruth.join({k: v for k, v in self.lhe.items() if k != 'lheChunk'}, self.tt)
+        with self.assertRaisesRegex(ValueError, 'without lheId'):
+            lheTruth.join(self.lhe, {k: v for k, v in self.tt.items() if k != 'lheId'})
+
+    def test_chunk_merged_twice(self):
+        lhe = {k: np.concatenate([v, v]) for k, v in self.lhe.items()}
+        with self.assertRaisesRegex(ValueError, 'repeated ids in the LHE'):
+            lheTruth.match(lhe, self.tt)
+
+
+class MatchOrdered(unittest.TestCase):
+    """Template records without ids: the shower rows are the LHE events in their order, 12% passed over (single
+    events and runs of up to 20), across several blocks of the vectorised walk; the shower's four groups of 500 LHE
+    events are written in the order 2, 0, 3, 1."""
+
+    def setUp(self):
+        rng = np.random.default_rng(32)
+        self.lhe, self.mh, self.ml = production(rng, chunks=(0,), n=2000)
+        drop = np.zeros(len(self.mh), bool)
+        drop[rng.choice(len(self.mh), 150, replace=False)] = True
+        drop[500:520] = drop[0] = drop[-1] = True
+        group = np.arange(len(self.mh)) // 500
+        self.keep = np.concatenate([np.flatnonzero(~drop & (group == g)) for g in (2, 0, 3, 1)])
+        self.tt, _ = showered(rng, self.lhe, self.mh, self.ml, self.keep, np.arange(len(self.keep)))
+        del self.tt['lheId']
+        for k in ('lheChunk', 'lheEvent'):
+            del self.lhe[k]
+
+    def test_every_shower_row_paired(self):
+        for block in (64, 4096):
+            iL, iT = lheTruth.matchOrdered(self.lhe, self.tt, block=block)
+            np.testing.assert_array_equal(iL, self.keep)
+            np.testing.assert_array_equal(iT, np.arange(len(self.keep)))
+        np.testing.assert_array_equal(lheTruth.join(self.lhe, self.tt)[0], self.keep)
+        # two shower rows written in swapped order are still their own events
+        tt = {k: v.copy() for k, v in self.tt.items()}
+        for k in ('Wh_mass', 'Wl_mass'):
+            tt[k][[100, 101]] = tt[k][[101, 100]]
+        np.testing.assert_array_equal(lheTruth.matchOrdered(self.lhe, tt)[0], self.keep[np.r_[:100, 101, 100, 102:
+                                                                                                 len(self.keep)]])
+
+    def test_groups_out_of_order_limit(self):
+        # the window looks forward 1000 rows: the starts of groups 2 and 3 are in it, those of groups 0 and 1
+        # (backwards) need the search anywhere
+        with self.assertRaisesRegex(ValueError, 'more than 1 shower rows out of LHE order'):
+            lheTruth.matchOrdered(self.lhe, self.tt, maxJumps=1)
+        np.testing.assert_array_equal(lheTruth.matchOrdered(self.lhe, self.tt, maxJumps=2)[0], self.keep)
+
+    def test_not_ascending(self):
+        tt = dict(self.tt, event=self.tt['event'][np.r_[:10, 11, 10, 12:len(self.keep)]])
+        lhe = dict(self.lhe, lheIndex=self.lhe['lheIndex'][np.r_[:10, 11, 10, 12:len(self.mh)]])
+        for a, b in ((self.lhe, tt), (lhe, self.tt)):
+            with self.assertRaisesRegex(ValueError, 'not ascending'):
+                lheTruth.matchOrdered(a, b)
+
+    def test_records_of_another_sample(self):
+        other, _, _ = production(np.random.default_rng(33), chunks=(0,), n=2000)
+        with self.assertRaisesRegex(ValueError, '0 unused LHE rows'):
+            lheTruth.matchOrdered(other, self.tt)
+
+    def test_event_written_twice(self):
+        tt = {k: np.insert(v, 50, v[49]) for k, v in self.tt.items()}
+        tt['event'] = np.arange(len(tt['event']))
+        with self.assertRaisesRegex(ValueError, '0 unused LHE rows'):
+            lheTruth.matchOrdered(self.lhe, tt)
+
+    def test_ambiguous_group_start(self):
+        # the first shower row of group 0 (after group 2) has a twin in the LHE record outside the window: no unique
+        # partner (within the window the first agreeing row is taken by design)
+        lhe = {k: v.copy() for k, v in self.lhe.items()}
+        first0 = self.keep[np.flatnonzero(self.keep < 500)[0]]
+        for k in ('Wh', 'Wl'):
+            for c in ('E', 'px', 'py', 'pz'):
+                lhe['%s_%s' % (k, c)][1999] = lhe['%s_%s' % (k, c)][first0]
+        with self.assertRaisesRegex(ValueError, '2 unused LHE rows'):
+            lheTruth.matchOrdered(lhe, self.tt, window=100)
 
 
 if __name__ == '__main__':

@@ -52,11 +52,15 @@ the nominal CP5 settings of `vpolgen.cc` and `variations/recoilRF1.cmnd` (the CM
 ### 1.2 Hard-process truth, LHE event identity and weights
 - Hard-process truth is read from the LHE file itself (`lheTruth.py`: W, tops, the W fermions, incoming partons,
   α_s, weight, and for vibegraph the `rw_<id>` ratios) [J]. The shower-level `Truth_*` of Pythia is after recoil.
-- **No LHE event number is written into the ntuple or the records.** `event` is the index within a job's group plus
-  `OFFSET = 10⁷ × group`; the LHE records carry `lheIndex` over the concatenated chunks. The two are joined by the
-  masses of the two W bosons, which shower recoil does not change (`lheTruth.match`, tolerance 2·10⁻³ GeV, non-unique
-  pairs dropped) [J]. With `DecayFilter` (the MadSpin-decayed samples, `FILTER`) vetoed events shift the index,
-  which the mass join absorbs.
+- **LHE event identity.** The productions of the LHE chain (t1*, h40*, s56*, qq*) carry the LHE id on both sides:
+  `lheId` = 100000 × `lheChunk` + index in the shower records, `lheChunk` and `lheEvent` (the `#lheid` line) in the
+  LHE records; `lheTruth.match` joins them by id and checks that the two W masses agree within 10⁻⁴ GeV. The template
+  sets (`TTsemi_*`) carry no id: `event` is the index within a job's group plus `OFFSET = 10⁷ × group`, the LHE
+  records carry `lheIndex` over the concatenated chunks, and `lheTruth.matchOrdered` pairs them in the order the
+  shower wrote them, by the two W masses, which shower recoil does not change. `lheTruth.join` takes the one that
+  applies; both pair every shower event or refuse [J: 2026-12-15, `pilot_shower.md` "Hard-process join by id"]. With
+  `DecayFilter` (the MadSpin-decayed samples, `FILTER`) vetoed events are LHE rows without a shower row, which both
+  joins pass over.
 - Seeds depend only on the chunk (`seed0 + chunk + 1`, seed0 from a CRC of the production name; `--seeds-of`
   reuses them). A re-shower with the same seeds and settings reproduces the existing records bit for bit (2000
   events of chunk 0, maximum difference 0) [J: 2026-12-10].

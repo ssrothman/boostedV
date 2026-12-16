@@ -1289,9 +1289,222 @@ needs no change to the jobs. Wall times stay below 2 h (H1 99 min on the slowest
     with both W masses equal within 8 × 10⁻⁶ GeV.
   - tt `event` is not the id after Herwig's passed-over events: 3 276 837 of 3 998 003 in t1H0.
 - **Proposed:** join on `lheId` = `lheIndex` when both columns exist, and keep the mass matching for the template
-  records without ids. A library change (`records.loadHP`, `lheTruth.match`); not made here.
+  records without ids. A library change (`records.loadHP`, `lheTruth.match`); made in "Hard-process join by id".
 - **This blocks no production.** It must be fixed before any analysis of the merged records uses the hard-process
   truth.
+
+## Hard-process join by id (2026-12-15, lhe-chain)
+Tools and outputs: `S2 = /uscms_data/d3/srothman/vpolgen/scratch_claude/prod_lhe/join/`: `known_answer.py`
+(`ka_t1H0r.json`, `ka_4M.json`), `survey.py` + `summarize.py` (`survey_final.jsonl`, `survey_summary.txt`),
+`loadhp_compare.py`, `cols.py`, `position.py`, `mutate.sh`.
+
+**Verdict: every shower event of every record set in use is now paired with its own LHE event, or the reader
+refuses.** On the merged t1P1 and t1H0 all 3 998 419 and 3 998 003 shower events are paired, each exactly once. The
+mass join had kept 71.7% of them.
+
+For the template sets the AN uses (400k events each), the old join lost 4.0–4.2% of the events, and about 7% of
+those with |m_Wh − 80.4| < 0.5 GeV. Its consequences, by kind of quantity (details under "What the old join cost"):
+- yields read through `loadHP` were 4.2% low. So precisions projected from them were 2.1% too large, and the
+  full-simulation efficiency of `make_detgap` 4.5% too large (two abstract numbers);
+- W-mass-correlated means are biased: the soft-drop mass mean falls by 0.7–0.8σ per set, all with the same sign;
+- the hard-process ρ₀₀ moves by at most 0.36σ per set (0.14σ on the pooled 4M set). The Herwig − Pythia shift
+  changes by −0.0007 ± 0.0009, which is no detectable change.
+
+Lead's decision (2026-12-15): every AN number that goes through `loadHP` or the join is regenerated with the exact
+join; the list of compute steps and their cost is under "Regeneration".
+
+**Card.**
+- *Definition.* `lheTruth.match(lhe, tt)` pairs the shower records with the LHE record by id.
+  - Shower side: the `lheId` of each `vpolio.ttRecords` row (100000 · `lheChunk` + `lheIndex` of the ntuple).
+  - LHE side: `lheTruth.eventIds(lhe)` = `lheChain.eventId(lheChunk, lheEvent)` from the `#lheid` lines. On the
+    production records it equals the record's `lheIndex` (checked below).
+  - It returns iTT = 0..n−1: every shower row, exactly once.
+  - LHE rows without a shower row are left out: events passed over by Herwig, failed, or not l+jets after the shower.
+  - It raises ValueError for:
+    - ids missing on either side;
+    - a repeated id on either side;
+    - a shower id absent from the LHE record (records of another chunk or sample);
+    - a pair whose two W masses differ by more than `MASS_TOL` = 10⁻⁴ GeV (`massCheck`; the float32 storage gives
+      ≤ 8 × 10⁻⁶).
+- *Records without ids.* The template sets (`TTsemi_*`, 230 sets; `cols.py` on seven of them) carry no id on either
+  side. The production sets (t1*, h40*, s56*, qq*) carry it on both.
+  - For them, `matchOrdered` uses the order in which the shower wrote the events: each shower row takes the next
+    unused LHE row whose two W masses agree within 10⁻⁴ GeV, within 1000 rows.
+  - If there is none, it takes the only unused row anywhere that agrees. This is the start of another group: the
+    older sets wrote their groups in another order than the LHE chunks.
+  - It refuses a row with no partner, a row with several partners anywhere, and more than 1000 such searches.
+  - Its one blind spot [I]: a passed-over LHE event, lying before the true partner, whose two W masses both agree
+    within 10⁻⁴ GeV with the next shower row. Its probability is about 10⁻⁸ per skipped event.
+- *Which join is used.* `lheTruth.join` uses `match` when either side carries ids, else `matchOrdered`. Both are
+  exact or raise, so there is no silent fallback. A record set with ids on one side only is refused.
+  - The old cell join stays only as `matchByMass`, for explicit use. Its docstring states the loss.
+- *Callers changed:*
+  - `records.loadHP`, which reaches `withVariantsOne(hp=True)`, `pairBenchmark.py` and `nullByChunk.py`;
+    `tt_lheId` was added to `LOADER_COLUMNS`;
+  - `showerHelicity.eventColumns` and its reader, which reads `lheId` when the LHE record has ids;
+  - in the AN, `ttcommon.hpByEvent`, `make_deltaresponse.py`, `make_categories.py`, `make_truthdef.py` and
+    `make_polsim.py` now call `join`;
+  - `make_truth.matchingCheck` now calls `matchByMass` explicitly, because it describes that join (see Open).
+- *Prediction:*
+  - every shower row of t1P1 (3 998 419) and t1H0 (3 998 003) is paired;
+  - the t1H0 LHE rows without a partner are Herwig's 416 passed-over events;
+  - the kept pairs of the old join all agree with the new pairs;
+  - means are unchanged, since the old loss depends on the W masses only;
+  - yields rise by 1/0.958.
+- *Cost:* local, about 15 min of reads over xrootd; no condor, nothing written on EOS.
+
+**Validation** (`analysis/tests/test_lheTruth.py`, `test_recordsSelection.py`; 28 tests pass).
+- *Known answers.*
+  - A production record whose W masses take four values only, with the shower rows a permutation of 90% of the LHE
+    events: `match` pairs all of them, and `matchByMass` pairs none.
+  - A template record with 12% passed over, in single events and runs of 20, and its four groups written in the
+    order 2, 0, 3, 1: `matchOrdered` returns the known rows for block sizes 64 and 4096.
+  - In that record, exactly the two backward group starts (groups 0 and 1) need the search anywhere: `maxJumps=1`
+    is refused and `maxJumps=2` accepted.
+  - Two rows written in swapped order still get their own events.
+  - `loadHP` gets the injected angles of every event, both with ids (LHE chunk 3) and without ids on either side
+    (the `matchOrdered` path of every template set; the LHE rows are a permutation of the shower order).
+- *Planted defects that must fail, and do:*
+  - ids shifted by one: the mass check fails;
+  - records of chunks 7–9 against chunks 0–2;
+  - a repeated id on the shower side, and an LHE chunk merged twice;
+  - ids on one side only, in both directions (`join` refuses);
+  - an ordered record of another sample;
+  - an event written twice;
+  - an ambiguous group start;
+  - shower events or LHE indices out of order;
+  - a shower event whose LHE event is missing (`loadHP`).
+- *Mutation check* (`mutate.sh`): each of 13 mutants of `lheTruth.py` makes tests fail:
+  - no mass check;
+  - no missing-id check;
+  - one row too far after a search;
+  - no mass agreement in the ordered join;
+  - ambiguity accepted;
+  - used rows reusable;
+  - window search only;
+  - `join` always ordered;
+  - no LHE-side repeated-id check;
+  - no `maxJumps` limit;
+  - no ascending-order check;
+  - `join` ordered when only the LHE side has ids;
+  - `join` by id only, which fails the `loadHP` test without ids.
+  The four mutants before the last were found by the reviewer (`reviews/20261215-hard-process-join.md`, item 4).
+- Related tests (`test_lheChain`, `test_lhePilot`, `test_submitVg`, the AN's `test_anNumbers` and `test_make_fullsim`)
+  pass, and `tools/check_docs.py` gives 0 findings.
+
+**Known-answer run on the merged records** (`known_answer.py`, `ka_4M.json`, `ka_t1H0r.json`):
+
+| | t1P1 | t1H0 | t1H0r |
+|---|---|---|---|
+| shower rows; paired, each once | 3 998 419; 3 998 419, yes | 3 998 003; 3 998 003, yes | 402 295; 402 295, yes |
+| merge's event count (meta nEvents) | 3 998 419 | 3 998 003 | 402 295 |
+| LHE rows; without a shower row | 3 998 419; 0 | 3 998 419; 416 (the passed-over events) | 402 341; 46 |
+| largest W-mass difference of the pairs | 7.6 × 10⁻⁶ GeV | 7.6 × 10⁻⁶ GeV | 7.0 × 10⁻⁶ GeV |
+| `eventIds` = record `lheIndex` | yes | yes | yes |
+| old join: kept; its pairs equal to the new | 71.7%; yes | 71.7%; yes | 95.9%; yes |
+| old join kept, by \|m_Wh − 80.4\| (0–0.5, 0.5–1, 1–2, 2–5, > 5 GeV) | 53.4, 62.2, 76.2, 91.0, 98.6% | the same | 92.7, 94.6, 97.0, 98.9, 99.7% |
+
+**What the old join cost the results already quoted.** Every template set joins exactly with `matchOrdered`
+(`survey_summary.txt`). The old join kept:
+
+| sets | events | kept: all, \|m_Wh − 80.4\| < 0.5 GeV, AN window | ρ₀₀ (hard process, window): \|kept − all\| / σ_stat |
+|---|---|---|---|
+| `TTsemi_tmpl{0..9}_r4` (the 4M set) and its 18 variations, `TTsemi_chain`, `_W0`, `_WT`, `_ext1`, `_incl*_r4`, `_tmpl*` | 350k–400k | 95.8–96.0%, 92.5–92.9%, 95.5–96.0% | ≤ 0.36 per set; 4M pooled +0.00012 ± 0.00018 against σ 0.00086 (0.14) |
+| `TTsemi`, its 8 variations, `_stage*`, `_pt450` | 104k–113k | 98.6%, 97.5–97.7%, 98.5–98.7% | ≤ 0.21 |
+| `TTsemi_W0_notrunc_r4`, `_WT_notrunc_r4` | 200k | 97.8%, 96.3%, 97.8% | ≤ 0.09 |
+
+Through `loadHP` itself (`loadhp_compare.py`; generator selection with the window, 200 ≤ pT_W < 450 GeV):
+
+| sample | rows and yield, old / exact | hard-process ρ₀₀ of the rows, exact (σ) → old | soft-drop mass, exact (σ) → old |
+|---|---|---|---|
+| `TTsemi_tmpl0_r4` | 0.9579 | 1.15701 (0.00320) → 1.15703 | 85.783 (0.027) → 85.764 GeV |
+| `TTsemi_tmpl0_r4_Herwig` | 0.9580 | 1.17816 (0.00342) → 1.17771 | 85.663 (0.030) → 85.643 GeV |
+| `TTsemi_chain` | 0.9571 | 1.15323 (0.00322) → 1.15237 | 85.811 (0.027) → 85.789 GeV |
+
+Why mass-correlated quantities move: the old join dropped events whose two W masses fell in a cell shared with
+another event, so it kept 92.5–92.9% of the events with |m_Wh − 80.4| < 0.5 GeV against 95.8–96.0% of all. The kept
+events are depleted near the peak, and any quantity correlated with the hadronic-W mass is biased, with one sign.
+The angular quantities moved much less. By kind of quantity:
+- **Yields, and what is normalised by them.**
+  - The yields read through `loadHP` were low by the kept share: 4.2% on the 400k sets, 1.4% on the 112k sets and
+    2.2% on the 200k sets. A projected precision scales as 1/√yield, so it was too large by +2.1%, +0.7% and +1.1%.
+  - An efficiency moves when only one of its two yields comes through the join. `make_detgap` divides the
+    full-simulation yield (`fsYield<ch>Mass`, no join) by the generator-level `selYield` from `loadHP`. On
+    `TTsemi_chain` (`detgap_yield.py` of the reviewer, rerun here) `selYield` is 126 171 → 131 886 (plus) and 126 545 → 132 227 (minus), +4.5%. So, for plus (minus):
+    - `gapSelEff` 0.74 → 0.71 (0.72 → 0.69);
+    - `gapSelEffNNLO` 0.50 → 0.48 (0.49 → 0.47);
+    - `gapEffScale` 1.16 → 1.19 (1.18 → 1.21);
+    - `gapSel` −2.2%.
+    `\gapSelEffNNLOplus` and `\gapEffScaleplus` are quoted in `abstract.tex`, `sec_plan.tex`, `sec_precision.tex`
+    and `sec_sel.tex`. The generator-level precisions of `make_detgap` come from `ttcommon.loadJets` (no join), so its
+    other macros do not move.
+  - Ratios of precisions computed on the same `loadHP` rows (estimator sets, methods) are unchanged.
+- **Means of W-mass-correlated quantities.** The soft-drop mass mean falls by 0.020–0.022 GeV in all three samples
+  above, 0.70–0.81σ each, with the same sign. On the pooled 4M set the same bias would be about 2.3σ [I: it assumes
+  the −0.02 GeV of tmpl0 in all ten sets, with σ = 0.027/√10]. The same is expected, untested, for the other mass-like
+  columns (jet mass, `jet_mOverE`, `jet_all_M2`) and for fractions defined by the soft-drop window [I].
+- **Hard-process ρ₀₀ and angular means.** The hard-process ρ₀₀ moved by at most 0.36σ per set (survey above) and
+  0.14σ on the pooled 4M set. Fitted parameters and shower-level estimator means were not checked one by one.
+- **Shifts between samples showered from the same LHE events.** The old join dropped nearly the same LHE events in
+  both samples [I: its cells use the masses, which both samples share], and the paired results show no detectable
+  change. The reviewer's paired Poisson bootstrap (`review_join/shift_paired.py`,
+  tmpl0) gives, old minus exact Herwig − Pythia shift: −0.00067 ± 0.00086 on the shower-level 2 − 5cos²θ (shift
+  +0.02150 exact), −0.00047 ± 0.00073 on the hard-process value and −0.001 ± 0.008 GeV on the soft-drop mass. Their
+  MC errors were 2.1% too large.
+- **Match fractions.** `tdMatch*` and `psMatchFrac` become 100.0 with the exact join. `truthMatchFrac` and the
+  matched/unmatched ρ₀₀ of `make_truth.matchingCheck` describe the legacy join, which it still calls explicitly.
+
+| where | what (samples) | through | effect of the old join |
+|---|---|---|---|
+| AN `make_precision`, `make_intervals`, `make_spinres` | σ, intervals per 100 fb⁻¹ (4M set) | `loadHP` (`make_precision.load`) | σ +2.1%; interval ends move with it |
+| AN `make_detgap` | `gapSelYield`, `gapSelEff`, `gapSelEffNNLO`, `gapEffScale`, `gapSel` (`TTsemi_chain`) | `loadHP` (`selYield` only) | +4.5% in `selYield`: the efficiencies 4.5% too large, two abstract numbers move (above) |
+| AN `make_containment`, `make_methods`, `make_categories`, `make_resolved`, `make_estimators` | σ, fractions, closure, mass-window selections (4M set, chain, ext1) | `loadHP`, `make_categories.eventTruth` | σ +2.1%; mass-correlated means and fractions biased (soft-drop mass 0.7–0.8σ per set) |
+| AN `make_syst`, `make_recoil`, `make_mccheck`, `make_estimators` (shifts), `make_deltaresponse` | shifts of the 4M set's variations | `withVariants(hp=True)`, `join` | shifts: no detectable change (paired, above); their MC errors +2.1% |
+| AN `make_charge` (`TTsemi_ext1`), `make_stages` (`TTsemi_stage*`), `make_polsim` (W0, WT, chain), `make_merged_an` (`TTsemi_pt450`, `hpByEvent`, kept 98.6%) | correlations, means, closure, efficiency ratios | `loadHP`, `join`, `hpByEvent` | hard-process ρ₀₀ ≤ 0.36σ; mass-correlated means biased; errors +0.7–2.1% |
+| AN `numbers_truthdef.tex` `tdMatch*` (95.8, 96.0, 95.9), `numbers_polsim.tex` `psMatchFrac` (95.8), `numbers_truth.tex` `truthMatchFrac` (95.9) and the matched/unmatched ρ₀₀ | the matching itself | `join`; `matchByMass` | `tdMatch*` and `psMatchFrac` become 100.0; the paragraph of `sec_sim.tex` (lines 84–91) describes a join that is gone |
+| journal and `design_inputs.md`: `pairBenchmark` precision 0.0060 per 100 fb⁻¹ (tmpl0_r4) | σ | `loadHP` | about 0.0059; the precision ratios and the variation shifts are unchanged |
+| `helicity_after_shower.md` | paired level differences (3.84M) | old `match` | differences of angular quantities: bias expected small [I: the loss depends on the masses, not on the decay; not measured]; errors +2% |
+| this file: `nullByChunk` pulls (s56, chunks of 10k), within-chunk pairs (1496 of about 1500) | | `loadHP` | 4.0% (s56P1new), 0.9% (s56H0eos) and 1.9% (h40H0) of the events lost; the pulls are unaffected, since a shift and its error come from the same rows |
+
+`nullByChunk`'s stored-against-matched id comparison passed by construction once `loadHP` joined by those ids, and
+is removed. Its `checkPairing` on the stored ids, with the angles of each sample's own LHE record, stays.
+
+**Regeneration** (lead's decision: every AN number that reads through `loadHP` or the join is regenerated). Not run
+yet; the `.tex` is not edited. Costs are those of the last successful condor job of each step
+(`condor/an/<script>_<time>/condor.log`, `S2/an_costs.py`, `an_costs_args.py`). Each submission needs its local
+`quick.py` known-answer run first (`submit_an.py`).
+
+| step (submit_an.py --lazy) | reads through | output | last job: wall, memory used |
+|---|---|---|---|
+| `make_precision.py --compute` (4M set) | `loadHP` | `result_precision.json` | 0.41 h, 2.1 GB |
+| `make_spinres.py --compute` | `make_precision.load` | `result_spinres.json` | 0.04 h, 1.5 GB |
+| `make_intervals.py --part fc/bayes` per charge, configuration, parameter | `make_precision.load` | `diag_intervals_*.npz` (then `--combine` locally) | last batch (2026-12-11) 36 jobs, 8.7 h; 0.8–5.5 GB |
+| `make_deltaresponse.py --compute` (default; `--partons b, noB, containment`; `--tag Herwig, stageFSR, stageHad`) | `make_intervals.data`, `join` | `result_deltaresp[_NAME].json` | 7 jobs, 0.22 h; ≤ 0.9 GB |
+| `make_estimators.py --compute` | `withVariants(hp=True)` | `result_estimators.json` | 1.23 h, 3.2 GB |
+| `make_recoil.py --compute` | `withVariants(hp=True)` | `result_recoil.json` | 1.00 h, 1.4 GB |
+| `make_polsim.py --compute` | `loadHP`, `join` | `result_polsim.json` | 0.61 h, 1.4 GB |
+| `make_methods.py --compute` and `--compute --swap` | `loadHP` | `result_methods[_swap].json`, `.npz` | 2 × 0.12 h, 1.7 GB |
+| `make_syst.py --compute` and `--compute --nowindow` | `loadHP` | `result_syst[_nowindow].json` | 1.45 + 1.29 h, ≤ 1.2 GB |
+| `make_categories.py` (no cached result) | `eventTruth` (`join`) | `numbers_categories.tex`, tables | 0.93 h, 4.2 GB |
+| `make_resolved.py` | `make_categories.candidates` | `numbers_resolved.tex`, tables | 0.54 h, 5.9 GB |
+| `make_mccheck.py` | `withVariantsOne(hp=True)` | `numbers_mccheck.tex` | 1.02 h, 2.0 GB |
+| `make_stages.py` | `loadHP` | `numbers_stages.tex`, tables | 0.27 h, 3.7 GB |
+| `make_containment.py` | `loadHP` | `numbers_containment.tex`, tables | 0.10 h, 1.7 GB |
+| `make_detgap.py` | `loadHP` | `numbers_detgap.tex` | no job on record (its docstring names condor) |
+| `make_charge.py`, `make_merged_an.py`, `make_truthdef.py` | `loadHP`, `hpByEvent`, `join` | `numbers_charge`, `_merged`, `_truthdef.tex` | local (dev), one sample each |
+
+In all about 58 jobs and 18 core-hours of wall time plus `make_detgap`; `make_intervals` takes 8.7 of them. Then the
+local report steps of the compute scripts (without `--compute`), and the scripts that read their numbers: `make_budget` (precision, detgap, syst),
+`make_foundation` (polsim, deltaresp), `make_noinfo` and the report of `make_spinres` (precision). `make_truth` needs
+no rerun: its matching check calls `matchByMass` on purpose.
+
+**Open.**
+- AN: the regeneration above (lead). Rewrite the `sec_sim.tex` paragraph on the matching, since the pairing is now
+  exact, and every sentence that quotes the moved numbers (the detgap efficiencies in the abstract, `sec_plan.tex`,
+  `sec_precision.tex`, `sec_sel.tex`). `make_truth.matchingCheck` and its four macros describe the old join and can
+  then go.
+- `TTsemi_ext1_CP5CR2` and `TTsemi_ext1_reseed` have no `_lhe.npz`. `loadHP` could never read them, and nothing was
+  changed for them.
 
 ## Batch use and files
 
