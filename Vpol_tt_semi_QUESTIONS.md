@@ -400,3 +400,14 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   `reviews/20261216-wp3-design.md` item 3). Higher orders move F₀ by about −0.011 and the recoil maps act per
   generator (−0.0006 P0, −0.0040 H0, −0.0135 H1 in the top frame), so a slope fitted on it calibrates nothing beyond
   a floor of 0.017; the leptonic-W studies (C1, C2) carry the calibration.
+- **2026-12-16, user: the note is the main repository of all results and studies.** "We should make sure the AN
+  includes this list of ideas [planning/next_ideas.md]. We should also make sure the AN includes A. The details about
+  LO, NLO, NNLO, etc generation and decays (from our existing work) B. The details about the various bugs, issues, etc
+  we have observed with different generators/MCs, etc C. A detailed discussion of the first-principles literature, LO,
+  NLO, NNLO, etc distributions, helicity fractions, etc and the interpretation of various effects. D. Details about any
+  other investigations, bugs/issues, etc that we come across. Details which do not fit in the main text or are not
+  appropriate for it (probably most of the above) should go in appendices, so that the main body is not too bloated.
+  ... Do not overly bloat the main body or dilute its messaging for this --- thats what appendices are for."
+  Applied (lead): the ideas list moves into a note appendix, which becomes its one home (`planning/next_ideas.md`
+  becomes a pointer); B and D share one appendix of generator issues and investigations, to which every later
+  finding is added; the main body keeps one sentence and a reference per item.
