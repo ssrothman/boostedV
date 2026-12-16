@@ -7,8 +7,8 @@ seed (segments are merged with hadd; Meta keeps one entry per segment).
 Environment: system python3 on an LPC interactive node (submission; jobs run in the LCG_109 view).
 Usage:
     python3 submit_shower.py <card> --lhe <chunk_C.lhe.gz ...> --name NAME [--parts K] [--stamp] [--ptmin GEV]
-        [--partons] [--raw] [--records] [--nevents N] [--chunk-events N] [--seed-offset S] [--seed-replica R]
-        [--memory MB] [--bin DIR] [--dest EOSDIR | --out NFSDIR] [--dry-run]
+        [--partons] [--raw] [--full-log] [--records] [--nevents N] [--chunk-events N] [--seed-offset S]
+        [--seed-replica R] [--memory MB] [--bin DIR] [--dest EOSDIR | --out NFSDIR] [--dry-run]
     python3 submit_shower.py <card> ... --local DIR          # runs the first job in DIR, here (known-answer runs)
     python3 submit_shower.py <card> --name NAME --merge records[_<source>] --dest EOSDIR --sigma PB
         [--merge-chunks C ...] [--merge-as SAMPLE] [--records-eos EOSDIR] [--memory MB]
@@ -67,7 +67,7 @@ CHUNK_EVENTS = 10000      # default of --chunk-events
 
 JOB = r'''#!/bin/bash
 # args: card chunk part parts seed nevents file
-# environment: NAME, MAXSEC, STAMP, PTMIN, SIGMA, FLAGS, RECORDS, SOURCES, GUARD, DEST
+# environment: NAME, MAXSEC, STAMP, PTMIN, SIGMA, FLAGS, RECORDS, SOURCES, GUARD, DEST, FULLLOG
 set -e
 source /cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh
 tar -xzf code.tgz
@@ -135,7 +135,7 @@ while true; do
 done
 t1=$(date +%s.%N)
 if [ $k -eq 0 ]; then mv seg_0.root $name.root; else hadd -f $name.root $segs > hadd.log; fi
-tail -n 3 vpol*_*.log
+if [ -n "$FULLLOG" ]; then cat vpol*_*.log; else tail -n 3 vpol*_*.log; fi
 echo "TIMING generator $(python3 -c "print($t1 - $t0)") s for $(python3 -c "import uproot; print(uproot.open('$name.root')['Events'].num_entries)") events"
 if [ -n "$RECORDS" ]; then
   ./vpolrecluster --in $name.root --out nt.root > recluster.log 2>&1
@@ -298,6 +298,8 @@ def environment(a, dest):
         env['SOURCES'] = ' '.join(a.sources)
     if a.guard:
         env['GUARD'] = '1'
+    if a.full_log:
+        env['FULLLOG'] = '1'
     if dest:
         env['DEST'] = dest
     return env
@@ -510,6 +512,8 @@ def main():
                     help='Pythia: every event reseeded from its LHE id and replica R (vpolgen --seed-replica); a '
                          'pair showered alike also needs the same job seed (same card, chunk, part, --seed-offset)')
     ap.add_argument('--raw', action='store_true')
+    ap.add_argument('--full-log', action='store_true', help='the whole generator log in the job output (Pythia::stat '
+                    'with its warning counts), not its last 3 lines')
     ap.add_argument('--records', action='store_true')
     ap.add_argument('--guard', action='store_true', help='Herwig: HepMC to a file, read also by hepmcTruth.py')
     ap.add_argument('--sources', nargs='+', help='with --records and --raw: records also from raw, raw@STEP, indep')

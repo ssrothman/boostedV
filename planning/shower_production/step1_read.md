@@ -43,8 +43,16 @@ Results 2026-12-16, revised after the substance review `reviews/20261216-step1-r
   - P1 − P0, E2C n = 2 charged ρ₀₀: +3.2σ (n = 2 all +2.8σ); not candidates.
   - The null passes its rule (`pullControl` largest pull p 0.04). Its rms of 1.37 is driven by the Re D cluster
     (1.10 without it).
-- **Decision for the user (§3).** The Re D surprise: D1, a 3-CPU-h mechanism check of the weight block, then if
-  wanted D2, replication of both configurations at 4M (188 CPU-h, 74 GB EOS). Each hypothesis is then resolved at 3σ.
+- **D1, the mechanism check of the weight block (run, §3).** It used the same 80 604 events, regenerated identically.
+  - No FSR cap is reported in either card.
+  - The ISR cap rate differs: 345 against 386 per 1000 events, 13σ.
+  - No paired emission observable of the W or b shower moves beyond 3σ. The bound is 0.13–0.18 of an FSR μ_R × ½
+    shift, [I] about 0.005 in Re D if the Vpol tt̄ response holds.
+  - W_n +2.1σ and b_n −1.9σ are 2σ surprises, in opposite directions.
+
+  A is not excluded.
+- **Decision for the user (§3).** D2: replication of both configurations at 4M (188 CPU-h, 74 GB EOS), each of A, B
+  and C resolved at 3σ; or at half size (about 100 CPU-h, 2.1σ).
 - **Step 2.** 12M per sample gives σ(ρ₀₀) 0.0021–0.0022 for the candidate sets if the quoted σ is right, 0.0024 if
   it is 10% low. The nominal and its variations should be in one configuration.
 
@@ -600,8 +608,8 @@ herwigDipole` (3.5M events, local, same code; `S/results/tmpl/`):
     oversampling factor and compensates "in the veto algorithm" (8.317 `xmldoc/Variations.xml`). [I] Where the
     accept weight of an emission exceeds 1 (matrix-element corrections above the overestimate), the run without
     oversampling caps it and the run with ×10 does not. These are the ME corrections of t → bW and W → qq̄, so P0
-    and P1–P8 could differ in distribution, not only in their random streams. Not checked: the job logs keep only
-    the last 3 lines of Pythia's log, so its warning counts are lost. P0's jobs took about twice P1's time (387
+    and P1–P8 could differ in distribution, not only in their random streams. D1 (§3) checked it: no cap was
+    reported in the time shower of either card, but the ISR cap rate differs by 13σ. P0's jobs took about twice P1's time (387
     against 189 s for chunk 0), which is the extra trial work of oversampling under either hypothesis.
   - **The data do not say which sample is off.** Re D, nominal set, against the mean of P2–P8 (−0.0042 ± 0.0025):
     P1 lies at −0.0061 ± 0.0034 (−1.8σ), P0 at +0.0042 ± 0.0034 (+1.2σ). The spread of P2–P8 (0.0065) is mostly
@@ -611,7 +619,11 @@ herwigDipole` (3.5M events, local, same code; `S/results/tmpl/`):
     set in seven of eight (mean +0.0026 over P2–P8).
   - Until the surprise is closed, every v − P0 of a Pythia variation carries the fact that P0 differs from P1–P8 in
     configuration. v − P1 (same configuration, σ from the replica differences, `S/tools/vsP1.py`,
-    `S/results/pb/vsP1.txt`) is the alternative reference. The discriminating test is a decision for the user (§3).
+    `S/results/pb/vsP1.txt`) is the alternative reference.
+  - **D1 (§3) bounds A but does not settle it.** No paired emission observable of the W or b shower moves beyond
+    3σ; the bound is 0.13–0.18 of an FSR × ½ shift, which is [I] about 0.005 in Re D if this sample responds like the
+    Vpol tt̄ sample. The ISR cap rate does differ. W_n (+2.1σ) and b_n (−1.9σ) are 2σ surprises in opposite
+    directions. The resolving test (D2) is still the user's decision.
 - **The σ calibration.** `pullControl`'s rms of 1.37 is driven by the Re D cluster. Recomputed with `nullOfPulls`
   (the review's `pullsplit.py`): 1.10 without the Re D pulls (78 pulls, band 0.56–1.54) and 0.97 without Re D and
   Im D (66). It is the Re D question, not evidence on σ. The independent σ evidence:
@@ -668,16 +680,108 @@ events N per sample (nominal and variation the same size, paired) for σ = 0.002
   files and tars); a pairBenchmark read about 1.2 core-h per pair.
   | Design | What it separates | σ on the question (Re D, nominal set) | Cost |
   |---|---|---|---|
-  | **D1, mechanism** (cheap; first): P0's card with and without the weight block on the same 20 LHE chunks (80k events), with the whole Pythia log kept (`Pythia::stat()` warning counts: "ME weight above PS one", "weight is above unity") and the emission spectra of t → bW and W → qq̄ from the shower files written with `--partons` | whether the capping mechanism of 2.6 exists and how many events it touches; not the size of the Re D effect | — (counts, not Re D) | 20 × (387 + 189) s ≈ 3.2 CPU-h; under 1 GB on NFS |
+  | **D1, mechanism** (cheap; first): P0's card with and without the weight block on the same 20 LHE chunks (80k events), with the whole Pythia log kept (`Pythia::stat()` warning counts: "ME weight above PS one", "weight is above unity") and the emission spectra of t → bW and W → qq̄ from the shower files written with `--partons` | whether the capping mechanism of 2.6 exists and how many events it touches; not the size of the Re D effect | — (counts, not Re D) | 20 × (387 + 189) s ≈ 3.2 CPU-h; under 1 GB on NFS. **Done**: result below |
   | **D2, replication** (resolving): P0′ (P0's card) and P1′ (P1's card), new seeds, 4M each, both read against P0 and P1 | A predicts P1′ − P0′ = −0.010; B predicts P1′ − P1 = +0.010; C predicts P0′ − P0 = −0.010. Each is resolved at 3σ; the combined offset (P1 + P1′)/2 − (P0 + P0′)/2 at 4.3σ | 0.0033 per difference, 0.0023 combined | 188 CPU-h + 6 core-h of reads; 74 GB EOS |
   | D2 at half size (2M each) | the same, at 2.1σ per difference | 0.0047 | about 100 CPU-h; 37 GB |
   | P0′ alone (the first proposal) | only C against A or B: A and B give the same P0′ outcome | 0.0033 | 145 CPU-h |
   | P1′ alone | only B against A or C | 0.0033 | 55 CPU-h |
 
-  Recommendation: D1 first. If it shows capped emissions in the unweighted configuration, the mechanism exists and
-  D2 measures its size; if not, D2 is still the only test of A. A cheaper truth-level check already exists and does
+  Recommendation (before D1): D1 first. If it shows capped emissions in the unweighted configuration, the mechanism exists and
+  D2 measures its size; if not, D2 is still the only test of A. After D1 (result below): no FSR cap, and the W and b
+  showers agree to 0.13–0.18 of a scale variation. The ISR cap rate does differ. A is now less likely as a scale-like
+  effect in the W jet [I], but it is not excluded; D2 remains the only test that resolves A, B and C. A cheaper truth-level check already exists and does
   not see an effect: the all-event truth of P1 − P0 (hadronic, lab, window) moves Re D by −0.0004 ± 0.0006. But the
   estimator Re D depends on the jet's radiation, which that truth does not contain, so it does not exclude A.
+- **D1, run on the lead's decision (2026-12-16): method card, written before the jobs ran.**
+  - *Definition.* `submit_shower.py` with P0's and P1's cards (P1 = P0's physics without the weight block), LHE
+    chunks 0–19 of the boosted tier 1 (80 604 events), the production binaries (`prod_shower/build3`) and the
+    production seeds. Options `--partons --full-log`, outputs on NFS (`S/d1/out/`), names `d1P0` and `d1P1`;
+    nothing on EOS. With the production seeds the jobs regenerate exactly the tier-1 events. Known-answer run
+    (local, 200 events of chunk 0 per card): every particle list is identical to the production file's (P0 and P1,
+    200 of 200), so `--partons` and `--full-log` do not change the events.
+  - *Quantities.*
+    - (i) Pythia's warning counts per event from `Pythia::stat()`, per card. In particular "SimpleTimeShower …
+      weight above unity" and "ME weight above PS one" (FSR, including t → bW and W → qq̄), and "SimpleSpaceShower::
+      pT2nextQCD: weight above unity" (ISR).
+    - (ii) Paired by LHE event (`records.pairedPull`, P1 − P0, the same events):
+      - partons entering hadronisation of the hadronic-W system (`Parton_system` bit 1), in the rest frame of
+        their sum: number (W_n), energy fraction outside the two most energetic (W_outside2), and the largest gluon
+        fraction 2E_g/M (W_xg, the hardest emission, which the ME correction sets);
+      - the partons of the b of the top (bit 4), in the rest frame of their sum: number (b_n), and the energy
+        fraction outside the most energetic (b_outside1);
+      - the ISR partons (bit 16): number (isr_n), largest pT (isr_ptmax);
+      - pT of the tt̄ system at level (ii) (the ISR recoil, which moves the W in the lab); all partons (n_all).
+      Code: `S/tools/d1read.py` (pairing with `records.pairedPull`); warnings: `S/tools/d1warnings.py`.
+  - *Prediction.*
+    - If the weight block does not change the distribution, every paired difference of (ii) is consistent with 0,
+      and the FSR warnings of (i) have equal rates or are absent in both.
+    - If the capping mechanism of 2.6 acts, P1 has the "above unity" or "ME weight above PS one" warnings that P0
+      has less often, and the observable of the affected shower differs between the cards, most at its hard end.
+    - Seen in the known-answer run: the ISR warning appears in both cards (61 times in P1, 77 in P0, per 200
+      events), so the ISR comparison (ISR multiplicity, pT of tt̄) is the first place to look.
+  - *What it cannot do.* Measure the Re D effect itself (80k events: σ(Re D) about 0.023).
+  - *Validation.*
+    - The identity check above (seen to pass).
+    - Planted defects of the pairing: P1 − P1 gives 0 with σ 0; P0 with its LHE ids shuffled loses the pairing. On
+      the known-answer files the W-system mass (correlation 0.92 between the cards) goes from σ 0.13 to 0.43 GeV.
+      The emission observables are uncorrelated between the two seeds (|corr| < 0.15), so the pairing gains
+      nothing for them.
+    - Positive control, from P0's own PS weights: the reweighted P0 (fsr/isr muRfac 0.707 and 1.414) must move the
+      FSR observables (W_n, W_outside2, b_n, b_outside1) and the ISR observables (isr_n, isr_ptmax, pT of tt̄) in
+      the direction of more radiation at the lower scale. Seen on the 200 known-answer events: FSR at 0.707 moves
+      W_outside2 by +0.0057 ± 0.0026 and b_n by +0.22 ± 0.07, and ISR moves pT(tt̄) by +2.0 ± 0.4 GeV. The hardest
+      W-frame gluon fraction W_xg does not respond, so it is reported but not used to conclude.
+    - Scale: a P1 − P0 difference is quoted in units of P0's fsr/isr muRfac-0.707 shift of the same observable.
+  - *Decision rule, fixed before the read.* The weight block counts as changing the shower if a paired P1 − P0
+    difference of an FSR or ISR observable exceeds 3σ, or if the FSR warning counts differ between the cards by
+    more than their Poisson errors. If neither happens, the read gives the size it excludes (3σ, in units of the
+    muRfac-0.707 shift) and A stays open at that size.
+  - *Cost.* 20 × (387 + 189) s ≈ 3.2 CPU-h of condor (P0's card 116 ms per event, P1's 35); about 1.3 GB on NFS.
+- **D1 result (read 2026-12-16).** 40 jobs, all exit 0, 80 604 events per card; spent 2.4 + 0.8 = 3.2 CPU-h. Every
+  particle of chunk 11 (4072 events) is identical to the tier-1 file of the same card, so D1 reads the emissions of
+  the very showers that gave the Re D surprise. Outputs: `S/d1/{warnings,d1read,redVsDef}.txt`, `S/d1/d1read.json`.
+  - **Warnings (`Pythia::stat()`, per 1000 events, P0 against P1).** No time-shower warning other than at
+    initialisation in either card; `findMEcorr`'s "ME weight above …" message is in the 8.317 library and never
+    fired. Whether the time shower has an "above unity" warning at all was not checked (the source is not on disk).
+    The space shower differs:
+    - "SimpleSpaceShower::pT2nextQCD: weight above unity": 345.4 ± 2.1 against 385.7 ± 2.2 (P0 lower by 13σ);
+    - "small daughter PDF": 6553 against 2187 (the ×10 trials);
+    - "pT2nearThreshold: stuck in loop": 8.5 against 2.3.
+
+    So the weight block does change where Pythia caps an ISR acceptance weight. In the FSR of t → bW and W → qq̄,
+    no cap was reported in either card.
+  - **Paired emission observables, P1 − P0 (80 604 pairs), and P0's own scale shifts:**
+    | Observable | P0 | P1 − P0 | pull | P0 fsr μ_R × ½ shift | P0 isr μ_R × ½ shift | Excluded at 3σ, in units of the × ½ shift |
+    |---|---|---|---|---|---|---|
+    | W_n | 10.17 | +0.038 ± 0.018 | **+2.1** | +0.507 | +0.001 | 0.18 (FSR) |
+    | W_outside2 | 0.3509 | +0.0005 ± 0.0008 | +0.6 | +0.0170 | 0.0001 | 0.16 (FSR) |
+    | W_xg | 0.2973 | −0.0003 ± 0.0009 | −0.4 | (does not respond) | | — |
+    | b_n | 8.46 | −0.039 ± 0.021 | −1.9 | +0.707 | −0.001 | 0.14 (FSR) |
+    | b_outside1 | 0.5605 | −0.0002 ± 0.0003 | −0.7 | +0.0094 | 0.0000 | 0.13 (FSR) |
+    | isr_n | 66.0 | +0.01 ± 0.14 | +0.0 | +1.24 | +0.95 | 0.46 (ISR) |
+    | isr_ptmax (GeV) | 39.7 | −0.21 ± 0.24 | −0.9 | | | |
+    | pT(tt̄) (GeV) | 81.6 | −0.24 ± 0.45 | −0.5 | +0.36 | +3.78 | 0.42 (ISR) |
+    | n_all | 164.3 | +0.09 ± 0.36 | +0.2 | | | |
+
+    The × ½ shifts are P0's `fsrdefhi` and `isrdefhi` weights (jackknife errors at most 3% of the shift); the
+    μ_R × 0.707 shifts are 0.42 of them for every FSR observable (`redVsDef.txt`). No pairing gain: the two seeds
+    give uncorrelated showers (|corr| ≤ 0.10, except the W-system mass at 0.83). P1 − P0 of the W mass is −0.002 ±
+    0.010 GeV.
+  - **Against the decision rule.** No paired difference exceeds 3σ, and no FSR warning fired in either card, so the
+    weight block is not shown to change the shower. Two rows are surprises by the 2–3σ rule, in opposite directions
+    and not investigated: W_n +2.1σ and b_n −1.9σ. Each is under 0.08 of an FSR × ½ shift.
+  - **What it means for the Re D surprise.**
+    - Any change of the W → qq̄ or b shower that acts like an FSR scale change is bounded at 3σ by 0.13–0.18 of the
+      × ½ shift. In the frozen Vpol study, tt̄ ℓ+jets and the nominal estimator, the FSR × 2 shift of Re D is 0.027
+      (`notes/Vpol_AN/estimators_table_even.tex`). [I] If this sample responds alike, a scale-like change would move
+      Re D by at most about 0.18 × 0.027 ≈ 0.005, half the −0.010. Two assumptions are untested: the same response
+      in this sample (the records carry no PS weights, so Re D's response cannot be measured from them), and a
+      scale-like change.
+    - A change at fixed multiplicity and energy flow (in angle only), or in the ISR, is not bounded as tightly: ISR
+      to about 0.45 of a × ½ shift. The ISR capping does differ between the cards, as the counts above show.
+    - So D1 does not exclude A. It finds no FSR cap and no shift in the W or b shower beyond about 0.18 of a scale
+      variation. What remains of A is a small effect through ISR or the angles, or a large Re D response to such
+      effects. B and C are untouched.
 - **Reference of the Pythia variations.** P2–P8 share P1's configuration (no weights), not P0's. Until the decision
   above is closed, Pythia shifts are quoted against both P0 and P1 (`S/results/pb/vsP1.txt`). Step 2 should produce
   its nominal and its variations in one configuration, either all with the weight block or all without (the weights
