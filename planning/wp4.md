@@ -1,10 +1,11 @@
 # WP4: selection, topologies, top reconstruction and backgrounds (method cards)
 
 Sub-agent wp4, 2026-12-16 (user: "Can we also start WP4 in parallel?", `Vpol_tt_semi_QUESTIONS.md` 2026-12-16). Plan:
-`planning/Vpol_tt_semi_plan.md` WP4 (and WP5, which takes its outputs). Status: **cards revised after the design check
-(`reviews/20261216-wp4-design.md`, round 1); round 2 pending.** Outputs: `S =
+`planning/Vpol_tt_semi_plan.md` WP4 (and WP5, which takes its outputs). Status: **cards A, B, D run on the pilot and reviewed
+(design check `reviews/20261216-wp4-design.md`, results review `reviews/20261217-wp4-results.md`); card C and the R
+maps without the AK8 requirement not started (inputs: the 2026-12-17 productions).** Outputs: `S =
 /uscms_data/d3/srothman/vpolgen/scratch_claude/wp4/`; result files with `anResults.writeResult` (meta: script, samples,
-selection version, code version). Nothing is run on condor before the design check closes.
+selection version, code version).
 
 ## Contents
 - [Inputs and what they allow](#inputs-and-what-they-allow)
@@ -83,7 +84,7 @@ selection version, code version). Nothing is run on condor before the design che
   is the newest. **No 2024 SF or calibration exists** in a dated directory for: the ML W/top taggers and τ₂₁/τ₃₂ (only
   the branch directories `add-W-Top-SF`, `add-GloParT3-WPs`, which may not be used), the soft-drop mass scale and
   resolution (no JMS/JMR in `fatJet_jerc.json.gz` 2026-07-16), the MET XY correction and the high-p_T muon regime
-  (QUESTIONS 2). Requirements on these quantities are measured, and their sensitivity is propagated as a derivative:
+  (MUO questions in `OPEN_QUESTIONS.md`). Requirements on these quantities are measured, and their sensitivity is propagated as a derivative:
   for m_SD, ∂/∂(scale) at ±1% and the effect of an extra 10% Gaussian resolution, reported per percent, not as an
   uncertainty (its size needs a POG number; draft question JME 5 in `OPEN_QUESTIONS.md`).
 - **Objects** as the pilot config (POG-cited there): muon tight ID + tight PF isolation, p_T > 27 GeV, |η| < 2.4;
@@ -160,12 +161,44 @@ selection version, code version). Nothing is run on condor before the design che
       replicas (p = 0.05–0.85; one below 1/20 with 20 bootstrap replicas) and the planted 0.1 c_h c_ℓ fails (D 19 834
       against 18 854, p < 0.05). The library test repeats this with 100 null replicas and requires their calibrated
       p-values to be uniform. **Power** (design check item 21): with 57 600 cells a real interaction is diluted, so a
-      non-rejection alone does not mean "factorises". The size that matters is fixed before the run: the planted term
-      κ_b c_h c_ℓ (in the frame of the witness) whose neglect moves bin b's witness by 0.01, half of the plan's example
-      (a 10% mis-scaling of the hadronic rank-2 correlations moves it by −0.02; plan WP2, *beyond truth level*); κ_b is
-      found by reweighting the bin's own selected events. Each bin's power against κ_b at its own counts is the rejection
-      rate of the calibrated test over 100 toys drawn from the fitted product model times (1 + κ_b c_h c_ℓ). WP5 takes the
-      product route in a bin only when that power is at least 80% and the test does not reject. **1/ε weights are
+      non-rejection alone does not mean "factorises". The size that matters is fixed before the run: the planted
+      interaction whose neglect moves bin b's witness by 0.01, half of the plan's example (a 10% mis-scaling of the
+      hadronic rank-2 correlations moves it by −0.02; plan WP2, *beyond truth level*). **Revision 2026-12-17** (results
+      review `reviews/20261217-wp4-results.md` items 1–2, design check `reviews/20261217-wp4-plant-design.md`; the
+      c_h c_ℓ plant of the first version is nearly orthogonal to the witness, whose hadronic side has no rank-1 terms,
+      and needed κ_b up to 7; the bootstrap from the fitted product was anti-conservative at the pilot's occupancy).
+      **Calibration**: conditional on the margins of the selected table (`ttreco.conditionalProductTest`): given the
+      row and column sums, the null distribution of K is ∝ Π C(N, K)(1 − a_i b_j)^−K, free of the fitted parameters
+      except the last factor, evaluated at the Poisson margin fit (exact in the Poisson limit); sampled by a Markov
+      chain (event column exchanges and 2 × 2 heat-bath rectangles, both keeping the margins), 200 samples; p below
+      1/201 from the scaled χ² matched to them. The bootstrap from the fitted product (one or two levels) is not
+      calibrated there (toy 30 × 30, one event per cell: 42% and 28% of p < 0.05). **Plant**: per bin, frame and lepton
+      charge, c_b is the witness (`ttspin.witness`, hadronic rank-1 terms dropped) of the bin's truth Θ (all events of
+      the bin); ω̄ its single-event estimator Σ_ab c_ab f_a(Ω_h) f_b(Ω_ℓ) averaged per cell (the products of the per-W
+      cell means of the dual functions, all events of the bin, unweighted: the inclusive sample's genWeights are ±1
+      times a constant). The plant (`ttreco.witnessPlant`) is ε → ε (1 + κ h), h the residual of (1 − P) ω̄ from the
+      additive model u_i + v_j in the Fisher metric N P / (1 − P) of the product fit P, so that the refitted product
+      absorbs none of it; κ is fixed by the shift of the mean of ω̄ over the selected events (expected N P per cell),
+      computed after refitting the product to the planted expectation (`ttreco.selectedShift`) and required to be 0.01.
+      To first order this h has the smallest noncentrality of all cell-resolved interactions that move that mean by
+      0.01 (the test's power at it is the least of theirs; first order only: the (1 − P) factor matters at high ε,
+      at ε up to 0.78 dropping it makes the plant 8% more detectable, unit test `test_fisher_factor_at_high_efficiency`);
+      interactions inside a cell are invisible to the test, and
+      the fraction of the events' Var(ω) within the 240 × 240 cells is quoted. Checks per test, each with its planted
+      defect: the shift after the refit equals 0.01 (the unprojected plant must give less); the plant's additive part
+      alone moves the refitted mean by ≈ 0; the noncentralities of c_h c_ℓ, c_h² c_ℓ, c_h c_ℓ² scaled to the same shift
+      exceed the plant's (a plant along a wrong direction fails: unit test `WitnessPlant`); the conditional test's size
+      at the occupancy of three of the sparsest tests (truth = the table's fitted product, 100 replicas each; planted
+      defect: the bootstrap from each replica's own fit). Where the bin's truth Θ is not detected (λ > −tol of
+      `ttspin.witness`, every lab-frame bin) there is no witness: the product route is not applicable and no power is
+      quoted, but the test still enters the set-level rule. **Power** at κ: predicted from the plant's noncentrality
+      (the scaled-χ² null shifted by it), and measured as the rejection rate at α over toys drawn from the planted
+      model, each tested with its own conditional null (10 toys, 50 samples each; testing them against the observed
+      table's null is wrong at 240 × 240, where the null moves with the margins: toys' p 0.47–0.93 with their own null,
+      1.0 against the observed one); the 10 × 10 table's 40 toys use the observed null (checked on 3). WP5 takes the
+      product route in a bin only when the set of tests is consistent with factorisation (the rule above, both tables),
+      neither of the bin's tables rejects, and the 240 × 240 power is at least 80%. Counts of the inclusive TTtoLNu2Q
+      sample only (the stitched sample over-represents m(tt̄) 700–1000 GeV in unweighted counts). **1/ε weights are
       essentially unavailable** (valid only where ε > 0 everywhere, plan WP2; design check item 22): every category has
       an ε = 0 region on one W or the other (the lepton threshold, the soft jet threshold, the containment edge, R's
       hole); the backward decay product stays above a threshold at every angle only for a W momentum below about 33
@@ -207,14 +240,16 @@ selection version, code version). Nothing is run on condor before the design che
     `recoilStrategyRF` does not exist. Mapping this onto our 8.317 `recoilStrategyRF` options is for the
     shower-recoil owner (question 13); t1P2 is labelled "recoil to b (CMS default)" in the samples table.
 - *Prediction.*
-  - Regression: with the round-4 definitions, the new records reproduce `recocat_table.tex` (yields, purities,
-    simulated counts of T, W and R_AK8) exactly.
-  - Implementation state (2026-12-17, code review `reviews/20261217-wp4-code.md`): T and W take their b-tag
-    requirements from the round-4 columns (`r4_bScore1`, `r4_bScoreIn`: AK4 jets not cleaned against the lepton; 12
-    events of `nano_0`), R from the cleaned AK4 jets; the T/W columns are to be rebuilt from `ak4_*` with the cleaning
-    before the category results. Deferred (before the card A/B results are built on): the regression above, card A's
-    moment-table and card B's top-frame known answers, a test of R1b's candidate rule (only one-tag events), and the
-    log-link γ summary (not yet implemented; a separate c_edge function is dropped, `contained` replaces it).
+  - Regression (a code test, not a result): with the round-4 definitions, the new records reproduce
+    `recocat_table.tex` (yields, purities, simulated counts of T, W and R_AK8; made on the same pilot,
+    `vpolgen/reco/20261202_vpolttsemi-pilot2`) exactly.
+  - Implementation state (2026-12-17, after code review `reviews/20261217-wp4-code.md`): T and W take their b tags
+    from the `ak4_*` jets with the lepton cleaning (ΔR > 0.4), as R; T and W also get a χ² assignment
+    (`assignT`, `assignW`: b candidates the tagged clean jets beyond ΔR 0.8 of the AK8 jet, plus the best untagged one
+    when only one is tagged). Done and tested (`tests/test_ttreco.py`, each test seen to fail on its planted defect):
+    card A's moment table, card B's top-frame known answer (an independent 4 × 4 boost implementation), R1b's rule
+    (two-tag events unchanged), the log-link γ summary (`ttreco.logLinkFit`, planted γ_cc = 0.1 recovered), the
+    reconstruction on partons (`recoQuantities`). The regression is in the results below.
   - Boosted W, containment edge (two massless quarks, the jet axis on the W, ΔR in (y, φ)): at y = 0 the backward
     quark leaves the R = 0.8 cone at |cos θ*| = c_edge(p_T, φ*), between c_lo and c_hi: 0.588–0.654 at 200 GeV,
     0.786–0.823 at 300 GeV (design check's numbers; `ttreco.contained`, whose test reproduces them). ΔR is invariant
@@ -272,16 +307,14 @@ selection version, code version). Nothing is run on condor before the design che
     transverse and ρ₀₀ + 0.05; the selected yields per cell and the truth-set extraction predicted from half A's map
     folded with half B's reweighted truth, within errors. Planted defects: the map flattened in φ*, the map of the
     neighbouring p_T bin, the boosted-W map applied to R.
-  - **Factorisation with genuinely polarized samples** (generator level): the round-4 untruncated MadGraph `{0}` and
-    `{T}` samples (`TTsemi_W0_notrunc_r4`, `TTsemi_WT_notrunc_r4`: records `jets`, `tt`, `lhe`, `ak4`, `top3` on EOS
-    `vpolrecords`, 200k events each) through the generator-level selection, against the fold of the map of the SM
-    sample of the **same generator and shower** (the round-4 decay-chain nominal `TTsemi_tmpl*_r4`, 4M), with each
-    sample's own true angles at level (ii) (the shower record, which needs no LHE join: the round-4 join lost events);
-    t1P0's map as a second comparison. Maps in 20 GeV p_T slices (the edge moves from 0.654 to 0.823 across 200–300
-    GeV, so a bin-averaged map fails wherever the spectra differ). Here the polarization changes p(x | Ω) (the matrix
-    element, not a weight), so a mismatch measures non-factorisation. Planted defect: the p_T-inclusive 200–450 GeV map
-    must fail. Power: the σ of each compared moment is quoted from the selected count before the comparison (about
-    0.01 per 10⁴ selected events).
+  - **Factorisation with genuinely polarized samples** (generator level): **no round-5 input yet** (user rule
+    2026-12-17: round-5 work uses round-5 MC only; the round-4 `{0}`, `{T}` and decay-chain samples planned here are
+    excluded). The test needs a polarized sample and an SM sample of the same generator and shower in round-5 MC
+    (e.g. tier-1 samples generated with a polarized hadronic W); until one exists this validation is not run. Design
+    when it is: both through the generator-level selection, maps in 20 GeV p_T slices (the edge moves from 0.654 to
+    0.823 across 200–300 GeV), each sample's own true angles; the polarization changes p(x | Ω) (the matrix element,
+    not a weight), so a mismatch measures non-factorisation. Planted defect: the p_T-inclusive 200–450 GeV map must
+    fail. Power: σ of each compared moment about 0.01 per 10⁴ selected events.
   - **Null**: t1P1 against t1P0 (same events, reseeded): Δρ_c pulls within the null band. The `PSWeight` reweighting
     with the weights set to 1 gives Δρ_c = 0 exactly (wiring).
 - *Reuse.* `spin.helicityAnglesP4`, `spin.decayDistribution` (p_b), `joint.dualFunctions` (the truth set and Y_a),
@@ -297,8 +330,108 @@ selection version, code version). Nothing is run on condor before the design che
   must be the binomial maximum likelihood: a Poisson-style alternating update fails the null where ε → 1); for the γ summary, ε = exp(Σ α_a Y_a^h + Σ β_b Y_b^ℓ +
   0.1 c_h c_ℓ) returns γ = 0.1 for that term; the edge band
   and moments against the toy table above, which reproduces the design check's band).
+- *Results* (2026-12-17, pilot, e/μ signal at the LHE, truth level (i), TTtoLNu2Q stitched with the m(tt̄) slice;
+  `analysis/studies/vpol/wp4Results.py`, results `result_wp4_{regression,yields,cardA_v2,diagnostics,product_v2}`
+  (`cardA_v2`: Δ_a from the library's `ttreco.momentShift`, identical to `cardA` in all 870 arrays); maps
+  `plots/wp4/effmaps_{lab,top}`). Muon SFs and pileup weights applied; electron ID and b-tag SFs not yet (yields only).
+  - **Inputs and gaps.** Every result here comes from the pilot NANO (`20261202_vpolttsemi-pilot2`, the m(tt̄)
+    slice `20261204_vpolttsemi-pilot3`: CMS-official MiniAOD, NANO written with boostedV code 1985bdd) and the LHE pass
+    of the same MiniAOD files. Not built or not done: the boosted hadronic reco angles of T and W (the records hold no
+    subjet four-vectors; T's W rapidity is the AK8 jet's), β_i, the topology migration, the `PSWeight` model dependence
+    Δρ_c, card B's H1 − P0 and criterion (b), card C, the resolved maps without the AK8 requirement (the unskimmed NANO
+    `20261217_vpolttsemi-wp4noskim`), electron ID and b-tag SFs in the yields.
+  - **Regression** (a code test, not a result: it reproduces an earlier number made from the same pilot records; its
+    input `make_reco_categories.py` was deleted in b139cae, so the subcommand needs the b139cae^ copy on the path):
+    round-4 `assign` on the `r4_` columns of the new records reproduces `recocat_table.tex` exactly
+    (T 20 237, 76%, 4551 simulated; W 369 080, 57%, 61 227; R 433 480, 43%, 51 870).
+  - **Yields per 100 fb⁻¹ and purity** (signal = e/μ with card B's correct candidate; in brackets with τ events'
+    correct candidates, round 4's convention): T 25 784, 65.0% [70.9%]; W 358 223, 53.3% [57.6%]; R_AK8 236 153, 49.9%
+    [53.5%]; R1b_AK8 365 082, 46.1% [49.6%]. Other e/μ tt̄ 19–33%, dileptonic 2–5%, tW 3–9%, W+jets 1.0–4.6% (W 4.6%). T differs
+    from round 4 by design (no GloParT top tag, card B's signal definition).
+  - **l = 3, 4 moments of the truth angles** (60 bin × W × frame cells): χ² p-values uniform (KS p = 0.27; smallest
+    0.003, 0.19 after 60 trials). Planted fold: χ² ≥ 12 348 in every cell (fails as required).
+  - **Selection shifts Δ_a** (jackknife over 20 event groups; per lepton charge and summed). W, lab, hadronic:
+    Δ(3c² − 1) = −0.379 ± 0.003 (200–300 GeV), −0.270 ± 0.005 (300–450); the containment alone on the same events
+    (true W direction) gives −0.360 and −0.197. The difference, −0.020 and −0.073, is the effect of **all** the W
+    category's requirements other than containment on contained events (97% of the W category is contained): the m_SD
+    window, reco p_T > 200 GeV against the true bin, the leading-AK8 choice and ΔR(AK8, ℓ), the b tags, the lepton; it
+    is not the window's effect, and the card's window prediction (−0.04 to −0.10) is not compared with it. The toy
+    table (unpolarised, y = 0) is not the comparison for the bin: the W's polarisation weights the edge.
+    Δ(s² cos 2φ*) < 0 as predicted: W −0.023 ± 0.002 (200–300), −0.005 ± 0.006 (300–450, not significant); R_AK8
+    −0.084; T −0.008 ± 0.012. Top frame, hadronic: Δ(s² cos 2φ*) −0.04 (W), −0.19 (T). Per charge the hadronic Δ(c)
+    is ∓0.07 (W⁺/W⁻): an even ε on the polarised (odd) density, which cancels in the charge sum. At 200–300 GeV the
+    containment alone reproduces it (ℓ⁻ −0.069 ± 0.004 against −0.066 ± 0.001; ℓ⁺ +0.068 against +0.068); **at 300–450
+    GeV it does not**: −0.052 ± 0.006 against −0.040 ± 0.002 (ℓ⁻), +0.053 ± 0.006 against +0.042 ± 0.002 (ℓ⁺), 2σ each
+    and the same sign, about 2.8σ together (an upper bound on σ: the contained events include the W category's).
+    An open surprise with the azimuth below: the non-containment requirements change the odd structure.
+  - **Leptonic side**: Δ(c) = ±0.20 per charge (prediction ≠ 0, met); ε against the charged lepton's lab cos θ
+    (40 bins, 200–300 GeV, `result_wp4_diagnostics` `leptonicEdge`) rises from 0.01 at cos θ = −1 to about 1.4 at +1
+    (relative to the mean), half height at −0.68 / −0.66 (W, ℓ⁻ / ℓ⁺) and −0.70 / −0.71 (R_AK8), against the
+    prediction −0.81 (μ), −0.74 (e) at 200 GeV. Δ(3c² − 1) = −0.125 to −0.229 over every category and bin (T
+    300–450 −0.141, T |y| 1.6–2.4 −0.125): **the prediction |Δ| < 0.1 was wrong**. The edge alone at −0.81 gives −0.154
+    (remove [−1, −0.81] from a uniform density): it accounts for the smaller values, the plateau rising from about 1.0
+    at cos θ = −0.45 to 1.4 at +1 for the rest.
+  - **Edge** (W, 20 GeV p_T × 5 |y| slices, 200–300 GeV): the half height lies in the widened band (±0.03) in 24 of 25
+    slices (the exception, 260–280 GeV, |y| 2–2.4, has 233 selected events). The check discriminates only where a
+    planted defect fails: the planted leptonic angles land in the band in 21 of 25 (in the |y| < 0.5 slices at 240–300
+    GeV too), and the planted p_T mismatch (each slice against the band of the slice 60 GeV higher) fails only at
+    200–220 GeV, |y| < 1, and 220–240 GeV, |y| < 0.5. **The edge is validated in those three slices only** (half
+    heights 0.549, 0.558, 0.616 inside their bands [0.54, 0.70], [0.41, 0.79], [0.60, 0.74]); elsewhere the band, up to
+    0.55 wide forward, does not test it.
+  - **Azimuth** (W, 200–450 GeV, the 80 cells of the dipole study, hard-process lab angles; `result_wp4_cardA_v2`,
+    parts in `result_wp4_diagnostics` `azimuth`): a₁ = +0.161 ± 0.006, a₂ = −0.046 ± 0.006, against the
+    generator-level P0 +0.141 ± 0.001 and −0.045 ± 0.001: a₂ agrees, **a₁ is 3.4σ higher: an open surprise**. Its
+    parts: the containment alone +0.017 ± 0.000, the W category's contained events +0.177, its correct candidates
+    +0.182, its wrong ones −0.142 ± 0.023. So the excess comes from the requirements other than containment, as the
+    300–450 GeV Δ(c) above, and none of them is identified. Test (before WP5 uses the azimuthal structure of the maps):
+    the W category's requirements removed one at a time on the same events (needs the category code with each
+    requirement switchable), and the generator-level selection of the dipole study applied to the pilot's truth. The
+    planted x axis away from the beam (φ → φ + π) flips a₁ (−0.161) by construction of the fit and checks nothing
+    about the map.
+  - **Log-link γ** (summary only): per lepton charge the γ_cc of the W maps are compatible with 0 (inclusive sample,
+    `prep.json` of the product tests below: 200–300 GeV lab −0.014 ± 0.042 and −0.019 ± 0.042); the charge sum mixes
+    two products whose odd marginals flip sign (W 200–300 GeV, ℓ⁻: ε(c_ℓ > 0.5) = 0.170 against ε(c_ℓ < −0.5) =
+    0.052, c_ℓ the fermion's lab cos θ; ℓ⁺ 0.051 and 0.169; `leptonicEdge`). The product test is therefore run per
+    lepton charge (the charge is measured); maximal per-charge γ pulls over the 64 terms are 1.9–3.9.
+  - **Product test** (`result_wp4_product_v2`; 7 bins × 2 frames × 2 lepton charges = 28 tests, α = 0.01/28;
+    inclusive TTtoLNu2Q counts; conditional calibration and witness plant of the revision above; condor `wp4b_prod4`,
+    40 jobs, 1.4 core-h; supersedes `result_wp4_product`, whose bootstrap p-values were not calibrated):
+    - **Size** at the occupancy of three of the sparsest tests (truth = the table's fitted product, 100 replicas each;
+      240 × 240): fraction p < 0.05 0.03, 0.08, 0.05 and KS p 0.45, 0.40, 0.39 (R_AK8 300–450, T, W 200–300, top frame,
+      ℓ⁻). Planted defect, the bootstrap from each replica's own fit (12 replicas each): 1.00, 0.92 and 0.17 below 0.05.
+    - **Set**: no test rejects (smallest p 0.010, W 200–450 top frame ℓ⁻; 10 × 10: 0.015, R_AK8 100–200 ℓ⁺); the set
+      is consistent with factorisation: 240 × 240 KS p 0.53 (5 of 28 below 0.05), 10 × 10 KS p 0.14 (2 of 28). The
+      first version's non-uniform set (KS 3 × 10⁻¹⁶) was the bootstrap's anti-conservatism.
+    - **Plant**: in the lab frame no bin's truth Θ is detected (λ > −tol), so the route is not applicable there. Top
+      frame (14 tests): κ 0.003–0.018, max|δ| 0.02–0.17, the selected-event witness shift after the refit 0.0100 in
+      every test (unprojected: 0.0056–0.0098; the additive part alone ≤ 2 × 10⁻⁵); noncentrality λ = 0.02–3.2,
+      the alternatives c_h c_ℓ, c_h² c_ℓ, c_h c_ℓ² at the same shift at least 6 times larger in every test (the plant is
+      the least detectable of them to first order, as designed). Fraction of the events' Var(ω) within the 240 × 240 cells:
+      0.04–0.15 (invisible to the test).
+    - **Power at the plant: 0 in all 14** (10 toys each with their own conditional null; smallest toy p 0.005 against
+      α = 3.6 × 10⁻⁴; predicted 4 × 10⁻⁴): λ ≤ 3.2 against a null deviance σ of 36–200 over 57 600 cells.
+      **Route per the rule: no product route in any
+      bin** (14 underpowered, 14 not applicable). The 10 × 10 projection's own plant (coarse cells) needs κ 0.03–10.7;
+      in 5 of 14 tests it is not realisable (max|δ| > 1), and of the 9 realisable it is detected (power 1.0) only in
+      W 200–450 ℓ⁺; it is not the least detectable interaction, so it does not qualify a bin. Consequence for WP5:
+      the factorisation of the maps cannot be established from the pilot by this test; WP5 must either carry a
+      non-factorisation systematic sized from the generator-level comparison (no round-5 polarized sample yet) or
+      use maps binned in both W's angles.
+  - **Statistics per bin and charge** (selected e/μ signal per charge; σ of Δ(3c² − 1), hadronic, lab, ℓ⁻ / ℓ⁺):
+    W 200–300 21k, 0.004 / 0.004; W 300–450 5.7k, 0.007 / 0.006; W |y| 1.6–2.4 3.2k, 0.008 / 0.010; R_AK8 0–100
+    9.4k, 0.007 / 0.006; R_AK8 100–200 11.4k, 0.007 / 0.006; R_AK8 200–300 5.7k, 0.010 / 0.012; R_AK8 300–450 0.9k,
+    0.022 / 0.030; T 200–300 1.2k, 0.014 / 0.021; T 300–450 1.2k, 0.018 / 0.012; T |y| 1.6–2.4 0.2k, 0.050 / 0.078.
+    **Statistics-limited** on the pilot: every T bin (≤ 2.4k per charge; maps noisy), R_AK8 300–450, and the forward
+    |y| slices of T and R_AK8; W below 300 GeV and R_AK8 below 300 GeV are not (σ(Δ) ≤ 0.01). For the product test
+    every bin is statistics-limited: λ grows linearly with the count, so power 0.8 at α = 3.6 × 10⁻⁴ needs
+    at least (z_α + z_0.2) σ_null / λ = 240–8400 times the pilot's selected events for the 240 × 240 test (a lower
+    bound: σ_null is held fixed, but it grows with the cells' occupancy, 36–41 at 0.7k selected events, 172–198 at
+    17–22k), and z²/λ = 6–850 times for a one-degree-of-freedom test along the witness direction [I: that test is not
+    built; it is the natural replacement, since the omnibus deviance spreads λ over 57 600 cells].
 - *Cost.* The records and the LHE pass (Records); maps and moments local in minutes per category; truth-set
-  extractions and precisions on condor, about 2 core-h; generator-level model dependence about 2 core-h.
+  extractions and precisions on condor, about 2 core-h; generator-level model dependence about 2 core-h. Product
+  tests (28) with the conditional calibration, the plant's power toys and three size checks: 1.4 core-h measured
+  (`wp4b_prod4`, 40 jobs).
 
 ## B. Reconstruction of both tops
 - *Definition.*
@@ -311,7 +444,9 @@ selection version, code version). Nothing is run on condor before the design che
     two ν solutions and, in R, the W pair; m_thad from the W candidate + b (T: the AK8 jet itself, m_SD); σ's from the
     correctly assigned events of half A (Gaussian core fit).
   - **Reconstructed quantities**: both tops, m(tt̄), p_T and |y| of both W, the top-frame axes of both W (z = W
-    direction in its top's rest frame via lab → tt̄ → top), the decay angles of the leptonic W in the lab and top
+    direction in its top's rest frame, reached by the direct boost lab → top in reco and truth alike: it differs from
+    lab → tt̄ → top by a Wigner rotation, second order on the residual angle; the decay angles themselves use
+    `ttspin.frameTriads` with lab → tt̄ → top → W), the decay angles of the leptonic W in the lab and top
     frames, and of the hadronic W from its two jets / subjets (quark-blind |cos θ*|) in both frames.
   - **Resolution and migrations** (truth level i): the core width and the tails of m(tt̄), p_T(W), |y(W)| per
     category; the angle between the reconstructed and true top-frame z axis of each W; the correlation and the
@@ -365,6 +500,47 @@ selection version, code version). Nothing is run on condor before the design che
   42 680 R events without the AK8 requirement (prediction 40–55%). The two b alone are right in 78.6% of R_AK8
   (code review round 2, current code; prediction 50–65%): a surprise to be investigated in R proper (unskimmed NANO)
   before it is used [I: the pilot's jet skim selects boosted, well-separated tops].
+- *Results* (2026-12-17, pilot, e/μ signal, truth level (i); `wp4Results.py cardB`, `result_wp4_cardB`; W widths
+  σ_lep 20.11, σ_had 17.88 GeV from half A's correct W events, `result_wp4_widths`). Against the prediction:
+  | | T | W | R_AK8 | prediction |
+  |---|---|---|---|---|
+  | complex ν roots | 30.5% | 32.3% | 33.6% | 25–35% |
+  | chosen root closer to the true p_z | 70.9% | 67.3% | 70.5% | 60–70% (the smaller-\|p_z\| root: 65–66%) |
+  | b_lep right | 85.0% | 69.9% | 84.8% | T 85–95, W 80–90, R 50–65% |
+  | both b right | | 45.1% | 78.4% | |
+  | full assignment right | | | 54.5% | 40–55% |
+  | m(tt̄) core σ (bias) | 8.0% (+2.1%) | 11.6% (+6.1%) | 10.3% (+1.4%) | 8–12% boosted, 10–15% R |
+  | p_T(W_had) core σ (bias) | 8.2% (−4.2%) | 9.5% (+5.8%) | 14.0% (+1.3%) | 5–8% AK8, 10–15% dijets |
+  | y(W_had) core σ | 0.17 | 0.038 | 0.053 | < 0.05 |
+  | leptonic cos θ* correlation, lab / top | 0.83 / 0.67 | 0.74 / 0.63 | 0.74 / 0.66 | 0.88 / 0.65–0.85 |
+  | median angle of the hadronic / leptonic z axis | – / 0.24 | 0.31 / 0.34 | 0.13 / 0.27 rad | 0.1–0.3 rad |
+  Surprises and what they are:
+  - **W's b_lep 69.9%** (prediction 80–90%): the true b_lep jet is a tagged candidate (clean, beyond ΔR 0.8 of the AK8
+    jet) in only 80.5% of the W events; given that, the χ² picks it in 80.4%; both b right given both tagged 85.5%.
+    The prediction assumed the true b among the candidates.
+  - **Leptonic lab correlation 0.74–0.83** (prediction 0.88): the ceiling is the level (ii)–(i) difference. The
+    production's own W-mass neutrino gives 0.84 / 0.77 / 0.76 (T / W / R_AK8), the generator-level (ii) angle against
+    the LHE one only 0.91 / 0.86 / 0.85, and the production's angle against level (ii) 0.89 / 0.86 / 0.85, which is
+    round 4's 0.88. The prediction compared with level (ii).
+  - **Other misses** (not explained yet): W's p_T(W_had) core σ 9.5% (prediction 5–8% for AK8); W's leptonic
+    top-frame correlation 0.63 (prediction 0.65–0.85; it passes card A's usability criterion ≥ 0.6, as T's 0.67 and
+    R_AK8's 0.66); W's m(tt̄) bias +6.1% (the +5.8% p_T(W) offset below feeds it); the hadronic top-frame z axis,
+    predicted larger in R than in the boosted categories, is smaller (R_AK8 0.13 rad, W 0.31, above the predicted
+    0.1–0.3), and T's is not measured (T has no W pair).
+  - **p_T(W) bias of the W category** (+5.8%; correct candidates by true p_T, `result_wp4_diagnostics` `ptBias`:
+    +15.2% at 100–200, +6.7% at 200–230, +3.9% and +3.3% at 230–260 and 260–300, +2.9% at 300–450, +2.5% above):
+    near 200 GeV the reco threshold keeps the upward fluctuations. Above it the offset of the AK8 jet over the LHE W
+    splits in two (`ptOffsetSplit`, TTtoLNu2Q, generator AK8 jet within ΔR 0.4): at 300–450 GeV reco/LHE +2.9% =
+    generator AK8 jet/LHE +1.5% (radiation and UE in R = 0.8; GenHadV/LHE is −1.0%) and reco/generator jet +1.5%; at
+    230–300 GeV +3.7% = +1.8% and +2.0%. The second half is a detector-level response above 1 for the selected W jets
+    [I: JES non-closure for W jets, or the m_SD window selecting upward responses; test: the same ratio without the
+    window]. T is low by 2–7% (the three-subjet W pair loses radiation).
+  - **y of T** (0.17): T's W rapidity is the AK8 (top) jet's; the subjet four-vectors are not in the records (a gap);
+    card D bins T in |y| on that same variable.
+  - The b assignment of R_AK8 (78.4% both b; prediction 50–65%) stays a skim-biased number until the unskimmed NANO.
+  - The truth neutrino p_z of the first truth cache was the charged lepton's p_z in every event, both charges (the
+    "chosen root closer" was 55%); fixed (now `ttreco.truthQuantities`, tested against the planted neutrino) and checked
+    against the generator neutrino (LHEPart ν p_z equals the truth column to 7 × 10⁻⁴ GeV); only ν p_z was affected.
 - *Cost.* Local on the records, minutes; the generator-level comparison about 1 core-h.
 
 ## C. Backgrounds and control regions
@@ -416,6 +592,13 @@ selection version, code version). Nothing is run on condor before the design che
       levels (the AK4 cleaning against the non-isolated lepton is done offline from its stored four-vector);
       validated by `test_analysisConfig` and the one-file check below. The tt̄ samples would need the same channels for
       the data-driven estimate (a later production, not asked now).
+    - *Both routes* (user decision 2026-12-17): the QCD estimate in the analysis is data-driven, from the
+      non-isolated-lepton sideband (normalisation and observable means transferred to the isolated region); the QCD
+      MC validates it. Validation on MC: the sideband-based prediction of the isolated region's QCD yield and observable
+      means, made on the QCD MC alone, against the QCD MC's isolated region, per category and charge; planted defect:
+      a transfer factor taken from the other lepton flavour. The non-tt̄ and tt̄ contamination of the sideband
+      (the tt̄ samples need the non-isolated channels, a later production) is subtracted with MC. Production size
+      beyond one file per sample: decided after the pilot yields (`20261217_vpolttsemi-wp4qcdall`).
     - *normalisation*: σ × filter efficiency per sample from `GenXSecAnalyzer` on two MiniAOD files per sample (the
       CMS GEN recipe; `S/xsec/genxsec_cfg.py`, `S/xsec/summary*.txt`, 2026-12-16), final σ in pb, statistical error
       0.3–1%:
@@ -486,6 +669,33 @@ selection version, code version). Nothing is run on condor before the design che
   refused.
 - *Reuse.* Card B's migration function, the truth-set extraction (card A), WP3 E's `binningCheck.py` logic where it
   applies.
+- *Results* (2026-12-17, pilot; `wp4Results.py migrations`, `result_wp4_migrations_v2` (closure on the library's
+  `ttreco.migrationClosure`, review item 4); all e/μ candidates of the category, truth level (i); purity per reco bin,
+  in brackets correct candidates only):
+  | | p_T(W) | \|y\| 0–0.8, 0.8–1.6, 1.6–2.4 | m(tt̄) |
+  |---|---|---|---|
+  | T (200–300, 300–450) | 0.66, 0.74 [0.75, 0.85] | 0.90, 0.79, 0.74 [0.92, 0.83, 0.82] | 0.62, 0.40, 0.92 (< 600, 600–750, > 750) |
+  | W | 0.58, 0.45 [0.81, 0.67] | 0.88, 0.78, 0.66 [0.97, 0.95, 0.95] | 0.83, 0.51, 0.52 |
+  | R_AK8 (0–100, …, 300–450) | 0.75, 0.71, 0.63, 0.54 [0.89, 0.87, 0.77, 0.67] | 0.88, 0.75, 0.69 [0.97, 0.92, 0.92] | 0.52, 0.54, 0.69, 0.76 |
+  - **Against the prediction** (purity p_T > 0.8, |y| > 0.9, m(tt̄) 0.5–0.7, for the category's candidates): missed
+    in most bins. |y|: 0.66–0.90, above 0.9 only in T's central bin; for W's and R_AK8's correct candidates 0.92–0.97,
+    so their wrong candidates (34% of W's e/μ candidates, `result_wp4_cardB` `correctCandidate` 0.659) carry the
+    impurity; T's correct candidates also miss (0.92, 0.83, 0.82: T's |y| is the top jet's, card B). p_T: 0.45–0.75.
+    The W category's first p_T bin is 40% true p_T < 200 GeV (purity among true p_T in range 0.97): the underflow bin
+    of the definition is needed; the second bin takes 32% of its correct candidates from 200–300 (the +3–7% response
+    offset, card B). m(tt̄): outside 0.5–0.7 in four bins (T 0.40 at 600–750 and 0.92 above; W 0.83 below 600; R_AK8
+    0.76 above 700). Stabilities 0.53–0.91 in p_T and |y|; in m(tt̄) 0.22–0.97, lowest T < 600 (0.22), W < 600 (0.28),
+    R_AK8 < 400 (0.36), R_AK8 400–500 (0.40), T 600–750 (0.38), W 600–750 (0.51).
+  - **Closure** (half A's response, under/overflow as extra true columns, predicts half B's reco yields; covariance
+    of half B's per-event terms and of half A's response, so the χ² is normalised; ndf the rank, 2–4, one less where
+    no event leaves the reco range): every closure passes nominally (smallest p 0.12) and after the m(tt̄) slope
+    reweighting of half B except **R_AK8 m(tt̄): χ² 18.6/3 (p = 3 × 10⁻⁴)**. Finer true columns above 700 GeV (700–850,
+    850–1000, > 1000) lower it to 9.7/3 (p = 0.02): the response changing inside the wide > 700 GeV true bin is part of
+    the non-closure, not all of it [I: the 500–700 bin's response also varies; test: the same split below 700 GeV].
+    The R m(tt̄) bins carry a model dependence of a few per cent of their yield (under the slope, observed 34 797 and
+    34 615 in 500–700 and > 700 against predicted 33 629 and 35 800, with the finer columns 33 963 and 35 448). Planted transposed matrix: fails everywhere (smallest χ² 9.8/2, T p_T under
+    the slope, p = 0.007).
+  - Not done: β_i (needs the truth-set extraction per reco bin), the topology migration, the edge moves.
 - *Cost.* Local, minutes.
 
 ## Records
@@ -526,7 +736,15 @@ selection version, code version). Nothing is run on condor before the design che
   answer before condor: on 5000 events of one file, the joined events' LHE quantities equal those from the NANO's
   `LHEPart` (W, decay products) to float precision; planted: a one-row offset in the join fails.
 - **Unskimmed NANO for R** (Decision 2): the pilot config without `jetSkim` and without constituents, TTtoLNu2Q files
-  not used by the pilot; then the same records producer and the LHE pass over the same files.
+  not used by the pilot; then the same records producer and the LHE pass over the same files. Running on 20 MiniAOD
+  files (tag `20261217_vpolttsemi-wp4noskim`, about 0.88M events). Plan once merged: records (`wp4Records.py`) and
+  the LHE pass of the same files; `wp4Truth.py` for its truth; `wp4Results.py cats` with the sample added (its own
+  normalisation, not stitched with the skimmed pilot); then R without the AK8 requirement in R's truth bins (p_T 0–100,
+  100–200, 200–300, 300–450; |y| 0–0.8–1.6–2.4): maps, shifts per charge, edge and hole (|cos θ*| → 1 and cos θ* ≈ 0
+  above 400 GeV), card B's R b assignment against the skim-biased 78%, card D's R migrations, and the R product tests
+  per charge (4 p_T bins × 2 frames × 2 charges). Size: about 2/3 of the events have an e/μ; with an R efficiency of
+  a few percent per bin [I: R_AK8 is 0.8% inclusive and 1–3% per bin], of order 10⁴ selected per p_T bin, enough for
+  20 × 12 maps per bin and for Δ_a to ±0.005.
 - Storage: pilot records and the LHE pass measured on their first job; below 5 GB in all to `S/records/`, otherwise
   the group area `/store/group/lpcpfnano/srothman/boostedV/wp4/` (new names, `eosquota -g lpcpfnano` first).
 
@@ -555,9 +773,9 @@ All local, on `/store/mc/RunIII2024Summer24MiniAODv6/TTtoLNu2Q_TuneCP5_13p6TeV_p
   window (about 60% of R [I]):
   | MiniAOD files | events | CPU | storage | σ(Δ_a), 0–100 / 100–200 / 200–300 GeV |
   |---|---|---|---|---|
-  | 2 (approved) | 88k | 0.5 CPU-h | 0.10 GB | 0.023 / 0.028 / 0.07 (inclusive R: 0.017) |
+  | 2 | 88k | 0.5 CPU-h | 0.10 GB | 0.023 / 0.028 / 0.07 (inclusive R: 0.017) |
   | 6 | 265k | 1.5 CPU-h | 0.28 GB | 0.013 / 0.016 / 0.04 |
-  | 20 | 0.88M | 5 CPU-h | 0.94 GB | 0.007 / 0.009 / 0.023 |
+  | 20 (approved, produced: 12.7 CPU-h measured) | 0.88M | 5 CPU-h (estimate) | 0.94 GB | 0.007 / 0.009 / 0.023 |
   The fractions come from 4000 events (the 200–300 GeV one from 14 events, ±27%). The LHE pass over the same files
   adds 0.5 ms per event.
 - **QCD cross sections and the bcToE veto**: card C.
@@ -570,8 +788,8 @@ All local, on `/store/mc/RunIII2024Summer24MiniAODv6/TTtoLNu2Q_TuneCP5_13p6TeV_p
 | Truth-set extractions and precisions (A, B, C) | about 3 core-h | < 0.1 GB |
 | Generator-level model dependence (A, B) | about 3 core-h | < 0.1 GB |
 | Total analysis condor | ≤ 18 core-h of the 20 | — |
-| QCD multijet pilot (production; after the design check) | about 3.5 CPU-h (21 files) | about 0.1 GB, group area |
-| Unskimmed TTtoLNu2Q NANO for R (production) | approved: 2 files, 0.5 CPU-h; see Decision 2 | 0.10 GB, group area |
+| QCD multijet pilot (production) | done 2026-12-17: `20261217_vpolttsemi-wp4qcdall`, 21 files | about 0.1 GB, group area |
+| Unskimmed TTtoLNu2Q NANO for R (production) | done 2026-12-17: `20261217_vpolttsemi-wp4noskim`, 20 files (user, 12-17), 12.7 CPU-h measured | about 0.9 GB, group area |
 
 ## Decisions for the user
 Lead's answers of 2026-12-17 are recorded under each item.
@@ -580,14 +798,12 @@ Lead's answers of 2026-12-17 are recorded under each item.
    3.5 CPU-h, 0.1 GB in the group area; then the production sized by the rule of card C, asked again. The QCD cross
    sections go into `analysis/xsec.yaml` once the design check resolves item 9 (lead, 2026-12-17; the commit cites the
    `GenXSecAnalyzer` runs).
-2. **Unskimmed tt̄ for the resolved category** (the user approved 2 MiniAOD files): 2 files are 88k events (the
-   first proposal's 0.9M was wrong), 0.5 CPU-h, 0.10 GB, enough for R's inclusive Δ_a to ±0.017 and its p_T bins
-   below 200 GeV to ±0.025, not for 200–300 GeV. 6 files (1.5 CPU-h, 0.28 GB) give ±0.015 below 200 GeV; 20 files
-   (5 CPU-h, 0.94 GB) ±0.01 below 200 GeV and ±0.025 in 200–300 GeV. Recommendation: 6 files, unless the user wants R
-   measured above 200 GeV at detector level. **With the user** (lead, 2026-12-17); until they answer, only the 2
-   approved files, which run first in any case (the known-answer check and the pilot job).
+2. **Unskimmed tt̄ for the resolved category**: **20 files approved** by the user (2026-12-17) and produced
+   (`20261217_vpolttsemi-wp4noskim`: 884 400 events, 12.7 CPU-h; the estimate was 5 CPU-h at the login node's
+   20 ms per event, the workers took 41 ms). Expected σ(Δ_a) of R: 0.007 / 0.009 / 0.023 in 0–100 / 100–200 / 200–300 GeV
+   (sizing table below).
 3. **The LHE pass** (about 2 core-h, 0.4–1.5 GB): **approved** by the lead within the 20 core-h analysis budget, after
    the design check has no open blocking or major item, with a one-job pilot inspected first; outputs in the group area
    (new names) or in scratch if below 1.5 GB.
-4. **Electron SF version** for the offline weights (`OPEN_QUESTIONS.md` Analysis decisions 6): with the user.
+4. **Electron SF version** for the offline weights: EGM's 2026-12-07 release (user, 2026-12-17).
 5. No full-simulation scale-out is assumed (question 4).

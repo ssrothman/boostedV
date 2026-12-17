@@ -17,6 +17,8 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-16 Correction: the C_tW slope prediction](#2026-12-16-correction-the-c_tw-slope-prediction)
 - [2026-12-17 AN layout, figure rule, user decisions on the open list](#2026-12-17-an-layout-figure-rule-user-decisions-on-the-open-list)
 - [2026-12-17 MG8 control pilot (SM-diagram vibegraph, boosted)](#2026-12-17-mg8-control-pilot-sm-diagram-vibegraph-boosted)
+- [2026-12-17 WP4 cards A, B, D on the pilot (wp4b)](#2026-12-17-wp4-cards-a-b-d-on-the-pilot-wp4b)
+- [2026-12-17 WP4 after the results review: conditional product test, witness plant (wp4b)](#2026-12-17-wp4-after-the-results-review-conditional-product-test-witness-plant-wp4b)
 - [2026-12-17 Questions file and plans pruned (tidy)](#2026-12-17-questions-file-and-plans-pruned-tidy)
 
 ## 2026-12-02 Setup and review round 2
@@ -1574,6 +1576,24 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   items; the list as answered is in fc6c840). To start: the
   half-size replication of the reseed Re D difference and the MG8 control pilot.
 
+## 2026-12-17 WP4 cards A, B, D on the pilot (wp4b)
+- Results: `planning/wp4.md`, *Results* of cards A, B and D; files `vpolresults/result_wp4_{regression,widths,yields,
+  cardA,cardB,migrations,product}.json` (`analysis/studies/vpol/wp4Results.py`; truth cache `wp4Truth.py`, 10.0M LHE
+  events of TTtoLNu2Q and the m(tt̄) slice); `result_containment_costheta.json` and the figure of
+  `make_containment_costheta.py` (lead's request; in `plots/` until the AN includes it).
+- Known answers passed: regression to `recocat_table.tex` exact; l = 3, 4 of the truth angles (planted fold fails);
+  the library tests of the deferred items (each mutant killed). Weak: the containment-edge check discriminates only in
+  the central |y| slices.
+- Surprises: leptonic Δ(3c² − 1) ≈ −0.2 (the card's |Δ| < 0.1 was an arithmetic slip; its own edge gives −0.15);
+  azimuth a₁ = 0.161 ± 0.006 against the generator-level 0.141 (3.4σ; different selections, a₁ is a selection
+  property: 0.017 from containment alone); product-test p-values not uniform in 20 × 12 φ cells (KS 3 × 10⁻¹⁶) but
+  uniform in the 10 × 10 cos θ projection, open; the charge-summed product test fails by construction (charge
+  mixture), so tests are per lepton charge; W's b_lep 70% (the true b is a tagged candidate in 80%); leptonic lab
+  correlation 0.74–0.83 (the level (ii)–(i) ceiling is 0.85–0.91).
+- Bug found and fixed: the first truth cache's ν p_z was the charged lepton's p_z in every event, both charges
+  (only ν p_z; rebuilt as `truth_v2`; description corrected after review `reviews/20261217-wp4-results.md` item 8).
+- Batch: condor `wp4b_prod3` (28 jobs) and `wp4b_prod3p` (pilot of the first toy design), about 2.5 core-h in all;
+  the local known-answer run of the final `prodtest` (85 s) preceded the submission.
 
 ## 2026-12-17 MG8 control pilot (SM-diagram vibegraph, boosted)
 - Card, results and projection: `planning/mg8_control.md`; design check `reviews/20261217-mg8-control-design.md`
@@ -1604,6 +1624,27 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
 - Surprise, not explained: in the QCD-part check the W⁻ 450–700 bin is +0.072 ± 0.026 (2.8σ). The independent qq̄ Ws
   of t1P0 give +0.001 ± 0.015 there (2.3σ apart); the bin's weight bounds its effect on δ_EW to 3×10⁻⁶.
 - Not launched: the full production is the user's decision.
+
+## 2026-12-17 WP4 after the results review: conditional product test, witness plant (wp4b)
+Review `reviews/20261217-wp4-results.md` (11 items, replies in), design check `reviews/20261217-wp4-plant-design.md`;
+card `planning/wp4.md`; results `result_wp4_product_v2`, `cardA_v2`, `migrations_v2`, `diagnostics`.
+- The bootstrap from the fitted product is anti-conservative at about one event per cell (toy: 42% of p < 0.05; a
+  double bootstrap 28%). Replaced by a test conditional on the margins (`ttreco.conditionalProductTest`, MCMC over
+  tables with fixed margins); size 0.03–0.08 at the pilot's occupancy, where the old bootstrap gives 0.17–1.0.
+- Rerun on the inclusive TTtoLNu2Q counts: no test rejects; the 28 p-values are uniform (KS 0.53; 10 × 10: 0.14).
+  The first version's non-uniform set was the calibration.
+- Plant along the witness (`ttreco.witnessPlant`): least detectable (to first order) cell-resolved interaction moving the
+  selected-event witness by 0.01 after the product refit. Power 0 in all 14 top-frame tests (λ 0.02–3.2 against a
+  null σ of 36–200); lab frame: truth state not detected, no route. **No product route anywhere on the pilot**; the
+  omnibus test would need at least 240–8400 times the events, a one-dof test along the witness 6–850 times [I].
+- Closure χ² with the full covariance (`ttreco.migrationClosure`): every closure passes except R_AK8 m(tt̄) under
+  the slope (18.6/3; finer true columns 9.7/3, the rest open).
+- Library moves: `ttreco.momentShift(groups=)`, `truthQuantities`, `migrationClosure`, `samples.joinRows`,
+  `stitchWeights`; each with a test seen to fail on a planted defect.
+- Open surprises: a₁ +0.161 vs +0.141 (3.4σ) and the per-charge Δ(c) at 300–450 GeV (2.8σ); one test for both
+  (requirements switched off one at a time).
+- Round-5-only rule: every result reads the pilot NANO (CMS-official MiniAOD; NANO written with 1985bdd); the
+  polarized-sample validation of card A has no round-5 input and is not run.
 
 ## 2026-12-17 Questions file and plans pruned (tidy)
 - User request: prune stale and resolved entries of the questions file and the plans. Starting point bacb12b plus
