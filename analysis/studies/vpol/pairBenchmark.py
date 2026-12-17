@@ -6,13 +6,16 @@ Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:
 Inputs: the records <sample>_{jets,variants,wide,tt,lhe,pairs}.npz and _meta.json (records.py; VPOL_EOS to read them
 from EOS); a sample without pair records gives the one-point and two-subjet rows only.
 Usage: python3 pairBenchmark.py <sample> [--variations <sample> ...] [--controls <sample> ...] [--nboot N]
-[--tol T] [--lhe-chunks LO HI] [--plant DELTA [--plant-params P ...] [--plant-modes hp permuted phi90]]
-[--out benchmark.json]; or, for the
+[--tol T] [--lhe-chunks LO HI] [--keep-ids IDS.npz] [--bins VAR E0 E1 ...] [--sets PATTERN ...] [--plant DELTA
+[--plant-params P ...] [--plant-modes hp permuted phi90]] [--out benchmark.json]; or, for the
 summary of runs with one variation each (the same --nboot: their replicas share the counts), python3
 pairBenchmark.py --combine <out.json> ... --variations ... --controls ...
 Only the W jets of baseSelection are read (the columns sets() uses; the pair records one column at a time), with
---lhe-chunks those of LHE chunks LO..HI in every sample. Events present in one sample only (tt rows by LHE id) are
-dropped from both and counted ('_events'). The replicas also resample the nominal's response. With --plant, each
+--lhe-chunks those of LHE chunks LO..HI in every sample, with --keep-ids those of the LHE ids in the file's 'lheId'
+array. With --bins (VAR hp_pt, hp_absy or hp_mtt of the LHE event), every number per bin and for the whole range,
+keyed '<VAR> <lo>-<hi> | <set>', with r_gen of the bin (binsOf); --sets keeps the sets matching the patterns.
+Events present in one sample only (tt rows by LHE id) are dropped from both and counted ('_events'). The
+replicas also resample the nominal's response. With --plant, each
 variation is also run reweighted by its hard-process angles to each parameter of --plant-params + DELTA (label
 <variation>@<param><DELTA>[_<mode>]; modes permuted and phi90 are planted defects, plantWeights): the injected-truth
 check of every set. Two truth sets (truthSets: the harmonics of the hard-process and of the level-ii angles, fitted
@@ -31,13 +34,15 @@ the even parameters of the hard-process angles and of the level-ii (shower) angl
 (records.truthEven, the same bootstrap counts); they are left out of the stability summary.
 """
 import argparse
+import fnmatch
 import json
 
 import numpy as np
 
+import lheTruth
 import records as rec
 import showerio
-from bvana import polar
+from bvana import kinematics, polar
 
 EXACT_EST = ('P2x', 'cos2phi', 'sin2phi', 'sDx_cos', 'sDx_sin', 'Dx_cos', 'Dx_sin')
 DECL_EST = ('P2', 'cos2phi', 'sin2phi', 'sDcos', 'sDsin', 'D_cos', 'D_sin')
@@ -143,9 +148,10 @@ KEEP = ('event', 'jetIdx', 'w', 'lheRow', 'thetaStar', 'phiStar', 'thetaStar_sho
         'matched', 'dRb', 'V_pt', 'V_eta', 'tt_lheId')
 
 
-def loadSet(sample, lheChunks=None):
+def loadSet(sample, lheChunks=None, keepIds=None):
     """The W jets of baseSelection with the hard-process truth (only the columns sets() and the callers read), and
-    their pair records (None when the sample has none); lheChunks (lo, hi): only the rows of LHE chunks lo..hi."""
+    their pair records (None when the sample has none); lheChunks (lo, hi): only the rows of LHE chunks lo..hi;
+    keepIds: only the rows of these LHE ids."""
     rec.setColumns(COLUMNS)
     try:
         d = rec.withVariantsOne(sample, hp=True)
@@ -155,10 +161,48 @@ def loadSet(sample, lheChunks=None):
     if lheChunks is not None:
         chunk = rec.readNpz(sample + '_lhe.npz', ['lheChunk'])['lheChunk'][d['lheRow']]
         k &= (chunk >= lheChunks[0]) & (chunk <= lheChunks[1])
+    if keepIds is not None:
+        k &= np.isin(d['tt_lheId'], keepIds)
     d = {c: v[k] for c, v in d.items() if c in KEEP or '__' in c}
     if not rec.exists(sample + '_pairs.npz'):
         return d, None
     return joinPairs(d, sample)
+
+
+BIN_VARS = ('hp_pt', 'hp_absy', 'hp_mtt')
+
+
+def lheBinValues(sample, var):
+    """The LHE `var` per row of the sample's LHE record: pT or |y| of the hadronic W, or m(tt) (BIN_VARS)."""
+    parts = ('th', 'tl') if var == 'hp_mtt' else ('Wh',)
+    lhe = rec.readNpz(sample + '_lhe.npz', ['%s_%s' % (p, c) for p in parts for c in ('E', 'px', 'py', 'pz')])
+    if var == 'hp_pt':
+        return kinematics.ptEtaPhiM(lheTruth.p4(lhe, 'Wh'))[0]
+    if var == 'hp_absy':
+        return np.abs(kinematics.rapidity(lheTruth.p4(lhe, 'Wh')))
+    return kinematics.mass(lheTruth.p4(lhe, 'th') + lheTruth.p4(lhe, 'tl'))
+
+
+def binsOf(sample, d, spec, rho=True):
+    """[(key prefix, mask of the rows of d, r_gen)] of each bin [E_i, E_i+1) of the LHE variable of spec = (VAR, E0,
+    E1, ...) and of the whole range [E0, E_last); r_gen (rho=True) is the production rho of the LHE events of the bin
+    in PT_RANGE with |eta| < 2.4, both charges averaged (as records.halves). spec None: the whole PT_RANGE, prefix ''.
+    Edges that are not strictly increasing (overlapping bins) are refused."""
+    if spec is None:
+        return [('', np.ones(len(d['w']), bool), rec.halves(nominal=[sample])[0] if rho else None)]
+    var, edges = spec[0], [float(x) for x in spec[1:]]
+    if var not in BIN_VARS or len(edges) < 2 or np.any(np.diff(edges) <= 0):
+        raise ValueError('bins: VAR one of %s and strictly increasing edges, got %s' % (BIN_VARS, spec))
+    if not np.allclose(lheBinValues(sample, 'hp_pt')[d['lheRow']], d['V_pt'], rtol=1e-6):
+        raise ValueError(sample + ': lheRow does not name the rows of the LHE record')
+    x = lheBinValues(sample, var)
+    w = rec.readNpz(sample + '_lhe.npz', ['weight'])['weight']
+    out = []
+    for lo, hi in list(zip(edges[:-1], edges[1:])) + [(edges[0], edges[-1])]:
+        inBin = (x >= lo) & (x < hi)
+        r = 0.5 * sum(rec.productionRhoHP(sample, c, weights=w * inBin) for c in (1, -1)) if rho else None
+        out.append(('%s %g-%g | ' % (var, lo, hi), inBin[d['lheRow']], r))
+    return out
 
 
 def worstShifts(res, variations, par='rho_00', tol=0.01):
@@ -169,7 +213,7 @@ def worstShifts(res, variations, par='rho_00', tol=0.01):
     minimum over sets (mean over replicas of the replica minimum, minus the observed minimum)."""
     out = {}
     for lab, r in res.items():
-        if par not in r['free'] or lab.startswith('truth'):
+        if par not in r['free'] or lab.split(' | ')[-1].startswith('truth'):
             continue
         i = r['free'].index(par)
         x = np.array([r['shift'][v][par] for v in variations])
@@ -285,89 +329,104 @@ def commonEvents(nominal, sample):
 
 
 def compute(a):
-    """Precision table and the shifts of the variations of a.sample (the JSON record of main)."""
-    d, p = loadSet(a.sample, a.lhe_chunks)
-    rA, rB = rec.halves(nominal=[a.sample])
-    base = baseSelection(d)
-    res, ref, nom = {}, {}, {}
-    print('%s: %d candidate jets, %d W jets in the pT range' % (a.sample, len(base), base.sum()))
-    print('%-40s %8s %5s | %s' % ('estimators', 'jets', 'K', '  '.join('%-16s' % x for x in polar.EVEN)))
-    for lab, g, free in sets(d, p):
-        k = base & np.all(np.isfinite(g), axis=0)
-        free = list(free)
-        if not ref:
-            # the reference for every set: the first set fitted for the same free parameters
-            for fr in FREE_SETS:
-                s = rec.projectedSigma(d, k, g[:, k], rA, rB, list(fr), rng=np.random.default_rng(17))
-                ref[fr] = dict(zip(fr, (float(x) for x in s)))
-            print('%-40s %8s %5s | %s' % ('  (first set, D-type fixed)', '', '', '  '.join(
-                ('%.5f' % ref[ALIGN][x]).ljust(16) if x in ALIGN else ' ' * 16 for x in polar.EVEN)))
-            print('%-40s %8s %5s | %.5f' % ('  (first set, rho_00 alone)', '', '', ref[RHO00]['rho_00']))
-        s = rec.projectedSigma(d, k, g[:, k], rA, rB, free, rng=np.random.default_rng(17))
-        s = dict(zip(free, (float(x) for x in s)))
-        r0 = ref[tuple(free)]
-        res[lab] = {'jets': int(k.sum()), 'K': int(g.shape[0]), 'free': free, 'sigma': s,
-                    'ratioSameFree': {x: s[x] / r0[x] for x in free}, 'shift': {}, 'shiftSigma': {}, 'replicas': {},
-                    'shiftVsFirst': {}, 'shiftVsFirstSigma': {}}
-        nom[lab] = (k, g[:, k], free)
-        print('%-40s %8d %5d | %s' % (lab, k.sum(), g.shape[0], '  '.join(
-            ('%.5f (%4.2f)' % (s[x], s[x] / r0[x])).ljust(16) if x in s else ' ' * 16 for x in polar.EVEN)))
-    res['_reference'] = {'%d free' % len(fr): v for fr, v in ref.items()}
+    """Precision table and the shifts of the variations of a.sample (the JSON record of main), per bin of a.bins
+    (binsOf; keys '<bin> | <set>')."""
+    keep = np.load(a.keep_ids)['lheId'] if a.keep_ids else None
+    d, p = loadSet(a.sample, a.lhe_chunks, keep)
+    bins = binsOf(a.sample, d, a.bins)
+    nomSets = selectSets(sets(d, p), a.sets)
+    res, nom = {}, {}
+    res['_reference'] = {}
+    for prefix, kb, rA in bins:
+        base = baseSelection(d) & kb
+        ref = {}
+        print('\n%s%s: %d candidate jets, %d W jets in the pT range' % (prefix, a.sample, len(base), base.sum()))
+        print('%-40s %8s %5s | %s' % ('estimators', 'jets', 'K', '  '.join('%-16s' % x for x in polar.EVEN)))
+        for lab, g, free in nomSets:
+            k = base & np.all(np.isfinite(g), axis=0)
+            free = list(free)
+            if not ref:
+                # the reference for every set: the first set fitted for the same free parameters
+                for fr in FREE_SETS:
+                    s = rec.projectedSigma(d, k, g[:, k], rA, rA, list(fr), rng=np.random.default_rng(17))
+                    ref[fr] = dict(zip(fr, (float(x) for x in s)))
+                print('%-40s %8s %5s | %s' % ('  (first set, D-type fixed)', '', '', '  '.join(
+                    ('%.5f' % ref[ALIGN][x]).ljust(16) if x in ALIGN else ' ' * 16 for x in polar.EVEN)))
+                print('%-40s %8s %5s | %.5f' % ('  (first set, rho_00 alone)', '', '', ref[RHO00]['rho_00']))
+            s = rec.projectedSigma(d, k, g[:, k], rA, rA, free, rng=np.random.default_rng(17))
+            s = dict(zip(free, (float(x) for x in s)))
+            r0 = ref[tuple(free)]
+            res[prefix + lab] = {'jets': int(k.sum()), 'K': int(g.shape[0]), 'free': free, 'sigma': s,
+                                 'ratioSameFree': {x: s[x] / r0[x] for x in free}, 'shift': {}, 'shiftSigma': {},
+                                 'replicas': {}, 'shiftVsFirst': {}, 'shiftVsFirstSigma': {}}
+            res[prefix + lab].update(rGen=rA.tolist(), yieldPer100fb=float(d['w'][k].sum()))
+            nom[prefix + lab] = (k, g[:, k], free)
+            print('%-40s %8d %5d | %s' % (lab, k.sum(), g.shape[0], '  '.join(
+                ('%.5f (%4.2f)' % (s[x], s[x] / r0[x])).ljust(16) if x in s else ' ' * 16 for x in polar.EVEN)))
+        res['_reference'].update({'%s%d free' % (prefix, len(fr)): v for fr, v in ref.items()})
     nIds = len(rec.readNpz(a.sample + '_lhe.npz', ['weight'])['weight'])
     even = list(polar.EVEN)
-    for lab, _, _ in TRUTH:
-        res[lab] = {'truth': True, 'free': even, 'shift': {}, 'shiftSigma': {}, 'replicas': {}, 'shiftVsFirst': {},
-                    'shiftVsFirstSigma': {}}
+    for prefix, _, _ in bins:
+        for lab, _, _ in TRUTH:
+            res[prefix + lab] = {'truth': True, 'free': even, 'shift': {}, 'shiftSigma': {}, 'replicas': {},
+                                 'shiftVsFirst': {}, 'shiftVsFirstSigma': {}}
     res['_events'] = {}
     loaded = (None,) * 6
     for v, sample, plant in variants(a):
         if loaded[0] != sample:
             loaded = (None,) * 6
             both, counts = commonEvents(a.sample, sample)
-            loaded = (sample,) + loadSet(sample, a.lhe_chunks) + (both, counts, rec.lheMap(sample, a.sample))
-        dv, pv, both, counts, m = loaded[1:]
-        if plant is not None:
-            dv = plantWeights(dv, rA, *plant)
+            loaded = (sample,) + loadSet(sample, a.lhe_chunks, keep) + (both, counts, rec.lheMap(sample, a.sample))
+        dv0, pv, both, counts, m = loaded[1:]
         # events present in one sample only are dropped from both (plan 4.5)
-        inN, inV = np.isin(d['tt_lheId'], both), np.isin(dv['tt_lheId'], both)
+        inN, inV = np.isin(d['tt_lheId'], both), np.isin(dv0['tt_lheId'], both)
         res['_events'][v] = dict(counts, nominalRowsDropped=int((~inN).sum()), variationRowsDropped=int((~inV).sum()))
-        ids = (d['lheRow'], dv['lheRow'] if m is None else m[dv['lheRow']])
-        bv = baseSelection(dv) & inV
-        print('\nshift for %s (%d W jets; LHE map %s; events %s)' % (
-            v, bv.sum(), 'identity' if m is None else 'permuted', res['_events'][v]))
-        first = None
-        truth = [(lab, np.array([d[t], d[f]]), np.array([dv[t], dv[f]]), even, rec.truthEven)
+        ids = (d['lheRow'], dv0['lheRow'] if m is None else m[dv0['lheRow']])
+        varSets = [(lab, gv, free, None) for lab, gv, free in selectSets(sets(dv0, pv), a.sets)]
+        truth = [(lab, np.array([d[t], d[f]]), np.array([dv0[t], dv0[f]]), even, rec.truthEven)
                  for lab, t, f in TRUTH]
-        for lab, gv, free, fit in [(lab, gv, free, None) for lab, gv, free in sets(dv, pv)] + \
-                [(lab, gv, free, fit) for lab, _, gv, free, fit in truth]:
-            if lab not in nom and fit is None:
-                continue
-            if fit is None:
-                k, g, free = nom[lab]
-                g = g[:, inN[k]]
-                k = k & inN
-            else:
-                g = [t[1] for t in truth if t[0] == lab][0]
-                k = np.all(np.isfinite(g), axis=0) & inN
-                g = g[:, k]
-            kv = bv & np.all(np.isfinite(gv), axis=0)
-            # one seed for every call: every set and variation sees the same counts per LHE event; the response is
-            # resampled with them (its noise enters a large shift, e.g. a plant, at first order)
-            sh, er, reps = rec.shiftWithError(d, k, g, rA, dv, kv, gv[:, kv], free=free, nboot=a.nboot,
-                                              rng=np.random.default_rng(23), ids=ids, nIds=nIds, fit=fit,
-                                              resampleResponse=fit is None)
-            if first is None:
-                first = (dict(zip(free, sh)), dict(zip(free, reps.T)))
-            # against the first (nominal one-point) set: the difference of the shifts and its uncertainty
-            res[lab]['shiftVsFirst'][v] = {x: float(sh[i] - first[0][x]) for i, x in enumerate(free) if x in first[0]}
-            res[lab]['shiftVsFirstSigma'][v] = {x: float(np.std(reps[:, i] - first[1][x], ddof=1))
-                                                for i, x in enumerate(free) if x in first[0]}
-            sh, er = dict(zip(free, (float(x) for x in sh))), dict(zip(free, (float(x) for x in er)))
-            res[lab]['shift'][v], res[lab]['shiftSigma'][v], res[lab]['replicas'][v] = sh, er, reps.tolist()
-            print('%-40s %8d       | %s' % (lab, kv.sum(), '  '.join(
-                ('%+.4f +- %.4f' % (sh[x], er[x])).ljust(18) if x in sh else ' ' * 18 for x in polar.EVEN)))
-        del dv, pv
+        for (prefix, kb, rA), (_, kbv, _) in zip(bins, binsOf(sample, dv0, a.bins, rho=False)):
+            dv = dv0 if plant is None else plantWeights(dv0, rA, *plant)
+            bv = baseSelection(dv) & inV & kbv
+            print('\nshift for %s%s (%d W jets; LHE map %s; events %s)' % (
+                prefix, v, bv.sum(), 'identity' if m is None else 'permuted', res['_events'][v]))
+            first = None
+            for lab, gv, free, fit in varSets + [(lab, gv, free, fit) for lab, _, gv, free, fit in truth]:
+                key = prefix + lab
+                if key not in nom and fit is None:
+                    continue
+                if fit is None:
+                    k, g, free = nom[key]
+                    g = g[:, inN[k]]
+                    k = k & inN
+                else:
+                    g = [t[1] for t in truth if t[0] == lab][0]
+                    k = np.all(np.isfinite(g), axis=0) & inN & kb
+                    g = g[:, k]
+                kv = bv & np.all(np.isfinite(gv), axis=0)
+                # one seed for every call: every set and variation sees the same counts per LHE event; the response
+                # is resampled with them (its noise enters a large shift, e.g. a plant, at first order)
+                sh, er, reps = rec.shiftWithError(d, k, g, rA, dv, kv, gv[:, kv], free=free, nboot=a.nboot,
+                                                  rng=np.random.default_rng(23), ids=ids, nIds=nIds, fit=fit,
+                                                  resampleResponse=fit is None)
+                if first is None:
+                    first = (dict(zip(free, sh)), dict(zip(free, reps.T)))
+                # against the first (nominal one-point) set: the difference of the shifts and its uncertainty
+                res[key]['shiftVsFirst'][v] = {x: float(sh[i] - first[0][x]) for i, x in enumerate(free)
+                                               if x in first[0]}
+                res[key]['shiftVsFirstSigma'][v] = {x: float(np.std(reps[:, i] - first[1][x], ddof=1))
+                                                    for i, x in enumerate(free) if x in first[0]}
+                sh, er = dict(zip(free, (float(x) for x in sh))), dict(zip(free, (float(x) for x in er)))
+                res[key]['shift'][v], res[key]['shiftSigma'][v], res[key]['replicas'][v] = sh, er, reps.tolist()
+                print('%-40s %8d       | %s' % (lab, kv.sum(), '  '.join(
+                    ('%+.4f +- %.4f' % (sh[x], er[x])).ljust(18) if x in sh else ' ' * 18 for x in polar.EVEN)))
+        del dv, dv0, pv, varSets
     return res
+
+
+def selectSets(allSets, patterns):
+    """The sets whose label matches one of the fnmatch patterns (None: all)."""
+    return allSets if not patterns else [s for s in allSets if any(fnmatch.fnmatchcase(s[0], q) for q in patterns)]
 
 
 def combine(files):
@@ -400,6 +459,11 @@ def main():
     ap.add_argument('--out')
     ap.add_argument('--lhe-chunks', nargs=2, type=int, metavar=('LO', 'HI'),
                     help='only the rows of LHE chunks LO..HI, in every sample')
+    ap.add_argument('--keep-ids', help='npz with lheId: only the rows of these LHE events, in every sample')
+    ap.add_argument('--bins', nargs='+', metavar='VAR E0 E1', help='per bin of the LHE VAR (%s) and the whole '
+                    'range [E0, E_last) (binsOf)' % ', '.join(BIN_VARS))
+    ap.add_argument('--sets', nargs='+', help='only the estimator sets whose label matches one of these fnmatch '
+                    'patterns')
     ap.add_argument('--plant', type=float, help='also each variation reweighted to parameter + PLANT (plantWeights)')
     ap.add_argument('--plant-params', nargs='+', default=['rho_00'], choices=polar.EVEN)
     ap.add_argument('--plant-modes', nargs='+', default=['hp'], choices=('hp', 'permuted', 'phi90'),

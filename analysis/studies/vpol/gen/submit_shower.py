@@ -133,8 +133,10 @@ done
 t1=$(date +%s.%N)
 if [ $k -eq 0 ]; then mv seg_0.root $name.root; else hadd -f $name.root $segs > hadd.log; fi
 if [ -n "$FULLLOG" ]; then cat vpol*_*.log; else tail -n 3 vpol*_*.log; fi
-# Herwig's own event log (errors, discarded events) of the last segment
-[ -z "$FULLLOG" ] || [ ! -f LHE.log ] || { echo "== LHE.log"; cat LHE.log; }
+# Herwig's own logs (errors, discarded events; the run log is named after the seed) of the last segment
+if [ -n "$FULLLOG" ]; then
+  for f in LHE*.log herwig_run_*.log; do if [ -f "$f" ]; then echo "== $f"; cat "$f"; fi; done
+fi
 echo "TIMING generator $(python3 -c "print($t1 - $t0)") s for $(python3 -c "import uproot; print(uproot.open('$name.root')['Events'].num_entries)") events"
 if [ -n "$RECORDS" ]; then
   ./vpolrecluster --in $name.root --out nt.root > recluster.log 2>&1
@@ -512,7 +514,7 @@ def main():
                          'pair showered alike also needs the same job seed (same card, chunk, part, --seed-offset)')
     ap.add_argument('--raw', action='store_true')
     ap.add_argument('--full-log', action='store_true', help='the whole generator log in the job output (Pythia::stat '
-                    'with its warning counts; Herwig: also its LHE.log), not its last 3 lines')
+                    'with its warning counts; Herwig: also its run logs), not its last 3 lines')
     ap.add_argument('--records', action='store_true')
     ap.add_argument('--guard', action='store_true', help='Herwig: HepMC to a file, read also by hepmcTruth.py')
     ap.add_argument('--sources', nargs='+', help='with --records and --raw: records also from raw, raw@STEP, indep')

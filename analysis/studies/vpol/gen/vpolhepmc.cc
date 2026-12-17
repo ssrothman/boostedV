@@ -40,9 +40,10 @@ namespace {
 const char *TRUTH_DEF =
     "HepMC (Herwig): t = the top copy without a same-id child; b and W at the decay = the t's end-vertex b and W "
     "taken along their same-id lineages (step k + 1 = the total momentum out of the end vertex of the step-k copy) "
-    "at the first step k >= 1 where both sum to the t (angular-ordered: moved momenta), else at k = 0 (dipole "
-    "layout); W last = the end of the W's same-id chain; fermions = the W last's end-vertex pair, moved the same "
-    "way; b last = the end of the b's same-id chain";
+    "at the first step k >= 1 where both sum to the t (angular-ordered: moved momenta; dipole: k = 1 where the "
+    "pair's own shower conserves its momentum, so a W's quarks after their first branching), else at k = 0; W last "
+    "= the end of the W's same-id chain; fermions = the W last's end-vertex pair, moved the same way; b last = the "
+    "end of the b's same-id chain";
 
 sh::Object object(const Ptr &p, int role, int top) {
   const auto &m = p->momentum();
@@ -123,8 +124,9 @@ std::vector<Step> lineage(Ptr p) {
 
 // Herwig's angular-ordered shower writes a resonance's decay products with their hard-process momenta at its end
 // vertex and the momenta it uses (moved with the recoiled resonance, once per move) on later same-id copies, or
-// directly as the sum of the products of the first branching; the dipole shower writes the moved ones at the end
-// vertex already. Taken: the first step k >= 1 at which both sum to the mother (1e-4 of its energy), else k = 0.
+// directly as the sum of the products of the first branching. The dipole shower writes the moved ones at the end
+// vertex; where the pair's own shower conserves its momentum (a W's quarks) k = 1 matches: the pair after its first
+// branching. Taken: the first step k >= 1 at which both sum to the mother (1e-4 of its energy), else k = 0.
 void moved(const Ptr &mother, const Ptr &a, const Ptr &b, Step &sa, Step &sb) {
   std::vector<Step> la = lineage(a), lb = lineage(b);
   const auto &m = mother->momentum();
