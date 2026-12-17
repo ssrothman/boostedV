@@ -16,6 +16,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-12 Shower production: LHE chain reviewed, pilots of the 4M generation submitted](#2026-12-12-shower-production-lhe-chain-reviewed-pilots-of-the-4m-generation-submitted)
 - [2026-12-16 Correction: the C_tW slope prediction](#2026-12-16-correction-the-c_tw-slope-prediction)
 - [2026-12-17 AN layout, figure rule, user decisions on the open list](#2026-12-17-an-layout-figure-rule-user-decisions-on-the-open-list)
+- [2026-12-17 MG8 control pilot (SM-diagram vibegraph, boosted)](#2026-12-17-mg8-control-pilot-sm-diagram-vibegraph-boosted)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -1570,3 +1571,33 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   written event; its tag was then deleted at the user's word (the new tag repeats it).
 - The user's answers to the open-decision list: `Vpol_tt_semi_QUESTIONS.md`, Decisions made, 2026-12-17. To start: the
   half-size replication of the reseed Re D difference and the MG8 control pilot.
+
+## 2026-12-17 MG8 control pilot (SM-diagram vibegraph, boosted)
+- Card, results and projection: `planning/mg8_control.md`; design check `reviews/20261217-mg8-control-design.md`
+  (closed; item 3, whether the full sample keeps the LHE and the 211 weights, is the user's). Files in
+  `vpolgen/scratch_claude/mg8_pilot/`.
+- Route: the tier-1 boosted cards with `NP=0` and no reweight card (`vg_cards.py --production boostedSM`;
+  `submit_vg.py --production --no-reweight`, refused on EFT cards; `lhePilotReport.py compare` without `--hyp`
+  compares with the nominal as it is). Electroweak tt̄ (qq̄ → γ*/Z) is in both vibegraph samples, not in the templates.
+  The grid reproduces the tier-1 grid (iteration 1 identical, final total to 2×10⁻⁶) at 1/32 of the cost per
+  evaluation.
+- Substance review `reviews/20261217-mg8-control-results.md` (replies in). Known answers: local 2k/10k events (pass
+  fraction 0.8135, 7.7 ms per generated event, no EFT weights); pilot condor 5248187 (lpcschedd4), 6 × 50 000
+  generated, seeds 610000–610005, all exit 0, 1.67 CPU-h.
+- Pilot against 100 tier-1 chunks: rate 0.9990 ± 0.0012, top-frame ρ00 within 0.6σ, shapes p ≥ 0.06; the planted
+  filter at 190 GeV, a 6σ ρ00 shift and the swapped resolved sample each fail.
+- Cost 24.9 ms per passing event (tier 1 1.146 s; user + system time, `cost_report.py`), 2.65 kB per passing event.
+  End to end through `make_top`: offset +0.0028 ± 0.0034 (160 194 Ws), consistent with t1P0's +0.0014 ± 0.0008.
+  Projection for 16M: 111 CPU-h (80–181), 42 GB as piloted (3.1 GB as records without weights).
+- Decisive error: control − templates 0.00094 (0.00092 pooled with t1P0), set by the templates' 0.00084; the control
+  alone would have 0.00042. 16M decides MG8 only near 0 or near 0.003; at the present central value 0.0014 even an
+  infinite control is at most 2.0σ from the templates (more template events would be needed).
+- Electroweak tt̄ lowers the vibegraph offset by 0.00023 ± 0.00001 (stat.): exact per-event |M_EW|²/|M_SM|² of the
+  MadGraph standalones on 200k SM boosted qq̄ events, −0.00035 at fixed fractions plus +0.00012 from the shift of the
+  sample's own fractions (EW tops F0 0.557 against 0.696; review item 7). Known answers: closure on the qq̄ events,
+  −0.00132 against −0.00134 from two full make_top offsets (−0.00199 without the fraction term); QCD part χ² 11.7/6,
+  planted wrong b 840. 0.54 of the 16M control error, 0.24 of the decisive one. Options (not run): an EW-only
+  bounding sample (about 1 CPU-h) or a QCD-only control (111 CPU-h for 16M); or apply the correction.
+- Surprise, not explained: in the QCD-part check the W⁻ 450–700 bin is +0.072 ± 0.026 (2.8σ). The independent qq̄ Ws
+  of t1P0 give +0.001 ± 0.015 there (2.3σ apart); the bin's weight bounds its effect on δ_EW to 3×10⁻⁶.
+- Not launched: the full production is the user's decision.

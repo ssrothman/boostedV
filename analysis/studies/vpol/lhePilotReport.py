@@ -8,12 +8,13 @@ Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:
         quarks (lowest pT, smallest Delta R, shares below 20 GeV and 0.4), the colour flow, the top line shape (IQR
         of the hadronic and leptonic top mass), rho_00 in the top frame at the SM and, with the ctWRe hypotheses,
         its slope and value at ctWRe = 1
-    python3 lhePilotReport.py compare <dir> <tag> <nominal dir> <nominal tag> --hyp ID [--width-factor F]
+    python3 lhePilotReport.py compare <dir> <tag> <nominal dir> <nominal tag> [--hyp ID] [--width-factor F]
                               [--sigma-int PB ERR] [--nominal-sigma-int PB ERR]
-        a dedicated EFT sample against the nominal reweighted to hypothesis ID: the rate (sigma of the sample
-        against the nominal's sigma x mean weight x F; F defaults to (Gamma_t / Gamma_t(ID))^2 of vg_cards), the colour
-        flow per bin, the qq singlet share, the line shape, rho_00, and the shape chi2 of m_tt, pT(t_had) and
-        cos theta* (the sample's 'sm' weight is not used)
+        a dedicated EFT sample against the nominal reweighted to hypothesis ID, or without --hyp a sample against the
+        nominal as it is (the SM control of planning/mg8_control.md): the rate (sigma of the sample against the
+        nominal's sigma x mean weight x F; F defaults to (Gamma_t / Gamma_t(ID))^2 of vg_cards, 1 without --hyp), the
+        colour flow per bin, the qq singlet share, the line shape, rho_00, and the shape chi2 of m_tt, pT(t_had),
+        pT(W_had) and cos theta* (the sample's 'sm' weight is not used)
     python3 lhePilotReport.py collapse <records before> <records after>
         the lheTruth records of a chunk before and after the collapse: sum w and sum w x unchanged, every rw_ ratio
         and momentum of an event equal to its group's first record, the weight = M x the record's
@@ -54,20 +55,21 @@ def chunkFiles(d, tag, suffix):
 
 
 def readLog(path):
-    """{cpu, generate_user_s, generate_wall_s, generate_kB, lheChain_user_s, lheTruth_user_s, lhe_bytes,
-    lhegz_bytes, peak_kB} of one chunk's job log."""
+    """{cpu, <step>_user_s, <step>_sys_s (0 where the log has none), <step>_wall_s, <step>_kB for the steps generate,
+    lheChain and lheTruth, lhe_bytes, lhegz_bytes, lhenpz_bytes, peak_kB} of one chunk's job log."""
     out = {}
     for line in open(path):
         if line.startswith('model name'):
             out['cpu'] = line.split(':', 1)[1].strip()
-        m = re.match(r'(generate|lheChain|lheTruth) (\S+) s user(?: .*)? (\S+) s wall (\d+) kB', line)
+        m = re.match(r'(generate|lheChain|lheTruth) (\S+) s user(?: (\S+) s sys)?(?: .*)? (\S+) s wall (\d+) kB', line)
         if m:
             out['%s_user_s' % m.group(1)] = float(m.group(2))
-            out['%s_wall_s' % m.group(1)] = float(m.group(3))
-            out['%s_kB' % m.group(1)] = int(m.group(4))
-        m = re.match(r'lhe(\.gz)? bytes (\d+)', line)
+            out['%s_sys_s' % m.group(1)] = float(m.group(3) or 0)
+            out['%s_wall_s' % m.group(1)] = float(m.group(4))
+            out['%s_kB' % m.group(1)] = int(m.group(5))
+        m = re.match(r'lhe(\.gz|\.npz)? bytes (\d+)', line)
         if m:
-            out['lhegz_bytes' if m.group(1) else 'lhe_bytes'] = int(m.group(2))
+            out[{'.gz': 'lhegz_bytes', '.npz': 'lhenpz_bytes', None: 'lhe_bytes'}[m.group(1)]] = int(m.group(2))
     out['peak_kB'] = max(v for k, v in out.items() if k.endswith('_kB'))
     return out
 
@@ -109,16 +111,27 @@ def normalisation(counts, sigmaInt=None):
 
 
 def cost(logs, counts):
+    """Per chunk and summed: CPU per written event of the user time of the three steps (cpu_s_per_written) and of
+    user plus system time (cpu_all_s, the *_all summaries: total over total, and the per-chunk range), CPU per
+    generated event of generation, peak memory, bytes per written or generated event."""
     rows = []
     for g, c in zip(logs, counts):
-        rows.append({'chunk': c['chunk'], 'cpu': g.get('cpu'), 'generate_user_s': g.get('generate_user_s'),
+        steps = ('generate', 'lheChain', 'lheTruth')
+        rows.append({'cpu_all_s': sum(g.get('%s_user_s' % s, 0) + g.get('%s_sys_s' % s, 0) for s in steps),
+                     'events_out': c['events_out'], 'lhenpz_bytes_per_written': g.get('lhenpz_bytes', 0) /
+                     max(c['events_out'], 1),
+                     'chunk': c['chunk'], 'cpu': g.get('cpu'), 'generate_user_s': g.get('generate_user_s'),
                      'cpu_s_per_written': (g['generate_user_s'] + g.get('lheChain_user_s', 0) +
                                            g.get('lheTruth_user_s', 0)) / max(c['events_out'], 1),
                      'cpu_s_per_generated': g['generate_user_s'] / c['records_in'],
                      'peak_MB': g['peak_kB'] / 1024, 'lhegz_bytes_per_written': g.get('lhegz_bytes', 0) /
                      max(c['events_out'], 1), 'lhe_bytes_per_generated': g.get('lhe_bytes', 0) / c['records_in']})
     per = np.array([r['cpu_s_per_written'] for r in rows])
+    perAll = np.array([r['cpu_all_s'] / max(r['events_out'], 1) for r in rows])
     return {'chunks': rows, 'cpu_s_per_written_mean': float(per.mean()), 'cpu_s_per_written_min': float(per.min()),
+            'cpu_s_per_written_all': sum(r['cpu_all_s'] for r in rows) / max(sum(r['events_out'] for r in rows), 1),
+            'cpu_s_per_written_all_min': float(perAll.min()), 'cpu_s_per_written_all_max': float(perAll.max()),
+            'total_cpu_h_all': sum(r['cpu_all_s'] for r in rows) / 3600,
             'cpu_s_per_written_max': float(per.max()), 'peak_MB_max': max(r['peak_MB'] for r in rows),
             'total_cpu_h': sum(r['generate_user_s'] for r in rows) / 3600}
 
@@ -253,13 +266,13 @@ def summary(a):
 
 def compare(a):
     e, ce, _, _ = load(a.dir, a.tag, weights=())
-    n, cn, _, _ = load(a.nominal_dir, a.nominal_tag, weights=('rw_%s' % a.hyp,))
+    n, cn, _, _ = load(a.nominal_dir, a.nominal_tag, weights=('rw_%s' % a.hyp,) if a.hyp else ())
     me, mn = e['weight'] / np.mean(e['weight']), n['weight'] / np.mean(n['weight'])
-    r = n['rw_' + a.hyp].astype(float)
+    r = n['rw_' + a.hyp].astype(float) if a.hyp else np.ones(len(mn))
     w = r * mn
     sE, sN = normalised(ce, a.sigma_int), normalised(cn, a.nominal_sigma_int)
     if a.width_factor is None:
-        a.width_factor = vg_cards.widthFactor(a.hyp)
+        a.width_factor = vg_cards.widthFactor(a.hyp) if a.hyp else 1.0
     mw = float(np.sum(w) / np.sum(mn))
     mwErr = float(np.sqrt(np.sum(mn ** 2 * (r - mw) ** 2)) / np.sum(mn))
     pred = sN['sigma_pb'] * mw * a.width_factor
@@ -283,6 +296,7 @@ def compare(a):
     shapes = {}
     obs = {'m_tt': (lambda d: lhePilot.mass(lheTruth.p4(d, 'th') + lheTruth.p4(d, 'tl')), np.linspace(340, 2000, 21)),
            'pt_thad': (lambda d: lhePilot.pt(lheTruth.p4(d, 'th')), np.linspace(0, 1000, 21)),
+           'pt_whad': (lambda d: lhePilot.pt(lheTruth.p4(d, 'Wh')), np.linspace(180, 1000, 21)),
            'cos_theta_star': (lambda d: lhePilot.cosThetaStar(d)[0], np.linspace(-1, 1, 21))}
     for k, (f, edges) in obs.items():
         c, ndf = lhePilot.shapeChi2(f(e), me, f(n), w, edges)

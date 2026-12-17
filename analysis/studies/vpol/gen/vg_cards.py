@@ -9,7 +9,9 @@ the SM point; qqS as E2 with the qq~ initial states only (the colour-singlet cro
 validation samples of the colour-flow cards (VARIANTS) are these cards with one change: qqS_qcd (QCD-only production),
 qqS_sm (the SM point), qqSM_res (the SM point without generation cut), qqE1 and qqE3 (E1, E3 with the qq~ initial
 states only); so are the planted defects of the LHE checks (pilot_lhe.md, "Checks so far"): <E>_np0 (no EFT diagrams),
-<E>_half (the coefficient at 0.5) for E1-E3, and boosted_cutdecays_np0 (cut_decays T, no EFT diagrams).
+<E>_half (the coefficient at 0.5) for E1-E3, and boosted_cutdecays_np0 (cut_decays T, no EFT diagrams). boostedSM is the
+SM control of issue MG8 (planning/mg8_control.md): the boosted cards with SM diagrams only and no reweight card (an NP=0
+grid would write every EFT weight as 1).
 
 Environment: system python3. Usage:
     python3 vg_cards.py <outdir> [--production SAMPLE] [--vibegraph CLONE] [--banner BANNER]
@@ -52,7 +54,8 @@ VARIANTS = {'qqS_qcd': ('qqS', {'orders': 'QED=0 NP=0 SMHLOOP=0'}),     # V1's k
             'qqS_sm': ('qqS', {'point': {'cQj11': 0.0}}),                # V2 and the counting sets: the SM point
             'qqSM_res': ('qqS', {'point': {'cQj11': 0.0}, 'htjmin': 0.0}),
             'qqE1': ('E1', {'initial': INITIAL['qqS']}), 'qqE3': ('E3', {'initial': INITIAL['qqS']}),
-            'boosted_cutdecays_np0': ('boosted', {'np0': True, 'cut_decays': True})}
+            'boosted_cutdecays_np0': ('boosted', {'np0': True, 'cut_decays': True}),
+            'boostedSM': ('boosted', {'np0': True, 'noreweight': True})}
 VARIANTS.update({'%s_np0' % e: (e, {'np0': True}) for e in ('E1', 'E2', 'E3')})
 VARIANTS.update({'%s_half' % e: (e, {'point': {c: 0.5 * v for c, v in PRODUCTION[e][1].items()}})
                  for e in ('E1', 'E2', 'E3')})
@@ -172,7 +175,8 @@ def main():
     hyps = [('sm', {c: 0.0 for c in point})] if point else hypotheses()
     for name, values in hyps:
         lines += ['launch --rwgt_name=' + name] + ['set %s %g' % kv for kv in values.items()]
-    open(os.path.join(a.out, 'reweight_card.dat'), 'w').write('\n'.join(lines) + '\n')
+    if not change.get('noreweight'):
+        open(os.path.join(a.out, 'reweight_card.dat'), 'w').write('\n'.join(lines) + '\n')
     open(os.path.join(a.out, 'couplings.txt'), 'w').write(','.join(free) + '\n')
     if width != SM[('decay', 6)]:
         with open(os.path.join(a.out, 'notes.txt'), 'w') as f:

@@ -5,7 +5,7 @@ Environment: system python3 on an LPC interactive node (the jobs source the LCG_
     python3 submit_vg.py <cards dir> <tag> --integrate [--cpus 4] [--target 0.002] [--memory MB] [--dry-run]
     python3 submit_vg.py <cards dir> <tag> --jobs N --nevents M [--seed0 S] [--dry-run]                      (WP6)
     python3 submit_vg.py <cards dir> <tag> --production --jobs N --nevents M --ptmin GEV|none --outdir root://...|DIR
-                         [--chunk0 C] [--seed0 S] [--proxy-hours H] [--memory MB] [--dry-run]
+                         [--chunk0 C] [--seed0 S] [--proxy-hours H] [--memory MB] [--no-reweight] [--dry-run]
     python3 submit_vg.py <cards dir> <tag> --production --resubmit C [C ...] [--proxy-hours H] [--memory MB]
                          [--dry-run]
     python3 submit_vg.py <cards dir> <tag> --merge
@@ -14,9 +14,13 @@ Environment: system python3 on an LPC interactive node (the jobs source the LCG_
 <cards dir>/grid/grid.bin.zst and <cards dir>/integrate.log (logs in <cards dir>/condor/integrate).
 Generation inputs: <cards dir>/grid/grid.bin.zst, reweight_card.dat, systematics.txt if present (the --systematics
 argument), and the vibegraph binary (--binary). The weights are evaluated hypothesis by hypothesis (--reweight-exact:
-cheaper than the joint polynomial for this card, 0.23 against 0.36 CPU s per event). Without --production each job
-writes <cards dir>/condor/<tag>/vg_<seed>.npz (lheTruth.py records with the 'rw_<id>' weight ratios; the LHE file is
-not kept) and --merge concatenates them in seed order into /uscms_data/d3/srothman/vpolgen/records/<tag>_lhe.npz with a
+cheaper than the joint polynomial for this card, 0.23 against 0.36 CPU s per event). With --production --no-reweight
+the events carry no EFT weights: only for cards without a reweight card whose process card admits no EFT diagram
+(NP=0, the SM control of planning/mg8_control.md); a production without the card and without the flag, with the flag
+on EFT cards, or with a reweight card on NP=0 cards (every weight 1) is refused (reweightProblem). Without
+--production each job writes <cards dir>/condor/<tag>/vg_<seed>.npz (lheTruth.py records with the 'rw_<id>' weight
+ratios; the LHE file is not kept) and --merge concatenates them in seed order into
+/uscms_data/d3/srothman/vpolgen/records/<tag>_lhe.npz with a
 'seed' column. With --production job k writes LHE chunk C = chunk0 + k from seed seed0 + C: the vibegraph file passed
 through lheChain.py (filter pT(W_had) > ptmin, or none: given explicitly; W-first check; event ids; the provenance:
 sha256 of the grid, cards, binary and pass scripts, vibegraph's version), as <tag>_<C>.lhe.gz with its lheTruth record
@@ -40,6 +44,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -82,13 +87,14 @@ if [[ "$out" == root://* ]]; then
   done
 fi
 sys=(); [ -f systematics.txt ] && sys=(--systematics "$(cat systematics.txt)")
+rw=(); [ -f reweight_card.dat ] && rw=(--reweight-card reweight_card.dat --reweight-exact)
 { echo "vibegraph $(./vibegraph --version | head -1)"; echo "seed $seed"; echo "nevents $n"; echo "ptmin $ptmin"
   for f in vibegraph grid.bin.zst reweight_card.dat systematics.txt lheChain.py lheTruth.py; do
     if [ -f $f ]; then echo "sha256_$f $(sha256sum $f | cut -d' ' -f1)"; fi
   done; [ -f notes.txt ] && cat notes.txt; true; } > provenance.txt
 /usr/bin/time -o time.txt -f 'generate %U s user %S s sys %e s wall %M kB' ./vibegraph generate grid.bin.zst \\
-  --nevents "$n" --seed "$seed" -o ev.lhe --no-network --no-tui -y -j 1 --reweight-card reweight_card.dat \\
-  --reweight-exact "${sys[@]}" > gen.log 2>&1 || { tail -30 gen.log; exit 1; }
+  --nevents "$n" --seed "$seed" -o ev.lhe --no-network --no-tui -y -j 1 "${rw[@]}" "${sys[@]}" > gen.log 2>&1 || \\
+  { tail -30 gen.log; exit 1; }
 grep -v 'INFO enumerate\\|diagrams for\\|INFO compile' gen.log | tail -15 >> $log
 cat time.txt >> $log
 echo "lhe bytes $(stat -c %s ev.lhe)" >> $log
@@ -136,6 +142,32 @@ def merge(logs, out):
     cols['seed'] = np.concatenate([np.full(len(p['weight']), s) for p, s in zip(parts, seeds)])
     np.savez_compressed(out, **cols)
     print('%d files, %d events -> %s' % (len(files), len(cols['seed']), out))
+
+
+def admitsNP(proc):
+    """Whether the process-card text can produce EFT (NP > 0) diagrams: true if any NP order bound allows a positive
+    value, or if the card sets no NP order at all."""
+    bounds = re.findall(r'\bNP\s*(<=|==|>=|=|<|>)\s*(\d+)', proc)
+    if not bounds:
+        return True
+    return any(op in ('>', '>=') or (op in ('<=', '=', '==') and int(v) >= 1) or (op == '<' and int(v) >= 2)
+               for op, v in bounds)
+
+
+def reweightProblem(cards, noReweight):
+    """Why a production of `cards` must not be submitted as asked about its EFT weights, or None."""
+    card = os.path.exists(os.path.join(cards, 'reweight_card.dat'))
+    with open(os.path.join(cards, 'proc_card.dat')) as f:
+        eft = admitsNP(f.read())
+    if noReweight and card:
+        return '--no-reweight with %s/reweight_card.dat present' % cards
+    if noReweight and eft:
+        return '--no-reweight, but the process card admits EFT diagrams (NP > 0): its events need the reweight card'
+    if not noReweight and not card:
+        return 'no %s/reweight_card.dat (SM-diagram cards without weights: --no-reweight)' % cards
+    if card and not eft:
+        return 'a reweight card with NP=0 cards: every EFT weight would be written as 1'
+    return None
 
 
 def remoteSize(url):
@@ -296,6 +328,7 @@ def main():
     ap.add_argument('--production', action='store_true')
     ap.add_argument('--merge', action='store_true')
     ap.add_argument('--resubmit', type=int, nargs='+', metavar='C')
+    ap.add_argument('--no-reweight', action='store_true', help='production of NP=0 cards without EFT weights')
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
     cards = os.path.abspath(a.cards)
@@ -363,6 +396,9 @@ def main():
     elif a.production:
         if a.ptmin is None or a.outdir is None:
             raise SystemExit("--production needs --ptmin (GeV, or 'none') and --outdir")
+        problem = reweightProblem(cards, a.no_reweight)
+        if problem:
+            raise SystemExit(problem)
         if a.ptmin != 'none':
             a.ptmin = float(a.ptmin)
         chunks = range(a.chunk0, a.chunk0 + a.jobs)
@@ -386,9 +422,9 @@ def main():
         job = os.path.join(frozen, 'job.sh')
         with open(job, 'w') as f:
             f.write(PRODUCTION_JOB)
-        inputs = [a.binary, os.path.join(cards, 'grid', 'grid.bin.zst'), os.path.join(cards, 'reweight_card.dat'),
+        inputs = [a.binary, os.path.join(cards, 'grid', 'grid.bin.zst'),
                   os.path.join(frozen, 'lheChain.py'), os.path.join(frozen, 'lheTruth.py')]
-        for extra in ('systematics.txt', 'notes.txt'):
+        for extra in ('reweight_card.dat', 'systematics.txt', 'notes.txt'):
             if os.path.exists(os.path.join(cards, extra)):
                 inputs.append(os.path.join(cards, extra))
         sums = {os.path.basename(x): sha256(x) for x in inputs}
