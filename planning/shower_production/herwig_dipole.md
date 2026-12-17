@@ -14,10 +14,14 @@ Sub-agent herwig-dipole, 2026-12-16.
 
 **Status.** Method card revised after the design check (`reviews/20261216-herwig-dipole-design.md`). All work
 packages run; results in section 2, revised after the substance review (`reviews/20261216-herwig-dipole-results.md`).
+The two azimuth inferences of that review are tested in §2.7 (2026-12-17); the delta check's items 17–18 are
+answered there, awaiting the reviewer.
 
 Notation:
 - levels: (i) the LHE, (ii) the record's last copies;
-- D: the dipole map, f ↦ M(W_ii) M(W_i)⁻¹ f, with M(p) = ThePEG `transformFromCMS(p)`;
+- D: the dipole map, f ↦ M(W_ii) M(W_i)⁻¹ f, with M(p) = ThePEG `transformFromCMS(p)`: the minimal rotation between
+  the beam (lab z) axis and the direction of p, with a boost along it; M(W_i)⁻¹ = `transformToCMS`. The map thus goes
+  through the beam axis, which is why it keeps the lab helicity polar angle;
 - B: B(W_ii) B(W_i)⁻¹, two pure boosts (`showerHelicity.carry`). It differs from the single boost in the plane of W_i
   and W_ii by a Wigner rotation;
 - cos θ*: the top-frame helicity angle (`spin.helicityAnglesP4` with the top as reference, `recoilRead.cTop`);
@@ -326,8 +330,10 @@ The WP2 generation ladder is not in the budget: it is the user's decision (cost 
 
 ## 2. Results
 **Provenance.** Every number of §2.1–2.4 is in the result file **`result_herwigdipole_v2.json`** (`anResults.RESULTS` =
-`/uscms_data/d3/srothman/vpolgen/vpolresults/`), except the chunk-6 HepMC counts named at the end of this paragraph. The
-result file is the current one, read by the writer as `herwigdipole_v2`.
+`/uscms_data/d3/srothman/vpolgen/vpolresults/`), except the chunk-6 HepMC counts named at the end of this paragraph.
+The current file is **`result_herwigdipole_v4.json`**: v2 unchanged (every entry identical) plus the key `azimuth` of
+§2.7, written by `herwigDipoleSummary.py --name herwigdipole_v4 --base result_herwigdipole_v2.json --azimuth ...`
+(v2's meta under `meta.base`).
 - `analysis/studies/vpol/herwigDipoleSummary.py` wrote it with `--name herwigdipole`, and it was installed under the
   `_v2` name. Its `meta.command` holds the full command (copy in `S/results/summary_run_v2.log`) and names every
   input.
@@ -355,6 +361,9 @@ result file is the current one, read by the writer as `herwigdipole_v2`.
 |η| < 2.4).
 
 ### 2.1 WP1: the maps hold per event
+D is H1's map as read from the source (§0): `transformToCMS` of the old W then `transformFromCMS` of the new one, each
+the minimal rotation between the beam axis and the W direction with a boost along it.
+
 | Test (full sample) | H1 | template | H0 | P0 | Prediction |
 |---|---|---|---|---|---|
 | leptonic W follows D (< 10⁻⁵) | 1.0000 | 1.0000 | 0.0000 | 0.0007 | H1, template ≥ 0.999 |
@@ -414,7 +423,7 @@ first-order model is not expected to hold, and it is off by up to 18%: H1 16% (1
 | 100–180 | −0.00717 ± 0.00025 | −0.00727 | −0.00686 ± 0.00025 | −0.00668 | 0.139 / 0.133 |
 | 180–300 | −0.00161 ± 0.00013 | −0.00186 | −0.00148 ± 0.00013 | −0.00175 | 0.066 / 0.063 |
 | > 300 | −0.00065 ± 0.00014 | −0.00062 | −0.00048 ± 0.00014 | −0.00056 | 0.036 / 0.034 |
-| all | −0.00919 ± 0.00016 | −0.00927 | −0.00855 ± 0.00017 | −0.00860 | 0.174 / 0.166 |
+| all | −0.00919 ± 0.00016 | −0.00927 | −0.00855 ± 0.00017 | −0.00860 | 0.173 / 0.166 |
 
 **H1 in the lab frame: its map keeps the polar decay angle of the leptonic W in all 4.0M events and of the hadronic W in
 every event of chunk 6; the hadronic 16% are the truth definition.**
@@ -467,13 +476,13 @@ H0 is the outlier here, as in the ATLAS figure, but the observable and phase spa
 
   | Fold | Result | Against the template's −0.00871 ± 0.00017 |
   |---|---|---|
-  | (pT, tilt) | −0.00877 ± 0.00015 | 0.3σ |
-  | (pT, cos²θ*(i)) | −0.00945 ± 0.00016 | 3.3σ: expected, level (i) is the same in both, so this fold cannot move H1 |
-  | (pT, tilt, cos²θ*(i)) | −0.00893 ± 0.00015 | 1.0σ: the card's criterion (within 2σ), passes |
+  | (pT, tilt) | −0.00877 ± 0.00015 | 0.2σ |
+  | (pT, cos²θ*(i)) | −0.00945 ± 0.00016 | 3.2σ: expected, level (i) is the same in both, so this fold cannot move H1 |
+  | (pT, tilt, cos²θ*(i)) | −0.00893 ± 0.00015 | 0.9σ: the card's criterion (within 2σ), passes |
 
   The reverse fold (template onto H1's (pT, tilt)) gives −0.00932 ± 0.00018 against H1's −0.00937.
 
-**Answer to Q2.** The difference, −0.00066 ± 0.00023, is a 2.9σ effect. It lies in the distribution of the
+**Answer to Q2.** The difference, −0.00066 ± 0.00023, is a 2.8σ effect. It lies in the distribution of the
 production shower's top recoil:
 - H1's tilt rms is 4–5% larger than the template's in every pT(W_lep) bin;
 - H1's top recoil median is 35.6 GeV against 33.6.
@@ -527,8 +536,9 @@ Checks:
   chunk 6, §2.1). H1's side of the term is its first W-decay emission in the 16% where it turned the pair. In the kept
   84% H1's cos θ is unchanged, so its side of a cos²θ moment is exactly 0, and the term there, −0.0012 ± 0.0004, is
   P0's map.
-  - [I] The fitted term could also pick up D's azimuth turn through the correlations of the five-parameter fit.
-    Test: H1's shower minus hard-process truth set on the kept rows alone, which is 0 if it cannot.
+  - The fitted term does pick up D's azimuth turn, through the response of the five-parameter fit (§2.7): the turn
+    adds +0.0020 ± 0.0003 to H1's side (the turn undone and refitted). The selection term carries the turn with the
+    opposite sign (−0.0020 ± 0.0002, model ± 0.0003), and the two cancel (−0.0001 ± 0.0003, model ± 0.0003).
 - **The shift is selection (+0.038) plus response (−0.095).** The response holds the W jet's radiation beyond the
   first emission, and its hadronisation. Per row it is −0.103 ± 0.003 in the kept 84% against −0.052 ± 0.006 in the
   changed 16%, so it is not carried by the decays whose first emission turned the pair.
@@ -610,13 +620,17 @@ Checks:
    - H0 +0.0099 ± 0.0009: its Λ map in the lab frame, minus P0's.
 
    A map that changes the lab angle also enters the selection term, because the selection efficiency depends on the
-   level-(ii) angle (point 3); that part was not measured. For H1, D keeps the lab polar angle θ but turns the decay
-   azimuth in our helicity frame by −Δφ_W (the azimuth relation of §2.1).
-   - [I] Nothing of H1's map enters its selection, because the selection (matched jet, ΔR to the b, W pT and η) depends
-     on θ and not on the decay azimuth. Test: the selection efficiency of P0's or H1's rows against the hard-process φ
-     at fixed θ (flat if true).
-   - Its effect on the azimuthal parameters (Re ρ₊₋, D) is not measured here.
-   - For H0 the map's selection part is not measured either.
+   level-(ii) angle (point 3). For H1, D keeps the lab polar angle θ but turns the decay azimuth in our helicity frame
+   by −Δφ_W (the azimuth relation of §2.1).
+   - The selection also depends on the decay azimuth at fixed θ: ε ∝ 1 + 0.15 sgn(cos θ) cos φ − 0.05 cos 2φ (§2.7).
+     H1's turn therefore enters its selection term, by −0.0020 ± 0.0002 (model ± 0.0003) in ρ₀₀, and its
+     decay-angle term, by +0.0020 ± 0.0003; the sum is −0.0001 ± 0.0003 (model ± 0.0003). In Re D the turn moves the
+     selection side by −0.011 and the decay-angle side by +0.008. Two thirds of the selection side come from decays
+     whose W crossed η = 0, where the turn includes the frame's π (§2.7).
+   - The azimuth dependence of the selection is itself a large effect on the azimuthal parameters of the selected
+     rows (Re D +0.21 in H1, +0.25 in P0) and differs between the showers in ρ₀₀ (+0.013 against +0.003, §2.7).
+     Every shower comparison on the selected rows contains it.
+   - For H0 the map's selection part is not measured.
 
    Proposal: keep H0 and H1 as two shower-model alternatives to P0, with each shift taken against the hard-process
    truth on the same LHE events. Each shift then contains that generator's map, through the decay-angle and the
@@ -643,7 +657,7 @@ Checks:
      handling?
 
 ### 2.6 Replacement wording for the note (for the writer; I do not edit `notes/`)
-Numbers are from `result_herwigdipole_v2.json`; the macros are the writer's.
+Numbers are from `result_herwigdipole_v4.json` (v2 plus §2.7); the macros are the writer's.
 
 **`sec_observables.tex`, lines 268–276.** Replace from "\paragraph{The recoil maps of Herwig (provisional).}" up to
 "Pythia keeps neither exactly." with:
@@ -686,8 +700,9 @@ masses (…); whether this is the cause is not tested." with:
 > recoil (the same map on Pythia's and H0's kinematics gives 70--80\% of it). H0 keeps the top-frame angle in 98.5\%
 > (leptonic) and 97.4\% (hadronic, window). The level-(ii) truth of H1's hadronic $W$ is the pair after the first
 > branching of its own shower, which turns it in 16\% of the decays. In the estimator shift H1 $-$ P0 the decay-angle
-> term is $-0.0013\pm0.0011$: H1's map adds nothing to it through the polar angle, and the effect of the azimuth turn
-> is not tested. The shift is selection $+0.038$ and response $-0.095$.
+> term is $-0.0013\pm0.0011$: H1's map adds nothing to it through the polar angle; through the azimuth turn it moves
+> the decay-angle side by $+0.0020\pm0.0003$ and the selection side by $-0.0020\pm0.0004$, which cancel. The shift is
+> selection $+0.038$ and response $-0.095$.
 > \Ca the recoil maps of the two showers in the top decay. The angular-ordered shower gives the recoil perpendicular to
 > the $W$ direction in the top rest frame to the $b$ and the parallel component to the $W$; the dipole shower absorbs
 > the recoil of a decay-dipole splitting by a Lorentz transformation of all decay products except the
@@ -695,3 +710,229 @@ masses (…); whether this is the cause is not tested." with:
 > here, and our reading of the source code, HW12).
 > \Co a level-(ii) truth carries the generator's recoil map and its own definition; shifts are quoted against the hard
 > process. H1 $-$ H0 $\approx0$ in the laboratory frame is a cancellation.
+
+### 2.7 The two azimuth inferences of §2.3 and §2.5 (method card, written before the runs)
+Lead's request after the results review: test whether H1's map reaches (a) its selection and (b) the fitted
+decay-angle term through the turn of the decay azimuth, within ≤ 5 core-h. Results: `result_herwigdipole_v4.json`.
+
+Frame: the lab helicity frame of the analysis (`spin.helicityAnglesP4`, x toward the beam). In it D keeps the polar
+angle θ and turns the azimuth φ by −Δφ_W, plus π where p_z(W) changes sign (§2.1).
+
+**(a) Does the selection depend on the decay azimuth at fixed θ?**
+- *Definition.* Denominator: the LHE events with a shower event (`lheTruth.join`) whose hadronic W is in the
+  measurement window (hard-process p_T in `PT_RANGE`, |η| < 2.4). Numerator: those with a row of
+  `pairBenchmark.baseSelection` on `records.withVariantsOne(sample, hp=True)`. The efficiency ε is binned in cells of
+  hard-process p_T (edges 200, 250, 300, 350, 450 GeV) × cos²θ (10 equal bins) × φ (16 equal bins), all hard-process
+  lab helicity angles. Per sample (t1H1, t1P0):
+  - flatness: χ² of ε(φ) against the cell's φ-average, binomial errors, summed over the 40 (p_T, cos²θ) cells
+    (600 degrees of freedom);
+  - the relative modulation: the Fourier amplitudes a_m, b_m (m = 1, 2) of ε(φ)/ε̄ per cell, averaged over the cells
+    with inverse-variance weights;
+  - the φ part of the selection term: the shift of the five parameters fitted to the hard-process harmonics of the
+    selected rows (`records.shiftWithError`, response of the same rows, 100 paired replicas) when each row is weighted
+    by ε̄/ε_F(φ) of its cell, where ε_F is the m ≤ 4 Fourier fit of the 16 bins (the l = 2 harmonics couple to weight
+    harmonics up to m = 4). H1's minus P0's φ part is the contribution of the azimuth dependence of the efficiency to
+    the WP3 selection term.
+- *Prediction.* The selection acts on θ (containment, mass window) and on the b direction (b outside the jet,
+  ΔR(b, W) > 0.8). The b's azimuth about the W axis is not tied to the beam-defined x axis at leading order, so ε(φ) is
+  flat: χ²/ndf ≈ 1, |a_m|, |b_m| < 0.01, and |φ part of ρ₀₀| < 0.002 in each sample, H1 − P0 within 2σ of 0. If ε
+  depends on φ, the turn reaches H1's selection, with a size bounded by H1 − P0 of the φ part. [I] for the reasoning;
+  the run settles it.
+- *Validation.* Plant: a selected row is dropped with probability 0.1 (1 + cos 2φ)/2 (seed fixed), which multiplies ε
+  by 0.95 (1 − 0.0526 cos 2φ). The test must recover a₂ − a₂(unplanted) = −0.053 within 2σ, and the flattened fit of
+  the planted sample must equal that of the unplanted one within 2σ (the reweighting removes what it measures).
+
+**(b) Does the fitted five-parameter term pick up the turn?**
+- *Definition.* H1's own side of the decay-angle term on the kept rows: the five parameters fitted to the shower
+  harmonics minus those fitted to the hard-process harmonics, on the same selected H1 rows with lab angle kept
+  (`ids_t1H1_kept.npz`), one response for both (the hard-process harmonics of these rows, rGen as in pairBenchmark),
+  100 paired replicas. Also the moment value −5 Δ⟨cos²θ⟩ and the fraction of rows whose φ turned by more than π/2.
+- *Prediction.* On these rows θ is unchanged (|Δcos θ| < 10⁻⁵ by the category), so the moment is 0 to 10⁻⁴. The fitted
+  ρ₀₀ can move only through response correlations between the azimuthal harmonics and ρ₀₀; with a φ-flat selection
+  (a) they vanish, so |Δρ₀₀| < 5 × 10⁻⁴, against the term's bound of 0.0035. The azimuthal parameters (Re D, Im D,
+  Re/Im ρ₊₋) do move (the turn is seen); for D, sign-flipped by the π turns, by about −2 × (the π fraction) × its value.
+- *Validation.*
+  - Null: shower angles replaced by the hard-process ones give 0 in every parameter exactly.
+  - Plant 1, θ: cos θ(shower) scaled by 0.998 on every row. The moment gives −5 Δ⟨cos²θ⟩ (a few 10⁻³); the fitted ρ₀₀ must
+    agree with it within 30% (the response's acceptance correction) and be > 5σ from 0.
+  - Plant 2, φ: a constant rotation φ → φ + π/4 for every row. With a φ-symmetric response Re/Im ρ₊₋ rotate by π/2 and
+    Re/Im D by π/4; the ρ₀₀ change measures the largest leak the azimuthal harmonics can cause.
+- *Reuse.* `records.shiftWithError`, `records.withVariantsOne`, `pairBenchmark.harmonics`, `pairBenchmark.baseSelection`,
+  `recoilMaps.cellIndex`; new: the Fourier fit of ε(φ) in `recoilMaps` with a known-answer test; a study script
+  `azimuthTests.py` (condor), its outputs folded into the summary by `herwigDipoleSummary.py --azimuth`.
+- *Cost.* Quick-tenth pilot locally (minutes); full: (a) 2 samples × (nominal, planted), (b) 1 job with its checks;
+  about 2–3 core-h.
+
+**Changes after the quick pilot, before the full runs.** The quick tenth (`S/azq/`, local) failed three predictions of
+the card, and showed that the card's binning could not see the main effect:
+- *ε is not flat in φ.* In cells of cos²θ the χ² was 882/600, with a₂ = −0.047 ± 0.004. In cells of the signed cos θ
+  a much larger term appears, a₁ · sgn(cos θ) = +0.14 ± 0.004 (ε ∝ 1 + 0.14 sgn(cos θ) cos φ, the shape of the
+  sin 2θ cos φ harmonic). It cancels within a cos²θ cell, which mixes both signs of cos θ. The selection keeps
+  q ↔ q̄ symmetry (ε(θ, φ) = ε(π − θ, φ + π)), so the odd-m amplitudes are averaged with the sign of cos θ.
+- *The fitted term picks up the turn.* On H1's kept rows the moment is 5 × 10⁻⁹, but the fitted shower − hard-process
+  ρ₀₀ is +0.0031 ± 0.0008 (predicted |x| < 5 × 10⁻⁴).
+- *The θ plant is 2.9 times the moment* (fit +0.0094 against moment +0.0033; predicted within 30%). The response is
+  built on the selected rows, where ε falls by 20 across cos²θ, so a change of ⟨cos²θ⟩ there means a larger change of
+  ρ₀₀. The plant still shows that the test sees a ρ₀₀ change (11σ); the 30% criterion was wrong, not the fit.
+- *The rotation plant is not a rotation* (Re D −0.137, Im D −0.279, ρ₀₀ −0.033, against a rotation of Re D = 0.078 by
+  π/4). The response couples the azimuthal harmonics to ρ₀₀ through the azimuth dependence of the selection.
+
+Design changes (route, not scope):
+- ε is measured in cells of p_T (200, 300, 450 GeV) × |η| (0, 0.6, 1.2, 1.8, 2.4; refined near 0 after review item
+  17, §2.7.1) × signed cos θ (10 bins), 80 cells,
+  against the level-(ii) angles of every window event (`recoilRead.py events` output: cLab2 and φ + dphiLab, slimmed
+  to `S/az/rr_slim_*.npz`), which the selection sees; against the hard-process angles as well. Wiring checks: the
+  hard-process cos θ of the events output equals the LHE one (10⁻⁴), and the level-(ii) angles of the selected rows
+  equal the records' (10⁻⁴ in cos θ, 10⁻³ rad in φ); both raise if not.
+- The weights use the m ≤ 2 fit; a cell whose fit falls below a quarter of its mean, or has no fit, is taken as flat
+  (counted in the output).
+- The plant acts on φ(ii).
+- The turn is undone explicitly, as App. G of the note states: φ(ii) + Δφ_W, plus π where p_z(W) changed sign
+  (`dphiPred − dphiLab` of the events output). Check: on the kept rows the undone azimuth equals the hard-process one
+  (quick: all rows within 1.2 × 10⁻⁵ rad).
+  - (a) **turn part of the selection**: the hard-process truth set of the selected rows weighted by
+    ε(φ(ii) + undo)/ε(φ(ii)), the rows as if the selection had seen the azimuth without the turn, minus unweighted;
+  - (b) **turn effect on the decay-angle side**: the shower truth set refitted with the turn undone, on all selected
+    rows, against the actual one.
+- (b) mechanism check: the shower − hard-process shift on the kept rows with the azimuth dependence of ε weighted out
+  (c₀/ε(φ(ii)) on both fits). If the leak comes through the selection, it vanishes.
+
+Revised predictions for the full runs, from the mechanism; the quick values are not the predictions' evidence:
+- (a) The turn part of the selection is nonzero, of order 10⁻³ (the turn is small in 95% of rows, |Δφ| < 0.5 rad, and
+  3% turn by π).
+- (b) The turn effect on the decay-angle side has the opposite sign and the same size within 2σ. The two act on the
+  same rows through the same ε(φ(ii)), so their sum (the shower truth set) moves only through the rotated azimuthal
+  parameters, which is small.
+- The mechanism check gives |Δρ₀₀| < 2σ.
+- H1's turn part enters its selection term (+0.0384 ± 0.0030) and decay-angle term (−0.0013 ± 0.0011); neither the
+  Q3 answer nor the WP3 totals change.
+
+#### 2.7.1 Results (full samples; `result_herwigdipole_v4.json`, key `azimuth`)
+**Runs.**
+- Condor `hd_azp1` (pilot, inspected: 190 s, 2.5 GB, outputs complete) and `hd_az` (4 jobs) used the |η| cells
+  0, 0.6, 1.2, 1.8, 2.4; their outputs are `result_herwigdipole_v3.json`, kept.
+- Review item 17 showed that these cells are too coarse near η = 0. The rerun `hd_az2` (4 jobs, 170–840 s, 2.8 GB)
+  uses 0, 0.1, 0.2, 0.3, 0.45, 0.6, 1.2, 1.8, 2.4. It reports the turn part with these cells, with finer ones
+  (0, 0.05, …, 0.9, …) and with the old coarse ones, and adds the plant's paired criterion (review item 18).
+- Cost of all azimuth runs: 1.3 core-h.
+
+**Result file.** `herwigDipoleSummary.py --base result_herwigdipole_v2.json --azimuth ...` wrote
+`result_herwigdipole_v4.json` = v2 (every entry identical) plus `azimuth` from `S/condor/hd_az2/<job>/az_*.json`.
+
+**Uncertainties.** σ is from 100 paired replicas. The model σ of the turn part is the larger of two things: the spread
+over 20 draws of the efficiency fit's coefficients, and the change between the cell choices.
+
+**(a) The selection depends on the decay azimuth at fixed θ.** The relative amplitudes of ε(φ(ii)), averaged over the
+160 (p_T, |η|, cos θ) cells:
+
+| Sample | a₁ · sgn(cos θ) | a₂ | other m ≤ 4 | χ²/ndf against flat |
+|---|---|---|---|---|
+| H1 | +0.1493 ± 0.0013 | −0.0511 ± 0.0013 | ≤ 0.006 | 41 674 / 2400 |
+| P0 | +0.1411 ± 0.0012 | −0.0447 ± 0.0012 | ≤ 0.008 | 44 345 / 2400 |
+
+- Against the hard-process angles the amplitudes are 4% smaller in H1 (a₁ +0.1430) and 1% smaller in P0: the
+  selection follows the level-(ii) azimuth.
+- The prediction (flat, |a_m| < 0.01) fails. The premise of the §2.5 inference was wrong: the selection depends on the
+  decay azimuth, mostly through ε ∝ 1 + 0.15 sgn(cos θ) cos φ. The x axis points toward the beam on the W's side, so
+  this term favours decays whose forward quark (cos θ > 0) leans toward that beam, i.e. toward larger |η|.
+- By the z → −z symmetry of the selection, a₁ vanishes at η = 0 (reviewer's measurement on the quick tenth: +0.03 at
+  |η| < 0.2, rising to +0.25 at 1.8–2.4). a₂ does not.
+
+**The turn and the frame.** Where p_z(W) changes sign, our x axis (toward the beam on the W's side) and y flip, so φ
+jumps by π although D barely moves the decay. The π belongs to the frame, not to a rotation by D.
+- The counterfactual of the turn part is the W at its level-(ii) direction with the decay at the hard-process azimuth
+  *in our frame*: a map that keeps our helicity azimuth.
+- For a decay that crossed η = 0 this is a physically different decay. Its forward quark leans toward the other
+  beam, which is the configuration the selection disfavours at |η| > 0. So the π rows enter, with the a₁ of their own
+  |η|.
+- The model's cells are in the hard-process p_T and |η|. For rows that crossed η = 0, the level-(ii) |η| differs.
+  [I] This mismatch is small next to the cell width. Test: cells in the level-(ii) W kinematics, which the events
+  output does not hold.
+
+**Turn part (H1).** The selected rows weighted as if the map had kept our azimuth, ε(φ(ii) + undo)/ε(φ(ii)):
+
+| Rows | ρ₀₀ | Re ρ₊₋ | Re D |
+|---|---|---|---|
+| all selected (767 241) | −0.00203 ± 0.00020 (model ± 0.0003) | +0.00229 ± 0.00004 | −0.0112 ± 0.0002 (model ± 0.004) |
+| same, finer \|η\| cells | −0.00202 ± 0.00024 | +0.00231 | −0.0120 |
+| same, the v3 coarse cells | −0.00230 ± 0.00021 | +0.00231 | −0.0152 |
+| lab angle kept (643 772) | −0.00218 ± 0.00018 | +0.00239 ± 0.00005 | −0.0116 ± 0.0002 |
+| kept, azimuth change < π/2 | −0.00072 ± 0.00014 | +0.00205 ± 0.00004 | −0.0033 ± 0.0001 |
+
+- The fine and finer cells agree (−0.00203, −0.00202). The coarse ones give 0.0003 more, which is the model σ quoted.
+  The coefficient draws give ± 0.00007.
+- On the quick tenth the change from coarse to fine cells was larger (−0.0023 to −0.0013, reviewer). Its sparse fine
+  cells are noisy; the full sample settles it.
+- The 3.1% of kept rows whose azimuth changed by more than π/2 (the p_z flips) carry 2/3 of the ρ₀₀ part.
+- Prediction (nonzero, order 10⁻³) met.
+- P0's run of the same weight (+0.0010 ± 0.0002) applies a change P0 does not make; it is not a P0 result.
+
+**The φ part of the selection** (rows weighted to ε flat in φ(ii)):
+- It is large in the azimuthal parameters: Re D +0.212 (H1) and +0.252 (P0), Re ρ₊₋ −0.040 and −0.036.
+- In ρ₀₀ it is +0.0130 ± 0.0008 (H1) and +0.0032 ± 0.0009 (P0).
+- [I] H1 − P0 of the φ part, +0.010, is a share of the WP3 selection term (+0.0384). Both are fitted with their own
+  sample's response, not with P0's as in WP3, so the share is approximate. Test: the WP3 selection term with both
+  samples flattened.
+
+**Plant** (rows dropped with probability 0.05 (1 + cos 2φ(ii))):
+- a₂ moves by −0.0521 ± 0.0019 against the injected −0.0526 (0.3σ): passes.
+- The card's second criterion, the flattened planted rows against the flattened unplanted ones (paired by LHE id, each
+  with its own refitted model), must be 0:
+
+  | ρ₀₀ | Re ρ₊₋ | Im ρ₊₋ | Re D | Im D |
+  |---|---|---|---|---|
+  | −0.0007 ± 0.0007 | −0.0009 ± 0.0004 | −0.0002 ± 0.0003 | −0.0010 ± 0.0007 | +0.0003 ± 0.0005 |
+
+  - Four parameters pass at 2σ. Re ρ₊₋, the parameter the plant drives (its effect is −0.042), is 2.3σ off: the
+    flattening removes 98% of the plant there.
+  - So the φ part is validated to about ± 0.0014 in ρ₀₀ (2σ), and the v3 gap of +0.0014 (unpaired, reviewer) is within
+    that.
+- The turn part does not move under the plant (−0.00201 against −0.00203).
+
+**(b) The fitted five-parameter term picks up the turn.** On H1's selected rows with lab angle kept (643 772):
+- θ is unchanged: max |Δcos θ| = 9 × 10⁻⁶, moment −5Δ⟨cos²θ⟩ = 3 × 10⁻⁹;
+- the turn: |Δφ| median 0.050 rad, 95% quantile 0.47 rad, 3.1% above π/2, ⟨cos 2Δφ⟩ = 0.955;
+- raw harmonic shifts: sin 2θ cos φ +0.00146 ± 0.00023, s² cos 2φ −0.00073 ± 0.00023, the others within 2.2σ of 0.
+
+| Fit, shower − hard process (one response) | ρ₀₀ | Re D |
+|---|---|---|
+| kept rows | +0.0019 ± 0.0003 | +0.0080 ± 0.0013 |
+| kept rows, turn undone and refitted, against the shower fit | +0.0019 ± 0.0003 | +0.0080 ± 0.0013 |
+| all selected rows, shower against shower with the turn undone (**turn effect**) | +0.00196 ± 0.00027 | +0.0081 ± 0.0011 |
+| all selected rows, shower − hard process (H1's own side of the decay-angle term) | +0.0022 ± 0.0011 | +0.0090 ± 0.0013 |
+| kept rows, ε's azimuth dependence weighted out (fine cells) | −0.0005 ± 0.0002 | −0.0038 ± 0.0012 |
+| the same with the v3 coarse cells | −0.0011 ± 0.0002 | −0.0079 ± 0.0013 |
+| null (shower angles := hard-process ones) | 0 | 0 |
+| θ plant (cos θ(ii) × 0.998) | +0.0114 ± 0.0003 | |
+| rotation plant (φ + π/4) | −0.0325 ± 0.0006 | −0.139 ± 0.003 |
+
+- The undone azimuth equals the hard-process one in 99.999% of the kept rows, within 10⁻³ rad. The largest gap is
+  0.31 rad, in the 10⁻⁴ of events where the azimuth relation of WP1 fails. So the first two lines are the same number.
+- These fits do not use the efficiency model, except the weighted-out line.
+- Prediction (|Δρ₀₀| < 5 × 10⁻⁴) fails: the turn moves the fitted ρ₀₀ by +0.0020 ± 0.0003.
+- θ plant: +0.0095 above the turn, 2.9 times the moment (+0.0033), as in the pilot (the response's acceptance
+  correction). Detected at 30σ.
+- Mechanism check: weighting out ε's azimuth dependence takes the leak from +0.0019 to −0.00050 ± 0.00016 with the
+  fine cells (−0.0011 with the coarse ones). The raw sin 2θ cos φ shift goes from +0.00146 to −0.00080.
+  - So most of the leak runs through the selection's azimuth dependence, which the response carries into ρ₀₀.
+  - The residual is 3.1σ from 0, against the predicted < 2σ. **This is a surprise, not yet explained.**
+  - The flattened raw shift is what the turn, mostly its π part, does to the production's own Re D.
+  - [I] The residual is the model's limit (m ≤ 2, cells in the hard-process |η|), as the coarse-to-fine change
+    (−0.0011 → −0.0005) suggests. Test: a model in the level-(ii) W kinematics with m ≤ 4, which should take it
+    below 2σ; if it does not, the leak has a second path.
+
+**The two sides cancel.** H1's turn part of the selection, −0.00203 ± 0.00020 (model ± 0.0003), and its turn effect on
+the decay-angle side, +0.00196 ± 0.00027, sum to −0.0001 ± 0.0003 (model ± 0.0003).
+- The prediction (opposite sign, same size within 2σ) is met. The reviewer's quick-tenth extrapolation (≈ +0.0007)
+  came from the sparse quick cells; the full sample with fine and finer cells gives the same sum.
+- Both use H1's own response; in WP3 the response is P0's. [I] The WP3 terms carry the same two parts at this size;
+  their sum, the shower truth set, does not.
+
+**Answers.**
+- *Does H1's map reach its selection through the azimuth turn?* Yes. The selection depends on the decay azimuth
+  (ε ∝ 1 + 0.15 sgn(cos θ) cos φ − 0.05 cos 2φ), and the turn moves H1's selection term by −0.0020 ± 0.0002 (model
+  ± 0.0003) in ρ₀₀. Two thirds of it comes from the decays whose W crossed η = 0, where the turn includes the frame's
+  π.
+- *Does the fitted five-parameter term pick up the turn?* Yes, by +0.0020 ± 0.0003, with θ unchanged.
+- The two cancel to −0.0001 ± 0.0003 (model ± 0.0003). Neither changes the answer to Q3 (−0.058 is selection +0.038
+  and response −0.095, not a map artefact), and both are below the decay-angle term's bound of 0.0035.

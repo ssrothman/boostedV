@@ -219,3 +219,40 @@ class Reweighting(unittest.TestCase):
         idx, n = rm.cellIndex([np.array([0.5, 9.5, 12.0]), np.array([-2.0, 0.5, 50.0])], self.edges)
         self.assertEqual(n, 20)
         np.testing.assert_array_equal(idx, [0 * 4 + 0, 4 * 4 + 2, 4 * 4 + 3])
+
+
+class AzimuthEfficiency(unittest.TestCase):
+    """An efficiency injected as a function of the azimuth in two cells (uniform azimuth)."""
+    def setUp(self):
+        rng = np.random.default_rng(5)
+        n = 4000000
+        self.cells = rng.integers(0, 2, n)
+        self.phi = rng.uniform(-np.pi, np.pi, n)
+        self.shape = 1 + 0.3 * np.cos(2 * self.phi) - 0.1 * np.sin(self.phi)
+        self.passed = rng.uniform(size=n) < np.where(self.cells == 0, 0.3, 0.2) * self.shape
+        self.flatPassed = rng.uniform(size=n) < np.where(self.cells == 0, 0.3, 0.2)
+
+    def test_injected_modulation_is_recovered(self):
+        r = rm.azimuthEfficiency(self.cells, self.phi, self.passed, 2)
+        truth = np.zeros(8)
+        truth[1], truth[2] = -0.1, 0.3   # b1, a2
+        pull = (r['relative'] - truth) / r['relativeSigma']
+        self.assertLess(np.max(np.abs(pull)), 4, pull)
+        self.assertLess(r['relativeSigma'][2], 0.002)
+
+    def test_flat_efficiency_has_chi2_per_ndf_one(self):
+        cells = self.cells * 25 + np.arange(len(self.cells)) % 25   # 50 cells: 750 degrees of freedom
+        r = rm.azimuthEfficiency(cells, self.phi, self.flatPassed, 50)
+        self.assertEqual(r['ndf'], 750)
+        self.assertLess(abs(r['chi2'] / r['ndf'] - 1), 5 * np.sqrt(2 / r['ndf']))
+        rm_ = rm.azimuthEfficiency(self.cells, self.phi, self.passed, 2)
+        self.assertGreater(rm_['chi2'] / rm_['ndf'], 100)
+
+    def test_flattening_weights_remove_the_modulation(self):
+        r = rm.azimuthEfficiency(self.cells, self.phi, self.passed, 2)
+        w = rm.flatteningWeights(self.cells[self.passed], self.phi[self.passed], r['coef'])
+        c2 = np.cos(2 * self.phi[self.passed])
+        self.assertGreater(c2.mean(), 0.1)
+        m = np.average(c2, weights=w)
+        se = np.sqrt(np.sum(w ** 2 * (c2 - m) ** 2)) / w.sum()
+        self.assertLess(abs(m), 4 * se)

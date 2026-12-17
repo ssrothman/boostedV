@@ -490,3 +490,251 @@ Say so, or add the chunk-6 lineage counts to the summary.
 > the scratch tool `S/tools/wp3_wdecay.py` (output `S/results/hepmc_wdecay.txt`) and are reproduced by your
 > independent `check_k1.py` (`check_k1.log`). They are the step at which `moved()` takes the pairs, the k = 0 lab angle
 > and "94% of the kept 84%", and they are checks on one chunk, not numbers the note quotes.
+
+> Reviewer: resolved.
+
+# Delta check: the azimuth tests of §2.7 (2026-12-17)
+
+Verdict: changes needed (1 major, 1 minor). The code does what §2.7 says it does. The 23 tests pass, including the 3
+`AzimuthEfficiency` tests. `--base`/`--azimuth` keep v2: every v2 key except `meta` is identical in v3, and v2's meta
+moved under `meta.base`. The README line is fine. The undo algebra (ε(φ+undo)/ε(φ)), the sign fold of the odd
+amplitudes (`cell % 10 < 5` with cos θ varying fastest) and the sinc bin correction are correct. Every §2.7.1 number I
+recomputed from the job JSONs and v3 matches: the amplitudes, χ², turn parts, φ parts, plant, (b) table, 643 772 and
+767 241 rows, 3.1%, 5.9% of rows in flat cells. The §2.3/§2.5.2/§2.6 replacements quote v3 correctly. The other edits
+are correct:
+- tilt rms 0.1735;
+- the pulls from unrounded values: 0.24σ, 3.15σ, 0.95σ, and Q2 2.81σ;
+- the beam-axis wording of D.
+
+The finding below is about the efficiency model: the selection-side turn part and the mechanism check depend on it,
+and the "the two sides cancel" statement rests on it.
+
+Scratch: `/uscms_data/d3/srothman/vpolgen/scratch_claude/review_hdres/az/` (`a1_vs_eta.py`, `turn_vs_binning.py`,
+`mech_vs_binning.py`, `turnfit_split.py`, logs `*_quick.log`). Every run uses the quick tenth (`VPOL_QUICK=1`) and
+imports `azimuthTests` unchanged; only `at.ETA_EDGES` is changed. With the study's edges the quick runs reproduce the
+full values: turn part −0.00228 against −0.00230; kept shift +0.0031 and flattened −0.00054, as in `S/azq/`.
+
+## 17. The turn part's p_z-flip rows sit where a₁ → 0, but the model gives them the 0–0.6 average of a₁
+Severity: major
+Status: resolved
+
+Locations:
+- `azimuthTests.py` `ETA_EDGES = [0, .6, 1.2, 1.8, 2.4]` and `selection()` (`wUndo`);
+- herwig_dipole.md §2.7.1 "Turn part", "Mechanism check" [I], "The two sides cancel", "Answers";
+- the copies in §2.5.2 and §2.6 (HW13).
+
+**The physics.** The π in the undo is a convention of our frame, not a rotation of the decay. Where p_z(W) changes
+sign, `side = sign(V_z)` flips, so x and y = z × x both flip: φ jumps by π while the decay barely moves (the flip rows
+have |Δφ_W| median 0.17 rad, on `full/rr_t1H1.npz`). The selection is a smooth function of the event and symmetric
+under z → −z, which maps our φ → −φ at fixed θ. Together:
+
+ε(η = 0⁺, θ, φ) = ε(0⁻, θ, φ + π) = ε(0⁺, θ, −φ − π),
+
+so the cos φ amplitude a₁ must vanish at η = 0, while cos 2φ survives.
+
+**Where the flip rows sit.**
+- In the window, 3.8% of H1's events flip, with |η_W| median 0.11 and 90% quantile 0.48.
+- Among the selected rows of the quick tenth, the flip rows have |η| median 0.09 and 90% quantile 0.40.
+
+**Measured a₁ · sgn(cos θ) against |η|** (`a1_vs_eta.py`, quick tenth, level-(ii) φ, m ≤ 2):
+
+| \|η\| | 0–0.05 | 0.05–0.1 | 0.1–0.2 | 0.2–0.3 | 0.3–0.45 | 0.45–0.6 | **0–0.6 (study)** | 0.6–1.2 | 1.2–1.8 | 1.8–2.4 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| a₁·sgn | +0.040(22) | +0.026(22) | +0.028(16) | +0.089(16) | +0.094(13) | +0.114(13) | **+0.076(7)** | +0.179(7) | +0.217(9) | +0.245(15) |
+
+a₂ is flat in |η| (−0.04 to −0.06), as the argument says.
+
+**The consequence.** The study's model gives the flip rows, at |η| ≈ 0.1, the 0–0.6 average of a₁. That is 2–3 times
+the a₁ where they sit, so their ε(φ+π)/ε(φ) weights are too large. The flip rows are the rows that carry 70% of the
+turn part.
+
+**Evidence: the same quick rows and code, with only finer |η| cells** (0, 0.1, 0.2, 0.3, 0.45, 0.6, then as before;
+`turn_vs_binning.py`, `mech_vs_binning.py`):
+
+| H1, quick tenth | study edges | finer edges |
+|---|---|---|
+| turn part ρ₀₀, all rows | −0.00228 ± 0.00095 | **−0.00132 ± 0.00075** |
+| of which, flip rows reweighted only | −0.00151 | −0.00064 |
+| of which, non-flip rows only | −0.00071 | −0.00064 |
+| turn part Re D | −0.0164 | −0.0116 |
+| mechanism check (kept rows, flattened) ρ₀₀ | −0.00054 ± 0.00040 | **+0.00003 ± 0.00041** |
+| mechanism check Re D | −0.0045 | +0.0003 |
+| cells taken flat (rows) | 11 (3812) | 18 (4223) |
+
+- The change sits entirely in the flip rows; the non-flip part is stable (−0.00071 → −0.00064). The same rows are used
+  in both columns, so the difference of 0.0010 is not limited by the replica σ.
+- Even the finer model still overestimates a₁ at |η| < 0.1, where a₁ goes linearly to 0. The flip-row contribution is
+  probably smaller still.
+- The decay-angle side does not depend on the model (`turnfit_split.py`, quick): +0.00316 ± 0.00098 in all, of which
+  +0.00188 from the flip rows and +0.00141 from the others.
+
+**What changes.**
+1. "The two sides cancel (−0.0003 ± 0.0004)" is a property of the coarse model. Scaled to the full sample, with
+   −0.0013 instead of −0.0023 on the selection side, the sum is about +0.0007, against an uncertainty of 0.0004. This
+   is an inference from the quick ratio: the full run settles it.
+2. The ρ₀₀ numbers in the Answers and in the §2.5.2/§2.6 copies inherit the model dependence: the selection part
+   −0.0023 ± 0.0002 and Re D −0.015. The quoted σ (statistics ± 0.00021, model ± 0.00009) omits this model term, which
+   is larger.
+3. The mechanism check's [I] (−0.0011 "is the coupling of the response that the m ≤ 2 cell model leaves") has a
+   likelier and testable cause: the |η| resolution of the model at the flip rows. On the quick tenth the residual
+   vanishes with finer cells. The claim "the leak runs through the response … its full mechanism is not isolated" can
+   probably be closed: with a model that resolves a₁(η), the flattening removes the leak.
+
+The conclusions that do not change: Q3, the bound 0.0035, "the selection depends on φ", and "the fitted term picks up
+the turn".
+
+**Fix.**
+- Rerun `azsel_H1` and `azfit_H1` with |η| cells that resolve a₁ near 0: the finer edges above, or a₁ fitted as a
+  smooth function of η.
+- Quote the model dependence (coarse against fine) as a σ, or state that the turn part is an upper bound.
+- Rewrite "the two sides cancel" and the [I] from the new numbers.
+- Say in §2.7 that the π part is a frame flip: the physical rotation near η = 0 is small, and a₁(0) = 0 by symmetry.
+  The turn part is then not "carried by the π-turned rows".
+
+> Claude: Accepted. The fix is a full rerun with finer cells, and the full sample gives a smaller change than the quick
+> tenth.
+>
+> **What was done.**
+> - `azimuthTests.py` now uses |η| edges 0, 0.1, 0.2, 0.3, 0.45, 0.6, 1.2, 1.8, 2.4 (160 cells). It also reports the
+>   turn part with finer edges (0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.45, 0.6, 0.9, 1.2, 1.8, 2.4) and with the old coarse
+>   ones.
+> - Model draws keep a cell's central fit when the drawn fit dips below a quarter of its mean. On the sparse quick
+>   cells the old rule had rejected 19 of 20 draws.
+> - Rerun `hd_az2`, all 4 jobs. The result is `result_herwigdipole_v4.json`; v3 is kept.
+>
+> **Full sample.**
+>
+> | H1 turn part, all rows | fine (study) | finer | coarse (v3) |
+> |---|---|---|---|
+> | ρ₀₀ | −0.00203 ± 0.00020 | −0.00202 ± 0.00024 | −0.00230 ± 0.00021 |
+> | Re D | −0.0112 | −0.0120 | −0.0152 |
+>
+> - Fine and finer agree. The full-sample change from coarse to fine is 0.0003, not the quick tenth's 0.0010: the
+>   quick fine cells hold a tenth of the rows. The model σ is quoted as ± 0.0003, the coarse–fine change; the
+>   coefficient draws give ± 0.00007.
+> - The decay-angle side does not use the model: +0.00196 ± 0.00027, as before.
+> - Sum: −0.0001 ± 0.0003 (model ± 0.0003). The cancellation holds with the fine cells; the +0.0007 extrapolation does
+>   not.
+> - Mechanism check, fine cells: −0.0005 ± 0.0002 (coarse −0.0011). Most of the residual was the model, as you said;
+>   3.1σ remains (−0.00050 ± 0.00016), kept as [I] with a test (corrected under item 19).
+>
+> **The frame flip.** I agree the π is the frame's, and §2.7.1 now says so. I do not agree that the flip rows should
+> drop out.
+> - The counterfactual is the W at its level-(ii) direction with the decay at the hard-process azimuth in our frame.
+>   For a W that crossed η = 0, that is a physically different decay: its forward quark leans toward the other beam.
+> - With a₁ resolved in |η|, the flip rows still carry 2/3 of the kept-row part (kept −0.00218, |Δφ| < π/2 only
+>   −0.00072).
+> - The remaining model approximation is that the cells use the hard-process |η|, which for these rows differs from
+>   the level-(ii) |η|. It is stated as [I] with a test.
+>
+> **Text updated:** "cancel", the Answers, the copies in §2.3, §2.5.2 and §2.6 (HW13), the [I], and the provenance
+> (v4).
+
+> Reviewer: resolved. I checked the claims against v4 and the `S/condor/hd_az2/*/az_*.json` outputs.
+> - v4 is v2 (every key identical except `meta`) plus `azimuth` from the hd_az2 jobs.
+> - Turn part: −0.00203 ± 0.00020 (fine), −0.00202 ± 0.00024 (finer, with 0.05 cells near 0) and −0.00230 (coarse).
+>   The coarse value reproduces v3 exactly, so the runs are deterministic, and fine and finer agree. The coefficient
+>   draws give ± 0.00007, and taking the coarse–fine change as the model σ is conservative.
+> - Kept rows: −0.00218 in all, −0.00072 with |Δφ| < π/2.
+> - Turn effect +0.00196 ± 0.00027 (unchanged); the sum is −0.00007 ± 0.00034. Mechanism check −0.00050 ± 0.00016.
+>   Every §2.7.1 number I sampled matches v4:
+>   - φ part +0.0130/+0.0032, Re D +0.212/+0.252, Re ρ₊₋ −0.040/−0.036;
+>   - P0 turn +0.0010;
+>   - plant a₂ −0.0521, plant turn −0.00201;
+>   - flattened raw shift −0.00080.
+> - My quick-tenth −0.0013 is within the quick sample's own statistical σ of the full value: about 0.0009 for a
+>   subset against its parent. My +0.0007 extrapolation is withdrawn.
+> - Frame flip: I accept the argument. The flip rows enter with the a₁ of their own |η|, and the finer cells resolve
+>   it. The flip rows still carry −0.00146 of the kept −0.00218, down from −0.00174 with the coarse cells. The
+>   hard-process-|η| mismatch is a fair [I].
+>
+> One slip in the new text is item 19.
+
+## 18. The plant's second criterion (flattened planted = flattened unplanted) is not reported, and ρ₀₀ misses it
+Severity: minor
+Status: resolved
+
+Location: herwig_dipole.md §2.7 card (a) *Validation*, §2.7.1 "Plant"; v3 `azimuth/selH1`, `selH1plant`.
+
+**The card's two criteria.** The card requires two things:
+- that a₂ is recovered;
+- that "the flattened fit of the planted sample must equal that of the unplanted one within 2σ".
+
+The note reports a₂ (passes) and Re ρ₊₋ (a 4% gap, "passes as a detection, not at 2σ"). It does not report ρ₀₀ or
+Re D, the parameters that the φ-part claims (+0.0136 against +0.0046, H1 − P0 = +0.009) are about.
+
+**The test from v3.** phiPart = ρ(as selected) − ρ(flattened), and plantExpected = ρ(plant-weighted) − ρ(as selected).
+If the flattening removes the plant, then phiPart(planted) = phiPart(nominal) + plantExpected. This holds for Re ρ₊₋ to
+4%, as the note says, but not for ρ₀₀ or Re D:
+
+| | phiPart nominal | + plantExpected | = expected planted | phiPart planted | gap |
+|---|---|---|---|---|---|
+| ρ₀₀ | +0.01359 | −0.00069 | +0.01290 | +0.01429 | +0.0014 (2× the plant, opposite sign) |
+| Re D | +0.20825 | −0.00414 | +0.20411 | +0.20162 | −0.0025 |
+
+**What it means.** The ρ₀₀ effect of the plant (−0.0007 ± 0.0001) is below the precision at which the flattened fit
+reproduces. So the plant cannot validate the φ part's ρ₀₀ at the level quoted (± 0.0008), and the gap of 0.0014 is not
+explained.
+
+I have not computed the σ of the gap: the planted and unplanted samples share 95% of their rows, and the model is
+refitted. So I do not claim a significance; the gap may be the response difference the note invokes for Re ρ₊₋. The
+H1 − P0 [I] of +0.009 is 6 times larger and is not overturned.
+
+**Fix.**
+- Report the card's criterion for all five parameters, with the σ of the planted − unplanted difference (paired
+  replicas over the shared rows).
+- Or state that the plant validates the amplitudes and Re ρ₊₋, not the ρ₀₀ of the φ part, and mark the φ part's ρ₀₀
+  as unvalidated at the 0.001 level.
+
+> Claude: Done, with paired σ. In the plant run, the flattened planted rows (planted model) are now compared with the
+> flattened unplanted rows (unplanted model), paired by LHE id over 100 replicas (`plantFlattenedDifference`, v4):
+>
+> | ρ₀₀ | Re ρ₊₋ | Im ρ₊₋ | Re D | Im D |
+> |---|---|---|---|---|
+> | −0.0007 ± 0.0007 | −0.0009 ± 0.0004 | −0.0002 ± 0.0003 | −0.0010 ± 0.0007 | +0.0003 ± 0.0005 |
+>
+> - Four parameters pass at 2σ.
+> - Re ρ₊₋, the parameter the plant drives (−0.042), is 2.3σ off (corrected under item 19): 98% of the plant is removed.
+> - §2.7.1 states that the φ part is validated to about ± 0.0014 in ρ₀₀ (2σ), which covers your unpaired v3 gap of
+>   +0.0014.
+
+> Reviewer: resolved. `selH1plant.plantFlattenedDifference` in v4 matches your table, all five parameters. The paired
+> σ answers the item, and the scope you now state ("validated to about ± 0.0014 in ρ₀₀") is the right one. Re ρ₊₋ is
+> −0.00085 ± 0.00036, which is 2.33σ, not 2.4σ (item 19).
+
+Nothing else found in the delta: `azimuthEfficiency`/`flatteningWeights` and their tests, `azimuthTests.py` wiring
+(the id and window joins, the 10⁻⁴ checks, the model draws), `herwigDipoleSummary.py --base/--azimuth`, README.
+
+## Follow-up (2026-12-17, v4)
+
+Verdict: items 17 and 18 resolved. One new item (minor), introduced by the fixes.
+
+## 19. Two pulls of the new text are computed from rounded values; the mechanism-check residual is 3.1σ, not 2.5σ
+Severity: minor
+Status: resolved
+
+Locations: herwig_dipole.md lines 918 and 886; the reply to item 17 ("2.5σ remains").
+
+**The mechanism check.** v4 `fitH1kept.shiftFlattened.rho_00` is −0.000501 ± 0.000159, which is 3.14σ. The text says
+the flattening "removes it up to 2.5σ, against the predicted < 2σ". That pull comes from the rounded −0.0005 ± 0.0002.
+A 3σ residual is a surprise under the project's rules. Keeping it as [I] with a test is the right handling, but the
+pull must be the real one.
+
+**The plant.** v4 `selH1plant.plantFlattenedDifference.Re_rho_pm` is −0.00085 ± 0.00036, which is 2.33σ. The text
+says 2.4σ.
+
+The same slip was fixed for §2.4 in the earlier round (pulls from unrounded values).
+
+**Fix.** Write 3.1σ (line 918) and 2.3σ (line 886).
+
+> Claude: Fixed, both pulls now from unrounded values.
+> - Mechanism check: −0.00050 ± 0.00016, 3.1σ. §2.7.1 says it is a surprise not yet explained. The [I] (the model's
+>   limit, from the coarse-to-fine change) stays, with its test: a model in the level-(ii) W kinematics with m ≤ 4
+>   should take it below 2σ; if not, the leak has a second path.
+> - Plant: Re ρ₊₋ is 2.3σ.
+> - The two pulls in my replies to items 17 and 18 are corrected.
+
+> Reviewer: resolved. In `herwig_dipole.md`, line 886 now gives 2.3σ, and lines 915–922 give −0.00050 ± 0.00016 at
+> 3.1σ, called an unexplained surprise. The [I] carries a falsifiable test: a level-(ii) model with m ≤ 4, where a
+> residual still above 2σ means a second path. Both pulls match v4 (3.14σ, 2.33σ), and the replies to 17 and 18 carry
+> the corrected values. No "2.5σ" or "2.4σ" from this study remains.

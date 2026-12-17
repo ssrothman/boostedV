@@ -9,6 +9,8 @@ generators of the shower production (planning/shower_production/herwig_dipole.md
 - gramResidual: zero iff one Lorentz transformation moves the whole chain (keeps every product of its four-vectors).
 - cellIndex, reweightedMean: the mean of a per-event quantity of one sample reweighted to another sample's
   distribution over cells (the folds of the study).
+- azimuthEfficiency, flatteningWeights: an efficiency's dependence on an azimuth within cells (Fourier fit of its
+  binned values) and the per-event weights that remove it.
 
 Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol).
 """
@@ -135,3 +137,56 @@ def reweightedMean(x, cells, cellsRef, n):
     w = fr[cells] / f[cells]
     m, c = polar.meanAndCov(np.asarray(x, dtype=np.float64)[None], w)
     return float(m[0]), float(np.sqrt(c[0, 0]))
+
+
+def azimuthEfficiency(cells, phi, passed, nCells, nPhi=16, mMax=4):
+    """Efficiency of `passed` (bool, n) per cell and azimuth bin (nPhi equal bins of phi in [-pi, pi)), and per cell
+    the Fourier series of the efficiency in phi up to mMax, fitted to the bins (binomial errors from the cell's mean)
+    and corrected for the bin averaging (amplitude m divided by sinc(m pi / nPhi)). Returns a dict: 'n', 'k' (nCells,
+    nPhi) counts; 'chi2', 'ndf' of the bins against each cell's mean; 'coef' (nCells, 2 mMax + 1) = [c0, a1, b1, ...,
+    a_mMax, b_mMax] with eff = c0 + sum a_m cos m phi + b_m sin m phi; 'cov' (nCells, 2 mMax + 1, 2 mMax + 1);
+    'relativeCells', 'relativeCellsSigma' (nCells, 2 mMax): (a_m, b_m) / c0 per cell (NaN without a fit); 'relative',
+    'relativeSigma' (2 mMax,): their inverse-variance average over the cells."""
+    width = 2 * np.pi / nPhi
+    ib = np.clip(((np.asarray(phi) + np.pi) // width).astype(int), 0, nPhi - 1)
+    flat = np.asarray(cells) * nPhi + ib
+    n = np.bincount(flat, minlength=nCells * nPhi).reshape(nCells, nPhi).astype(np.float64)
+    k = np.bincount(flat[passed], minlength=nCells * nPhi).reshape(nCells, nPhi).astype(np.float64)
+    centre = -np.pi + width * (np.arange(nPhi) + 0.5)
+    m = np.arange(1, mMax + 1)
+    sinc = np.sin(m * width / 2) / (m * width / 2)
+    X = np.ones((nPhi, 2 * mMax + 1))
+    X[:, 1::2] = np.cos(np.outer(centre, m)) * sinc
+    X[:, 2::2] = np.sin(np.outer(centre, m)) * sinc
+    coef = np.full((nCells, 2 * mMax + 1), np.nan)
+    cov = np.full((nCells, 2 * mMax + 1, 2 * mMax + 1), np.nan)
+    chi2, ndf = 0.0, 0
+    for c in range(nCells):
+        ok = n[c] > 0
+        mean = k[c].sum() / max(n[c].sum(), 1)
+        if ok.sum() <= 2 * mMax + 1 or mean <= 0 or mean >= 1:
+            continue
+        var = mean * (1 - mean) / n[c, ok]
+        eff = k[c, ok] / n[c, ok]
+        chi2 += float(np.sum((eff - mean) ** 2 / var))
+        ndf += int(ok.sum()) - 1
+        A = X[ok] / var[:, None]
+        cov[c] = np.linalg.inv(X[ok].T @ A)
+        coef[c] = cov[c] @ (A.T @ eff)
+    rel = coef[:, 1:] / coef[:, :1]
+    relSigma = np.sqrt(np.diagonal(cov, axis1=1, axis2=2)[:, 1:]) / coef[:, :1]
+    good = np.isfinite(coef[:, 0]) & (coef[:, 0] > 0)
+    wv = 1 / relSigma[good] ** 2
+    return dict(n=n, k=k, chi2=chi2, ndf=ndf, coef=coef, cov=cov, relativeCells=rel, relativeCellsSigma=relSigma,
+                relative=np.sum(wv * rel[good], axis=0) / wv.sum(axis=0), relativeSigma=1 / np.sqrt(wv.sum(axis=0)))
+
+
+def flatteningWeights(cells, phi, coef):
+    """Per-event weight c0 / eff(phi) of its cell (coef of azimuthEfficiency): the weight that makes the efficiency of
+    every cell independent of phi (NaN in cells without a fit)."""
+    coef = np.asarray(coef)[np.asarray(cells)]
+    mMax = (coef.shape[1] - 1) // 2
+    m = np.arange(1, mMax + 1)
+    phi = np.asarray(phi)[:, None]
+    eff = coef[:, 0] + np.sum(coef[:, 1::2] * np.cos(m * phi) + coef[:, 2::2] * np.sin(m * phi), axis=1)
+    return coef[:, 0] / eff

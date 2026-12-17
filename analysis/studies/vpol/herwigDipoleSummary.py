@@ -7,6 +7,8 @@ top-frame rho_00 changes (WP1, WP2) from recoilRead.py events outputs, the decom
         --pb H1=pb_t1H1.json H0=pb_t1H0.json H1kept=... --recombine H1all=H1kept,H1changed \\
         --ids H1kept=ids_t1H1_kept.npz ... --id-check H1 t1H1 6 H1kept H1changed \\
         --lost t1H1 t1H0 --imbalance t1H1 t1H0 --herwig-log <log> --identity <regenerated.root> <production.root>
+    python3 herwigDipoleSummary.py --name herwigdipole_v3 --base result_herwigdipole_v2.json \
+        --azimuth selH1=az_sel_t1H1.json ...
 
 Inputs:
 - --rr LABEL=npz[,npz...]: recoilRead.py events outputs (parts of one sample pooled).
@@ -25,6 +27,8 @@ Inputs:
   xrootd.
 - --herwig-log FILE: the exception summary and the "Too many tries" lines of a Herwig run log.
 - --identity A B (repeatable): two shower files compared event by event (lheIndex, Part_pt, Part_pdgId, Truth_px).
+- --base RESULT: start from an earlier result file of this script (its content kept, its meta under meta.base).
+- --azimuth LABEL=json: azimuthTests.py outputs, stored as they are under 'azimuth'.
 
 Output: result_<name>.json through anResults.writeResult (VPOL_RESULTS, default the working directory); meta holds the
 command. Per --rr sample and side (lep: all events; had: the window 200-450 GeV, |eta| < 2.4):
@@ -262,11 +266,21 @@ def main():
     ap.add_argument('--shower-dir', default=SHOWER)
     ap.add_argument('--herwig-log')
     ap.add_argument('--identity', nargs=2, action='append', default=[])
+    ap.add_argument('--base')
+    ap.add_argument('--azimuth', nargs='*', default=[])
     a = ap.parse_args()
-    R = {'meta': {'script': os.path.basename(__file__), 'study': 'planning/shower_production/herwig_dipole.md',
-                  'command': ' '.join(sys.argv)},
-         'maps': {}, 'folds': {}, 'decomposition': {}, 'recombination': {}, 'ids': {}, 'lost': {}, 'imbalance': {},
+    R = {'maps': {}, 'folds': {}, 'decomposition': {}, 'recombination': {}, 'ids': {}, 'lost': {}, 'imbalance': {},
          'identity': []}
+    if a.base:
+        with open(a.base) as f:
+            R.update(json.load(f))
+        R['meta'] = {'base': dict(R['meta'], file=a.base)}
+    R.setdefault('meta', {}).update(script=os.path.basename(__file__),
+                                    study='planning/shower_production/herwig_dipole.md', command=' '.join(sys.argv))
+    for spec in a.azimuth:
+        lab, path = spec.split('=')
+        with open(path) as f:
+            R.setdefault('azimuth', {})[lab] = dict(json.load(f), file=path)
     print(R['meta']['command'], file=sys.stderr)
     data = {}
     for spec in a.rr:
