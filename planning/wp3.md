@@ -2,7 +2,7 @@
 
 Sub-agent wp3, 2026-12-16. Plan: `planning/Vpol_tt_semi_plan.md` WP3, WP3a; inputs: the boosted step-1 read
 (`planning/shower_production/step1_read.md`) and the tier-1 records (4M per sample: boosted t1P0–P8, t1H0, t1H1, t1H0r;
-resolved t1rP0–P8, t1rH0, t1rH1; t1E1, t1E3). Status: **A, B, C1, C2, C3 run and read (results below each card); D and E not started** (costs in Budget). Design
+resolved t1rP0–P8, t1rH0, t1rH1; t1E1, t1E3). Status: **A, B, C1–C3, D and E run and read** (results below each card; C4 not run: its card is to be rewritten after C1, C2) (costs in Budget). Design
 check: `reviews/20261216-wp3-design.md`, all items closed. Results are written below each card. Outputs: `S = /uscms_data/d3/srothman/vpolgen/scratch_claude/wp3/`, result files
 JSON with their inputs (samples, selection, code version), written with `anResults.writeResult` (meta: script,
 samples, quickStride), so that the note's report steps can turn them into generated macros.
@@ -116,7 +116,7 @@ C2 need no shower and run beside it.
   `S/quick/q_P1plant.{log,json}`; 99 967 candidates, i.e. about 1.0M at 4M, 23% of the events):
   - σ per 100 fb⁻¹ (data term), both charges, ρ₀₀ / Re ρ₊₋ / Re D: R1 100–200 GeV 0.0033 / 0.0014 / 0.0033 (prediction
     0.0035 ± 30%: met); 0–100 0.0046 / 0.0024 / 0.0051; 200–450 0.0057 / 0.0026 / 0.0047; all 0.0025 / 0.0011 /
-    0.0024. R2 within 3% of R1 except 200–450 GeV (ρ₀₀ 0.0049). Candidates matched to both quarks: 0.61, 0.80, 0.86
+    0.0024. R2 within 3% of R1 except 200–450 GeV (ρ₀₀ 0.0049). Candidates matched to both quarks of the shower record: 0.61, 0.80, 0.86 (to the LHE quarks 0.50, 0.69, 0.79)
     (0–100, 100–200, 200–450 GeV).
   - Paired σ of the P1 − P0 shift, R1, 100–200 GeV: 0.031 at 1/10, so about 0.0097 at 4M (prediction 0.008,
     0.0055–0.0105: inside); all: 0.0205, so about 0.0065.
@@ -140,30 +140,55 @@ C2 need no shower and run beside it.
 - *Result* (condor, t1rP0 at 4M against every tier-1 resolved sample and the four P0 weights, 100 replicas; 15 jobs,
   3.4 CPU-h, at most 5.5 GB; `vpolresults/result_wp3_resolved.json`, written by `resolvedSummary.py` from
   `S/condor/apilot/a_P1.json` and `S/condor/arest/*.json`). Candidates 443k, 389k, 95k, 927k (0–100, 100–200,
-  200–450, all), matched to both quarks 0.61, 0.80, 0.86; 1.78M, 1.56M, 0.38M candidates per 100 fb⁻¹.
+  200–450, all), matched to both shower-record quarks 0.61, 0.80, 0.86 (LHE quarks 0.50, 0.69, 0.79); 1.78M, 1.56M, 0.38M candidates per 100 fb⁻¹.
   - **Validation**: the null P1 − P0 over 40 pulls (sets × bins × parameters): rms 1.03 (null 95% band 0.62–1.42),
     largest 2.08 (p 0.52): pass. Injected +0.02 (hp) on P1: ρ₀₀ rms 1.09, Re ρ₊₋ 1.17, Re D 1.03 (bands about
     0.62–1.43), largest p ≥ 0.30: recovered in every set and bin. No-information control (run after review item 8;
-    `S4/a_phirand.{py,log,json}`, quick mode, t1rP0, `polar.projectedPrecision` as `resolvedRead`): R2 with the
+    first in quick mode, then at 4M as `resolvedRead.py --phi-random`, t1rP0): R2 with the
     azimuth of every candidate turned by a uniform ψ (e^{iφ} → e^{i(φ+ψ)}) leaves Re ρ₊₋, Im ρ₊₋, Re D and Im D
     unconstrained (σ = inf: the debiased information does not exceed its template noise) in every bin, while ρ₀₀
     keeps its information (σ 0.0030 at 100–200 GeV against 0.0033 unturned: with the φ parameters unconstrained,
     `precisionFromInformation` quotes ρ₀₀ with them fixed): pass. Planted defect, ψ within ±0.1: σ within 1% of the
     unturned values in every bin (e.g. Re ρ₊₋ 0.0014 at 100–200 GeV), so the control sees information that is there.
+    At 4M (`resolvedRead.py --phi-random`, `resolved.turnAzimuth`; `result_wp3_noinfo.json`, rows with
+    `control: noInformation`): the same in 100–200, 200–450 GeV and inclusive (ρ₀₀ 0.0030 / 0.0047 / 0.0022 against
+    0.0033 / 0.0049 / 0.0024 unturned; the four azimuthal parameters inf); the defect within 2% of unturned
+    everywhere. At 0–100 GeV Re D comes out finite but 0.34 (70 × its unturned 0.0052: no information) and ρ₀₀
+    0.11 instead of 0.0047. Investigated (wp3d, review `20261216-wp3-charge-binning.md` item 1; the Jacobian at
+    r_gen, its 100 replicas, the data covariance and the Jacobians of two LHE-id halves dumped per cell,
+    `S4/condor/diag/`, read in `S4/results/`, S4 = `/uscms_data/d3/srothman/vpolgen/scratch_claude/wp3d/`):
+    - the correlation of Re D with ρ₀₀ is real, not noise: with the azimuth turned, the Re D column of the Jacobian
+      is nearly parallel to ρ₀₀'s (through the acceptance, which depends on φ), so the raw information of the five
+      parameters, which noise can only enlarge, already gives σ(ρ₀₀) 0.17 / 0.66 / 0.14 / 0.50 (0–100, 100–200,
+      200–450 GeV, all) with all five free, in every bin;
+    - Re D's own information (with ρ₀₀ free) is at the template-noise level in every bin: the noise-whitened
+      eigenvalue of the debiased information along it is 1.9, 0.25, 0.22, 0.96, against the rule's threshold 1;
+      replacing the four azimuthal columns by template noise (replica deviations), the rule declares at least one
+      of them constrained in 27%, 15%, 13%, 10% of 100 realisations (`ana_null3_phirand.txt`). One cell in four is
+      what the rule gives by noise alone; it is the rule's false-information rate for four uninformed parameters
+      at this structure, not an error of the implementation;
+    - 100 replicas instead of 20 change nothing (ρ₀₀ 0.110, Re D 0.342).
+    So the control passes in three bins of four and fails in one at the rule's noise rate; the four-parameter
+    (not per-parameter) rate is what a no-information control with four parameters must be judged against.
   - **σ per 100 fb⁻¹** (data term; template term of the 4M sample in brackets), R2, ρ₀₀ / Re ρ₊₋ / Re D: 0–100 GeV
     0.0047 / 0.0023 / 0.0052 (0.0076 / 0.0036 / 0.0108); 100–200 0.0033 / 0.0014 / 0.0033 (0.0086 / 0.0029 /
     0.0046); 200–450 0.0049 / 0.0025 / 0.0045 (0.0104 / 0.0046 / 0.0085); all 0.0024 / 0.0010 / 0.0024 (0.0054 /
     0.0023 / 0.0053). R1 within 5% of R2 except 200–450 GeV ρ₀₀ (0.0058). Prediction 0.0035 ± 30% (100–200): met.
     The template term of 4M (24.8 fb⁻¹) is 1.4–2.6 times the data term (R2 over bins and parameters, mean 2.0;
-    R1 1.4–2.8; `S4/a_template_ratio.log`, S4 = `/uscms_data/d3/srothman/vpolgen/scratch_claude/wp3fix/`), as
+    R1 1.4–2.8; `sigmaTemplate / sigma` of the rows of `result_wp3_resolved.json`), as
     expected if the template term at the MC's luminosity equals the data term at the same luminosity: √(100 / 24.8)
-    = 2.0, each ratio known to about ±16% (20 replicas). So the response needs MC samples well above the data's
+    = 2.0, each ratio known to about ±16% (1/√(2 × 19), the relative error of a σ from 20 replicas). So the response needs MC samples well above the data's
     luminosity (equal luminosities give √2 on the data term).
   - **Paired σ** of a shift at 4M, R2 ρ₀₀: 0.013, 0.008, 0.009, 0.006 (bins as above). Prediction 0.008 (0.0055–0.0105)
     in 100–200 GeV: met. N for σ = 0.0025 in 100–200 GeV: 4.0M × (0.0080 / 0.0025)² = 41M LHE events (prediction 42M).
   - **Shifts of ρ₀₀ against P0**, R2 (paired σ 0.008–0.013 for the samples; weights below), 100–200 / 200–450 GeV:
     P2 (b recoil, CMS default) +0.012 / −0.006; P3 +0.007 / −0.005; P4 (CR1) +0.006 / −0.009; P5 (CR2) +0.007 /
-    −0.012 (prediction +0.008 ± 0.003: met); P6 (early resonance decays) −0.002 / −0.009; P7, P8 (CP5 up, down)
+    −0.012 (prediction +0.008 ± 0.003 for both bins: met at 100–200 GeV; at 200–450 GeV 2.1σ off, a surprise,
+    investigated: split as for P6 below (`minusTruthSet` of `result_wp3_resolved_v2.json`, which adds the
+    estimator part of every sample to `result_wp3_resolved.json`, all else equal), the selection part is −0.009 ±
+    0.007 and the estimator part −0.002 ± 0.008,
+    1.2σ from the prediction, which is an estimator-level number (round 4's boosted read); the deviation is the
+    selection part, itself 1.4σ, not established); P6 (early resonance decays) −0.002 / −0.009; P7, P8 (CP5 up, down)
     +0.011 / −0.007 and +0.010 / −0.006; H0 +0.008 / +0.015; **H1 (dipole) −0.006 / +0.050 ± 0.010**. In these two
     bins every Pythia variation, P6 included, is within 1.6σ of zero in R2's ρ₀₀ (largest P2 at 100–200 GeV,
     +0.012 ± 0.008). **Not so outside them** (corrected after review
@@ -178,19 +203,39 @@ C2 need no shower and run beside it.
     0–100 GeV −0.002 and −0.035 ± 0.012; 100–200 −0.008 and +0.006 ± 0.007; 200–450 −0.012 and +0.003 ± 0.008;
     inclusive −0.006 and −0.009 ± 0.005. The hard-process truth of the selected rows moves too (T_hp inclusive
     −0.0035 ± 0.0012): P6 changes which events pass (the mjj window) as well as the estimators. The estimator part
-    is concentrated at 0–100 GeV, where 39% of the candidates are not matched to both quarks [I: reconnection moves
-    soft jets most; the test is the estimator part on matched candidates only]. H1 at 200–450 GeV is a 5σ shift. In 0–100 GeV R2
-    shifts are large for Herwig: H0 −0.079 ± 0.013, H1 −0.116 ± 0.012; the truth set moves there too (H0 −0.032 ±
-    0.003, H1 +0.024 ± 0.003), so the selected population changes as well. [I] Wrong pairs (first version, after
-    review item 7 an unmarked inference): the matched fractions do not single them out (quick mode,
-    `S4/a_matched.{py,log,json}`; 0–100 GeV: P0 0.606, H0 0.631, H1 0.583; H0 has more candidates matched to both
-    quarks than P0 and still shifts by −0.079); the test, the shift on matched candidates
-    only, needs the full sample: at 1/10 it is −0.030 ± 0.032 (H0) and −0.064 ± 0.044 (H1) against −0.020 ± 0.042
-    and −0.100 ± 0.052 on all candidates, which separates nothing (`a_matched.py` without `VPOL_QUICK`, one condor
-    job of about 1 h).
+    is concentrated at 0–100 GeV. H1 at 200–450 GeV is a 5σ shift. In 0–100 GeV R2 shifts are large for Herwig: H0
+    −0.079 ± 0.013, H1 −0.116 ± 0.012; the truth set moves there too (H0 −0.032 ± 0.003, H1 +0.024 ± 0.003), so the
+    selected population changes as well.
+  - **Matched candidates** (review items 4 and 7: are the 0–100 GeV shifts wrong pairs?). `resolvedRead.py
+    --matched lhe`: every sample restricted to the candidates whose two jets lie within ΔR 0.4 of the two LHE quarks
+    (common to all samples), with the truth row measuring the change of which candidates pass
+    (`result_wp3_matched_lhe_v2.json`; fractions before the restriction in `bins.matchedOf`). A first test matched
+    to each sample's shower-record quarks (`--matched shower`, `result_wp3_matched.json`), which is not a common
+    reference: the shower-record W daughters lie farther from the LHE quarks in Herwig (beyond ΔR 0.4 in 37% (H0)
+    and 46% (H1) of events, 21% in P0 and P6; quick check), and on those matched candidates the truth set moved by
+    up to −0.26 (H0, 0–100 GeV). Its numbers (the first replies to items 4 and 7) are withdrawn.
+    Fractions matched to the LHE quarks, 0–100 / 100–200 / 200–450 GeV: P0 0.503 / 0.694 / 0.788, P6 0.506 / 0.694
+    / 0.784, H0 0.422 / 0.606 / 0.752, H1 0.345 / 0.582 / 0.709. R2 ρ₀₀ on LHE-matched candidates, shift = selection
+    part (truth set) + estimator part (± replica differences):
+
+    | | 0–100 GeV | 100–200 GeV | 200–450 GeV | inclusive |
+    |---|---|---|---|---|
+    | P6 | −0.052 = −0.049 − 0.003 ± 0.005 | +0.001 = −0.018 + 0.020 ± 0.004 | −0.008 = −0.013 + 0.005 ± 0.005 | −0.019 = −0.031 + 0.012 ± 0.003 |
+    | H0 | −0.085 = −0.084 − 0.001 ± 0.006 | +0.012 = +0.024 − 0.012 ± 0.005 | +0.015 = +0.061 − 0.046 ± 0.005 | −0.042 = −0.029 − 0.013 ± 0.003 |
+    | H1 | −0.067 = −0.024 − 0.043 ± 0.006 | +0.033 = +0.052 − 0.019 ± 0.005 | +0.057 = +0.091 − 0.033 ± 0.005 | −0.028 = +0.013 − 0.042 ± 0.003 |
+
+    Read. At 0–100 GeV, P6 and H0 leave the response of correctly paired candidates unchanged (estimator parts
+    −0.003 ± 0.005, −0.001 ± 0.006) and change, depending on the decay angle, which candidates are correctly paired
+    (selection parts −0.049, −0.084; P6 with the same matched fraction as P0, H0 with fewer). On all candidates the
+    selection part was small and the estimator part large (P6 −0.002 and −0.035): the angle-dependent change of
+    which candidates are correctly paired reaches R2 through the wrongly paired ones. So the 0–100 GeV shifts of P6
+    and H0 are pairing effects; H1's is not only that (estimator part −0.043 ± 0.006 on correct pairs). Above
+    100 GeV Herwig changes the response of correctly paired candidates (H0 −0.046, H1 −0.033 at 200–450 GeV) and
+    P6 by +0.020 ± 0.004 at 100–200 GeV. A matched-only shift is not additive over subsets, so the all-candidate
+    shift is not split into matched and unmatched parts.
   - **FSR weights**, R2 ρ₀₀, 100–200 / 200–450 GeV: μ_R × ½ +0.021 ± 0.005 / +0.011 ± 0.007 (prediction +0.035–0.044
-    ± 50%: inside in 100–200, 1σ below the range in 200–450); × 2 −0.010 ± 0.002 / −0.004 ± 0.003 (prediction
-    −0.014 to −0.023 ± 50%: inside / 1σ). Estimator part (shift minus truth-set shift): +0.024 ± 0.004, −0.015 ±
+    ± 50%: inside in 100–200, 1.0σ below the range in 200–450); × 2 −0.010 ± 0.002 / −0.004 ± 0.003 (prediction
+    −0.014 to −0.023 ± 50%: inside / 1.1σ outside). Estimator part (shift minus truth-set shift): +0.024 ± 0.004, −0.015 ±
     0.002 (100–200).
   - **The R1 FSR surprise is confirmed at 4M**: R1 ρ₀₀ under μ_R × ½ is −0.043 ± 0.006, −0.068 ± 0.005, −0.110 ±
     0.008 (0–100, 100–200, 200–450 GeV), against the predicted +0.04 (quick: −0.076 ± 0.015, −0.119 ± 0.024); × 2
@@ -226,10 +271,20 @@ C2 need no shower and run beside it.
     holds below 200 GeV and fails at 200–450 GeV under μ_R × ½ (−0.018 ± 0.002): there the jet masses also move R2's
     own decay angles by a resolved amount, which the prediction did not name; the difference is larger than R2's own
     shift there (+0.011 ± 0.007) and R2m's shift has the other sign, so massless jets do not make R2 less
-    FSR-sensitive, they change it. P5 and H0: below when the jobs return.
+    FSR-sensitive, they change it.
+  - *Result, part 2* (P5 and H0, 4M; all four runs in `result_wp3_massless.json`, `differences` R1m:R2m, R2m:R2,
+    R1:R2 with replica errors). ρ₀₀, 0–100 / 100–200 / 200–450 GeV / inclusive: P5 R1 −0.021 / −0.041 / −0.044 /
+    −0.034, R2 +0.018 / +0.007 / −0.012 / +0.007, R1m +0.021 / +0.011 / −0.004 / +0.011; H0 R1 +0.105 / +0.198 /
+    +0.117 / +0.144 (± 0.007–0.014), R2 −0.079 / +0.008 / +0.015 / −0.026, R1m −0.084 / +0.006 / +0.014 / −0.028.
+    R1m − R2m ≤ 0.0002 everywhere except H0 at 0–100 GeV (−0.0011 ± 0.0002). **Met**: with massless jets R1 is R2
+    for every shower change; R1's large P5 and H0 shifts (H0 +0.14 inclusive) are the jet masses. R2m − R2 is
+    +0.003 to +0.008 (P5) and −0.001 to −0.004 (H0): small except FSR at 200–450 GeV (above).
   - **Re ρ₊₋ and Re D**, R2: against P0, P5 Re ρ₊₋ at 100–200 GeV is +0.006 ± 0.003 (2.2σ) and the Pythia Re D at
-    200–450 GeV are all negative (−0.007 to −0.019, up to 2.0σ for P3); against P1 every Pythia sample is within
-    1.6σ (P5 Re ρ₊₋ +0.001 ± 0.003, P3 Re D −0.010 ± 0.009), so these are a common fluctuation of P0 (the P1 − P0
+    200–450 GeV are all negative (−0.007 to −0.019, up to 2.0σ for P3); against P1 these two are within
+    1.6σ (P5 Re ρ₊₋ +0.001 ± 0.003, P3 Re D −0.010 ± 0.009). The converse holds for Re ρ₊₋ at 200–450 GeV: against
+    P0 every Pythia sample is within 1.6σ, against P1 all seven are negative, −0.004 to −0.013 (P6 −0.013 ± 0.004,
+    P8 −0.013 ± 0.004: 3.1σ, 3.0σ), and P1 itself is +0.007 ± 0.004 off P0; the seven sit around minus P1's offset
+    (mean −0.0076; `vsReference` of `result_wp3_resolved.json`), so the 3σ rows are P1's fluctuation, common to every comparison against it (the P1 − P0
     question stays with the lead). Herwig: H1 Re ρ₊₋ −0.021 ± 0.003 at 100–200 GeV (−0.026 ± 0.003 against P1),
     H0 −0.008 ± 0.003 (−0.013 against P1); at 200–450 GeV H1 Re ρ₊₋ −0.028 ± 0.005 and Re D +0.044 ± 0.009 (+0.053
     ± 0.010 against P1). Herwig's truth-set shifts are
@@ -261,11 +316,12 @@ C2 need no shower and run beside it.
   conditional one within 2%; joint ≥ conditional. Planted defects seen to fail: the score at p₋ = 1, W at r0 in
   place of r_gen, the score not centred, the cells pooled, one cell repeated, the φ sign (only because the test states
   have Im parts; harmless in the SM, review item 7). Also seen to fail (wp3fix, after review item 8 of
-  `reviews/20261216-wp3-results.md`; `S4/evidence_information.md`, S4 as in A):
-  the score at the isotropic state (all three tests; `test_against_curvature`, whose reference has no scores, by up
+  `reviews/20261216-wp3-results.md`; mutants applied to `information.scores` on a copy, a test-discrimination
+  check, not a result): the score at the isotropic state (all three tests; `test_against_curvature`, whose reference has no scores, by up
   to a factor 3) and one component dropped (all three). The isotropic score loses only at second order through the
-  response (quadrature, `S4/info_iso_quadrature.log`: σ ratio 1.002–1.004 at the lab-frame test state, 1.009–1.035
-  at the top-frame-like one), so `test_full_range` alone would not have caught it at the lab-frame state.
+  response (σ of the isotropic scores through the response over the bound, J⁻¹ Cov(g) J⁻ᵀ against F⁻¹ by quadrature
+  on a 400 × 400 grid: 1.002–1.004 at the lab-frame test state, 1.009–1.035 at the top-frame-like one; recomputed by
+  wp3fold to all four digits), so `test_full_range` alone would not have caught it at the lab-frame state.
 - *Reuse.* The scores are the rows of `polar._densityBasis` minus its first row (asked to be made public);
   `projectedSigma`. New: `analysis/studies/vpol/information.py` (Cov_sel, cells, quadrature).
 - *Cost.* Local quick mode; two condor jobs of about 1 h (boosted, resolved).
@@ -291,7 +347,7 @@ C2 need no shower and run beside it.
   | f × that a (the direct check) | 0.072 ± 0.001 | 0.375 ± 0.002 | 0.201 ± 0.001 |
 
   Read: the |cos θ*| acceptance accounts for the per-event loss of ρ₀₀ to 7% (a = 0.315 against 0.337; the 0.022
-  difference is significant, 20σ, and is the part of the selection that depends on the other variables (φ*, the
+  difference is significant, 34σ (−0.0222 ± 0.0006), and is the part of the selection that depends on the other variables (φ*, the
   W's pT and η), most visibly for Re D (0.638 against 0.730), whose information sits in φ*). The parton-level in-jet
   cut is harsher than the real selection (a = 0.23 against 0.32: [I] the matched jet keeps some decays with a quark
   just outside 0.8 of the W direction, and reco pT migrates). So the mechanism is confirmed (the information ratio is
@@ -411,46 +467,52 @@ would act on the partner of a leptonic W⁺):
     neutrino above, for either charge; collinear quarks below and above 200 GeV; the partner's b inside the cone and
     below threshold; the W's own products uncut), expected passes read off the cuts by hand, both partner choices;
     it fails on the review's two mutants (the neutrino cut in place of the charged lepton; the ΔR(q, q′) cut
-    dropped) and on two of the merged branch (`S4/evidence_partnerPass.md`).
-- *Result* (condor, t1rP0, all 4 012 281 LHE rows in four jobs, 12 CPU-min and 2.1 GB each, partner resolved only;
-  with the partner resolved or merged: the sums of the 320 973 rows with a W above 200 GeV, the only rows whose
-  partner pass changes (checked on all rows, `S4/prep_c1.log`), replaced locally, `S4/c1_partner.{py,log}` (the
-  subtraction cancels to 3 × 10⁻¹⁴ in the bins made of those rows alone); `S4/c1_either.json`,
-  `vpolresults/result_wp3_calibration.json` key C1, rewritten by wp3fix; the first version in
-  `S4/result_wp3_calibration_before_wp3fix.json`). The items above the partner cuts are those of either partner
-  choice (weights, correlation test, decay-mode independence equal to rounding; each null p moved by ≤ 0.035, the
-  range unchanged; `S4/c1_compare.log`):
+    dropped) and on two of the merged branch (mutation check of wp3fix). Extended by wp3fold to the three further
+    partner choices of the table below (`eitherOrTop`, `noDeltaR`, `bOnly`; four more events: a soft quark, a boosted
+    top with a soft b, for either charge, and a b 0.95 from the top), fails on seven mutants of their branches (the
+    top branch with the b cut, on the wrong charge, on the W's pT, without the b within 0.8; `noDeltaR` keeping the
+    ΔR cut; `bOnly` keeping the quark cuts; `eitherOrTop` without the merged W).
+- *Result* (condor, t1rP0, all 4 012 281 LHE rows; `calibrationRead.py compute --partner either` and `--partner
+  resolved`, four jobs each, 9–13 CPU-min and 2.1 GB each, then `summarise`; `vpolresults/result_wp3_calibration_v2.json`
+  keys C1 (the hadronic partner of a leptonic W resolved or merged) and C1resolved (resolved only); rerun by wp3fold
+  from the study code, it reproduces wp3fix's C1 (in `result_wp3_calibration.json`, where the merged partner was
+  spliced into the resolved-only sums by a scratch script) to 1.2 × 10⁻⁷ absolute, and the first run (resolved only)
+  likewise; `result_wp3_calibration.json` is superseded). The items above the partner cuts are those of either partner
+  choice (key C1partnerCompare, `calibrationRead.py compare`: weights and correlation test identical, decay-mode
+  independence to 10⁻¹⁴; each null p moved by ≤ 0.035, the range unchanged):
   - Weights: mean 1.00015, 1.00008, 1; N_eff/N 0.890, 0.970.
   - Correlation test χ²/64: 63.0 (p 0.51), 61.7 (0.56), 60.3 (0.61) at κ = 0, ½, 1: MadGraph's decays follow the LO
     chain.
   - Exact null without the fiducial cut, estimator (a): every entry passes (p 0.07–0.99). **The 100k surprise (W⁺ Δ,
     δ_H = +0.0135 ± 0.0051) is not confirmed**: inclusive W⁺ Δ at κ = 1 δ_H = +0.0010 ± 0.0008, δ_L = −0.0013 ±
     0.0010 (p 0.22); at κ = 0 +0.0013 ± 0.0009 and −0.0018 ± 0.0011 (p 0.074, the lowest of the table). It was a
-    fluctuation of the first 100k rows. predF: exact (≤ 2 × 10⁻¹⁶) at κ = 0, p 0.15–0.99 at κ = ½, 1. With the fiducial
+    fluctuation of the first 100k rows. predF: exact (≤ 2 × 10⁻¹⁶) at κ = 0, p 0.76–0.96 at κ = ½, 1. With the fiducial
     cut the predF null fails as predicted (W⁻ inclusive χ²/2 124 at κ = ½ and 1): the review-item-15 effect, measured.
   - Decay-mode independence p 0.43–0.97; (a) against (b) lowest p 0.13.
-  - Partner cuts (lab, (b), κ = 1, pT bins [0, 100, 200, 300, 450, ∞); `S4/c1_compare.log`): δ_H(ρ₀₀) W⁺ −0.0131,
+  - Partner cuts (lab, (b), κ = 1, pT bins [0, 100, 200, 300, 450, ∞); key C1, states `±1|lab|pred|pt`): δ_H(ρ₀₀) W⁺ −0.0131,
     −0.0192, +0.0009, +0.0152, +0.0183 (σ ≤ 0.0012 below 450 GeV, 0.0036 above); δ_L almost the same below 450 GeV,
     so the irreducible δ(ρ₀₀) = ρ_H − ρ_L is +0.0015 ± 0.0004, +0.0030 ± 0.0005, +0.0045 ± 0.0009, +0.0035 ±
     0.0022, +0.0095 ± 0.0071 (W⁺) and +0.0029 ± 0.0004, +0.0021 ± 0.0005, +0.0040 ± 0.0009, +0.0015 ± 0.0022,
     +0.0257 ± 0.0071 (W⁻); estimator (a) agrees within its σ (0.003–0.05). Its spin-correlation part (κ = 1 −
     κ = 0): W⁺ −0.0001, −0.0003, +0.0015 ± 0.0006, +0.0060 ± 0.0017, +0.0294 ± 0.0062; W⁻ +0.0007, −0.0006,
     +0.0020 ± 0.0006, +0.0035 ± 0.0017, +0.0404 ± 0.0063. Re D irreducible ≤ 0.003 below 450 GeV. Below 300 GeV the
-    partner choice moves these by ≤ 0.0008.
-  - **Above 450 GeV the irreducible δ is a property of the partner selection** (`S4/c1_hi_variants.{py,log}`, the
-    7 056 rows with a W above 450 GeV; W⁺ / W⁻, irreducible δ(ρ₀₀) and its spin-correlation part, ±0.006–0.007):
+    partner choice moves these by ≤ 0.0008 (estimator (b); (a) by ≤ 0.0020; key C1partnerCompare).
+  - **Above 450 GeV the irreducible δ is a property of the partner selection** (`calibrationRead.py partners t1rP0`,
+    key C1partnersAbove450, the 7 056 rows with a W above 450 GeV, one partner choice of `calibration.PARTNERS` per
+    row of the table; reproduces wp3fix's scratch run to all printed digits; W⁺ / W⁻, irreducible δ(ρ₀₀) and its
+    spin-correlation part, ±0.006–0.007):
 
     | hadronic partner of the leptonic W | pass | irreducible | spin-correlation part |
     |---|---|---|---|
-    | resolved only (first run) | 0.51 | +0.024 / +0.040 | +0.044 / +0.054 |
-    | resolved or boosted W (C1 now) | 0.57 | +0.010 / +0.026 | +0.029 / +0.040 |
-    | resolved, boosted W or boosted top (top pT > 400 GeV, its quarks and b within 0.8) | 0.78 | +0.009 / +0.016 | +0.011 / +0.017 |
-    | ΔR(q, q′) cut dropped (the review's run, reproduced) | 0.76 | +0.004 / +0.012 | +0.008 / +0.013 |
-    | the b cut alone | 0.93 | +0.027 / +0.028 | +0.032 / +0.030 |
+    | `resolved`: resolved only (first run) | 0.51 | +0.024 / +0.040 | +0.044 / +0.054 |
+    | `either`: resolved or boosted W (C1 now) | 0.57 | +0.010 / +0.026 | +0.029 / +0.040 |
+    | `eitherOrTop`: resolved, boosted W or boosted top (top pT > 400 GeV, its quarks and b within 0.8) | 0.78 | +0.009 / +0.016 | +0.011 / +0.017 |
+    | `noDeltaR`: ΔR(q, q′) cut dropped (the review's run, reproduced) | 0.76 | +0.004 / +0.012 | +0.008 / +0.013 |
+    | `bOnly`: the b cut alone | 0.93 | +0.027 / +0.028 | +0.032 / +0.030 |
 
     The review's reading is half right: accepting a merged partner removes about a third of the W⁺ spin part and a
     quarter of the W⁻'s, and of the leptonic Ws above 450 GeV whose partner the two categories still reject, 69%
-    have the partner's b within 0.8 of its W (a boosted top). But the δ does not vanish with a looser hadronic cut:
+    have the partner's b within 0.8 of its W (a boosted top; key C1partnersAbove450, `eitherFailures`). But the δ does not vanish with a looser hadronic cut:
     with the b cut alone it is +0.027, because the lepton cut on the partner of the hadronic W acts as well; the
     irreducible δ is the difference of the two routes' partner cuts, and its spin-correlation part is 0.008–0.054
     over these five choices. Against the prediction ([I] 10⁻³–10⁻² in the lab): met below 450 GeV; above, with the
@@ -487,12 +549,17 @@ would act on the partner of a leptonic W⁺):
   (`test_calibration`): with 8 bins (leverages near 1), the prediction of each bin from the fit of the others misses
   it by √(σ_b² + σ_loo²) over 400 pseudo-experiments, and the in-sample leverages sum to Q; a shift inside the model
   is absorbed whole, and the σ of the absorbed part is its spread over 1000 shifts drawn from the noise. Planted
-  defects seen to fail: the bin not left out; σ not squared; the fit's map without the 1/σ² weights
-  (`S4/evidence_partnerPass.md`).
+  defects seen to fail: the bin not left out; σ not squared; the fit's map without the 1/σ² weights (mutation check
+  of wp3fix). Added by wp3fold with the residual χ² (`calibration.residualChi2`, `test_residual_chi2`): a shift inside
+  the model leaves χ² 0, and with the fit weighted by the shift's own noise the noise-only χ² of each parameter has
+  the mean B − 1 − P of a weighted least-squares residual (the fit decouples per parameter); seen to fail with the
+  residual taken without the fit, the noise not scaled by σ, the fit unweighted, and the χ² summed over the wrong
+  axis.
 - *Cost.* Local, minutes, from C1's output.
-- *Result* (local; first run with C1's resolved-only partner, `result_wp3_calibration.json` key C2 until wp3fix;
-  rerun after review items 1–3 with C1's partner resolved or merged, `S4/c2_either.json`, now key C2, numbers
-  `S4/c2_report.log`; the rerun of the first input `S4/c2_resolved.json` reproduces the first run to all digits).
+- *Result* (local, `calibrationRead.py precision` on C1 and C1resolved; `vpolresults/result_wp3_calibration_v2.json`
+  keys C2 (partner resolved or merged) and C2resolved (resolved only), reproducing wp3fix's C2 of
+  `result_wp3_calibration.json` and the first run to 10⁻¹² relative; the residual χ² below is the `residualChi2`
+  output of `precision`).
   Inputs: C1 and A's pilot result `condor/apilot/a_P1.json` (R2, 4M), σ(tt̄ semileptonic) 161.525 pb, 54 bins with
   both charges. Per parameter (ρ₀₀, Re ρ₊₋, Im ρ₊₋, Re D, Im D), 100 fb⁻¹ (300 fb⁻¹):
   - Cov(M): σ of the elements acting on Im ρ₊₋ and Im D are 0.8–3.9, against 0.02–0.3 for the others: the
@@ -522,9 +589,9 @@ would act on the partner of a leptonic W⁺):
     replaced by its MC noise the same maximum has median 0.0087, 0.0040, 0.0040, 0.0121, 0.0120 (95%: 0.016, 0.007,
     0.006, 0.022, 0.020). It was the noise level and is withdrawn, as is the bias of δc (an extrapolation to t = 0,
     as σ(δc)). A test that is not a maximum, the χ² of the residual in units of δ_b's MC σ against its noise-only
-    distribution (500 draws; `S4/c2_residual_chi2.{py,log}`): ρ₀₀ 187 for 54 bins (noise median 49, p < 0.002),
+    distribution (500 draws; key C2, `L100.residualChi2`, reproducing wp3fix's scratch run exactly): ρ₀₀ 187 for 54 bins (noise median 49, p < 0.002),
     Re ρ₊₋ 71 (p 0.03), Re D 75 (p 0.02), Im ρ₊₋ 21, Im D 29 (p ≥ 0.98). So C1's δ has a ρ₀₀ structure that δc + M t
-    cannot take, of rms about 0.002 (residual rms 0.0031 against 0.0025 for noise alone), far below the per-bin σ
+    cannot take, of rms about 0.002 (residual rms 0.0031 against a noise-only median of 0.0025), far below the per-bin σ
     (0.012 at 300 fb⁻¹): it is the absorbed part above, not this residual, that matters.
   - **Check: the grid without its pT ≥ 300 GeV row** (wp3b, prediction written before the run; `calibrationRead.py
     precision --pt-below 300`, local). If the bias comes from that row, the largest bias of a calibrated value falls
@@ -532,8 +599,9 @@ would act on the partner of a leptonic W⁺):
     and the bias of δc(ρ₀₀) to ≤ 0.004 (from 0.015); σ(δc) and σ_cal grow (fewer bins, smaller lever arm in the
     states), by an amount not predicted.
   - *Result* (local, `S3/c2_ptbelow300.json`, S3 = `/uscms_data/d3/srothman/vpolgen/scratch_claude/wp3b/`; the
-    unchanged run reproduces C2 to all digits, `S3/c2_repro.json`; restated by wp3fix after review item 2 with
-    `S4/c2_{resolved,either}_ptbelow300.json` and `S4/c2_residual_chi2.log`). 48 bins (the row had only 6 with
+    unchanged run reproduces C2 to all digits, `S3/c2_repro.json`; restated by wp3fix after review item 2; now
+    `result_wp3_calibration_v2.json` keys C2resolvedPtBelow300 and C2ptBelow300, with `residualChi2`, and the grid's
+    δ_b in `irreducible` and `fitBins`). 48 bins (the row had only 6 with
     yields: m(tt̄) > 600 GeV at each |y|). The quantity the prediction was written for, the largest residual over the
     bins, went from 0.0095, 0.0040, 0.0019, 0.0115, 0.0063 to 0.0068 (ρ₀₀), 0.0040, 0.0019, 0.0068 (Re D), 0.0061;
     with 48 bins its noise-only median is 0.0066, 0.0036, 0.0034, 0.0094, 0.0086 (95%: 0.013, 0.006, 0.006, 0.018,
@@ -542,9 +610,10 @@ would act on the partner of a leptonic W⁺):
     σ_cal unchanged, largest σ_cal +15%. With observables that have a σ, the row is not the cause: the δ absorbed at
     t̄ is +0.0022 ± 0.0003 (ρ₀₀) and +0.0010 ± 0.0003 (Re D) without the row against +0.0022 ± 0.0002 and +0.0009 ±
     0.0003 with it (resolved partner; merged partner +0.0024 and +0.0011 against +0.0023 and +0.0010), and the
-    residual's ρ₀₀ χ² is 155 for 48 bins (noise median 43). Cause, read from C1's grid (estimator (b), κ = 1): the
+    residual's ρ₀₀ χ² is 155 for 48 bins (noise median 43; merged partner 175). Cause, read from C1's grid (estimator (b), κ = 1): the
     irreducible δ(ρ₀₀) of the grid bins is not that of the 1D pT bins (≤ 0.0045 below 300 GeV, integrated over
-    m(tt̄)): below 300 GeV it ranges from −0.005 ± 0.002 to +0.011 ± 0.001 and is largest in the m(tt̄) > 600 GeV
+    m(tt̄)): below 300 GeV it ranges from −0.005 ± 0.002 to +0.011 ± 0.001 (resolved partner; merged per bin within
+    0.0009, the same range) and is largest in the m(tt̄) > 600 GeV
     column (+0.0109 ± 0.0014 W⁻ at pT < 100 GeV, |y| < 0.8; +0.0104 ± 0.0013 and +0.0104 ± 0.0021 W⁺ at 100–200
     GeV, |y| < 0.8 and 1.6–2.4); Re D reaches +0.0108 ± 0.0036. The (δc, M) model takes most of it (the absorbed
     part) but not all (the χ²): a δ that varies with m(tt̄) at fixed state is not of its form. **Consequence**: the
@@ -613,6 +682,34 @@ before it starts):
     −0.04, the lab R2); T2bj between T2 and T2t (b choice removed, b-jet response kept). If T2t moves like T2
     (−0.043 at 100–200 GeV), the sensitivity is the dijet's in the top frame, not the b's. Jobs: t1rP0 `--frame top`
     against t1rH1, t1rH0, and the t1rP1 null with the +0.02 ρ₀₀ plant (the new sets' response validated).
+  - *Result* (wp3b; 4M, 100 replicas, `result_wp3_topb.json`; differences with σ from the replica differences). ρ₀₀ shift, 0–100 / 100–200 / 200–450 GeV / inclusive:
+
+    | | T2 | T2t (true top) | T2bj (true-b jet) | truth set | T2t − T2 | T2 − truth | T2t − truth |
+    |---|---|---|---|---|---|---|---|
+    | H1 | −0.076 / −0.043 / −0.027 / −0.056 | −0.079 / −0.049 / −0.050 / −0.063 | −0.054 / −0.028 / −0.035 / −0.042 | −0.028 / −0.012 / −0.006 / −0.020 | −0.003 / −0.005 / −0.023 / −0.008 (± 0.004–0.008) | −0.048 / −0.032 / −0.021 / −0.036 | −0.051 / −0.037 / −0.044 / −0.043 (± 0.003–0.007) |
+    | H0 | +0.027 / −0.027 / −0.010 / −0.001 | −0.015 / −0.053 / −0.042 / −0.036 | +0.019 / −0.019 / −0.013 / +0.001 | +0.023 / +0.006 / +0.017 / +0.015 | −0.042 / −0.026 / −0.032 / −0.035 (± 0.004–0.008) | +0.004 / −0.032 / −0.027 / −0.016 | −0.038 / −0.058 / −0.059 / −0.051 |
+
+    **The prediction fails**: with the true top, H1 moves T2's ρ₀₀ as much (−0.049 ± 0.006 at 100–200 GeV against
+    the predicted |shift| ≲ 0.015). The top-frame sensitivity to the shower is the dijet's, seen in the top frame,
+    not the b choice or the top reconstruction; the reconstructed top even hides part of it under H0 (T2t − T2 =
+    −0.035 ± 0.004 inclusive). T2bj (77% of the candidates, so not a paired difference of the same events) lies
+    between: it is +0.014 ± 0.004 closer to zero than T2 under H1 inclusive and equal under H0. The lab-frame R2's
+    estimator part (R2 − truth, A's files) is not smaller overall: H1 −0.141 ± 0.012 / +0.016 ± 0.007 / +0.044 ±
+    0.009 / −0.036 ± 0.006, H0 −0.047 / +0.013 / −0.026 / −0.005 (± 0.006–0.012); the top frame redistributes the
+    dijet's shower sensitivity over the bins (larger at 100–200 GeV, smaller at 0–100 GeV) rather than adding a
+    b-jet term. Validation (P1 with the +0.02 ρ₀₀ plant): every set recovers +0.0199 to +0.0200 (± 0.0001–0.0002)
+    in every bin, pull rms 0.44; P1 null pull rms 1.34 (band [0.44, 1.69]), largest 2.5σ (T2t at 200–450 GeV,
+    −0.021 ± 0.009). All runs in `result_wp3_topb.json` (`differences` T2t:T2, T2bj:T2).
+  - *The null of the differences* (review `20261216-wp3-charge-binning.md` item 8). P1 against P0, 0–100 / 100–200 /
+    200–450 GeV / inclusive: T2bj − T2 −0.011 ± 0.006, −0.004 ± 0.004, −0.019 ± 0.006, −0.008 ± 0.003 (−1.9, −0.9,
+    −2.9, −2.5σ); T2t − T2 −0.002 ± 0.007, −0.007 ± 0.005, −0.022 ± 0.008, −0.006 ± 0.004 (−0.3, −1.3, −3.0,
+    −1.6σ). Both negative in every bin, up to 3σ at 200–450 GeV: the sets see P1 − P0 differently, like the open
+    P1 − P0 offset of the other reads (P1 is not a pure null for these differences). The H differences against P1
+    instead of zero (inclusive): H1 T2t − T2 −0.001 ± 0.004 (the 100–200 / 200–450 GeV values −0.001 to +0.002):
+    T2t moves like T2, unchanged. H0 T2t − T2 −0.029 ± 0.004 (against −0.035): unchanged. T2bj − T2 under H1
+    +0.022 ± 0.003 (against +0.014), and under H0 +0.010 ± 0.003 instead of equal. So the verdict (the shower
+    sensitivity is the dijet's, and T2bj lies between T2 and T2t) stands against either reference; the size of the
+    T2bj effect depends on it by 0.008–0.010, which is the P1 − P0 question.
 
 **C4, the closure of the calibration**: generator level, leptonic W with the true neutrino; planted hadronic response
 defects (a scale, a mixing ρ₀₀ → Re D, a pT-dependent scale) must be recovered within the irreducible systematic of
@@ -692,6 +789,185 @@ C1 and the precision of C2. Card rewritten after C1 and C2.
   resolved and 0.07–0.15 boosted (quick/√10), so they bound nothing below about 0.3, as the review predicted;
   top-frame truth-set plant ±0.0050 ± 0.0001; charge-set plant ±0.005 with σ ≈ 0.0004 (quick/√10); the transfer
   form's PE spread equal to its replica σ within ±25% (K = 20), the importance form's possibly not.
+- *D2 at 4M* (pilot, inspected; `S3/condor/dpilot/d_top/d_top.json`, 32 CPU-min, 8.1 GB; 40 cos θ bins, 100
+  replicas, K = 20). Generated top-frame Δ −0.301 to −0.304 (W⁺), +0.301 to +0.303 (W⁻): as predicted. Analysing
+  power of the q05-ordered jets 0.008–0.020, sign agreement 0.505–0.510: as predicted. σ(Δ) per 100 fb⁻¹ of the
+  charge set 0.048 (W⁺) and 0.053 (W⁻) inclusive, 0.057–0.10 at 0–200 GeV, unconstrained at 200–450 GeV (truth set
+  0.0009 and 0.0012–0.0029): inside the predicted 0.05–0.1. σ(ρ₀₀) 0.0034–0.0073 (truth 0.0013–0.0043).
+  - **Plant** Δ ± 0.005 on P1, minus P1 (paired): truth set +0.00499 to +0.00505 and −0.00499 to −0.00509 in
+    every bin (± 0.00003–0.00009): met. Charge set, 0–100 / 100–200 / 200–450 / inclusive: W⁺ +0.0033 ± 0.0014,
+    +0.0040 ± 0.0011, −0.0021 ± 0.0025, +0.0046 ± 0.0012; W⁻ −0.0049 ± 0.0015, −0.0028 ± 0.0011, −0.0058 ± 0.0027,
+    −0.0035 ± 0.0011. Pull statistics (plantControl over both parameters and bins) rms 1.44 (W⁺) and 1.02 (W⁻) in
+    the null band [0.43, 1.66]; largest 2.8σ (W⁺ 200–450 GeV, where Δ is unconstrained). The quick run's 3–5σ
+    under-recovery does not persist at 4M with 40 bins: it was the noise of the 20-bin quick response. The
+    predicted σ of the difference (0.0004) is too small by a factor 3–6. It was the quick σ / √10, and the quick
+    run's own plant pulls (rms 2.1–2.5) already showed the quick σ about 2.5× too small: 0.0009–0.0012, the size
+    observed. A plant of 0.010 (`d_top_p10`) doubles every recovered value and every σ, but that cannot tell the
+    noise sources apart: plant − control is linear in δ whatever the noise (review `20261216-wp3-charge-binning.md`
+    item 2). The discriminating run (`S4/condor/dfix/d_top_hold`, `chargeRead.py --hold-response`: the central
+    response in every replica, so the σ is the event noise alone) gives σ of the plant's Δ 0.0011 / 0.0014 / 0.0011
+    / 0.0010 / 0.0029 / 0.0030 / 0.0010 / 0.0008 (W⁺, W⁻ per bin 0–100, 100–200, 200–450, inclusive) against 0.0014 /
+    0.0015 / 0.0011 / 0.0011 / 0.0025 / 0.0027 / 0.0012 / 0.0011 resampled: **the plant's σ is mostly the event
+    noise of the reweighted sample**; the response adds at most as much again in quadrature (inclusive W⁻ 0.0008 →
+    0.0011), and at 200–450 GeV holding it raises the σ (the plant's numerator noise and the slope's noise are
+    correlated, which a held response loses; the same as in `test_chargeFlow`). Pulls with the held response: plant
+    rms 1.46 (W⁺) and 1.11 (W⁻), controls 0.65 and 0.60, in the bands. Plant − control is the plant times the ratio
+    of the true to the fitted response slope, 0.56–1.17 per bin (−0.41 at W⁺ 200–450 GeV, where Δ is
+    unconstrained), known to 20–50%: for a weak analyser the plant tests the calibration of the slope only to that
+    precision.
+  - **Controls**: P1 against P0 pull rms 0.61 and 0.60, largest 1.25σ: met.
+  - **Pseudo-samples** (K = 20; spread of the K fits of the full nominal over the replica σ, ρ₀₀ and Δ). First
+    partition: transfer 0.67–1.33 (Δ 0.80–1.03, one 2.2 for W⁻ 0–100 GeV, where σ(Δ) = 0.10); importance 0.63–1.82;
+    truth set 0.62–1.08 (transfer) and 0.59–1.18 (importance), mean 0.84 and 0.87. The prediction (±25%) is missed
+    in single cells in both directions. Read (review `20261216-wp3-charge-binning.md` item 3):
+    - the 2.2 cell is a heavy tail: MAD / replica σ 0.8, with two of the 20 parts at Δ 2.54 and 1.28 against a centre
+      near 0.3 (the importance form has the same two); without the largest, 1.13. A 1/20 part there has a relative
+      slope noise near 85%, so 1/slope is heavy-tailed; robust ratios (MAD / replica σ) are 0.46–1.21 (transfer) and
+      0.49–1.36 (truth set);
+    - two more partitions of the LHE ids (`S4/scripts/pe_repart.py`, two condor jobs): the low truth-set values
+      and the 2.2 do not recur (W⁻ 0–100 GeV Δ 0.99 and 1.20; truth-set ρ₀₀ at 0–100 GeV 0.74–1.04 transfer, 0.80–
+      1.37 importance). Means over the partitions: transfer 1.01, 1.00, 0.98 (charge set), 0.84, 0.96, 0.93 (truth
+      set); importance 0.97, 0.97, 1.00 and 0.87, 0.99, 0.98. Over all three, 2–3 values below and 0–3 above the
+      single-ratio 95% band [0.68, 1.31] per form and set (about 1 expected on each side of 38–42 values, which are
+      correlated). The first partition's low truth-set values were a fluctuation of that partition; the transfer
+      truth set's overall mean 0.91 leaves the replicas possibly up to 10% conservative there;
+    - planted defect (`S4/scripts/pe_defect.py`: replica counts 1 + (Poisson − 1)/2, σ halved, transfer form only):
+      the transfer ratio moves by 2.00–2.01 (truth set), 1.77–2.01 (charge set ρ₀₀) and 1.42–1.63 (charge set Δ,
+      whose heavy-tailed fits keep part of their spread); every defect value is 1.24 or more, outside the ±25%
+      band; the importance form, not planted, is unchanged (1.00): the check catches a halved σ;
+    - the two outright failures: the transfer form in the 200–450 GeV bins (a cos θ bin empty in a 1/20 part: 40
+      bins are too fine for the parts there) and the importance form in the W⁺ inclusive bin ("density not
+      positive for 1 event"). The latter is not the planted boundary defect: the labelled r_gen lies outside the
+      physical region, ρ₊₊ = −0.0005, −0.0002, −0.0041, −0.0006 (W⁺; 0–100, 100–200, 200–450 GeV, all) and ρ₋₋ =
+      −0.0002, −0.0009 (W⁻ 0–100, 200–450 GeV), its statistical noise at the boundary, so W_rGen < 0 near
+      cos θ = ±1. The same r_gen enters `plantWeights`: no selected event has W ≤ 0 in any bin of P0 or P1 except
+      one in the W⁺ inclusive P0 cell (plant weights −10.2 to 3.6 there), the plant weights are 0.99–13 with a share
+      ≤ 8 × 10⁻⁵ beyond |w − 1| > 0.5 (`S4/condor/dfix/diag_plant`): negligible.
+    - Unit tests (`test_chargeFlow.TestTransferReplicas`): the replica σ of `transferReplicas` and of
+      `transferShift` against the spread over 60 independent samples of a toy, within ±25%. Planted defects
+      (review mutants): acceptance denominators not resampled gives ratios 1.79 / 1.64, response not resampled in
+      `transferShift` 2.91 / 3.81: both fail the tests.
+- *D1 and D3, resolved, at 4M* (pilot, inspected; `S3/condor/dpilot/d_res_w1/d_res_w1.json`, 42 CPU-min, 5.4 GB;
+  lab frame, eight parameters free): analysing power 0.015–0.031, sign agreement 0.509–0.513 (as predicted).
+  σ per 100 fb⁻¹ of the R2 + jet-charge set, Δ / Re S / Im S: 0–100 GeV 0.097–0.100 / 0.071–0.092 / 0.038–0.050;
+  100–200 GeV 0.070–0.098 / 0.042–0.051 / 0.037–0.039; 200–450 GeV Δ unconstrained, Re S 0.095–0.11; inclusive
+  0.049 (W⁺), 0.065 (W⁻) / 0.032–0.037 / 0.024–0.027 (truth set Δ 0.0010–0.0015 inclusive). Prediction σ(Δ) ≈
+  0.05–0.1: met. Template term about twice the data term (Δ 0.086–0.11 inclusive). Controls: P1 pull rms 0.98 and
+  0.72, largest 2.5σ; plant Δ + 0.02 rms 0.74 and 0.95, largest 1.8σ: in the bands, met. D3 shower weights (FSR
+  μ_R × ½, × 2; a_Lund ±), Δ shift and σ: inclusive W⁺ / W⁻ +0.031 ± 0.070 / −0.011 ± 0.089 (× ½), −0.022 ± 0.032
+  / +0.001 ± 0.041 (× 2), −0.010 ± 0.017 / +0.019 ± 0.021 (a ↓), −0.070 ± 0.044 / −0.014 ± 0.055 (a ↑); per bin σ
+  0.02–0.25 below 200 GeV and up to 0.8 at 200–450 GeV. Predicted 0.1–0.3: lower than predicted inclusively
+  (0.017–0.09), none beyond 1.6σ. All ten weights (`drest1`, 15–31 CPU-min each): largest |shift/σ| over bins,
+  charges and the three odd parameters 1.0–2.7 per weight (b_Lund ↑ Re S −0.25 ± 0.09 at 100–200 GeV, W⁻), as
+  expected for about 24 values per weight; inclusive σ(Δ) of the shifts 0.005 (r_c) to 0.13 (b_Lund). The resolved
+  charge set is not shower-limited at its statistical precision: no weight moves it beyond 2.7σ.
+- *D1 and D3, boosted W (200–450 GeV), at 4M* (pilot, inspected; `S3/condor/dpilot/d_boost_w1/d_boost_w1.json`, 49
+  CPU-min, 5.4 GB; 418k candidates per charge). Analysing power: one-point Qz with cos θ 0.002–0.003 (no Δ
+  information, as round 4), Qdip with sin θ cos φ, sin θ sin φ 0.051–0.058 (κ = 0.3), declustering subjet charge
+  0.028–0.032. σ per 100 fb⁻¹, Δ / Re S / Im S: κ = 0 W⁺ 0.23 / 0.059 / 0.045 (W⁻ withdrawn, below); κ = 0.3
+  0.22–0.27 / 0.053–0.056 / 0.044–0.047; κ = 0.5 and κ = 1 withdrawn (noise-level Δ direction, below; they read
+  0.37–0.48 / 0.086–0.097 and 0.46–0.47 / 0.11–0.12); declustering 0.19–0.23 / 0.083–0.091 / 0.083 (truth set 0.004
+  / 0.002 / 0.002). Prediction Re S ≈ 0.05 at κ = 0.3: met (round 4:
+  0.08–0.09). Permuted-charge control (the card's no-information control): every Δ, Re S, Im S of the permuted
+  rows is inf, resolved and boosted (84 values): pass.
+  - **σ(ρ₀₀) of the charge sets exceeds the even-only one** (0.0103–0.0181 W⁺, 0.0134–0.0277 W⁻ against 0.0089 =
+    E's nominal × √2; review `20261216-wp3-charge-binning.md` item 1). Investigated (`S4/condor/diag/boosted`,
+    `S4/results/`): it is real, not an artefact of the information matrix. (1) The even estimators depend on the odd
+    parameters: their Jacobian columns of Δ, Re S, Im S differ from zero by up to 7σ, the same in two independent
+    LHE-id halves (W⁻: Δ on P2 −7.3σ / −7.2σ; Re S on sDcos +6.4σ / +6.1σ (W⁺), −7.7σ / −6.3σ (W⁻); Im S on sDsin
+    −5.2σ / −5.1σ (W⁺), +4.9σ / +6.3σ (W⁻)). The coupling comes from W → cs̄ (test suggested by the reviewer,
+    `S4/scripts/diag_flavour.py`, one condor job; decays split by |V_d1Id| of the jet records, 50 replicas; z per
+    entry): cs decays, Δ on P2 +11.1 (W⁺) / −12.0 (W⁻), Re S on sDcos and D_cos +15.4, +15.6 / −11.7, −12.3, Im S on
+    sDsin and D_sin −12.2, −12.9 / +10.3, +10.7; ud decays at most 3.1 in any entry (Re S on P2 −3.1 / +2.5). The
+    c quark is the fermion of W⁺ and the antifermion of W⁻, hence the sign flip: a label-blind energy flow is not
+    symmetric between the c and the s prong. [I] Through the semileptonic c decays (energy lost to neutrinos) or the
+    harder c fragmentation; test: cs decays split by a neutrino from the c-hadron decay (needs the hadron record;
+    in the note's ideas list). The step-1 even-only bound assumes these columns vanish, so freeing Δ, Re S, Im S
+    costs ρ₀₀, Re D, Im D precision. The coupling of Δ to P2 is about twice as large for W⁻ (z −7 against +4), which is why W⁻ loses more.
+    (2) The cross information of the two independent halves, J_h0ᵀ C⁻¹ J_h1, has no template-noise bias and gives
+    the same σ(ρ₀₀) (halves against quoted): W⁺ κ = 0 0.0135 / 0.0120, κ = 0.3 0.0134 / 0.0118, declustering 0.0106 /
+    0.0103; W⁻ κ = 0 0.0219 / 0.0226, κ = 0.3 0.0171 / 0.0173, κ = 0.5 0.0255 / 0.0277, κ = 1 0.0245 / 0.0265,
+    declustering 0.0133 / 0.0134. Planted defect: with the even rows' odd columns set to zero in both halves, the
+    same computation gives 0.0089–0.0090 in every cell, the even-only value (`ana_halves_plant_boosted.txt`).
+    Exception: W⁺ κ = 0.5 and κ = 1 (quoted 0.0157 and 0.0181), where the halves leave Δ unconstrained, fix it, and
+    give 0.0090: there the excess rests on a Δ direction at the noise level (below). (3) 100 replicas instead of 20
+    move the σ by at most 4%. So the quoted σ are right for the eight-parameter fit; the even-only bound holds only
+    if Δ, Re S, Im S are fixed.
+  - **The even-only results are conditional on the MC's Δ, Re S, Im S** (review item 11). Every even-only fit (A,
+    E, C2's hadronic σ, the boosted step-1 read) fixes the odd parameters at r_gen, and the coupling above moves its
+    even parameters when the true odd ones differ. Shift of the fit per unit change of the true odd parameter,
+    −(J_eeᵀC⁻¹J_ee)⁻¹J_eeᵀC⁻¹J_eo from the dumped Jacobians (`S4/scripts/ana_bias_sum.py`, `S4/results/
+    ana_bias_sum.txt`; ± from the 100 replicas). r_gen has Δ −0.26 (W⁺), +0.26 (W⁻), Re S ±0.03 boosted, so a
+    CP-symmetric change has δ(W⁻) = −δ(W⁺); "summed" is the charge-summed fit for such a change, per unit δ(W⁺).
+    Boosted nominal set (E3d, 200–450 GeV): ρ₀₀ per unit Δ +0.033 ± 0.006 (W⁺), −0.053 ± 0.005 (W⁻), summed
+    +0.043 ± 0.004 (−0.010 ± 0.004 for a same-sign change); Re D per unit Re S −0.058 ± 0.006, +0.064 ± 0.006, summed
+    −0.061 ± 0.004; Im D per unit Im S −0.042 ± 0.006, +0.046 ± 0.006, summed −0.044 ± 0.004; ρ₀₀ per unit Re S
+    −0.012 / +0.020, summed −0.016 ± 0.004; the other entries ≤ 0.007. The two charges' terms add for a CP-symmetric
+    change (computed, not inferred). Resolved R2 (lab), summed, per pT bin 0–100 / 100–200 / 200–450 / all: ρ₀₀ per
+    unit Δ +0.022 / +0.023 / +0.063 / −0.009 (± 0.004–0.012); Re D per unit Re S −0.052 / −0.064 / −0.081 / −0.033
+    (± 0.006–0.011). Scale: a change of 0.01 in Δ moves the boosted ρ₀₀ by 0.0004 (σ 0.0063 per 100 fb⁻¹), so the
+    conditioning matters only for models whose odd parameters differ from the MC's by ≳ 0.05; a combined even + odd
+    fit, or a systematic on Δ, Re S, Im S, takes it through these numbers. The resolved inclusive ρ₀₀ entry
+    (−0.009) has the other sign from every bin: the inclusive fit is not the mix of the bins' fits, so a binned
+    measurement takes the per-bin numbers. [I] The bin shares move with the parameters, and that term (the spread of
+    the bin means times the shares' slopes) enters the inclusive Jacobian of every column (review item 12); test:
+    the inclusive response's Jacobian evaluated at each bin's r_gen.
+  - *For the note's ideas list* (writer): the mechanism of the c-quark coupling of the label-blind even estimators
+    (semileptonic c decays or c fragmentation), tested by splitting W → cs̄ by a neutrino from the c-hadron decay;
+    and whether a c-tag veto or a flavour-split response removes the conditioning on the odd parameters.
+  - **Some odd constraints are at the noise level.** The smallest noise-whitened eigenvalue of the debiased
+    information (the Δ direction, which mixes in ρ₀₀) is 5.2, 5.5, 2.0, 1.2, 12 (W⁺: κ = 0, 0.3, 0.5, 1,
+    declustering) and 2.1, 3.8, 1.25, 1.6, 8.4 (W⁻); the rule keeps a direction above 1, and with the three odd
+    columns replaced by template noise it keeps one in 0–3% of 100 realisations (`ana_null3_boosted.txt`). The
+    halves give Δ unconstrained for W⁺ κ = 0.5 and κ = 1. So the odd σ of W⁺ κ = 0.5, 1 and of W⁻ κ = 0, 0.5, 1 rest
+    on a direction only 1.2–2.1× its noise: **not measured precisions, withdrawn** (they stay in
+    `result_wp3_charge.json` and are not to be quoted; no note script reads that file); so is σ(ρ₀₀) of W⁺ κ = 0.5
+    and 1 (0.0157, 0.0181), which rests on keeping that Δ direction (the halves fix Δ and give 0.0090). κ = 0.3 (λ
+    5.5 / 3.8) and the declustering set (12 / 8.4) are well above it. Decision (lead, `Vpol_tt_semi_QUESTIONS.md`):
+    the rule stays at crit = info − noise (a false keep inflates σ, conservative; a higher threshold drops real
+    λ ≈ 3 parameters and understates σ); where a precision rests on a parameter with 1 < λ < 3, its false-keep rate
+    is stated: 0–3% for the D1 charge structures (boosted and resolved, `ana_null3_{boosted,resolved}.txt`), 10–27%
+    for A's azimuth-turned R2. Resolved D1 cells with 1 < λ < 3: 0–100 GeV (λ 2.45 W⁺, 1.55 W⁻) and 200–450 GeV
+    (Re S, λ 2.7 W⁺, 1.3–1.9 W⁻; Δ already unconstrained there; `lam_resolved.txt`).
+  - Plant Δ + 0.02: pull rms 1.26 (W⁺), 0.73 (W⁻), largest 2.6σ: met.
+  - **Null P1 − P0.** W⁺: rms 1.71 outside the band [0.61, 1.45], largest 3.9σ (p 0.003): the rows are Re D −2.6 to
+    −3.9σ in four of five sets and Re S +2.2 to +2.8σ, which follow from Re D (replica correlation −0.50 to −0.76),
+    with the truth set unmoved. This is the open P1 − P0 Re D offset of the step-1 read (`step1_read.md`: −3.1σ in
+    every Re D set; P0 alone runs the weight block), seen again, now for W⁺; it is not new and stays the lead's
+    question. Without the Re D rows the rms is 1.42 against [0.60, 1.46]; without Re D and Re S 1.23 against
+    [0.56, 1.49]. Rows the Re D offset does not explain: κ = 1 Re S −2.2σ and Im D +2.7σ; Im S +2.0σ, +2.1σ, +2.7σ
+    (κ = 0.3, 0.5, declustering, correlation with Re D ≤ 0.15): within what 40 pulls give (largest-pull p 0.11).
+    **W⁻ fails on the low side**: rms 0.578 against [0.590, 1.487] (P(rms ≤ 0.578) = 0.022), without Re D 0.505
+    against [0.576, 1.489]. Test of the σ (`S4/scripts/pe_shift.py`, one condor job): the shift on 10 disjoint
+    LHE-id parts (each with its own response) against the full-sample replica σ: spread / √10 / σ, rms over the even
+    parameters and sets, 1.06 (W⁺) and 1.17 (W⁻), MAD-based median 0.99 and 1.03; the parts' own null pulls have rms
+    1.08 (W⁺) and 1.20 (W⁻). So the σ are not too large for W⁻; its full-sample shifts are small (even rows without
+    Re D: rms 0.57, where the 10 parts give 1.20): a low fluctuation of this one sample, at p 0.022, not a defect of
+    the σ that the test can find.
+  - **FSR moves the charge flow's Re S by several σ**: μ_R × ½,
+  κ = 0.3, −0.076 ± 0.029 (W⁺) and +0.109 ± 0.023 (W⁻), × 2 +0.041 ± 0.015 and −0.061 ± 0.013; κ = 0 −0.028 / +0.093,
+  κ = 0.5 −0.18 / +0.21. Opposite signs for the two charges, as a change of the charge estimators' offsets would
+  give, larger than the statistical σ per 100 fb⁻¹ (0.055): the jet charge's mean at fixed state depends on
+  the radiation (the offset c of the response), and an analysing power of 0.05 turns a small offset into a large
+  Re S. Evidence: the two charges are independent events, and an offset change moves them oppositely (the jet's
+  total charge enters with the W charge), a slope change alike (the fermion's charge difference has one sign).
+  The charge-even part (W⁺ + W⁻)/2 is consistent with zero, the odd part (W⁻ − W⁺)/2 is not (μ_R × ½ / × 2):
+  κ = 0 +0.033 ± 0.018 / −0.013 ± 0.010 against +0.060 ± 0.018 / −0.035 ± 0.010; κ = 0.3 +0.017 ± 0.019 /
+  −0.010 ± 0.010 against +0.092 ± 0.019 / −0.051 ± 0.010; κ = 0.5 +0.012 ± 0.043 / −0.018 ± 0.023 against +0.193 ±
+  0.043 / −0.105 ± 0.023; declustering −0.008 ± 0.027 / +0.001 ± 0.012 against +0.044 ± 0.027 / −0.029 ± 0.012 (κ =
+  1: even +0.120 ± 0.059, odd +0.006 ± 0.059, the one set where neither dominates). A slope change alone would
+  need slopes changed by several hundred percent for these odd parts. Prediction (FSR σ(Δ) 0.07–0.15, Re S not
+  predicted): σ(Δ) 0.17–0.42 (higher). The declustering set moves
+  least (−0.052 ± 0.044 / +0.036 ± 0.032). FSR also moves Δ (κ = 0.3, W⁻: −0.98 ± 0.29 under μ_R × ½, +0.51 ±
+  0.16 under × 2). The eight fragmentation weights (`drest2`): largest |shift/σ| 1.6–2.6 each (b_Lund ↓ Δ +0.44 ±
+  0.17, W⁻, κ = 0.3), none beyond what about 30 values per weight give by chance. **Only FSR shifts the boosted
+  charge flow beyond 3σ.**
+- *Result file*: `result_wp3_charge.json` (`chargeRead.py combine` over the eight runs: sections `resolved top`,
+  `resolved lab`, `boosted lab`; per key σ, template σ, analysing power, nominal fit, every shift with σ; the
+  pseudo-sample spreads; the control and plant pull statistics). Cost of D: 8 jobs, 4.0 CPU-h, at most 8.1 GB.
+- *Review answers* (wp3d, review `20261216-wp3-charge-binning.md`): 15 condor jobs (`S4/condor/`: diag 3, dfix 6,
+  peshift 1, peRepart 2, absy2 2, flavour 1), 1.9 CPU-h; the scripts in `S4/scripts/`, the offline analyses in `S4/results/`. New
+  options: `chargeRead.py --hold-response`, `resolvedRead.py --split-control`; `partOf` moved to `records`.
 
 ## E. Binning in m(tt̄), W momentum, rapidity and topology
 - *Definition.* One-dimensional bins first (the other variables integrated): LHE pT(W_had) [0, 100, 200, 300, 450,
@@ -706,6 +982,193 @@ C1 and the precision of C2. Card rewritten after C1 and C2.
   difference computed and stated (the inverse-variance combination is not a known answer: ρ and ε vary across bins,
   review item 11). Input check (not a validation): overlapping bin edges are refused.
 - *Cost.* About 15 core-h (reruns of A, B, D with bin options).
+
+### E as run (wp3e, 2026-12-16; card written before the runs)
+- *Definition as run.*
+  - **Bins** (each run also reads the whole range of its variable, with the shared replicas): resolved (t1rP0, A's
+    selection, |η(W)| < 2.4, all pT unless binned): pT [0, 100, 200, 300, 450, ∞) GeV; |y| [0, 0.8, 1.6, 2.4); m(tt̄)
+    [0, 400, 500, 700, ∞) GeV. Boosted W (t1P0, `pairBenchmark.baseSelection`, 200 ≤ pT < 450 GeV): pT [200, 300,
+    450); |y| as resolved; m(tt̄) [0, 600, 750, ∞) GeV (m(tt̄) < 500 GeV holds 0.2% of the boosted W: the card's
+    lower bins are empty there, so the boosted edges are chosen to split the populated range).
+  - **Sets**: resolved R2 and the truth set (R1 dropped: A showed it is not usable); boosted, the candidate sets
+    one-point jet axis (nominal), declustering pair frame, E2C n = 1 all spectrum + alignment, and the truth set.
+    Even parameters only: the odd ones belong to D (`chargeRead.py` has no bin option, and is not E's to change).
+  - **r_gen per bin**: the production ρ of all LHE events of the bin (resolved: `resolved.productionRho`; boosted:
+    `pairBenchmark.binsOf`, the bin within 200–450 GeV and |η| < 2.4, both charges averaged).
+  - **Variations per bin** (100 replicas, seed 23, response resampled; σ per 100 fb⁻¹ as A): the P1 control with a
+    +0.02 ρ₀₀ hp plant (the shift σ and the null), H0, H1, P5, P6 (the largest tier-1 shifts of A and of the boosted
+    read), and, resolved only, the FSR weights `fsrdefhi`, `fsrdeflo` (pairBenchmark has no weights option).
+  - **ε per bin**: `informationRead.py resolved --bins` (exists) and, boosted, `boostedRun` with the same bins
+    (`binsOf`).
+  - **Topology cross-check** (plan 4.5 item 6): `pairBenchmark.py` (boosted selection, inclusive 200–450 GeV) on
+    t1rP0 against t1rP1 (control), t1rH0, t1rH1, t1rP5, t1rP6, compared unpaired with the same read on t1P0.
+  - **Boosted top**: left out (reason under *Result*).
+- *Prediction* (written before any E run). R_b = σ_b √(Y_b / Y_all) / σ_all (Y: candidates per 100 fb⁻¹; R_b = 1 is
+  the 1/√N scaling at fixed ε, R_b² = ε_all / ε_b per event).
+  - Resolved pT: the bins 0–100 and 100–200 GeV reproduce A's numbers exactly (same rows, r_gen and seeds: σ R2 ρ₀₀
+    0.0047, 0.0033; every shift and its σ). From A, R_b(ρ₀₀) = 1.35, 0.89 and 0.65 for 0–100, 100–200, 200–450: the
+    scaling fails in pT by these factors because the per-event information grows with pT. 200–300 and 300–450
+    GeV: R 0.65–0.85 and 0.45–0.7 (A's 0.65 for both together); ≥ 450 GeV: fewer than 1% of the candidates (the two
+    quarks merge into one AK4 jet), σ > 0.02.
+  - Resolved |y|: R = 1.0 ± 0.2 in the two central bins; 1.6–2.4: 1.0–1.4 (jets beyond |η| 2.5 cut the decay range).
+    Resolved m(tt̄) (correlated with pT): < 400 GeV R 1.2–1.4 (like 0–100 GeV), 400–500 1.0–1.3, 500–700 0.85–1.1,
+    > 700 0.65–0.9.
+  - Boosted: pT 200–300 R 1.0–1.15, 300–450 0.8–0.95 (the jet keeps more of |cos θ*| at higher pT); |y| and m(tt̄)
+    R = 1.0 ± 0.15. The whole range of every boosted run reproduces the step-1 4M shifts of the nominal set exactly
+    (same rows and r_gen): P5 −0.0286, P6 +0.013, H0 +0.034, H1 −0.058, P1 Re D −0.0103.
+  - Shift σ at 4M (paired): f × σ₁₀₀,b × √(100 fb⁻¹ / L_MC), with f = 0.9–1.4 resolved (A: 0.91–1.38 over its bins;
+    L_MC 24.8 fb⁻¹) and 1.0–1.3 boosted (step 1: 1.15; L_MC = 4.0M / 11.86 pb = 337 fb⁻¹).
+  - Tier-1 shifts per bin: unknown beyond the two reproductions above.
+  - Cross-check: the t1rP0 boosted read (about 1/14 of t1P0's luminosity) gives σ₁₀₀ and yields equal to t1P0's
+    within their errors (yield: the two samples' 200–450 GeV cross sections agree if t1P0's generator filter is fully
+    efficient there), and shifts equal within the unpaired σ (pull rms within the null band over the 4 × 3 × 3 pulls).
+- *Validation.*
+  - **Known answer (review item 11)**, `binningCheck.py` on each read's JSON, every variation but the plants. Per
+    bin the read fitted the variation's truth-set mean exactly (five harmonics, five free parameters), so the mean is
+    m_b(r_b + shift_b) of the bin's response model; the inclusive mean is the yield-weighted mean of the bin means
+    with the variation's shares s_b^v; solving the inclusive model for it rebuilds the inclusive shift. Expected
+    difference to the read's inclusive shift: **0 to the fit tolerance (< 10⁻⁵)**, for every variation and parameter.
+    The event-share combination Σ s_b^0 shift_b differs from the inclusive shift by the bins' responses (their weight
+    is s_b J_b, not s_b) and by the change of the shares (s^v − s^0): that difference is computed by the same rebuild
+    and quoted, not assumed zero; [I] its size is up to about a third of the spread of the bin shifts. The bin
+    variable is recomputed from the LHE four-vectors in the check (own formulas). Planted defects that must fail
+    (> 10⁻⁴): the nominal shares in place of the variation's (fails where the shares move: H1, the FSR weights), the
+    shifts of two bins exchanged, the last bin dropped.
+  - Injected truth (+0.02 ρ₀₀, hp, on P1) recovered in every bin (`plantControl`); the P1 null by `pullControl` over
+    bins × sets × parameters.
+  - Input check: edges not strictly increasing are refused (`binsOf`; resolvedRead takes the edges as given).
+  - Regression of the pairBenchmark change: without `--bins` the output equals that of the code before the change.
+- *Cost* [E]: resolved 6 jobs (3 variables × {P1 + plant + FSR weights; H0, H1, P5, P6}), boosted 6 jobs, the
+  cross-check 1 job, ε 2 short jobs; sized from the quick runs below, at most 10 core-h (lead's cap).
+- *Known-answer run* (local, `VPOL_QUICK=1`, 20 replicas; `SE/quick/`, SE = `/uscms_data/d3/srothman/vpolgen/
+  scratch_claude/wp3e/`):
+  - Regression: `pairBenchmark.py t1P0 --variations t1P1` without `--bins` after the change equals the run before it
+    in every σ, shift, shift σ and replica (260 numbers, largest difference 0).
+  - Boosted pT bins (t1P0 against t1P1 + plant, 4 sets): R(ρ₀₀, nominal set) 1.04 (200–300 GeV) and 0.86 (300–450),
+    prediction 1.0–1.15 and 0.8–0.95: met (jet counts as the yield proxy). The whole range repeats the unbinned σ
+    (0.00631). Null: 84 pulls, rms 0.96 (band 0.55–1.50), largest 2.24 (p 0.42). Plant: 54 pulls, rms 0.86, largest
+    2.0 (p 0.65); recovered 0.0183–0.0220 in single bins (σ ≈ 0.001–0.002 at 1/10). Cost 354 CPU-s, 2.7 GB.
+  - Resolved m(tt̄) bins (R2, P1 + plant + FSR weights): R(ρ₀₀) 1.34, 1.11, 0.93, 0.76 (< 400, 400–500, 500–700,
+    > 700 GeV), predictions 1.2–1.4, 1.0–1.3, 0.85–1.1, 0.65–0.9: all met. Plant recovered 0.0192–0.0203, 25 pulls
+    rms 1.01. Cost 270 CPU-s, 2.1 GB.
+  - Known answer: rebuilt − inclusive ≤ 2.5 × 10⁻¹⁴ for every parameter (boosted t1P1; resolved t1rP1, `fsrdefhi`,
+    `fsrdeflo`): met (< 10⁻⁵). Planted defects, largest |rebuilt − inclusive|: nominal shares 2.1 × 10⁻⁴ (boosted
+    P1), 4–9 × 10⁻⁵ (resolved: the shares move by 0.0003–0.0019 only); two bins swapped 1.4–5.6 × 10⁻³; last bin
+    dropped 0.025–0.095. Every defect exceeds the pass tolerance (10⁻⁵) by ≥ 4×, but the nominal-shares defect stays
+    below the 10⁻⁴ I wrote for "fail" in the resolved P1 and weight runs: the written fail level was a guess; the
+    discriminating comparison is against the identity's 10⁻¹⁴.
+  - Cross-check (t1rP0 boosted read, 6159 W jets at 1/10): σ(ρ₀₀, nominal) 0.00614 against t1P0's 0.00631; null on
+    t1rP1 28 pulls rms 0.78 (band 0.47–1.61). ε per |y| bin (boosted, t1P0): truth harmonics 0.97–1.00 of the bound
+    in every bin, nominal set ρ₀₀ 0.59, 0.61, 0.65.
+  - First pilot (resolved, P1 + plant + the two FSR weights in one job) held at 7.5 GB (`PSWeight` matrix with two
+    samples loaded): weights moved to their own job, memory 8 GB.
+- *Known answer at 4M* (decided after the pilots, before the rest was read; no condor): `binningCheck.py` with
+  `VPOL_QUICK=1` on the 4M read files, i.e. the bins' response models and the variation's shares from the 1/10
+  subsample, the bin shifts and r_gen from the 4M read. Not exact any more: prediction |rebuilt − inclusive| <
+  0.1 σ_incl (the inclusive shift's statistical σ) for every variation and parameter, from the ~3% noise of the
+  quick models times the spread of the bin shifts; the swapped-bins and dropped-bin defects must exceed it.
+- *Result* (condor, 4M, 100 replicas; `vpolresults/result_wp3_binning.json`, written by `binningSummary.py` from
+  `SE/condor/{epilot_b,epilot_r2,erest_r,erest_b,erest_i}/`; tables `SE/results/summary.txt`). R = σ_b √(Y_b/Y_all)
+  / σ_all; f = paired σ of the P1 shift / (σ₁₀₀ √(100 fb⁻¹ / L_MC)); shifts of ρ₀₀ against P0 with their paired σ.
+  - **Reproductions** (predicted exactly, met exactly): the resolved bins 0–100 and 100–200 GeV equal A's run in
+    every σ, shift and shift σ (difference 0); the whole range of every boosted run equals the step-1 4M shifts of the
+    nominal set (P5 −0.0286, P6 +0.0134, H0 +0.0339, H1 −0.0577, P1 Re D −0.0103); the ε of the whole ranges equal
+    B's (boosted 0.61 / 0.84 / 0.67, I_bound/I_parton 0.10).
+  - **σ per 100 fb⁻¹ and R**, ρ₀₀ (Re ρ₊₋, Re D in brackets for R). Resolved R2: pT 0–100 0.0047 (R 1.38), 100–200
+    0.0033 (0.90), 200–300 0.0055 (0.68; 0.77, 0.62), 300–450 0.0112 (0.59; 0.81, 0.53), ≥ 450 0.059 (0.08% of the
+    yield), all 0.0024; |y| 0–0.8 0.0036 (1.11), 0.8–1.6 0.0038 (0.96), 1.6–2.4 0.0063 (0.83); m(tt̄) < 400 0.0079
+    (1.30), 400–500 0.0045 (1.11), 500–700 0.0038 (0.95), > 700 0.0048 (0.78). Boosted nominal one-point
+    (declustering and E2C n = 1 within 3% of it in every bin): pT 200–300 0.0073 (1.04), 300–450 0.0124 (0.87),
+    all 0.0063; |y| 0.0088 (1.03), 0.0106 (0.99), 0.0176 (0.98); m(tt̄) < 600 0.0189 (1.21), 600–750 0.0101 (1.03),
+    > 750 0.0089 (0.93). Every prediction is met except two:
+    - **resolved |y| 1.6–2.4: R 0.83 against 1.0–1.4** (missed; the 1/√N scaling is wrong in the other direction
+      from my prediction). The truth set has R 1.05 there (the bound per event does not change); R2's per-event
+      information is higher. Test run (`SE/tools/absy_matched.py`, quick): the forward candidates have a higher mean
+      pT (130 against 112 GeV in 0–0.8) and more matched pairs (0.75 against 0.70); on matched candidates alone R is
+      0.90. The pT mix is not the cause: inside one pT bin, with r_gen of each |y| bin taken at the same pT
+      (`S4/scripts/absy_fixedpt2.py`, two condor jobs; r_gen ρ₀₀ 0.41–0.43 and 0.50–0.52) R of the forward bin stays
+      0.81 (0–100 GeV) and 0.89 (100–200 GeV), the truth set's 1.08 and 0.99 (a first run with the all-pT r_gen,
+      `absy_fixedpt.py`, gave 0.81, 0.90, 1.09, 0.98), with the matched
+      fraction flat across |y| there (0.59–0.65, 0.79–0.80). So R2 gets more of the bound per event forward at fixed
+      pT (ε rises with |y|, below), with Re ρ₊₋ the other way (R 1.32, 1.31). [I] At fixed pT the forward W is more
+      energetic (E ∝ cosh y, 3× at |y| = 2), and its jets' angles are measured better; test: R of |y| bins at fixed W
+      energy instead of fixed pT. Not run: the bin choice does not depend on it.
+    - **boosted m(tt̄) < 600 GeV: R 1.21 against 1.0 ± 0.15** (0.06 above the edge, within the ±7% noise of an R). The
+      truth set has R 1.13 there: the per-event bound itself is lower (these W sit at the low end of 200–450 GeV);
+      the estimators add 7%.
+    The pT dependence is the strong one in the resolved category (R 1.38 → 0.59 from 0–100 to 300–450 GeV), and
+    m(tt̄) follows it; in the boosted range every variable moves R by at most ±20%.
+  - **ε per bin** (`informationRead`, ρ₀₀ / Re ρ₊₋ / Re D). Resolved R2: pT 0.09, 0.27, 0.46, 0.49 (0–100 … 300–450),
+    0.22 (≥ 450); |y| 0.15, 0.21, 0.29; m(tt̄) 0.11, 0.15, 0.21, 0.30 (ρ₀₀). Boosted nominal: pT 0.59 / 0.83 / 0.64
+    (200–300) and 0.70 / 0.84 / 0.74 (300–450), I_bound/I_parton(ρ₀₀) 0.094 and 0.143; |y| 0.60, 0.61, 0.64; m(tt̄)
+    0.52, 0.59, 0.65. The truth harmonics reach 0.95–1.00 of the bound in every bin (none above 1).
+  - **Shift σ at 4M** (P1, paired): resolved R2 ρ₀₀ 0.013, 0.008, 0.010, 0.022, 0.17 (pT bins), 0.006 (all); |y|
+    0.009, 0.010, 0.015; m(tt̄) 0.021, 0.010, 0.009, 0.010. f(ρ₀₀) 0.87–1.43 (prediction 0.9–1.4: three bins at the edges,
+    200–300 GeV 0.87 and 0–100 GeV 1.41, ≥ 450 1.43; each f known to ±7%). Boosted nominal: 0.0040, 0.0067 (pT),
+    0.0054, 0.0059, 0.0115 (|y|), 0.0129, 0.0060, 0.0053 (m(tt̄)), 0.0033 (all); f(ρ₀₀) 0.97–1.25 (prediction 1.0–1.3: met;
+    the whole range 0.97; Re ρ₊₋ down to 0.82).
+  - **Validation.** Nulls (`pullControl` over bins × sets × parameters, truth rows left out): resolved rms 0.93, 1.07,
+    1.00 (pT, |y|, m(tt̄)), largest p 0.61–0.92: pass. Boosted rms 1.30, 1.05, 0.99 (bands 0.62–1.42, 0.67–1.36),
+    largest pulls 3.10, 3.41, 3.10 (p 0.06, 0.03, 0.08): every pull above 2.4 is the known P1 − P0 Re D offset of
+    step 1 (2.6), now seen per bin: −0.0108 ± 0.0037, −0.0096 ± 0.0058 (pT); −0.0147 ± 0.0043, −0.0070 ± 0.0057,
+    −0.0026 ± 0.0090 (|y|); −0.015 ± 0.009, −0.010 ± 0.005, −0.010 ± 0.005 (m(tt̄)): flat in pT and m(tt̄), larger
+    centrally in |y| (χ² of a constant 2.1 for 2 dof: no significant dependence). Plants (+0.02 ρ₀₀ on P1): ρ₀₀
+    recovered in every bin and set (resolved 0.0200–0.0202; boosted rms 0.83–0.96); one outlier, resolved m(tt̄)
+    500–700 GeV Im ρ₊₋, +1.3 × 10⁻⁴ ± 0.4 × 10⁻⁴ (3.6; largest-pull p 0.008), i.e. 0.65% of the plant leaking
+    into Im ρ₊₋, 0.04σ of the shift. Test (`resolvedRead.py --split-control`: t1rP0 split by LHE id, `records.partOf`,
+    K = 2; the response from half 0, the control and the plant on half 1, `S4/condor/dfix/e_split_mtt`): the leak is
+    −0.9 × 10⁻⁴ ± 0.7 × 10⁻⁴ (−1.4σ), the control's pull rms 0.76 in [0.66, 1.36], the plant's 0.77 in [0.65, 1.38]
+    (largest 1.5σ, p 0.93), ρ₀₀ recovered 0.0195–0.0202. A leak intrinsic to the fit would have reappeared at
+    +1.3 × 10⁻⁴ (3.3σ from the split's value). So it is tied to P1: a difference of the P0 and P1 responses (a slope,
+    since an offset cancels in plant − control) or a fluctuation of the P1 run (p 0.008 for the largest of 25
+    pulls). The Re D offset of P1 − P0 is an offset and does not explain it; which of the two it is stays open.
+  - **Known answer** (review item 11). Exact on the subsample (above). At 4M with the quick models: |rebuilt −
+    inclusive| / σ_incl 0.02–0.87 over the 28 variation × read pairs (median 0.27; worst t1rH0 m(tt̄) 0.87, t1rH1
+    |y| 0.62): **the prediction (< 0.1σ) failed**: the quick models and shares carry more noise than I estimated
+    It is approximation noise, not a code difference: the exact check at 4M (one condor job on the resolved
+    m(tt̄) weight read, full models and shares) gives |rebuilt − inclusive| 4 × 10⁻¹⁴ and 6 × 10⁻¹⁴ for μ_R ×
+    ½ and × 2, where the quick models gave 0.49σ and 0.40σ. Defects at 4M (resolved m(tt̄), quick models): swapped bins 11.3, 4.0,
+    3.7, 2.4σ and dropped bin 9.3, 4.0, 1.0, 0.9σ for H0, H1, P5, P6, against 0.87, 0.59, 0.08, 0.56σ without a
+    defect: above it in all eight cases, by less than a factor 2 only for the dropped bin on P6. **The event-share combination** differs from the inclusive shift by up to −0.0074
+    (t1rH0 resolved pT) and −0.0065 (t1rH1), 3.1 and 2.8 in units of the inclusive shift's statistical σ (a scale:
+    the two combinations use the same rows, so the difference is deterministic), where the truth set's bin shifts
+    change sign across the bins (t1rH1 ρ₀₀: +0.024, −0.023, −0.001, +0.043 from 0–100 to 300–450 GeV, +0.225 above
+    450 GeV); for ρ₀₀ by less than 0.3 of that σ for every Pythia variation and weight. Over the other parameters it
+    is larger: Re ρ₊₋ −3.27 (pT) and −2.25 (m(tt̄)) for t1rH1, −1.34 and −0.65 for t1rP6, +0.50 and −0.61 for the
+    FSR weights; −1.61 (ρ₀₀) and −1.31 (Re D) for boosted t1H0 pT.
+    The rebuild (shares and responses of the bins) accounts for each to the quick-model noise.
+    So the inclusive shift of a variation whose effect changes across the bins is the response-weighted, not the
+    event-weighted, mean of the bin shifts, as review item 11 expected.
+  - **Shifts per bin** (ρ₀₀, ± ≈ the f-scaled σ). Resolved R2, pT 0–100 / 100–200 / 200–300 / 300–450 GeV: H0
+    −0.079 / +0.008 / +0.009 / +0.052; H1 −0.116 / −0.006 / +0.040 / +0.104 (±0.01–0.02); P5 +0.018 / +0.007 /
+    −0.020 / +0.021; P6 −0.037 / −0.002 / −0.018 / +0.029. |y| bins: H1 −0.088 / −0.017 / −0.004, H0 −0.052 / −0.019
+    / −0.009 ([I] following the low-pT candidates, which are central), P6 −0.016 /
+    −0.021 / −0.007. m(tt̄) < 400 / 400–500 / 500–700 / > 700: H1 −0.096 / −0.066 / −0.035 / +0.018, H0 −0.072 /
+    −0.055 / −0.004 / +0.002, P6 −0.022 / −0.026 / −0.003 / −0.018, FSR μ_R × ½ +0.027 / +0.020 / +0.017 / +0.018
+    (inclusive +0.019 ± 0.004), × 2 −0.015 / −0.007 / −0.009 / −0.006. Boosted nominal set, pT 200–300 / 300–450:
+    H0 +0.037 / +0.078, H1 −0.072 / +0.019, P5 −0.034 / −0.016, P6 +0.014 / +0.016 (± 0.004–0.007); declustering
+    H1 +0.028 / +0.071, E2C n = 1 H1 −0.033 / +0.053. |y| 0–0.8 / 0.8–1.6 / 1.6–2.4: H1 −0.066 / −0.064 / −0.014,
+    P5 −0.045 / −0.019 / +0.006 (± 0.005–0.012). m(tt̄) < 600 / 600–750 / > 750: H1 −0.152 / −0.068 / −0.008, P5
+    −0.052 / −0.038 / −0.017. Read: the model shifts are not uniform across bins; the Herwig shifts of every set
+    change by up to 0.22 (resolved) and 0.14 (boosted) across pT and m(tt̄) and the boosted P5 (CR2) shift falls by a factor 3 from low to high
+    m(tt̄) and to zero at forward |y|. A single inclusive number per variation hides this, and a binned
+    measurement needs the model uncertainty per bin.
+  - **Topology cross-check** (boosted read of t1rP0, 200–450 GeV, 1/14 of t1P0's luminosity, against t1P0,
+    unpaired): σ₁₀₀ ratio 0.99–1.00 for every set and parameter, yield ratio 1.0008 ([I] t1P0's generator filter is fully
+    efficient in 200–450 GeV); 40 shift pulls (5 variations × the 3 reconstructed sets × their even parameters) rms 1.14,
+    largest −2.30 (H0 ρ₀₀ nominal set: +0.003 ± 0.013 against +0.034 ± 0.004). The ρ₀₀ pulls of the nominal set are
+    all negative but H1's (they share t1rP0's events, so they are correlated). Judged against independent pulls
+    (`nullOfPulls` needs paired replicas, and the two reads are unpaired): rms band [0.78, 1.22] for 40, largest-pull
+    p 0.58; correlation only widens the band, so passing the independent one is the stricter test: pass, equal
+    within σ.
+  - **Boosted top: left out.** The tier-1 three-subjet records (`_top3`) carry the W pair chosen by the mass closest
+    to M_W (correct in 50% of the jets with AK8 pT > 400 GeV and m₃ 140–200 GeV, quick count) or by the true b quark
+    (69%), not by a b tag. A realistic read needs records regenerated with a b-tag choice, a new selection and
+    the estimator wiring in the read: not cheap.
+  - **Cost.** 9.25 core-h of the 10 (resolved 3.59, boosted 5.05 incl. the cross-check, ε 0.52, one held start
+    0.05, the exact check 0.04); peak memory resolved 8.0 GB (requests 10 GB), boosted 5.3 GB (8 GB), ε 6.7 GB
+    (7 GB), exact check 6.9 GB (9 GB).
+    Disk under SE: about 0.1 GB.
 
 ## Budget
 | Study | Core-h [E] |

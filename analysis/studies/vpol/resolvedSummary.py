@@ -6,9 +6,12 @@ Environment: mambaforge dev (no record is read). Usage:
     python3 resolvedSummary.py <run.json ...> --control t1rP1 --reference t1rP1 --name wp3_resolved
 Output: result_<name>.json through anResults.writeResult (VPOL_RESULTS, default the working directory): per bin, set
 and free parameter the sigma per 100 fb^-1 (data and template terms), every variation's shift against the nominal
-and against --reference (the difference of the two shifts, its error from the replica differences), for the
-weights also the shift minus the truth set's shift (the estimator part; the weights move the truth); the pull
-statistics of --control (pairBenchmark.pullControl) and of every plant (plantControl); the runs' inputs.
+and against --reference (the difference of the two shifts, its error from the replica differences), for every
+variation and weight also the shift minus the truth set's shift (the estimator part; the truth set's shift is the
+selection's), with its error from the replica differences; the pull
+statistics of --control (pairBenchmark.pullControl) and of every plant (plantControl); with --differences A:B ...
+(keys of resolvedRead.ALL_SETS), per bin and variation the shift of set A minus that of set B with its error from
+the replica differences; the runs' inputs.
 """
 import argparse
 import json
@@ -34,8 +37,13 @@ def merge(files):
             res = r
             continue
         res['_events'].update(r.get('_events', {}))
+        for b, x in r.get('_bins', {}).items():
+            res['_bins'][b].setdefault('matchedOf', {}).update(x.get('matchedOf', {}))
         for lab, x in r.items():
             if lab.startswith('_'):
+                continue
+            if lab not in res:
+                res[lab] = x
                 continue
             for key in ('shift', 'shiftSigma', 'replicas'):
                 res[lab][key].update(x[key])
@@ -57,11 +65,28 @@ def rows(res, reference):
                 d = reps[v] - reps[reference]
                 e['vsReference'][v] = {f: [r['shift'][v][f] - r['shift'][reference][f], float(np.std(d[:, i], ddof=1))]
                                        for i, f in enumerate(r['free'])}
-            if v.startswith('w:') and truth is not None and not e['truth']:
+            if '@' not in v and truth is not None and not e['truth']:
                 d = reps[v] - np.array(truth['replicas'][v])[:, :len(r['free'])]
                 e['minusTruthSet'][v] = {f: [r['shift'][v][f] - truth['shift'][v][f], float(np.std(d[:, i], ddof=1))]
                                          for i, f in enumerate(r['free'])}
         out[lab] = e
+    return out
+
+
+def differences(res, pairs):
+    from resolvedRead import ALL_SETS
+    out = {}
+    for pair in pairs:
+        A, B = (ALL_SETS[x][0] for x in pair.split(':'))
+        for lab, r in res.items():
+            if lab.startswith('_') or r['set'] != A:
+                continue
+            rb = res['%s | %s' % (r['bin'], B)]
+            e = out['%s | %s' % (r['bin'], pair)] = {}
+            for v in r['shift']:
+                d = np.array(r['replicas'][v]) - np.array(rb['replicas'][v])
+                e[v] = {f: [r['shift'][v][f] - rb['shift'][v][f], float(np.std(d[:, i], ddof=1))]
+                        for i, f in enumerate(r['free'])}
     return out
 
 
@@ -71,6 +96,7 @@ def main():
     ap.add_argument('--control', default='t1rP1')
     ap.add_argument('--reference', default='t1rP1')
     ap.add_argument('--name', required=True)
+    ap.add_argument('--differences', nargs='+', default=[], metavar='A:B')
     a = ap.parse_args()
     res, inputs = merge(a.files)
     est = {k: r for k, r in res.items() if not k.startswith('_') and not r.get('truth')}
@@ -88,6 +114,7 @@ def main():
             base, spec = v.split('@')
             par, delta, mode = spec.split(':')
             R['plants'][v] = pb.plantControl(est, v, base, par, float(delta))
+    R['differences'] = differences(res, a.differences)
     import anResults
     print(anResults.writeResult(a.name, R))
 

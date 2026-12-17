@@ -76,6 +76,17 @@ def estimators(p1, p2, q1=None, q2=None):
     return out
 
 
+def turnAzimuth(g, psi):
+    """R2 estimators g (R2_EST order, (7, n)) with the dijet azimuth turned by psi (n,): the m = 2 pair by 2 psi, the
+    m = 1 pairs by psi; P2 unchanged."""
+    e = dict(zip(R2_EST, np.asarray(g, dtype=float)))
+    out = {'P2': e['P2']}
+    for m, (c, s) in ((2, ('cos2phi', 'sin2phi')), (1, ('sDcos', 'sDsin')), (1, ('D_cos', 'D_sin'))):
+        z = (e[c] + 1j * e[s]) * np.exp(1j * m * psi)
+        out[c], out[s] = z.real, z.imag
+    return np.array([out[k] for k in R2_EST])
+
+
 TT_COLUMNS = ('event', 'lheId', 'weight', 'Wh_mass', 'Wl_mass', 'Wl_d1Id', 'Wl_d1Pt', 'Wl_d1Eta', 'Wl_d1Phi',
               'Wl_d1Mass', 'Wl_d2Id', 'Wl_d2Pt', 'Wl_d2Eta', 'Wl_d2Phi', 'Wl_d2Mass', 'tl_d1Pt', 'tl_d1Eta', 'tl_d1Phi',
               'tl_d1Mass', 'Wh_d1Eta', 'Wh_d1Phi', 'Wh_d2Eta', 'Wh_d2Phi')
@@ -127,7 +138,8 @@ def table(tt, ak4):
     """Per tt row: the lepton requirement, the W candidate and its estimators. tt: rows of vpolio.ttRecords (ascending
     'event'); ak4: rows of eventRecords.ak4Records (ascending event, then idx). Returns {name: (n_tt,)} with 'lepOk',
     'nb', 'mjj', 'cand' (lepton, b tag, pair in the window), 'matched' (both jets within Delta R 0.4 of the two hard
-    quarks of the shower record), the estimators (NaN without a pair) and the jet rows 'j1', 'j2'."""
+    quarks of the shower record), the estimators (NaN without a pair), the jet rows 'j1', 'j2' and the pair jets'
+    'jaeta', 'japhi', 'jbeta', 'jbphi'."""
     n = len(tt['event'])
     ev = tt['event']
     if np.any(np.diff(ev) <= 0):
@@ -178,6 +190,10 @@ def table(tt, ak4):
     near = lambda r, d: kinematics.deltaR(j['eta'][r], j['phi'][r], tt['Wh_%sEta' % d][ok], tt['Wh_%sPhi' % d][ok]) < 0.4
     out['matched'] = np.zeros(n, bool)
     out['matched'][ok] = (near(a, 'd1') & near(b, 'd2')) | (near(a, 'd2') & near(b, 'd1'))
+    for c in ('eta', 'phi'):
+        for jet, r in (('ja', a), ('jb', b)):
+            out[jet + c] = np.full(n, np.nan)
+            out[jet + c][ok] = j[c][r]
     return out
 
 
@@ -202,11 +218,19 @@ def load(sample, psWeights=(), allEvents=False):
     li[iT] = iL
     out = {k: v[keep] for k, v in t.items()}
     out.update(truth(sample, tt, lhe, li[keep], keep, psWeights))
+    out['matchedLHE'] = matchedTo(out, 'f', 'fb')
     if not allEvents:
         return out
     joined = np.zeros(len(tt['event']), bool)
     joined[iT] = True
     return out, truth(sample, tt, lhe, li[joined], joined, psWeights)
+
+
+def matchedTo(d, q1, q2, dRMax=0.4):
+    """Both pair jets (jaeta, japhi, jbeta, jbphi) within dRMax of the two quarks q1, q2 (columns q+'Eta', q+'Phi'),
+    either assignment."""
+    near = lambda jet, q: kinematics.deltaR(d[jet + 'eta'], d[jet + 'phi'], d[q + 'Eta'], d[q + 'Phi']) < dRMax
+    return (near('ja', q1) & near('jb', q2)) | (near('ja', q2) & near('jb', q1))
 
 
 def truth(sample, tt, lhe, li, keep, psWeights=()):
@@ -227,15 +251,14 @@ def truth(sample, tt, lhe, li, keep, psWeights=()):
     out['hp_absy'] = np.abs(0.5 * np.log((W[0] + W[3]) / (W[0] - W[3])))
     out['hp_mtt'] = mass(lheTruth.p4(lhe, 'th')[:, li] + lheTruth.p4(lhe, 'tl')[:, li])
     out['sgn'] = np.sign(lhe['Wh_id'][li])
+    out['fEta'], out['fPhi'] = kinematics.ptEtaPhiM(f)[1:3]
+    out['fbEta'], out['fbPhi'] = kinematics.ptEtaPhiM(W - f)[1:3]
     out['lheRow'] = li
     out['tt_lheId'] = tt['lheId'][keep]
     out['w'] = rec.weights(sample, keep.sum(), tt['weight'][keep])
     if psWeights:
-        names = rec.meta(sample)['psWeightNames']
-        ps = tt['PSWeight'][keep]
-        base = ps[:, names.index('Baseline')] if 'Baseline' in names else 1.0
-        for nm in psWeights:
-            out['ps_' + nm] = ps[:, names.index(nm)] / base
+        for nm, x in rec.psWeightRatios(tt['PSWeight'][keep], rec.meta(sample)['psWeightNames'], psWeights).items():
+            out['ps_' + nm] = x
     return out
 
 

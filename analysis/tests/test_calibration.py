@@ -155,36 +155,43 @@ class TestPartnerPass(unittest.TestCase):
         """Each event: which W+ decays hadronically, the W+ side (f+, the other fermion, b) and the W- side (f-, the
         other fermion, b-bar) as massless (pT, eta, phi); f = the fermion of pdgId > 0 (u quark or neutrino for the
         W+, d quark or charged lepton for the W-). The expected pass of the partner of the W+ and of the W- is read off
-        the cuts by hand: lepton pT > 30, quarks and b pT > 30, resolved quarks Delta R > 0.4, merged quarks within 0.8
-        of a W above 200 GeV with the b beyond 0.8; the W's own decay products are not cut."""
+        the cuts by hand, per partner choice: lepton pT > 30, quarks and b pT > 30, resolved quarks Delta R > 0.4,
+        merged quarks within 0.8 of a W above 200 GeV with the b beyond 0.8, a boosted top above 400 GeV with its
+        quarks and b within 0.8 (no b cut); the W's own decay products are not cut."""
         q1, q2, b = (60, 0.5, 1.0), (60, -0.5, 2.0), (50, 0.0, -2.0)
         lep, nu, soft = (40, 0.3, -1.0), (50, 1.0, 0.0), (20, 0.3, -1.0)
+        qSoft = (20, -0.5, 2.0)
         c1, c2 = (50, 0.0, 0.15), (50, 0.0, -0.15)            # Delta R 0.3, W pT 99 GeV
         m1, m2, bFar, bNear = (200, 0.0, 0.15), (200, 0.0, -0.15), (50, 0.0, np.pi), (50, 0.0, 0.5)   # W pT 395
-        bSoft = (20, 0.0, -2.0)
-        # hadPlus, W+ side, W- side, expected (W+, W-) for 'either', for 'resolved'
+        bSoft, bNearSoft, bOut = (20, 0.0, -2.0), (20, 0.0, 0.5), (25, 0.0, 1.0)   # top pT 440, 413, 410
+        T, F = True, False
+        # hadPlus, W+ side, W- side, expected (W+, W-) for 'either', 'resolved', 'eitherOrTop', 'noDeltaR', 'bOnly'
         cases = [
-            (True, (q1, q2, b), (lep, nu, b), (True, True), (True, True)),
-            (True, (q1, q2, b), (soft, nu, b), (False, True), (False, True)),       # the l- is f-, not the nu-bar
-            (False, (nu, soft, b), (q1, q2, b), (True, False), (True, False)),      # the l+ is the W+'s antifermion
-            (True, (c1, c2, b), (lep, nu, b), (True, False), (True, False)),        # collinear, below 200 GeV
-            (True, (m1, m2, bFar), (lep, nu, b), (True, True), (True, False)),      # merged partner
-            (True, (m1, m2, bNear), (lep, nu, b), (True, False), (True, False)),    # its b inside the cone
-            (False, (nu, lep, b), (m1, m2, bFar), (True, True), (False, True)),
-            (True, (q1, q2, bSoft), (lep, nu, b), (True, False), (True, False)),
-            (False, (nu, soft, b), (c1, c2, b), (False, False), (False, False))]
+            (T, (q1, q2, b), (lep, nu, b), (T, T), (T, T), (T, T), (T, T), (T, T)),
+            (T, (q1, q2, b), (soft, nu, b), (F, T), (F, T), (F, T), (F, T), (F, T)),   # the l- is f-, not the nu-bar
+            (F, (nu, soft, b), (q1, q2, b), (T, F), (T, F), (T, F), (T, F), (T, F)),   # the l+ is the W+'s antifermion
+            (T, (c1, c2, b), (lep, nu, b), (T, F), (T, F), (T, F), (T, T), (T, T)),    # collinear, below 200 GeV
+            (T, (m1, m2, bFar), (lep, nu, b), (T, T), (T, F), (T, T), (T, T), (T, T)),  # merged partner
+            (T, (m1, m2, bNear), (lep, nu, b), (T, F), (T, F), (T, T), (T, T), (T, T)),  # its b inside the cone
+            (F, (nu, lep, b), (m1, m2, bFar), (T, T), (F, T), (T, T), (T, T), (T, T)),
+            (T, (q1, q2, bSoft), (lep, nu, b), (T, F), (T, F), (T, F), (T, F), (T, F)),
+            (F, (nu, soft, b), (c1, c2, b), (F, F), (F, F), (F, F), (T, F), (T, F)),
+            (T, (q1, qSoft, b), (lep, nu, b), (T, F), (T, F), (T, F), (T, F), (T, T)),  # a soft quark
+            (T, (m1, m2, bNearSoft), (lep, nu, b), (T, F), (T, F), (T, T), (T, F), (T, F)),  # boosted top, soft b
+            (F, (nu, lep, b), (m1, m2, bNearSoft), (F, T), (F, T), (T, T), (F, T), (F, T)),
+            (T, (m1, m2, bOut), (lep, nu, b), (T, F), (T, F), (T, F), (T, F), (T, F))]     # b 0.95 from the top
         p4 = lambda x: spin.p4(*(np.array([v], float) for v in x), np.zeros(1))  # noqa: E731
         V, had = [], []
-        for hadPlus, plus, minus, _, _ in cases:
+        for hadPlus, plus, minus, *_ in cases:
             sides = []
             for f, fbar, bq in (plus, minus):
-                F, W = p4(f), p4(f) + p4(fbar)
-                sides.append((W + p4(bq), W, F))
+                fv, W = p4(f), p4(f) + p4(fbar)
+                sides.append((W + p4(bq), W, fv))
             (tp, Wp, fp), (tm, Wm, fm) = sides
             V.append((tp, tm, Wp, Wm, fp, fm))
             had.append(hadPlus)
         V = tuple(np.concatenate([v[i] for v in V], axis=1) for i in range(6))
-        for partner, col in (('either', 3), ('resolved', 4)):
+        for col, partner in enumerate(('either', 'resolved', 'eitherOrTop', 'noDeltaR', 'bOnly'), start=3):
             got = cal.partnerPass(V, np.array(had), partner)
             for s, i in ((1, 0), (-1, 1)):
                 np.testing.assert_array_equal(got[s], [c[col][i] for c in cases], err_msg='%s %+d' % (partner, s))
@@ -257,6 +264,19 @@ class TestCalibrationModel(unittest.TestCase):
                           for _ in range(1000)])
         _, s = cal.absorbed(self.t, self.var, np.zeros_like(self.t), sig, at=at)
         np.testing.assert_allclose(draws.std(axis=0) / s[0], 1.0, atol=0.08)
+
+    def test_residual_chi2(self):
+        """A shift inside the model leaves chi2 0; with the fit weighted by the noise of the shift (var = sigma^2),
+        the fit decouples per parameter (its dc and its row of M), so the noise-only chi2 of each parameter has the
+        mean B - (1 + P) of a weighted least-squares residual."""
+        rng = np.random.default_rng(29)
+        inside = 0.01 + self.t @ (0.1 * np.eye(self.P))
+        r = cal.residualChi2(self.t, self.var, inside, np.sqrt(self.var), rng, nDraws=10)
+        np.testing.assert_allclose(r['chi2'], 0, atol=1e-12)
+        n = 2000
+        r = cal.residualChi2(self.t, self.var, inside, np.sqrt(self.var), rng, nDraws=n)
+        k = self.B - 1 - self.P
+        np.testing.assert_allclose(r['chi2Noise'].mean(axis=0), np.full(self.P, k), atol=4 * np.sqrt(2 * k / n))
 
     def test_defects_seen(self):
         """The variance mis-scaled by sqrt(B) in the fit gives the wrong pull width; the offset dropped biases M."""

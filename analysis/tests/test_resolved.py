@@ -156,6 +156,20 @@ def bruteForce(tt, ak4):
     return np.array(out), np.array(nbs), np.array(mtt)
 
 
+class TestMatchedTo(unittest.TestCase):
+    def test_hand_built(self):
+        # quarks f at (0, 0), fb at (1, 2); rows: straight, swapped, one jet off, both on f, straight with phi wrap
+        d = {'fEta': np.array([0., 0., 0., 0., 0.]), 'fPhi': np.array([0., 0., 0., 0., 3.1]),
+             'fbEta': np.array([1., 1., 1., 1., 1.]), 'fbPhi': np.array([2., 2., 2., 2., 2.])}
+        ja = np.array([[0.1, 0.0], [1.0, 2.2], [0.0, 0.0], [0.0, 0.1], [0.0, -3.1]])
+        jb = np.array([[1.0, 1.9], [0.2, 0.1], [1.0, 2.5], [0.1, 0.0], [1.0, 2.0]])
+        expected = [True, True, False, False, True]
+        d.update(jaeta=ja[:, 0], japhi=ja[:, 1], jbeta=jb[:, 0], jbphi=jb[:, 1])
+        np.testing.assert_array_equal(resolved.matchedTo(d, 'f', 'fb'), expected)
+        swapped = dict(d, jaeta=jb[:, 0], japhi=jb[:, 1], jbeta=ja[:, 0], jbphi=ja[:, 1])
+        np.testing.assert_array_equal(resolved.matchedTo(swapped, 'f', 'fb'), expected)
+
+
 class TestCandidate(unittest.TestCase):
     def test_against_brute_force(self):
         rng = np.random.default_rng(5)

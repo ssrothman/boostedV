@@ -20,7 +20,8 @@ COLUMNS = ['%s_%s' % (p, c) for p in lheTruth.PARTS for c in ('E', 'px', 'py', '
 LEP_PT, LEP_ETA = 30.0, 2.4        # the LHE record has no lepton flavour: one proxy for the e and mu thresholds
 JET_PT, JET_ETA, JET_DR = 30.0, 2.5, 0.4
 BOOSTED_PT, BOOSTED_ETA, BOOSTED_DR = 200.0, 2.4, 0.8    # the AK8 candidate of records.genSelection
-PARTNERS = ('either', 'resolved')
+TOP_PT, TOP_ETA, TOP_DR = 400.0, 2.4, 0.8
+PARTNERS = ('either', 'resolved', 'eitherOrTop', 'noDeltaR', 'bOnly')
 W_ETA = 2.4
 KAPPAS = (0.0, 0.5, 1.0)
 FRAMES = ('lab', 'top')
@@ -62,9 +63,13 @@ def fourVectors(d, sl=slice(None)):
 
 def partnerPass(V, hadPlus, partner='either'):
     """Whether the partner side of each W passes its cuts, as {charge: (n,) bool}. The partner of a hadronic W is
-    leptonic (its charged lepton and its b cut), that of a leptonic W hadronic: its b cut and its quarks either
-    resolved (two quarks above the jet thresholds, Delta R(q, q') > JET_DR) or, with partner 'either', merged (the W
-    above the boosted thresholds with both quarks within BOOSTED_DR of it and its b beyond BOOSTED_DR)."""
+    leptonic (its charged lepton and its b cut), that of a leptonic W hadronic: its b cut and its quarks, by
+    `partner`: 'resolved' (two quarks above the jet thresholds, Delta R(q, q') > JET_DR); 'either' (resolved, or
+    merged: the W above the boosted thresholds with both quarks within BOOSTED_DR of it and its b beyond BOOSTED_DR);
+    'eitherOrTop' ('either', or a boosted top: the top above TOP_PT, |eta| < TOP_ETA, its quarks and b within TOP_DR of
+    it, without the b cut); 'noDeltaR' (both quarks above the jet thresholds); 'bOnly' (the b cut alone)."""
+    if partner not in PARTNERS:
+        raise ValueError(partner)
     top, antitop, Wp, Wm, fp, fm = V
     out = {}
     for s, (Wo, fo, parent) in ((1, (Wm, fm, antitop)), (-1, (Wp, fp, top))):
@@ -73,14 +78,19 @@ def partnerPass(V, hadPlus, partner='either'):
         # the charged lepton of a leptonic W- is its fermion, of a leptonic W+ its antifermion
         lep = passes(fo if s == 1 else Wo - fo, LEP_PT, LEP_ETA)
         q1, q2 = fo, Wo - fo
-        quarks = passes(q1, JET_PT, JET_ETA) & passes(q2, JET_PT, JET_ETA) & (deltaR(q1, q2) > JET_DR)
-        if partner == 'either':
+        quarks = passes(q1, JET_PT, JET_ETA) & passes(q2, JET_PT, JET_ETA)
+        if partner == 'bOnly':
+            quarks = np.ones_like(quarks)
+        elif partner != 'noDeltaR':
+            quarks &= deltaR(q1, q2) > JET_DR
+        if partner in ('either', 'eitherOrTop'):
             quarks |= (passes(Wo, BOOSTED_PT, BOOSTED_ETA) & (deltaR(q1, Wo) < BOOSTED_DR) &
                        (deltaR(q2, Wo) < BOOSTED_DR) & (deltaR(bq, Wo) > BOOSTED_DR))
-        elif partner != 'resolved':
-            raise ValueError(partner)
         hadThis = hadPlus if s == 1 else ~hadPlus
         out[s] = b & np.where(hadThis, lep, quarks)
+        if partner == 'eitherOrTop':
+            out[s] |= ~hadThis & (passes(parent, TOP_PT, TOP_ETA) & (deltaR(q1, parent) < TOP_DR) &
+                                  (deltaR(q2, parent) < TOP_DR) & (deltaR(bq, parent) < TOP_DR))
     return out
 
 
@@ -394,3 +404,16 @@ def absorbed(t, var, delta, sigma, at=None, offset=True):
     G = np.einsum('qr,bpr,bp->qbp', C, X, 1 / var)
     L = np.einsum('apq,qbr->apbr', X if at is None else designMatrix(at, offset), G)
     return np.einsum('apbr,br->ap', L, delta), np.sqrt(np.einsum('apbr,br->ap', L ** 2, sigma ** 2))
+
+
+def residualChi2(t, var, delta, sigma, rng, nDraws=500, offset=True):
+    """The residual delta - (dc + M t) that the fit of a shift delta (B, P) of the y_b leaves, in units of the
+    independent noise sigma (B, P) of delta: its chi2 and rms over the bins per parameter, and the same for nDraws
+    shifts drawn from that noise alone (the distribution without structure), as {'chi2', 'rms': (P,),
+    'chi2Noise', 'rmsNoise': (nDraws, P)}."""
+    def resid(d):
+        return absorbed(t, var, d, sigma, offset=offset)[0] - d
+    r = resid(delta)
+    rn = np.array([resid(z) for z in rng.normal(size=(nDraws,) + delta.shape) * sigma])
+    return dict(chi2=((r / sigma) ** 2).sum(0), rms=np.sqrt((r ** 2).mean(0)), chi2Noise=((rn / sigma) ** 2).sum(1),
+                rmsNoise=np.sqrt((rn ** 2).mean(1)))

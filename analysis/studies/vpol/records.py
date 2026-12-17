@@ -54,6 +54,15 @@ def quickKeep(event, s):
     return (z ^ (z >> np.uint64(31))) % np.uint64(s) == 0
 
 
+def partOf(lheId, k):
+    """A part 0..k-1 per LHE id (the splitmix64 finaliser of the id offset by a constant, so that the parts are
+    independent of quickKeep's): disjoint pseudo-samples."""
+    z = np.asarray(lheId).astype(np.uint64) + np.uint64(0x632BE59BD9B4E019)
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return ((z ^ (z >> np.uint64(31))) % np.uint64(k)).astype(int)
+
+
 _FETCHED = set()
 
 
@@ -175,6 +184,13 @@ def weights(sample, n, eventWeight=None):
         w = np.full(n, m['sigma_pb'] * 1e3 * LUMI / m['nEvents'])
     s = quickStride()
     return w * s if s > 1 else w
+
+
+def psWeightRatios(ps, names, which=None):
+    """{name: (n,)} of the shower weights `which` (default all) of the PSWeight array ps (n, len(names)), relative to
+    the column 'Baseline' when the meta's psWeightNames have it (the nominal shower), else as stored."""
+    base = ps[:, names.index('Baseline')] if 'Baseline' in names else 1.0
+    return {nm: ps[:, names.index(nm)] / base for nm in (names if which is None else which)}
 
 
 def load(sample, kind, weighted=True, columns=None):

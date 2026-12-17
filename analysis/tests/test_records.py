@@ -171,5 +171,22 @@ class EventWeights(unittest.TestCase):
         np.testing.assert_array_equal(d['z'], self.X)
 
 
+
+class PSWeightRatios(unittest.TestCase):
+    """psWeightRatios: the shower weights relative to 'Baseline' (the nominal shower), by name."""
+
+    def test_relative_to_baseline(self):
+        names = ['Baseline', 'isrdefhi', 'fsrdefhi']
+        ps = np.array([[2.0, 3.0, 1.0], [0.5, 0.25, 1.0]])
+        r = records.psWeightRatios(ps, names)
+        np.testing.assert_allclose(r['isrdefhi'], [1.5, 0.5])
+        np.testing.assert_allclose(r['fsrdefhi'], [0.5, 2.0])
+        np.testing.assert_allclose(r['Baseline'], [1.0, 1.0])
+        self.assertEqual(list(records.psWeightRatios(ps, names, ['fsrdefhi'])), ['fsrdefhi'])
+
+    def test_without_baseline_as_stored(self):
+        r = records.psWeightRatios(np.array([[2.0, 3.0]]), ['isrdefhi', 'fsrdefhi'])
+        np.testing.assert_allclose(r['fsrdefhi'], [3.0])
+
 if __name__ == '__main__':
     unittest.main()

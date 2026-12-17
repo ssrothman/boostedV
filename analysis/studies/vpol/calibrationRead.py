@@ -7,11 +7,23 @@ VPOL_RECORDS is an empty directory). Usage:
     python3 calibrationRead.py summarise <sums.npz ...> --out result.json
     python3 calibrationRead.py precision <C1 result.json> <A result.json> --sigma-pb S --out c2.json [--set NAME]
         [--pt-below PT]
+    python3 calibrationRead.py partners <sample> [--pt-min PT] --out partners.json
+    python3 calibrationRead.py compare <C1 result.json> <C1 result.json> --out compare.json
+    python3 calibrationRead.py result <name> KEY=FILE ... [--inputs TEXT ...]
 compute writes the moment sums of the LHE rows [I, J) (calibration.accumulate; chunks merge exactly), the hadronic
-partner of a leptonic W resolved or merged (default) or resolved only (calibration.partnerPass); summarise
-merges them and writes JSON: per W charge, frame, estimator and binning the states of every selection and kappa,
-delta_H, delta_L, the irreducible delta_H - delta_L and their spin-correlation parts with errors, the validation
-tests (the exact null, decay-mode independence, the correlation test, estimator (a) against (b)) and the weights.
+partner of a leptonic W chosen by --partner (calibration.PARTNERS, calibration.partnerPass; default resolved or
+merged); summarise merges them and writes JSON: per W charge, frame, estimator and binning the states of every
+selection and kappa, delta_H, delta_L, the irreducible delta_H - delta_L and their spin-correlation parts with errors,
+the validation tests (the exact null, decay-mode independence, the correlation test, estimator (a) against (b)) and the
+weights. partners (local, about a minute) takes the LHE rows with a W above PT (default 450 GeV) and writes, for every
+partner choice, per charge and pT bin of the C1 binning above PT (lab frame, estimator (b), kappa = 1), the pass
+fraction of the leptonic W's partner, the irreducible delta and its spin-correlation part; and why the leptonic Ws of
+those bins fail the 'either' partner (the fractions of the failures with each cause). compare writes the differences of
+two summarise outputs (the same sample with two partner choices): the largest change of every validation test and of
+delta_H, delta_L, the irreducible delta and its spin-correlation part of rho_00 and Re D per pT bin (lab frame).
+result packs the JSON outputs above, each under its KEY, into result_<name>.json through anResults.writeResult
+(VPOL_RESULTS, default the working directory; meta: each file with its sha256 and its own meta, and the --inputs
+texts).
 precision (C2) takes the leptonic states t_b of the grid bins (estimator (b), selection L, lab frame, both charges)
 and the noise of u_b - t_b per bin at 100 and 300 fb^-1 (leptonic: estimator (a)'s sigma of selection L at the
 bin's yield, true neutrino; hadronic: A's sigma per candidate of the set in the bin's pT range, at the bin's
@@ -21,9 +33,12 @@ sigma_cal per bin in the sample (its leverages sum to the parameter count) and f
 (calibration.leaveOneOutSigma), the sigma of dc + M t at the mean state; the part of C1's irreducible delta_b, and of
 its spin-correlation part, that the fit absorbs into dc + M t (calibration.absorbed, with the MC sigma of delta_b), at
 the mean state and per bin; the largest residual delta_b - (dc + M t_b) over the bins against the same for delta_b
-replaced by its MC noise (500 draws); also with M free per pT row of the grid.
+replaced by its MC noise (500 draws); the chi2 and rms of that residual in units of delta_b's MC sigma against their
+distribution for delta_b replaced by its MC noise (calibration.residualChi2, 500 draws: median, 95% quantile, p); the
+delta_b of the fitted bins; also with M free per pT row of the grid.
 """
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -31,6 +46,8 @@ import sys
 import numpy as np
 
 import calibration as cal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 CHUNK = 50000
 EXACT = 1e-10
@@ -195,6 +212,8 @@ def precision(a):
         yA = [b['yieldPer100fb'] for b in A['_bins'].values() if tuple(b['range']) == rng_][0]
         perHev[rng_] = yA / yH
     out['candidatesPerHEvent'] = {'%g-%g' % k: v for k, v in perHev.items()}
+    out['fitBins'] = [dict(charge=r['charge'], bin=r['bin'], ptLo=r['lo']) for r in ok]
+    out['irreducible'] = {'value': [r['irr'].tolist() for r in ok], 'sigma': [r['irrS'].tolist() for r in ok]}
     for L in (100.0, 300.0):
         t, var = [], []
         for r in ok:
@@ -225,6 +244,7 @@ def precision(a):
         resid = np.abs(np.einsum('bpq,q->bp', X, bias) - irr).max(axis=0)
         noise = np.random.default_rng(1).normal(size=(500,) + irr.shape) * irrS
         nres = np.array([np.abs(cal.absorbed(t, var, z, irrS)[0] - z).max(axis=0) for z in noise])
+        rc = cal.residualChi2(t, var, irr, irrS, np.random.default_rng(3))
         res = {'bins': len(t), 'sigmaDc': np.sqrt(np.diag(C[:P, :P])).tolist(),
                'nParameters': int(C.shape[0]), 'nObservations': int(t.size),
                'leverageSum': float(np.sum(sCal ** 2 / var)),
@@ -235,6 +255,11 @@ def precision(a):
                'absorbed': absorbed, 'residualMax': resid.tolist(),
                'residualMaxNoiseOnly': {'median': np.median(nres, 0).tolist(),
                                         'q95': np.quantile(nres, 0.95, axis=0).tolist()},
+               'residualChi2': {'chi2': rc['chi2'].tolist(), 'noiseMedian': np.median(rc['chi2Noise'], 0).tolist(),
+                                'noiseQ95': np.quantile(rc['chi2Noise'], 0.95, axis=0).tolist(),
+                                'p': (rc['chi2Noise'] >= rc['chi2']).mean(0).tolist(), 'draws': len(rc['chi2Noise']),
+                                'rms': rc['rms'].tolist(), 'rmsNoiseMedian': np.median(rc['rmsNoise'], 0).tolist(),
+                                'rmsNoiseQ95': np.quantile(rc['rmsNoise'], 0.95, axis=0).tolist()},
                'sigmaM': np.sqrt(np.diag(CM)).reshape(P, P, order='F').tolist(),
                'eigCovM': np.sqrt(np.linalg.eigvalsh(CM)).tolist(),
                'sigmaCalMedian': np.median(sCal, axis=0).tolist(), 'sigmaCalMax': sCal.max(axis=0).tolist(),
@@ -257,6 +282,100 @@ def precision(a):
         json.dump(out, f)
 
 
+def partners(a):
+    import records
+    from bvana import kinematics
+    d = records.readNpz(a.sample + '_lhe.npz', cal.COLUMNS)
+    rows = np.flatnonzero(np.maximum(np.hypot(d['Wh_px'], d['Wh_py']), np.hypot(d['Wl_px'], d['Wl_py'])) > a.pt_min)
+    edges = cal.BINNINGS['pt']
+    bins = [i for i in range(len(edges) - 1) if edges[i] >= a.pt_min]
+    out = {'meta': {'script': os.path.basename(__file__), 'sample': a.sample, 'rowsTotal': len(d['weight']),
+                    'rows': len(rows), 'ptMin': a.pt_min, 'bins': [[edges[i], edges[i + 1]] for i in bins],
+                    'theta': cal.THETA, 'frame': 'lab', 'estimator': 'pred', 'kappa': cal.KAPPAS[-1]}}
+    last = len(cal.KAPPAS) - 1
+    sel = lambda x, y, k: [(1, cal.SELECTIONS[x], k), (-1, cal.SELECTIONS[y], k)]  # noqa: E731
+    for partner in cal.PARTNERS:
+        acc0 = cal.accumulate(cal.prepare(d, rows, partner=partner), None, binnings=('pt',))
+        out[partner] = {}
+        for s in cal.CHARGES:
+            acc = acc0[(s, 'lab', 'pred', 'pt')]
+            y = acc['S1'][bins][:, :, last]
+            irr = cal.combo(acc, sel('H', 'L', last))
+            spin = cal.combo(acc, sel('H', 'L', last) + sel('L', 'H', 0))
+            out[partner]['%+d' % s] = {'passLep': (y[:, 3] / y[:, 2:].sum(axis=1)).tolist(),
+                                       'irreducible': table(irr[0][bins], irr[1][bins]),
+                                       'spinPart': table(spin[0][bins], spin[1][bins])}
+    # the leptonic Ws of these bins whose partner fails 'either', by cause
+    V, _, hadPlus = cal.fourVectors(d, rows)
+    top, antitop, Wp, Wm, fp, fm = V
+    either = cal.partnerPass(V, hadPlus, 'either')
+    out['eitherFailures'] = {}
+    for s, (Wo, fo, parent, Wme) in ((1, (Wm, fm, antitop, Wp)), (-1, (Wp, fp, top, Wm))):
+        pt, eta, _, _ = kinematics.ptEtaPhiM(Wme)
+        lepThis = (~hadPlus if s == 1 else hadPlus) & (pt > edges[bins[0]]) & (np.abs(eta) < cal.W_ETA)
+        fail = lepThis & ~either[s]
+        bq, q1, q2 = parent - Wo, fo, Wo - fo
+        boosted = np.hypot(Wo[1], Wo[2]) > cal.BOOSTED_PT
+        quarksCut = cal.passes(q1, cal.JET_PT, cal.JET_ETA) & cal.passes(q2, cal.JET_PT, cal.JET_ETA)
+        causes = {'bFails': ~cal.passes(bq, cal.JET_PT, cal.JET_ETA),
+                  'partnerWBelowBoostedPt': ~boosted,
+                  'bWithinBoostedDR': boosted & (cal.deltaR(bq, Wo) < cal.BOOSTED_DR),
+                  'quarkOutsideBoostedDR': boosted & ((cal.deltaR(q1, Wo) > cal.BOOSTED_DR) |
+                                                      (cal.deltaR(q2, Wo) > cal.BOOSTED_DR)),
+                  'quarkBelowJetCuts': ~quarksCut}
+        out['eitherFailures']['%+d' % s] = dict(leptonic=int(lepThis.sum()), fail=int(fail.sum()),
+                                                **{k: float(np.mean(v[fail])) for k, v in causes.items()})
+    with open(a.out, 'w') as f:
+        json.dump(out, f)
+
+
+def compare(a):
+    R = [json.load(open(f)) for f in (a.first, a.second)]
+    out = {'meta': {'script': os.path.basename(__file__), 'files': [a.first, a.second]}}
+    d = lambda f: float(np.nanmax(np.abs(np.subtract(*[f(r) for r in R]))))  # noqa: E731
+    out['weights'] = {k: d(lambda r: r['weights'][k]) for k in ('meanWeight', 'nEffOverN')}
+    out['correlationTest'] = {k: {x: d(lambda r: r['correlationTest'][k][x]) for x in ('chi2', 'p')}
+                              for k in R[0]['correlationTest']}
+    for name in ('modeIndependence', 'measVsPred'):
+        out[name] = {'maxAbsDeltaP': d(lambda r: [v['p'] for _, v in sorted(r[name].items())]),
+                     'minP': [min(v['p'] for v in r[name].values()) for r in R]}
+    out['null'] = {}
+    for est in R[0]['null']:
+        keys = sorted(k for k, v in R[0]['null'][est].items() if 'p' in v and 'p' in R[1]['null'][est][k])
+        nofid = [k for k in keys if '_nofid|' in k]
+        out['null'][est] = {'maxAbsDeltaP': d(lambda r: [r['null'][est][k]['p'] for k in keys]),
+                            'maxAbsDeltaPNofid': d(lambda r: [r['null'][est][k]['p'] for k in nofid]),
+                            'rangePNofid': [[f([r['null'][est][k]['p'] for k in nofid]) for f in (min, max)]
+                                            for r in R]}
+    edges = R[0]['meta']['binnings']['pt']
+    out['ptEdges'] = edges
+    out['states'] = {}
+    for s in ('+1', '-1'):
+        for est in ('pred', 'meas'):
+            for q in ('delta_H|1', 'delta_L|1', 'irreducible|1', 'spinPart|irreducible'):
+                for par in ('rho_00', 'Re_D'):
+                    i = R[0]['meta']['theta'].index(par)
+                    v = [np.array(r['states']['%s|lab|%s|pt' % (s, est)][q]['value'])[:, i] for r in R]
+                    out['states']['%s|%s|%s|%s' % (s, est, q, par)] = {'absDiff': np.abs(v[1] - v[0]).tolist(),
+                                                                       'values': [x.tolist() for x in v]}
+    with open(a.out, 'w') as f:
+        json.dump(out, f)
+
+
+def result(a):
+    sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'notes', 'Vpol_tt_semi_AN'))
+    import anResults
+    R = {'meta': {'script': os.path.basename(__file__), 'inputs': a.inputs, 'parts': {}}}
+    for part in a.parts:
+        key, f = part.split('=', 1)
+        with open(f, 'rb') as fh:
+            raw = fh.read()
+        R[key] = json.loads(raw)
+        R['meta']['parts'][key] = {'file': os.path.abspath(f), 'sha256': hashlib.sha256(raw).hexdigest(),
+                                   'meta': R[key].get('meta')}
+    print(anResults.writeResult(a.name, R))
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -277,8 +396,21 @@ def main():
     p.add_argument('--set', default='R2 dijet decay angles')
     p.add_argument('--pt-below', type=float, default=np.inf, help='only the grid rows with lower pT edge below this')
     p.add_argument('--out', required=True)
+    q = sub.add_parser('partners')
+    q.add_argument('sample')
+    q.add_argument('--pt-min', type=float, default=450.0, help='rows with a W above this; bins above it')
+    q.add_argument('--out', required=True)
+    r = sub.add_parser('compare')
+    r.add_argument('first')
+    r.add_argument('second')
+    r.add_argument('--out', required=True)
+    o = sub.add_parser('result')
+    o.add_argument('name')
+    o.add_argument('parts', nargs='+', help='KEY=FILE')
+    o.add_argument('--inputs', nargs='*', default=[], help='where the parts come from, recorded in the meta')
     a = ap.parse_args()
-    {'compute': compute, 'summarise': summarise, 'precision': precision}[a.cmd](a)
+    {'compute': compute, 'summarise': summarise, 'precision': precision, 'partners': partners,
+     'compare': compare, 'result': result}[a.cmd](a)
 
 
 if __name__ == '__main__':
