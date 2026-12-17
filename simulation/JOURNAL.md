@@ -28,6 +28,7 @@ productions no longer on EOS (`samples_zxtest`, `samples_zxb2b`, `samples_zh`, `
 - [2026-11-20 Extra-jet veto on for future productions](#2026-11-20-extra-jet-veto-on-for-future-productions)
 - [2026-12-02 Vpol_tt_semi full-sim pilot: 2024 config, JetPhi JEC input, jet skim](#2026-12-02-vpol_tt_semi-full-sim-pilot-2024-config-jetphi-jec-input-jet-skim)
 - [2026-12-06 Dressed leptons matched through their source lepton](#2026-12-06-dressed-leptons-matched-through-their-source-lepton)
+- [2026-12-17 Vpol_tt_semi WP4: unskimmed tt̄ and QCD multijet NANO](#2026-12-17-vpol_tt_semi-wp4-unskimmed-tt-and-qcd-multijet-nano)
 
 ## 2026-11-11 to 11-13 Setup (summary)
 Compacted on 2026-12-01; the full entries, with every validation number, are in `git show e8a2ec6:simulation/JOURNAL.md`.
@@ -544,3 +545,25 @@ validation and decisions: `simulation/jetFreeEEC_plan.md`, `analysis/SENSITIVITY
   production (`term id (pt 1.3988 ...)`); now `WmunuLeptons` pt 80.28 (dressed with its FSR photon), `undressedPt` 43.246,
   `WmunuMuonSF_nominal` 1.0265 and `triggerMatched` True, equal to the `dressing: none` run; same `undressedPt` for
   the `VetoMuons` row. `NANO.md` (stored objects, lepton details) still describes the old matching.
+
+## 2026-12-17 Vpol_tt_semi WP4: unskimmed tt̄ and QCD multijet NANO
+Two condor productions for `planning/wp4.md` (user decisions 2026-12-17: 20 unskimmed MiniAOD files; the QCD pilot
+of card C), CMSSW_15_0_22, GT `150X_mcRun3_2024_realistic_v2`, no constituents. Code: boostedV f5f78ef; submodules
+EECDataFormats 19fd846, EECs cf3ca86, EventSelection 5d0a689, JetSetup 5a2d1e4 (`provenance/submission_0.txt`).
+- **`20261217_vpolttsemi-wp4noskim`** (`samples_Vpol_tt_semi_wp4noskim.yaml`, config `Vpol_tt_semi_wp4noskim.yaml` = the
+  pilot config without `jetSkim`): `TTtoLNu2Q`, 20 files (list `wp4_noskim/TTtoLNu2Q.txt`), one file per job, cluster
+  86859230 on lpcschedd6. 20 of 20 jobs exit 0, 12.7 CPU-h in all (41 ms per event; the login node measured 20.5).
+  Merged: genEventCount 884 400 = 20 × 44 220 (DAS), eventsWritten 394 404 (44.6%; known answer 44.7%).
+- **`20261217_vpolttsemi-wp4qcdall`** (`samples_Vpol_tt_semi_wp4qcd.yaml`, config `Vpol_tt_semi_wp4qcd.yaml`): the 21
+  RunIII2024Summer24 QCD samples with p̂_T ≥ 120 GeV (MuEnriched, EMEnriched, bcToE), the first file of each in DAS
+  order, one job each, lpcschedd5. 21 of 21 jobs exit 0. Merged: genEventCount 620 847, eventsWritten 13 760; per
+  sample from 0.04% (`QCD_PT-120to170_EM`) to 7.4% (`QCD_PT-1000_Mu`), rising with p̂_T and highest for MuEnriched.
+  - Pilot first: the same `QCD_PT-470to600_Mu` job under tag `20261217_vpolttsemi-wp4qcd` (cluster 86859122,
+    lpcschedd6): 1223 of 17 838 written (6.86%; known answer 6.7% on 5000 events locally), WmunuNonIso 6.57%, isolated
+    channels 0.16%; 1241 s CPU (70 ms per event, against the card's 20 ms [I] and 28 ms for the same sample on the
+    login node), 886 MB RSS, 4.9 kB per written event. `submit.py` refused to add the other 20 samples to that tag
+    (the boostedV commit had changed, though nothing under `simulation/` had), so all 21 went under the new tag; the
+    pilot tag's EOS directory was deleted at the user's word (8 MB). The repeated pilot job writes the identical 1223
+    events (1411 s CPU on another node, 79 ms per event): the workers are about 2.5x slower than the login node.
+- EOS: `root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/<tag>/<sample>/`, merged copies staged in
+  `<sample>/merged/`. Group area 96.55% used before submission (12 TB free).

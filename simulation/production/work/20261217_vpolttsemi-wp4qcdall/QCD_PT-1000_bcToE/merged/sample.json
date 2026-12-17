@@ -1,0 +1,18 @@
+{
+ "sample": "QCD_PT-1000_bcToE",
+ "tag": "20261217_vpolttsemi-wp4qcdall",
+ "outDir": "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261217_vpolttsemi-wp4qcdall/QCD_PT-1000_bcToE",
+ "isMC": true,
+ "jobs": [
+  0
+ ],
+ "missing": [],
+ "replacedJobs": [],
+ "nanoFiles": [
+  "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261217_vpolttsemi-wp4qcdall/QCD_PT-1000_bcToE/nano_0.root"
+ ],
+ "eventsWritten": 927,
+ "genEventCount": 31268,
+ "genEventSumw": 31268.0,
+ "genEventSumw2": 31268.0
+}

@@ -1,0 +1,18 @@
+{
+ "sample": "QCD_PT-300to470_EM",
+ "tag": "20261217_vpolttsemi-wp4qcdall",
+ "outDir": "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261217_vpolttsemi-wp4qcdall/QCD_PT-300to470_EM",
+ "isMC": true,
+ "jobs": [
+  0
+ ],
+ "missing": [],
+ "replacedJobs": [],
+ "nanoFiles": [
+  "root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261217_vpolttsemi-wp4qcdall/QCD_PT-300to470_EM/nano_0.root"
+ ],
+ "eventsWritten": 171,
+ "genEventCount": 38447,
+ "genEventSumw": 38447.0,
+ "genEventSumw2": 38447.0
+}
