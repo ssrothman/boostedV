@@ -104,27 +104,26 @@ carries the artifact of Section~\ref{app:gen:mg} and is not a physical $F_0$), g
 values, with a mean pull of $\topPullMean$. The prediction lies below the simulation in $\rho_{00}$ in all
 $\topRhoZeroOffsetN$ bins, by $\topRhoZeroOffset\pm\topRhoZeroOffsetErr$ on average. The prediction assumes a diagonal
 top-frame state; these samples have off-diagonal top-frame parameters ($\chi^2=\stTmplChiOff$ for $\stDofOff$,
-Table~\ref{tab:truth:single}), which no unpolarized top produces. If the offset is the artifact of these samples, the
-same prediction passes on generators without it. On the MadSpin events ($\topCtlMSEvents$ hadronic $W$ in the bins,
-$F_0=\topCtlMSFzero$) it gives $\chi^2=\topCtlMSChiTwo$ for $\topCtlMSNdf$ values (p-value $\topCtlMSChiTwoP$) and an
-offset of $\topCtlMSRhoZeroOffset\pm\topCtlMSRhoZeroOffsetErr$; on the boosted vibegraph sample of tier~1
-($\topCtlVGEvents$ hadronic $W$, weighted by the event weights, $F_0=\topCtlVGFzero$) $\chi^2=\topCtlVGChiTwo$ for
-$\topCtlVGNdf$ (p-value $\topCtlVGChiTwoP$) and an offset of $\topCtlVGRhoZeroOffset\pm\topCtlVGRhoZeroOffsetErr$. The controls
-do not decide between the two readings: the vibegraph offset lies between zero ($\topCtlVGRhoZeroOffsetPull\sigma$) and
-the template samples' offset ($\topCtlVGVsTmplPull\sigma$), and the MadSpin error is about the size of the effect. The
-comparison does respond to a change of the prediction: with the NNLO fractions in place of the sample's own, $\chi^2$
-is $\topCtlMSChiTwoNNLO$ (MadSpin) and $\topCtlVGChiTwoNNLO$ (vibegraph), but that change is twice the effect under
-test. The errors above are those of the simulated truth alone. The fractions, the truth and the prediction come from
-the same events, so the error of their difference was also computed with $\topNRep$ Poisson-bootstrap replicas that
-reweight all three at once (the replicas reproduce the nominal differences, and their spread is $\topRepErrRatioMin$
-to $\topRepErrRatioMax$ times the truth error alone; this check fails when the $F_+$ and $F_-$ of the $W^-$ are not
-exchanged, or when the truth is not reweighted). With this error the template samples give $\chi^2=\topChiTwoRep$ for
-$\topNdf$ (p-value $\topChiTwoRepP$) and an offset of $\topRhoZeroOffsetRep\pm\topRhoZeroOffsetRepErr$
-($\topRhoZeroOffsetRepPull\sigma$); MadSpin $\chi^2=\topCtlMSChiTwoRep$ and $\topCtlMSRhoZeroOffsetRep\pm
-\topCtlMSRhoZeroOffsetRepErr$; vibegraph $\chi^2=\topCtlVGChiTwoRep$ and $\topCtlVGRhoZeroOffsetRep\pm
-\topCtlVGRhoZeroOffsetRepErr$, $\topCtlVGRhoZeroOffsetRepPull\sigma$ from zero and $\topCtlVGVsTmplRepPull\sigma$ from
-the templates. The statistical error of the prediction is therefore not the cause of the miss, and the controls still
-do not separate the two readings. The offset therefore remains open (Appendix~\ref{app:issues}, MG8). The hard-process truth of
+Table~\ref{tab:truth:single}), which no unpolarized top produces. The same prediction was applied to the
+MadSpin events ($\topCtlMSEvents$ hadronic $W$ in the bins, $F_0=\topCtlMSFzero$): $\chi^2=\topCtlMSChiTwo$ for
+$\topCtlMSNdf$ values (p-value $\topCtlMSChiTwoP$) and an offset of $\topCtlMSRhoZeroOffset\pm\topCtlMSRhoZeroOffsetErr$;
+and to the boosted vibegraph sample of tier~1, the generator of this note ($\topCtlVGEvents$ hadronic $W$, weighted by
+the event weights, $F_0=\topCtlVGFzero$): $\chi^2=\topCtlVGChiTwo$ for $\topCtlVGNdf$ (p-value $\topCtlVGChiTwoP$) and an
+offset of $\topCtlVGRhoZeroOffset\pm\topCtlVGRhoZeroOffsetErr$. The comparison responds to a change of the prediction:
+with the NNLO fractions in place of the sample's own, $\chi^2$ is $\topCtlMSChiTwoNNLO$ (MadSpin) and
+$\topCtlVGChiTwoNNLO$ (vibegraph). The errors above are those of the simulated truth alone. The fractions, the truth and
+the prediction come from the same events, so the error of their difference was also computed with $\topNRep$
+Poisson-bootstrap replicas that reweight all three at once (the replicas reproduce the nominal differences, and their
+spread is $\topRepErrRatioMin$ to $\topRepErrRatioMax$ times the truth error alone; this check fails when the $F_+$ and
+$F_-$ of the $W^-$ are not exchanged, or when the truth is not reweighted). With this error the template samples give
+$\chi^2=\topChiTwoRep$ for $\topNdf$ (p-value $\topChiTwoRepP$) and an offset of $\topRhoZeroOffsetRep\pm
+\topRhoZeroOffsetRepErr$ ($\topRhoZeroOffsetRepPull\sigma$), so the statistical error of the prediction does not
+cause their miss; MadSpin $\chi^2=\topCtlMSChiTwoRep$ and
+$\topCtlMSRhoZeroOffsetRep\pm\topCtlMSRhoZeroOffsetRepErr$; vibegraph $\chi^2=\topCtlVGChiTwoRep$ and
+$\topCtlVGRhoZeroOffsetRep\pm\topCtlVGRhoZeroOffsetRepErr$. On vibegraph the expected offset is not zero: the sample
+contains electroweak $t\bar t$ production, whose tops are polarised, and which shifts the offset by
+$\delta_\mathrm{EW}=\topEWDelta\pm\topEWDeltaErr$; the vibegraph offset is $\topCtlVGVsEWPull\sigma$ from it. Whether
+the prediction closes on vibegraph at a precision below this error is open (Appendix~\ref{app:issues}, MG8). The hard-process truth of
 these samples in the laboratory frame is given in Table~\ref{tab:gen:truthlab}: in the lowest bin, 200--300\GeV,
 $\rho_{00}=\truthRhoFirstBinTTsemi$ for both charges, and $\Delta=\truthDeltaFirstBinPlus$ and
 $\truthDeltaFirstBinMinus$ for the $W^+$ and the $W^-$, of opposite sign as CP requires. With the fractions of the NNLO

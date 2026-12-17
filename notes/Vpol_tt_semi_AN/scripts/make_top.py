@@ -19,10 +19,14 @@ The simulated fractions (topFzeroMC) come from the MadEvent decay chain with the
 generation artifact (the note's section "A generation artifact of the MadGraph decay chain"): they are the
 simulation's own fractions, against which the kinematic prediction is tested, not a physical F0.
 Control (CONTROLS): the same prediction, each sample with its own fractions (vibegraph events weighted), on MadSpin
-and on the boosted vibegraph tier 1, which follow LO in the top frame: if the miss on the template samples is their
-artifact, the controls show no offset. Their errors (about 0.0026 and 0.0009 in the rho_00 offset) do not separate
-zero from the templates' +0.003. The prediction with the NNLO fractions instead of the sample's own shows that the
-comparison responds to a change of the prediction (an offset of about 0.006).
+and on the boosted vibegraph tier 1. Issue MG8 asks whether it closes on vibegraph, where the expected rho_00 offset is
+not zero but the shift by electroweak tt production, whose tops are polarised (delta_EW of the MG8 pilot). The
+prediction with the NNLO fractions instead of the sample's own shows that the comparison responds to a change of the
+prediction.
+MG8 pilot (--pilot DIR): the outputs of the pilot of a hard-process SM-diagram vibegraph control
+(planning/mg8_control.md: top_pilot.json, ew_exact.json and pilot_cost.json of its scripts in DIR/scripts), copied into
+result_mg8pilot.json with their checksums. The report projects the offset error of a control of PILOT_TARGET passing
+events pooled with tier 1, its significance at tier 1's central value, and its cost.
 Same-event error (replicaDiffs): the fractions, the laboratory truth and the prediction come from the same events, so
 the error of simulation minus prediction comes from NREP Poisson-bootstrap replicas that reweight all three at once;
 chi2 over all bins with the replica covariance (Hartlap-corrected) and the rho_00 offset with the replica error.
@@ -32,12 +36,16 @@ exchanging F+ and F- for W- gives 380) and the replica spread the truth error (0
 
 Two steps:
     python3 make_top.py --compute    analysis: the LHE records (a few CPU-minutes; submit_an.py --lazy, or local)
-    python3 make_top.py              report: tables and macros from the result (seconds)
-Inputs: analysis: <sample>_lhe.npz of SAMPLES and CONTROLS (records.readNpz: VPOL_RECORDS, else EOS records.EOS_DIRS); report:
-result_top.json (anResults.readResult).
-Outputs: analysis: result_top.json; report: top_table.tex, nu_table.tex, numbers_top.tex.
+    python3 make_top.py --pilot DIR  the MG8 pilot's outputs in DIR (seconds)
+    python3 make_top.py              report: tables and macros from the results (seconds)
+Inputs: analysis: <sample>_lhe.npz of SAMPLES and CONTROLS (records.readNpz: VPOL_RECORDS, else EOS records.EOS_DIRS);
+pilot: DIR/{top_pilot,ew_exact,pilot_cost}.json; report: result_top.json and result_mg8pilot.json
+(anResults.readResult).
+Outputs: analysis: result_top.json; pilot: result_mg8pilot.json; report: top_table.tex, nu_table.tex, numbers_top.tex.
 """
 import argparse
+import hashlib
+import json
 import os
 
 import numpy as np
@@ -59,12 +67,14 @@ MW, MT = 80.4, 172.5
 EDGES = (200, 300, 450, 700)
 NREP = 200               # Poisson-bootstrap replicas of simulation minus prediction
 SAMPLES = ['TTsemi_tmpl%d_r4' % k for k in range(10)]   # the 4M-event set (hadronic W pT > 180 GeV at generation)
-# controls of the laboratory prediction (Appendix issue MG8): generators without the decay-chain artifact
+# controls of the laboratory prediction (Appendix issue MG8)
 CONTROLS = {'MS': ['TTsemi_incl_ms0to39'],     # MadSpin, inclusive
             'VG': ['t1P0']}                    # vibegraph, boosted tier 1
 # W+ helicity fractions in the top rest frame (FR, F0, FL); for W- from tbar, FL <-> FR (CP).
 F_NNLO = (0.0017, 0.687, 0.311)          # Czarnecki, Korner, Piclum (as quoted in 2005.03799, Sec. 1)
 F_MEAS = (1 - 0.693 - 0.315, 0.693, 0.315)  # ATLAS+CMS 8 TeV combination (2005.03799)
+PILOT_FILES = ('top_pilot.json', 'ew_exact.json', 'pilot_cost.json')
+PILOT_TARGET = 16e6      # passing events of the MG8 control (planning/mg8_control.md)
 
 
 def truthWs(samples, kind):
@@ -261,6 +271,44 @@ def compute():
     print(anResults.writeResult('top', R))
 
 
+def computePilot(d):
+    R = {}
+    inputs = []
+    for name in PILOT_FILES:
+        path = os.path.join(d, name)
+        with open(path, 'rb') as f:
+            raw = f.read()
+        R[name[:-5]] = json.loads(raw)
+        inputs.append({'path': path, 'size': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()})
+    R['meta'] = {'script': os.path.basename(__file__), 'inputs': inputs, 'producers': os.path.join(d, 'scripts')}
+    print(anResults.writeResult('mg8pilot', R))
+
+
+def pilotNumbers(S):
+    """MG8: tier 1 (S, its labStats) against delta_EW, the pilot, and the projected control pooled with tier 1."""
+    P = anResults.readResult('mg8pilot')
+    t, ew, c = P['top_pilot'], P['ew_exact'], P['pilot_cost']
+    d, dErr = ew['t1P0']['delta'], ew['delta_err_stat']
+    o, e = S['offsetRep'], S['offsetRepErr']
+    ctl = t['offsetRepErr'] * np.sqrt(c['events_out'] / PILOT_TARGET)     # Ws per passing event as in the pilot
+    pooled = (ctl ** -2 + e ** -2) ** -0.5
+    hours = PILOT_TARGET / 3600
+    return {'topEWDelta': '%+.5f' % d, 'topEWDeltaErr': '%.5f' % dErr,
+            'topEWEvents': '%d' % ew['events'], 'topEWShare': '%.2f' % (100 * ew['p_mean']),
+            'topEWFzero': '%.3f' % ew['t1P0']['F_EW'][1], 'topEWFzeroErr': '%.3f' % ew['t1P0']['F_EW_err'][1],
+            'topCtlVGVsEWPull': '%.1f' % ((o - d) / e),
+            'topPilotPassing': '%d' % c['events_out'], 'topPilotWs': '%d' % t['nW'],
+            'topPilotRhoZeroOffsetRep': '%+.4f' % t['offsetRep'],
+            'topPilotRhoZeroOffsetRepErr': '%.4f' % t['offsetRepErr'],
+            'topProjEventsM': '%.0f' % (PILOT_TARGET / 1e6),
+            'topProjCtlErr': '%.5f' % ctl, 'topProjErr': '%.5f' % pooled,
+            'topProjZeroPull': '%.1f' % (o / pooled), 'topProjEWPull': '%.1f' % ((o - d) / pooled),
+            'topProjCPU': '%.0f' % (c['s_per_passing'] * hours),
+            'topProjCPUMin': '%.0f' % (c['s_per_passing_chunk_min'] * hours),
+            'topProjCPUMax': '%.0f' % (c['s_per_passing_chunk_max'] * hours),
+            'topProjGB': '%.0f' % ((c['lhegz_B_per_passing'] + c['npz_B_per_passing']) * PILOT_TARGET / 1e9)}
+
+
 def labStats(had, TH, key='predSim'):
     """Simulation minus the prediction `key` over the bins of `had` (rho_00, Re D, Delta): pulls (truth errors) and
     the error-weighted mean rho_00 offset."""
@@ -333,7 +381,6 @@ def report():
     numbers['topMaxPull'] = '%.1f' % maxPull
     numbers['topMaxPullBinF'] = '%.1f' % maxPullBin
     numbers['topChiTwoBinF'] = '%.0f' % np.sum(np.array(pullsBin) ** 2)
-    S0 = labStats(R['had'], TH)
     for tag, had, Fmc in [('', R['had'], R['Fmc'])] + [('Ctl' + t, c['had'], c['Fmc'])
                                                         for t, c in R.get('control', {}).items()]:
         S = labStats(had, TH)
@@ -357,15 +404,11 @@ def report():
             numbers['top%sChiTwoP' % tag] = '%.2f' % stats.chi2.sf(S['chi2'], S['ndf'])
             numbers['top%sMaxPull' % tag] = '%.1f' % S['maxPull']
             numbers['top%sEvents' % tag] = '%d' % sum(b['n'] for c in had.values() for b in c)
-            numbers['top%sRhoZeroOffsetPull' % tag] = '%.1f' % abs(S['offset'] / S['offsetErr'])
-            numbers['top%sVsTmplPull' % tag] = '%.1f' % abs((S['offset'] - S0['offset']) /
-                                                            np.hypot(S['offsetErr'], S0['offsetErr']))
-            if 'offsetRep' in S:
-                numbers['top%sVsTmplRepPull' % tag] = '%.1f' % abs((S['offsetRep'] - S0['offsetRep']) /
-                                                                   np.hypot(S['offsetRepErr'], S0['offsetRepErr']))
             # planted defect: the NNLO fractions instead of the sample's own must fail
             P = labStats(had, TH, 'predNNLO')
             numbers['top%sChiTwoNNLO' % tag] = '%.0f' % P['chi2']
+            if tag == 'CtlVG':
+                numbers.update(pilotNumbers(S))
     with open(os.path.join(anPaths.GENERATED, 'top_table.tex'), 'w') as f:
         f.write('%% Generated by make_top.py; do not edit.\n\\begin{tabular}{llr' + 'c' * 13 + '}\n\\toprule\n')
         f.write(' & & & \\multicolumn{4}{c}{simulation} & \\multicolumn{3}{c}{pred., $F$ of simulation} & '
@@ -399,7 +442,9 @@ def report():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--compute', action='store_true')
-    compute() if ap.parse_args().compute else report()
+    ap.add_argument('--pilot', metavar='DIR')
+    a = ap.parse_args()
+    computePilot(a.pilot) if a.pilot else compute() if a.compute else report()
 
 
 if __name__ == '__main__':

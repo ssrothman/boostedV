@@ -60,7 +60,7 @@ MG4$^\ddagger$ & equal weights of split channels in \code{combine\_runs} (3.6.4)
 MG5 & two samples generated with the same seed & closed & -- \\
 MG6 & witness without rank-1 parameters above its prediction & open & \ref{sec:truth:ww} \\
 MG7 & corrected partial-transpose eigenvalues of the decay chain & open & \ref{sec:truth:ww} \\
-MG8 & laboratory state of the template samples from the top frame & open & \ref{app:gen:truth} \\
+MG8 & laboratory state of vibegraph from the top frame & open & \ref{app:gen:truth} \\
 MS1 & MadSpin follows LO at six million events & closed & \ref{sec:truth:single} \\
 MS2 & MadSpin hadronic-$W$ $\ell=3$ Legendre moment & open & \ref{sec:truth:single} \\
 MS3 & MadSpin laboratory $\Re\rho_{+-}$ and $\ell=7$ of the $W^-$ & open & \ref{sec:truth:single} \\
@@ -241,26 +241,34 @@ would settle it: the same table on vibegraph events binned as Table~\ref{tab:tru
 the single-$W$ terms replaced by LO.
 \Wh Section~\ref{sec:truth:ww}; substance review of iteration five (2026-12-16).
 
-\iss{MG8}{The laboratory state of the template samples is not predicted by their top-frame fractions.}{open}
-\Sy the laboratory $\rho_{00}$, $\Re D$ and $\Delta$ of the hadronic $W$ predicted from the sample's own top-frame
-fractions and the event kinematics give $\chi^2=\topChiTwo$ for $\topNdf$ values; the prediction lies below the
-simulation in $\rho_{00}$ in all $\topRhoZeroOffsetN$ bins, by $\topRhoZeroOffset\pm\topRhoZeroOffsetErr$ on average.
-\Ev the prediction assumes a diagonal top-frame state, and these samples have off-diagonal top-frame parameters
-($\chi^2=\stTmplChiOff$ for $\stDofOff$), which no unpolarized top produces.
-\Ev the same prediction, on generators without the artifact, gives on MadSpin ($\chi^2=\topCtlMSChiTwo$ for $\topCtlMSNdf$, offset
-$\topCtlMSRhoZeroOffset\pm\topCtlMSRhoZeroOffsetErr$) and on the boosted vibegraph sample of tier~1
-($\chi^2=\topCtlVGChiTwo$ for $\topCtlVGNdf$, offset $\topCtlVGRhoZeroOffset\pm\topCtlVGRhoZeroOffsetErr$), while with the NNLO
-fractions in place of the sample's own $\chi^2$ is $\topCtlMSChiTwoNNLO$ and $\topCtlVGChiTwoNNLO$. The vibegraph
-offset is $\topCtlVGRhoZeroOffsetPull\sigma$ from zero and $\topCtlVGVsTmplPull\sigma$ from the template samples'
-offset; the MadSpin error is about the size of the effect. With the same-event error of simulation minus prediction
-(Poisson-bootstrap replicas), the template offset is $\topRhoZeroOffsetRep\pm\topRhoZeroOffsetRepErr$
-($\chi^2=\topChiTwoRep$) and the vibegraph one $\topCtlVGRhoZeroOffsetRep\pm\topCtlVGRhoZeroOffsetRepErr$
-($\chi^2=\topCtlVGChiTwoRep$): the error of the prediction does not explain the miss.
-\Ca not known: the artifact of MG1 (inference) or a miss of the prediction common to all generators; the controls do
-not separate the two.
-\Co the laboratory truth of the template samples is not used as a reference. Test that would separate the two
-readings: a control with about four times the events of the boosted vibegraph sample (hard process only;
-Appendix~\ref{app:ideas}).
+\iss{MG8}{The laboratory state of vibegraph predicted from the top frame is not shown to close.}{open}
+\Sy on the boosted vibegraph sample of tier~1 ($\topCtlVGEvents$ hadronic $W$), the laboratory $\rho_{00}$, $\Re D$
+and $\Delta$ of the hadronic $W$ predicted from the sample's own top-frame fractions ($F_0=\topCtlVGFzero$) and the
+event kinematics give $\chi^2=\topCtlVGChiTwoRep$ for $\topCtlVGNdf$ values with the same-event error of
+simulation minus prediction (Poisson-bootstrap replicas), and a mean $\rho_{00}$ offset of $\topCtlVGRhoZeroOffsetRep\pm
+\topCtlVGRhoZeroOffsetRepErr$, $\topCtlVGRhoZeroOffsetRepPull\sigma$ from zero.
+\Ev the expected offset is not zero. The prediction assumes unpolarized tops, and the sample contains electroweak
+$q\bar q\to\gamma^*/Z\to t\bar t$ (VG2), whose tops are polarised ($F_0=\topEWFzero\pm\topEWFzeroErr$ in the top
+frame). With the exact per-event electroweak share of the matrix element (MadGraph standalone, $\topEWShare\%$ on
+average) on $\topEWEvents$ boosted vibegraph $q\bar q$ events at the Standard-Model point, carried to tier~1 through
+the $q\bar q$ share of each bin (an inference, not tested), the electroweak events shift the offset by
+$\delta_\mathrm{EW}=\topEWDelta\pm\topEWDeltaErr$ (statistical): their own offset at tier~1's fractions, and the
+shift of the fractions they cause. The decomposition reproduces two full offsets, with and without the electroweak
+share, on the $q\bar q$ events alone, and fails without the second term. The tier-1 offset is
+$\topCtlVGVsEWPull\sigma$ from $\delta_\mathrm{EW}$.
+\Ev the comparison responds to a change of the prediction: with the NNLO fractions in place of the sample's own,
+$\chi^2=\topCtlVGChiTwoNNLO$.
+\Ev a pilot of the control below ($\topPilotPassing$ passing events, $\topPilotWs$ hadronic $W$ in the bins) gives
+$\topPilotRhoZeroOffsetRep\pm\topPilotRhoZeroOffsetRepErr$.
+\Ca not known: a fluctuation, or a miss of the prediction on vibegraph beyond the electroweak part; the error does not
+separate them.
+\Co the top-frame fractions are not used to predict the laboratory state of vibegraph beyond this precision. Test
+that would settle it: a hard-process control with the Standard-Model diagrams only (the cards and filter of tier~1,
+independent seeds) of $\topProjEventsM$ million passing events, which costs $\topProjCPU$~CPU-hours
+($\topProjCPUMin$--$\topProjCPUMax$ over the pilot's jobs) and $\topProjGB$~GB as piloted. Its offset error alone would
+be $\topProjCtlErr$, pooled with tier~1 $\topProjErr$; at tier~1's central value the offset would then be
+$\topProjZeroPull\sigma$ from zero and $\topProjEWPull\sigma$ from $\delta_\mathrm{EW}$. The control is not produced in
+this iteration.
 \Wh Appendix~\ref{app:gen:truth}; \code{make\_top.py}.
 \end{issues}
 
