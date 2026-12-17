@@ -701,7 +701,7 @@ masses (…); whether this is the cause is not tested." with:
 > (leptonic) and 97.4\% (hadronic, window). The level-(ii) truth of H1's hadronic $W$ is the pair after the first
 > branching of its own shower, which turns it in 16\% of the decays. In the estimator shift H1 $-$ P0 the decay-angle
 > term is $-0.0013\pm0.0011$: H1's map adds nothing to it through the polar angle; through the azimuth turn it moves
-> the decay-angle side by $+0.0020\pm0.0003$ and the selection side by $-0.0020\pm0.0004$, which cancel. The shift is
+> the decay-angle side by $+0.0020\pm0.0003$ and the selection side by $-0.0020\pm0.0002$ (model $\pm0.0003$), which cancel. The shift is
 > selection $+0.038$ and response $-0.095$.
 > \Ca the recoil maps of the two showers in the top decay. The angular-ordered shower gives the recoil perpendicular to
 > the $W$ direction in the top rest frame to the $b$ and the parallel component to the $W$; the dipole shower absorbs
@@ -790,8 +790,9 @@ Design changes (route, not scope):
 - The turn is undone explicitly, as App. G of the note states: φ(ii) + Δφ_W, plus π where p_z(W) changed sign
   (`dphiPred − dphiLab` of the events output). Check: on the kept rows the undone azimuth equals the hard-process one
   (quick: all rows within 1.2 × 10⁻⁵ rad).
-  - (a) **turn part of the selection**: the hard-process truth set of the selected rows weighted by
-    ε(φ(ii) + undo)/ε(φ(ii)), the rows as if the selection had seen the azimuth without the turn, minus unweighted;
+  - (a) **turn part of the selection**: the hard-process truth set of the selected rows as they are, minus the same
+    rows weighted by ε(φ(ii) + undo)/ε(φ(ii)) (as if the selection had seen the azimuth without the turn): actual −
+    undone, the sign of `azimuthTests.py` (`fitShift` with `wNom` the undo weights);
   - (b) **turn effect on the decay-angle side**: the shower truth set refitted with the turn undone, on all selected
     rows, against the actual one.
 - (b) mechanism check: the shower − hard-process shift on the kept rows with the azimuth dependence of ε weighted out
@@ -881,7 +882,7 @@ jumps by π although D barely moves the decay. The π belongs to the frame, not 
 
   | ρ₀₀ | Re ρ₊₋ | Im ρ₊₋ | Re D | Im D |
   |---|---|---|---|---|
-  | −0.0007 ± 0.0007 | −0.0009 ± 0.0004 | −0.0002 ± 0.0003 | −0.0010 ± 0.0007 | +0.0003 ± 0.0005 |
+  | −0.0007 ± 0.0007 | −0.0008 ± 0.0004 | −0.0002 ± 0.0003 | −0.0010 ± 0.0007 | +0.0003 ± 0.0005 |
 
   - Four parameters pass at 2σ. Re ρ₊₋, the parameter the plant drives (its effect is −0.042), is 2.3σ off: the
     flattening removes 98% of the plant there.

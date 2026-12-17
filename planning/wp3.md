@@ -963,6 +963,16 @@ C1 and the precision of C2. Card rewritten after C1 and C2.
   0.16 under × 2). The eight fragmentation weights (`drest2`): largest |shift/σ| 1.6–2.6 each (b_Lund ↓ Δ +0.44 ±
   0.17, W⁻, κ = 1; κ = 0.3 at most 2.2σ), none beyond what about 30 values per weight give by chance. **Only FSR shifts the boosted
   charge flow beyond 3σ.**
+- *Read-in findings* (writer, 2026-12-17; scratch `scratch_claude/writer/ana_delta_source*.{py,txt}` from wp3d's
+  `diag_boosted.npz`, quoted in the note as `\prvWpdDeltaSourceZeroed`): with the even–odd block of the information
+  zeroed, σ(Δ) of the boosted κ = 0.3 set is 0.22 (W⁺) / 0.26 (W⁻); with the even rows alone Δ is unconstrained, so
+  the charge-flow rows carry Δ and the even rows only sharpen it through the coupling. [I] The FSR response of Δ is
+  not a mirror image between the charges (−0.98 ± 0.29 against a smaller W⁺ shift), beyond what CP of the shower
+  predicts; test: reweight W⁺ by the CP image of W⁻'s hard-process angles and compare the two responses. Not in the
+  note: for κ = 0.3 W⁺ the FSR μ_R × ½ weight moves the fitted ρ₀₀ by −0.052 ± 0.006, against −0.020 ± 0.002 for the
+  truth set, an estimator response 2.6 times the truth's.
+- *Follow-up*: compute the Δ-source decomposition with a repository script into the result file (it is quoted from
+  scratch now), then drop the `\quoted` marker.
 - *Result file*: `result_wp3_charge.json` (`chargeRead.py combine` over the eight runs: sections `resolved top`,
   `resolved lab`, `boosted lab`; per key σ, template σ, analysing power, nominal fit, every shift with σ; the
   pseudo-sample spreads; the control and plant pull statistics). Cost of D: 8 jobs, 4.0 CPU-h, at most 8.1 GB.
