@@ -462,3 +462,15 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   checks. I don't think we need to worry about a 0.001-level effect on a parameter we don't expect to be very
   sensitive to anyway." So no independent boosted sample for VG15 or MG8; the cheap checks (colour flow qqSS/qqSO,
   binned single-W at 4M, electroweak-only sample; about 2.5 CPU-h) run.
+- **2026-12-17, lead: migration of round-5 work to round-5 MC** (audit of the same day; user rules above). Fixed by
+  rerunning on tier 1 (about 10 CPU-h): the W-pair state of objective 1 and its witness (on t1rP0, with a gluon-fusion
+  table rebuilt from vibegraph; the headline witness becomes the vibegraph one), the CP test (t1P0), the laboratory
+  state from the top frame and the hard-process truth table (t1P0), and the library default NOMINAL_4M. Removed: the
+  Herwig-dipole comparison with round-four template records and the settings ladder it motivated (H1's own mechanism
+  stays), the round-four "what the shower adds" table. Lead's decisions on the unclear items: predictions made from
+  round-4 numbers are dropped as validation evidence (re-derived from tier 1 where the comparison matters);
+  TTsemi_vg (round-5 vibegraph, outside the production) is replaced by t1rP0; the MadGraph/MadSpin generator-route
+  comparison moves to an appendix as a record, its open MG and MS items out of scope; the Powheg hvq study is kept
+  (it concerns the CMS sample's generator); polarized known-answer tests use exact reweighting in the true angles.
+  Reason: the user's rules, and every replacement sample exists. Allowed carry-overs from closed round-4 studies: MG3-5,
+  HW1, HW2, HW15, OC1, PY12, EA1-EA6.
