@@ -20,6 +20,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-17 WP4 cards A, B, D on the pilot (wp4b)](#2026-12-17-wp4-cards-a-b-d-on-the-pilot-wp4b)
 - [2026-12-17 WP4 after the results review: conditional product test, witness plant (wp4b)](#2026-12-17-wp4-after-the-results-review-conditional-product-test-witness-plant-wp4b)
 - [2026-12-17 Questions file and plans pruned (tidy)](#2026-12-17-questions-file-and-plans-pruned-tidy)
+- [2026-12-17 Wider-cone W candidates: information and shower sensitivity (wide-cone)](#2026-12-17-wider-cone-w-candidates-information-and-shower-sensitivity-wide-cone)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -1660,3 +1661,32 @@ card `planning/wp4.md`; results `result_wp4_product_v2`, `cardA_v2`, `migrations
 - `planning/Vpol_shower_production_plan.md`: kept as the specification of the production (code cites its sections)
   and the plan of step 2 and tier 2; status, the boosted N_eff/N (0.948, not 0.99), Herwig's shower weights (failed
   pilot 5.3) and the step-1 use updated.
+
+## 2026-12-17 Wider-cone W candidates: information and shower sensitivity (wide-cone)
+- Card, results and readings: `planning/wide_cone.md` (§4); design check `reviews/20261216-wide-cone-design.md` and
+  results review `reviews/20261217-wide-cone-results.md` (12 items, all closed). Code: `widecone.py` (selections,
+  sets, the decision rules `plainSigma`, `biasOfMax`, `criterion1`, `criterion2`; tests `test_widecone.py`, planted
+  defects killed), `wideConeRead.py` (info, shifts, report). Results: `vpolresults/result_wide_cone_v2.json` and
+  `result_wide_cone_info_v2.json` (they replace `result_wide_cone.json`). Inputs are round-5 only (tier-1 t1P0–P8,
+  t1H0, t1H1); round-4 numbers appear only as priors of predictions, labelled as not validation evidence.
+- Verdict: a wider region about the AK8 axis adds at most 2.5% on the same rows (I(E3d + R12 + R15)/I(E3d) 1.0044,
+  1.0140, 1.0245 ± ≤ 0.0006 on W_1.0, W_1.2, W_1.5); each wide set alone carries less than E3d. The gains G′
+  1.44–1.78 of W_R and G″ 1.78 / 2.63 / 4.57 of `sd>20` / `window or AK4<1.2` / `no window` come from accepting
+  partly contained W. On the same rows the wide sets are more FSR-, ISR- and Herwig-sensitive than E3d (R12 − E3d:
+  FSR hi −0.0131 ± 0.0008, ISR hi −0.0047 ± 0.0002, H0 +0.0211 ± 0.0015). Partly contained W have estimator parts
+  of the opposite sign; the totals depend on their share (mixing test: e of `window or AK4<1.2` grows by 0.022 for
+  FSR hi and 0.012 for H0 from k = ½ to 2; H0 passes criterion 2 at k ≤ 1, not resolved at k = 2). Signal-only,
+  generator level: the backgrounds a relaxed selection lets in are a WP4 question.
+- Finding for the nominal measurement (step 1's shower budget, WP4): the small Herwig estimator part of E3d on the
+  window (and B₀), −0.013 ± 0.003 for H0 (H1 −0.100), is a cancellation between the 92.1% contained W
+  (−0.075 ± 0.012, quick) and the 7.9% LHE-uncontained rows (+0.264 ± 0.032); on contained W alone (W_0.8) it is
+  −0.087 ± 0.003 (H1 −0.180). A selection with another uncontained share would not inherit the small shift [I].
+- Finding: the 1.2% of window rows that fail `matched` move the Herwig shift of E3d by 0.01–0.02 (paired B₀ − window,
+  quick: H0 −0.0092 ± 0.0026, H1 +0.0220 ± 0.0036; FSR +0.0014 ± 0.0017), so step 1's B₀ Herwig numbers and the
+  window's differ beyond their σ.
+- Batch: 18.3 core-h of the 20 approved (pilots 1.6, info 4.7, shifts 10.4, cancelled replica jobs 0.2, review jobs
+  1.4).
+- Open: step 3 (a detector-level selection of partly contained W) is the user's decision; untested mechanisms, each
+  with its stated test in the card: the `sd>20` selection part above the window's (a scan of the lower cut), the
+  `matched` rows (E3d moments on them, P0 against H1), and the window's estimator part with its uncontained rows
+  reweighted.

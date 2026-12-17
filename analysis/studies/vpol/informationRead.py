@@ -11,7 +11,7 @@ Environment: mambaforge dev or the coffea container. Inputs: resolved: <sample>_
 boosted: the records of pairBenchmark.loadSet; EOS through xrootd when VPOL_RECORDS is an empty directory; subsample
 mode with VPOL_QUICK=1. Usage:
     python3 informationRead.py resolved <sample> [--bins VAR E0 E1 ...] --out result.json
-    python3 informationRead.py boosted <sample> --out result.json
+    python3 informationRead.py boosted <sample> [--bins VAR E0 E1 ...] --out result.json
     python3 informationRead.py decompose <sample> [--nboot N] --out result.json
 Output: JSON per bin with every sigma, eps = (sigma_bound / sigma_set)^2 and I_bound / I_parton per parameter.
 decompose (boosted, PT_RANGE): I_bound / I_parton of the selected W jets split into the yield fraction and the
@@ -40,20 +40,38 @@ def sigmaOf(I):
     return np.sqrt(np.diag(np.linalg.inv(I)))
 
 
-def bounds(th, ph, w, r, pmLabelled, cells):
-    """{name: sigma (5,)} per 100 fb^-1 (w are events per 100 fb^-1) of the score sets."""
+def boundMatrices(th, ph, w, r, pmLabelled, cells):
+    """{name: information (5, 5)} per 100 fb^-1 (w are events per 100 fb^-1) of the score sets: quark-blind ('bound'),
+    labelled, and within the cells ('boundConditional')."""
     N = w.sum()
     out = {}
     for name, pm in (('bound', BLIND), ('boundLabelled', pmLabelled)):
         s = information.scores(th, ph, r, EVEN, pm)
-        out[name] = sigmaOf(N * information.fisherOfSample(s, w))
+        out[name] = N * information.fisherOfSample(s, w)
         if name == 'bound':
-            out['boundConditional'] = sigmaOf(N * information.fisherOfSample(s, w, cells))
+            out['boundConditional'] = N * information.fisherOfSample(s, w, cells)
     return out
 
 
-def parton(sample, lo, hi, r):
-    """Bounds of all hadronic W with LHE pT in [lo, hi), |eta| < 2.4, both charges, per 100 fb^-1."""
+def bounds(th, ph, w, r, pmLabelled, cells):
+    """{name: sigma (5,)} per 100 fb^-1 of the score sets of boundMatrices."""
+    return {n: sigmaOf(M) for n, M in boundMatrices(th, ph, w, r, pmLabelled, cells).items()}
+
+
+_PARTON = {}
+
+
+def partonScores(sample, lo, hi, r):
+    """(rows, {name: scores (5, m)}, w): the LHE rows of all hadronic W with LHE pT in [lo, hi), |eta| < 2.4, both
+    charges, their score sets (quark-blind 'parton', labelled 'partonLabelled') at r and weights per 100 fb^-1
+    (memoised: replicas reweight them)."""
+    key = (sample, lo, hi, tuple(np.asarray(r, float)))
+    if key not in _PARTON:
+        _PARTON[key] = _partonScores(sample, lo, hi, r)
+    return _PARTON[key]
+
+
+def _partonScores(sample, lo, hi, r):
     lhe = rec.readNpz(sample + '_lhe.npz', [p + '_' + c for p in ('Wh', 'Wh_f') for c in ('E', 'px', 'py', 'pz')] +
                       ['weight', 'Wh_id'])
     W, f = lheTruth.p4(lhe, 'Wh'), lheTruth.p4(lhe, 'Wh_f')
@@ -62,11 +80,19 @@ def parton(sample, lo, hi, r):
     th, ph = spin.helicityAnglesP4(W[:, k], f[:, k])
     m = rec.meta(sample)
     w = m['sigma_pb'] * 1e3 * rec.LUMI * lhe['weight'][k] / lhe['weight'].sum()
-    out = {}
-    for name, pm in (('parton', BLIND), ('partonLabelled', 1.0)):
-        s = information.scores(th, ph, r, EVEN, pm)
-        out[name] = sigmaOf(w.sum() * information.fisherOfSample(s, w))
-    return out
+    return np.flatnonzero(k), {n: information.scores(th, ph, r, EVEN, pm)
+                               for n, pm in (('parton', BLIND), ('partonLabelled', 1.0))}, w
+
+
+def partonMatrices(scoreSets, w):
+    """{name: information (5, 5)} per 100 fb^-1 of partonScores' score sets with weights w."""
+    return {n: w.sum() * information.fisherOfSample(s, w) for n, s in scoreSets.items()}
+
+
+def parton(sample, lo, hi, r):
+    """Bounds of all hadronic W with LHE pT in [lo, hi), |eta| < 2.4, both charges, per 100 fb^-1."""
+    _, S, w = partonScores(sample, lo, hi, r)
+    return {n: sigmaOf(M) for n, M in partonMatrices(S, w).items()}
 
 
 def cellsOf(pt, eta, k):
@@ -75,19 +101,25 @@ def cellsOf(pt, eta, k):
     return (pt[k] >= med).astype(int) * 2 + (np.abs(eta[k]) >= 1.2).astype(int)
 
 
-def entry(sets, th, ph, w, pm, r, cells, partonSigma, k, rng):
+def entry(sets, th, ph, w, pm, r, cells, partonSigma, k, rng, matrices=None):
+    """Per-cell record: yield, bounds, and per set sigma and eps; with a dict `matrices`, each set's debiased
+    information and template noise are put in it (label -> (info, noise))."""
     e = {'candidates': int(k.sum()), 'yieldPer100fb': float(w[k].sum()), 'rGen': list(map(float, r)), 'sets': {}}
     b = bounds(th[k], ph[k], w[k], r, pm[k], cells)
     b.update(partonSigma)
     e.update({n: dict(zip(EVEN, map(float, v))) for n, v in b.items()})
     for lab, g in sets:
         kk = np.all(np.isfinite(g[:, k]), axis=0)
-        s, _, _, _ = polar.projectedPrecision(g[:, k][:, kk], th[k][kk], ph[k][kk], w[k][kk], r, free=EVEN,
-                                              pMinus=pm[k][kk], nboot=20, rng=rng)
+        info = information.setInformation(g[:, k][:, kk], th[k][kk], ph[k][kk], w[k][kk], pm[k][kk], r, EVEN,
+                                          nboot=20, rng=rng)
+        s = polar.precisionFromInformation(info)
+        if matrices is not None:
+            matrices[lab] = (np.asarray(info), info.noise)
         e['sets'][lab] = {'sigma': dict(zip(EVEN, map(float, s))),
                           'eps': dict(zip(EVEN, map(float, (b['bound'] / s) ** 2))),
                           'epsLabelled': dict(zip(EVEN, map(float, (b['boundLabelled'] / s) ** 2)))}
-    e['boundOverParton'] = dict(zip(EVEN, map(float, (b['parton'] / b['bound']) ** 2)))
+    if 'parton' in b:
+        e['boundOverParton'] = dict(zip(EVEN, map(float, (b['parton'] / b['bound']) ** 2)))
     return e
 
 
@@ -106,27 +138,54 @@ def resolvedRun(a):
         cells = cellsOf(d['hp_pt'], d['hp_eta'], k)
         par = parton(a.sample, lo, hi, r) if var == 'hp_pt' else {}
         out[lab] = entry(sets, d['thetaStar'], d['phiStar'], d['w'], pm, r, cells, par, k, rng)
-        print(lab, json.dumps({x: out[lab][x] for x in ('bound', 'boundConditional', 'parton')}), flush=True)
+        print(lab, json.dumps({x: out[lab][x] for x in ('bound', 'boundConditional', 'parton') if x in out[lab]}), flush=True)
         for s, v in out[lab]['sets'].items():
             print('   %-40s sigma %s eps %s' % (s, ['%.4f' % x for x in v['sigma'].values()],
                                                 ['%.2f' % x for x in v['eps'].values()]), flush=True)
     return out
 
 
-def boostedRun(a):
+def boostedRun(a, load=None, select=None, setsOf=None, bins=None, store=None, counts=None, quiet=False):
+    """Per bin of a.bins (pairBenchmark.binsOf) and selection, the entry of every set fitted for the five even
+    parameters. load(sample) -> (d, p), default pairBenchmark.loadSet; select(d) -> [(label, mask, set patterns or
+    None)], default the one selection pairBenchmark.baseSelection (label ''; keys as before); setsOf(d, p) -> [(label,
+    g, free)], default pairBenchmark.sets; bins: precomputed binsOf. store: dict filled per key with the matrices
+    ('sets': {set: (info, noise)}, the bound and parton informations); counts: per-LHE-row counts (a Poisson replica)
+    multiplying the weights of the rows and of the parton W."""
     import pairBenchmark as pb
-    d, p = pb.loadSet(a.sample)
-    rA, _ = rec.halves(nominal=[a.sample])
-    k = pb.baseSelection(d)
-    sets = [(lab, g) for lab, g, free in pb.sets(d, p) if list(free) == EVEN]
+    d, p = (load or pb.loadSet)(a.sample)
+    allSets = [(lab, g, free) for lab, g, free in (setsOf or pb.sets)(d, p) if list(free) == EVEN]
+    sels = select(d) if select else [('', pb.baseSelection(d), None)]
     pm = d['pMinus'] if 'pMinus' in d else np.ones(len(d['w']))
-    cells = cellsOf(d['V_pt'], d['V_eta'], k)
-    par = parton(a.sample, rec.PT_RANGE[0], rec.PT_RANGE[1], rA)
-    lab = 'boosted %g-%g' % tuple(rec.PT_RANGE)
-    out = {lab: entry(sets, d['thetaStar'], d['phiStar'], d['w'], pm, rA, cells, par, k, np.random.default_rng(17))}
-    for s, v in out[lab]['sets'].items():
-        print('   %-40s sigma %s eps %s' % (s, ['%.4f' % x for x in v['sigma'].values()],
-                                            ['%.2f' % x for x in v['eps'].values()]), flush=True)
+    w = d['w'] if counts is None else d['w'] * counts[d['lheRow']]
+    out = {}
+    for prefix, kb, rA in (bins if bins is not None else pb.binsOf(a.sample, d, a.bins)):
+        lo, hi = [float(x) for x in prefix.split(' ')[1].split('-')] if prefix.startswith('hp_pt') else rec.PT_RANGE
+        hasParton = not prefix or prefix.startswith('hp_pt')
+        if hasParton:
+            rows, S, wp = partonScores(a.sample, lo, hi, rA)
+            pmat = partonMatrices(S, wp if counts is None else wp * counts[rows])
+        for sl, ks, pats in sels:
+            k = ks & kb
+            if not k.any():
+                continue
+            sets = [(lab, g) for lab, g, _ in pb.selectSets(allSets, pats)]
+            cells = cellsOf(d['V_pt'], d['V_eta'], k)
+            lab = 'boosted %g-%g' % tuple(rec.PT_RANGE) + (' ' + prefix[:-3] if prefix else '') + \
+                (' | ' + sl if sl else '')
+            mats = {} if store is not None else None
+            par = {n: sigmaOf(M) for n, M in pmat.items()} if hasParton else {}
+            out[lab] = entry(sets, d['thetaStar'], d['phiStar'], w, pm, rA, cells, par, k, np.random.default_rng(17),
+                             mats)
+            if store is not None:
+                store[lab] = dict(boundMatrices(d['thetaStar'][k], d['phiStar'][k], w[k], rA, pm[k], cells),
+                                  sets=mats, **(pmat if hasParton else {}))
+            if quiet:
+                continue
+            print(lab)
+            for s, v in out[lab]['sets'].items():
+                print('   %-40s sigma %s eps %s' % (s, ['%.4f' % x for x in v['sigma'].values()],
+                                                    ['%.2f' % x for x in v['eps'].values()]), flush=True)
     return out
 
 
@@ -220,10 +279,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('category', choices=('resolved', 'boosted', 'decompose'))
     ap.add_argument('sample')
-    ap.add_argument('--bins', nargs='+', default=['hp_pt', '0', '100', '200', '450'])
+    ap.add_argument('--bins', nargs='+', help='VAR E0 E1 ... (resolved default hp_pt 0 100 200 450; boosted: '
+                    'pairBenchmark.binsOf, default the whole PT_RANGE)')
     ap.add_argument('--nboot', type=int, default=30)
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
+    if a.category == 'resolved' and a.bins is None:
+        a.bins = ['hp_pt', '0', '100', '200', '450']
     res = {'resolved': resolvedRun, 'boosted': boostedRun, 'decompose': decomposeRun}[a.category](a)
     res['_meta'] = {'script': os.path.basename(__file__), 'samples': [a.sample], 'quickStride': rec.quickStride(),
                     'category': a.category, 'bins': a.bins, 'free': EVEN,

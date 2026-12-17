@@ -7,7 +7,7 @@ Inputs: the records <sample>_{jets,variants,wide,tt,lhe,pairs}.npz and _meta.jso
 from EOS); a sample without pair records gives the one-point and two-subjet rows only.
 Usage: python3 pairBenchmark.py <sample> [--variations <sample> ...] [--controls <sample> ...] [--nboot N]
 [--tol T] [--lhe-chunks LO HI] [--keep-ids IDS.npz] [--bins VAR E0 E1 ...] [--sets PATTERN ...] [--plant DELTA
-[--plant-params P ...] [--plant-modes hp permuted phi90]] [--out benchmark.json]; or, for the
+[--plant-params P ...] [--plant-modes hp permuted phi90]] [--weights NAME ...] [--out benchmark.json]; or, for the
 summary of runs with one variation each (the same --nboot: their replicas share the counts), python3
 pairBenchmark.py --combine <out.json> ... --variations ... --controls ...
 Only the W jets of baseSelection are read (the columns sets() uses; the pair records one column at a time), with
@@ -18,7 +18,8 @@ Events present in one sample only (tt rows by LHE id) are dropped from both and 
 replicas also resample the nominal's response. With --plant, each
 variation is also run reweighted by its hard-process angles to each parameter of --plant-params + DELTA (label
 <variation>@<param><DELTA>[_<mode>]; modes permuted and phi90 are planted defects, plantWeights): the injected-truth
-check of every set. Two truth sets (truthSets: the harmonics of the hard-process and of the level-ii angles, fitted
+check of every set. With --weights, the nominal is also run reweighted by each named shower weight (label
+<sample>@<name>; the loader of compute must give ps_<name>; the default loader does not). Two truth sets (truthSets: the harmonics of the hard-process and of the level-ii angles, fitted
 like estimators) come with every run.
 Output: a table on stdout (sigma per 100 fb^-1 and its ratio to the nominal one-point set fitted for the same free
 parameters); with --variations, for each variation sample (showered from the same LHE events) the shift of the
@@ -198,7 +199,8 @@ def binsOf(sample, d, spec, rho=True):
     x = lheBinValues(sample, var)
     w = rec.readNpz(sample + '_lhe.npz', ['weight'])['weight']
     out = []
-    for lo, hi in list(zip(edges[:-1], edges[1:])) + [(edges[0], edges[-1])]:
+    # with one bin the whole range is that bin (one key, computed once)
+    for lo, hi in list(zip(edges[:-1], edges[1:])) + ([(edges[0], edges[-1])] if len(edges) > 2 else []):
         inBin = (x >= lo) & (x < hi)
         r = 0.5 * sum(rec.productionRhoHP(sample, c, weights=w * inBin) for c in (1, -1)) if rho else None
         out.append(('%s %g-%g | ' % (var, lo, hi), inBin[d['lheRow']], r))
@@ -307,8 +309,9 @@ TRUTH = (('truth: hard process, selected rows', 'thetaStar', 'phiStar'),
 
 
 def variants(a):
-    """(label, sample, plant) of each variation and control: the sample as it is and, with --plant, reweighted."""
-    out = []
+    """(label, sample, plant) of each variation and control: the sample as it is and, with --plant, reweighted; then
+    the nominal reweighted by each shower weight of --weights (plant ('ps', name): the loader's column ps_<name>)."""
+    out = [('%s@%s' % (a.sample, nm), a.sample, ('ps', nm)) for nm in getattr(a, 'weights', None) or []]
     for v in a.variations + a.controls:
         out.append((v, v, None))
         if a.plant is None:
@@ -328,17 +331,26 @@ def commonEvents(nominal, sample):
     return a[kn], {'nominalOnly': c['onlyNominal'], 'variationOnly': c['onlyVariation'], 'common': c['common']}
 
 
-def compute(a):
-    """Precision table and the shifts of the variations of a.sample (the JSON record of main), per bin of a.bins
-    (binsOf; keys '<bin> | <set>')."""
+def baseSelections(d):
+    """The default selection of compute: baseSelection, unlabelled, every set."""
+    return [('', baseSelection(d), None)]
+
+
+def compute(a, load=loadSet, select=baseSelections, setsOf=sets):
+    """Precision table and the shifts of the variations of a.sample (the JSON record of main), per selection and bin
+    of a.bins (binsOf; keys '[<selection> | ]<bin> | <set>'). load(sample, lheChunks, keepIds) -> (d, p); select(d) ->
+    [(label, mask, set patterns or None)], the same labels for every sample; setsOf(d, p) -> [(label, g, free)]."""
     keep = np.load(a.keep_ids)['lheId'] if a.keep_ids else None
-    d, p = loadSet(a.sample, a.lhe_chunks, keep)
+    d, p = load(a.sample, a.lhe_chunks, keep)
     bins = binsOf(a.sample, d, a.bins)
-    nomSets = selectSets(sets(d, p), a.sets)
+    allSets = selectSets(setsOf(d, p), a.sets)
+    sels = select(d)
     res, nom = {}, {}
     res['_reference'] = {}
-    for prefix, kb, rA in bins:
-        base = baseSelection(d) & kb
+    for (sl, ks, pats), (prefix, kb, rA) in ((x, b) for x in sels for b in bins):
+        nomSets = selectSets(allSets, pats)
+        prefix = (sl + ' | ' if sl else '') + prefix
+        base = ks & kb
         ref = {}
         print('\n%s%s: %d candidate jets, %d W jets in the pT range' % (prefix, a.sample, len(base), base.sum()))
         print('%-40s %8s %5s | %s' % ('estimators', 'jets', 'K', '  '.join('%-16s' % x for x in polar.EVEN)))
@@ -366,7 +378,7 @@ def compute(a):
         res['_reference'].update({'%s%d free' % (prefix, len(fr)): v for fr, v in ref.items()})
     nIds = len(rec.readNpz(a.sample + '_lhe.npz', ['weight'])['weight'])
     even = list(polar.EVEN)
-    for prefix, _, _ in bins:
+    for prefix in ((sl + ' | ' if sl else '') + b[0] for sl, _, _ in sels for b in bins):
         for lab, _, _ in TRUTH:
             res[prefix + lab] = {'truth': True, 'free': even, 'shift': {}, 'shiftSigma': {}, 'replicas': {},
                                  'shiftVsFirst': {}, 'shiftVsFirstSigma': {}}
@@ -376,18 +388,32 @@ def compute(a):
         if loaded[0] != sample:
             loaded = (None,) * 6
             both, counts = commonEvents(a.sample, sample)
-            loaded = (sample,) + loadSet(sample, a.lhe_chunks, keep) + (both, counts, rec.lheMap(sample, a.sample))
+            dp = (d, p) if sample == a.sample else load(sample, a.lhe_chunks, keep)
+            loaded = (sample,) + dp + (both, counts, rec.lheMap(sample, a.sample))
+            del dp
+            selsV = select(loaded[1])
+            if [x[0] for x in selsV] != [x[0] for x in sels]:
+                raise ValueError('%s: selections %s, nominal %s' % (sample, [x[0] for x in selsV],
+                                                                     [x[0] for x in sels]))
         dv0, pv, both, counts, m = loaded[1:]
         # events present in one sample only are dropped from both (plan 4.5)
         inN, inV = np.isin(d['tt_lheId'], both), np.isin(dv0['tt_lheId'], both)
         res['_events'][v] = dict(counts, nominalRowsDropped=int((~inN).sum()), variationRowsDropped=int((~inV).sum()))
         ids = (d['lheRow'], dv0['lheRow'] if m is None else m[dv0['lheRow']])
-        varSets = [(lab, gv, free, None) for lab, gv, free in selectSets(sets(dv0, pv), a.sets)]
+        varSets = [(lab, gv, free, None) for lab, gv, free in selectSets(setsOf(dv0, pv), a.sets)]
         truth = [(lab, np.array([d[t], d[f]]), np.array([dv0[t], dv0[f]]), even, rec.truthEven)
                  for lab, t, f in TRUTH]
-        for (prefix, kb, rA), (_, kbv, _) in zip(bins, binsOf(sample, dv0, a.bins, rho=False)):
-            dv = dv0 if plant is None else plantWeights(dv0, rA, *plant)
-            bv = baseSelection(dv) & inV & kbv
+        binsV = binsOf(sample, dv0, a.bins, rho=False)
+        for ((sl, ks, _), (_, ksv, _)), ((prefix, kb, rA), (_, kbv, _)) in (
+                (x, b) for x in zip(sels, selsV) for b in zip(bins, binsV)):
+            prefix = (sl + ' | ' if sl else '') + prefix
+            if plant is None:
+                dv = dv0
+            elif plant[0] == 'ps':
+                dv = dict(dv0, w=dv0['w'] * dv0['ps_' + plant[1]])
+            else:
+                dv = plantWeights(dv0, rA, *plant)
+            bv = ksv & inV & kbv
             print('\nshift for %s%s (%d W jets; LHE map %s; events %s)' % (
                 prefix, v, bv.sum(), 'identity' if m is None else 'permuted', res['_events'][v]))
             first = None
@@ -401,7 +427,7 @@ def compute(a):
                     k = k & inN
                 else:
                     g = [t[1] for t in truth if t[0] == lab][0]
-                    k = np.all(np.isfinite(g), axis=0) & inN & kb
+                    k = np.all(np.isfinite(g), axis=0) & inN & kb & ks
                     g = g[:, k]
                 kv = bv & np.all(np.isfinite(gv), axis=0)
                 # one seed for every call: every set and variation sees the same counts per LHE event; the response
@@ -448,7 +474,8 @@ def combine(files):
     return res
 
 
-def main():
+def main(load=loadSet, select=baseSelections, setsOf=sets):
+    """The command line; load, select, setsOf as compute (other studies' loaders, selections and sets)."""
     ap = argparse.ArgumentParser()
     ap.add_argument('sample', nargs='?')
     ap.add_argument('--variations', nargs='+', default=[])
@@ -464,12 +491,14 @@ def main():
                     'range [E0, E_last) (binsOf)' % ', '.join(BIN_VARS))
     ap.add_argument('--sets', nargs='+', help='only the estimator sets whose label matches one of these fnmatch '
                     'patterns')
+    ap.add_argument('--weights', nargs='+', default=[], help='also the nominal reweighted by these shower weights '
+                    '(names of psWeightNames; needs a loader that provides ps_<name>)')
     ap.add_argument('--plant', type=float, help='also each variation reweighted to parameter + PLANT (plantWeights)')
     ap.add_argument('--plant-params', nargs='+', default=['rho_00'], choices=polar.EVEN)
     ap.add_argument('--plant-modes', nargs='+', default=['hp'], choices=('hp', 'permuted', 'phi90'),
                     help='hp: the injected truth; permuted, phi90: planted defects of it (plantWeights)')
     a = ap.parse_args()
-    res = combine(a.combine) if a.combine else compute(a)
+    res = combine(a.combine) if a.combine else compute(a, load, select, setsOf)
     sets_ = {lab: r for lab, r in res.items() if not lab.startswith('_')}
     summary = {}
     if a.variations:
@@ -490,7 +519,7 @@ def main():
                   v, c['values'], c['rms'], *c['nullRms68'], *c['nullRms95'], c['effective'], c['maxAbs'],
                   c['pMaxAbs'], ', '.join('%.2f' % x for x in c['pRmsAtMostObservedIfSigmaTimes'].values())))
     for v, sample, plant in ([] if a.combine else variants(a)):
-        if plant is None:
+        if plant is None or plant[0] == 'ps':
             continue
         c = plantControl(sets_, v, sample, *plant[:2])
         summary['plant ' + v] = c

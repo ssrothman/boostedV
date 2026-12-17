@@ -64,3 +64,32 @@ def fisherOfSample(s, w, cell=None):
         d = s - m[:, None]
         return (d * w) @ d.T / w.sum()
     return sum(w[cell == c].sum() * fisherOfSample(s[:, cell == c], w[cell == c]) for c in np.unique(cell)) / w.sum()
+
+
+def setInformation(g, theta, phi, w, pMinus, r, free=polar.EVEN, nboot=20, rng=None, response=None):
+    """Debiased information at the data yield sum(w) (polar.Information, with its template `noise`) of the estimator
+    set g (K, n) for the parameters `free` at r: the steps of polar.projectedPrecision, stopping before
+    polar.precisionFromInformation so that the matrix can be stored and inverted by another rule. response: mask of
+    the events that give the response (the others the covariance: independent halves); None: all for both."""
+    w, pMinus = np.asarray(w, float), np.asarray(pMinus, float)
+    A = np.ones(len(w), bool) if response is None else np.asarray(response, bool)
+    B = A if response is None else ~A
+    resp = polar.responseMatrix(g[:, A], theta[A], phi[A], pMinus[A], r, w[A])
+    reps = polar.responseReplicas(g[:, A], theta[A], phi[A], pMinus[A], r, w[A], nboot=nboot, rng=rng)
+    cov = polar.dataCov(g[:, B], w[B], w.sum())
+    return polar.debiasedInformation(resp, reps, polar.paramsToTheta(r), cov, list(free))
+
+
+def guard(info, noise, minRatio=3.0):
+    """(constrained, ratios): the generalised eigenvalues of (info, noise), ascending, and whether all reach minRatio
+    (every direction carries at least minRatio times its template-noise information). A noise matrix that is not
+    positive definite counts as unconstrained."""
+    info, noise = (np.asarray(x, float) for x in (info, noise))
+    info, noise = (info + info.T) / 2, (noise + noise.T) / 2
+    try:
+        L = np.linalg.cholesky(noise)
+    except np.linalg.LinAlgError:
+        return False, np.full(len(info), np.nan)
+    Li = np.linalg.inv(L)
+    lam = np.linalg.eigvalsh(Li @ info @ Li.T)
+    return bool(lam.min() >= minRatio), lam
