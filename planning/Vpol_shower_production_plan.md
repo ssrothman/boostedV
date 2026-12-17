@@ -1,9 +1,11 @@
 # Plan: one production of the shower variations (Vpol_tt_semi)
 
-Status: **fourth version, restructured after the user's review** (`Vpol_shower_production_plan-human.md`, replies
-inline there), with the user's later decisions of 2026-12-11 (section 7). Design check of this version:
-`reviews/20261211-shower-production-plan-v4.md` (closed; the later decisions changed 3.1, 4.3, the format check
-of 4.5 and section 6). Nothing is submitted before the user approves it.
+Status (2026-12-17): **approved by the user on 2026-12-11; step 1 (tier 1 at 4M, boosted, resolved, E1, E3) is
+produced, merged and read** (`shower_production/pilot_lhe.md`, `pilot_shower.md`, `step1_read.md`; journal
+2026-12-12 to 2026-12-16). This file is now the specification of the production (sections 1, 3, 4, which the code
+cites) and the plan of what is left: step 2, held by the user until there is a clear need, and tier 2, not started.
+Review of the plan: `Vpol_shower_production_plan-human.md` (the user's comments, replies inline); design check
+`reviews/20261211-shower-production-plan-v4.md` (closed).
 Inputs: the catalogues `shower_production/pythia_vincia.md`, `herwig_others.md`, `published_practice.md`,
 `design_inputs.md`, and the studies the review asked for: `answers_pythia.md`, `answers_herwig.md`,
 `answers_hardprocess.md`, `powheg_pilot.md`. Numbers are from those files; [E] marks an estimate.
@@ -13,7 +15,7 @@ Inputs: the catalogues `shower_production/pythia_vincia.md`, `herwig_others.md`,
 2. What the review studies settled
 3. The variations, in three tiers
 4. The production (method card)
-5. Pilots still to run
+5. Pilots
 6. Budget
 7. Decisions that are the user's
 8. Order of work
@@ -55,8 +57,8 @@ the nominal's settings including its weight controls, the stored content.
   b and W at their hard-process momenta. Fixed (`movedPair`); the existing angular-ordered Herwig records
   (`_r4_Herwig`, `_r4_herwigGeneral`, `_r4_herwigMaximum`) have wrong shower-level decay products, decay angles,
   truth lepton (and with it the AK4 lepton removal and the selection); the dipole, Pythia and Vincia records are
-  read correctly. The production regenerates all Herwig samples with the fixed converter. The existing records are
-  not regenerated before it (user, 2026-12-11); their Herwig numbers in the note are suspect until then.
+  read correctly. Tier 1 made its Herwig samples with the fixed converter; the faulty round-4 records were not
+  regenerated (user, 2026-12-11) and round-4 samples are out of scope for round 5 (user, 2026-12-17).
 - **vibegraph is the hard process of everything** (user, 2026-12-11, on the condition that its validations were
   clean; `shower_production/vibegraph_checks.md`). Its PDF, scale and α_s weights equal an independent LHAPDF
   computation to 5×10⁻⁸ and MadGraph's systematics module to 8×10⁻⁸; its EFT weights equal the MadGraph
@@ -66,7 +68,8 @@ the nominal's settings including its weight controls, the stored content.
   events. The gg excess of 2.8σ in one sample is one of 38 tests (P = 0.17), and the weights of that sample
   equal MadGraph's to 2.6×10⁻⁸. The weighted nulls do not test vibegraph's sampling of the decay angles; the
   single-W parameters against LO and the symmetry tests of the SM events do (4.5, "Symmetry nulls"). Its
-  duplicated records (N_eff/N 0.99) and the doubled Herwig cross section are not bugs.
+  duplicated records and the doubled Herwig cross section are not bugs. The boosted sample has N_eff/N 0.948 over its
+  995 chunks and 1.41% repeated records (`mg8_control.md`, *Results*; the 0.99 first quoted was chunk 0 alone).
 - **Arbitrary EFT points are not reachable**: the 86 hypotheses fix the weight along each coefficient and four
   pair diagonals. vibegraph cannot write the per-event polynomial and the quadratic terms alone need 1 092
   hypotheses (1.4–3.2 s per event), so the 86 stay (user's rule, 2026-12-11); a two-coefficient point off
@@ -98,7 +101,7 @@ is read. Tier **3**: not run unless tiers 1 and 2 call for a spot check.
 |---|---|---|---|
 | P0 | Pythia 8.317, CP5, recoil-to-top: the nominal | — | carries all weights and the pre-hadronisation partons |
 | P1 | reseed | R | null control of the paired errors |
-| P2 | recoil to b (the CMS default) | R | consistency with the full simulation; measured +0.016 |
+| P2 | recoil to b (the CMS default) | R | consistency with the full simulation; measured +0.016 (step 1: +0.0113 ± 0.0037) |
 | P3 | recoil to W (`weightRF = 0`) | R | the variation the Pythia authors suggest against recoil-to-top |
 | P4, P5 | CR1 (QCD-inspired), CR2 (gluon move) | R | colour reconnection; CR2 measured −0.031 ± 0.012 at 400k |
 | P6 | early resonance decays on | R | the only setting in which reconnection touches the W decay products |
@@ -126,7 +129,7 @@ Weights, at no extra sample:
   of SM qq̄ → tt̄ events written as singlet against an exact 0.662%, because the rule leaves out the colour sums
   and the γ–Z interference; user, 2026-12-11), stored only if it passes its reliability criteria
   (`shower_production/pilot_lhe.md`), with the exact singlet probability next to it;
-- in H0: Herwig's shower-scale weights if the reader passes pilot 5.3.
+- in H0: none; Herwig's shower-scale weights failed pilot 5.3 (`pilot_shower.md`).
 
 ### 3.2 Tier 2 (the expanded set, [E] 30 samples)
 | Sample | How | Note |
@@ -376,15 +379,17 @@ Event counts are events passing the hard-process W cut.
   effects (0.016, 0.03); a measured zero is bounded at 0.008, and only about 40% of the rows without a true
   effect get a bound below 0.01.
   Resolved: no estimator has been benchmarked there; step 1 measures its error scale.
-- **Step 2: tier 1 extended as needed** (user: scale up after the studies on the 4M). For the boosted sample 12M
+- **Step 2: tier 1 extended as needed** (user: scale up after the studies on the 4M; held by the user since
+  2026-12-16 until there is a clear need; step 1 measured σ(ρ₀₀) 0.0038 at 4M and projects 0.0021–0.0022 at 12M). For the boosted sample 12M
   gives σ 0.0023, the target of section 1 for ρ₀₀ from the one-point set; whether that is enough for the other
   parameters and estimator sets, and what the resolved sample needs, is decided by pilot 5.6 and by step 1
   itself. Extensions add files; nothing is rewritten.
 - **Tier 2** after step 1 is read, at the size the target needs (12M unless pilot 5.6 changes the error scale).
 - A systematic total uses only rows at the target size.
 
-## 5. Pilots still to run
-Local runs or a few condor jobs each. The writer and format get a design check by a fresh reviewer first.
+## 5. Pilots
+Run before step 1, except 5.4, which belongs to tier 2: results in `shower_production/pilot_lhe.md` (5.1, 5.5) and
+`pilot_shower.md` (5.2, 5.3, 5.6). The definitions stay as the reference the code cites.
 1. **Production LHE.** The EFT-model grid with `htjmin = 180`, `use_syst = T` and NNPDF3.1 integrated to
    convergence (about 6 CPU-hours; so far only the SM-diagram grid is converged and the EFT one is taken to have
    the same efficiency); then 200k passing events with all weights: ρ against LO with `singleW.py`, the weight
@@ -431,14 +436,14 @@ scaled by the measured factor 3.6).
 | step 2, if to 12M: 8M more, boosted (resolved: 5 000–5 800; the EFT samples are not extended) | 11 | 6 000–7 900 | 0.7 TB |
 | tier 2 at 12M, boosted: 16 Pythia, 2 Vincia, 11 Herwig, 1 Powheg (with [E] 100–200 for hvq and the MadSpin decays with the pre-filter) | 30 | 17 500–29 500 | 2.6 TB |
 
-Against the version with MadGraph and MadSpin (step 1 of both categories: 5 400–6 100): +400 to +1 000 CPU-hours
-for the boosted LHE and
-+700 to +1 100 for the three EFT samples. Herwig is about half of the tier-1 CPU (the dipole shower alone 1 200
-CPU-hours per 4M). The error scale of the
-resolved category is not known (no estimator has been benchmarked there), so its event counts are placeholders
-equal to the boosted ones. In float32 the particle files would be 2.6 times larger (step 1: 1.5 TB).
-Storage: the user EOS area is at 97.5% (50 GB free); the group area (`lpcpfnano`) had 13 TB free of 350. Step 1
-takes 0.8 TB of it. `eosquota` is checked before each step.
+Herwig is about half of the tier-1 CPU (the dipole shower alone 1 200 CPU-hours per 4M). The resolved event counts
+of step 2 are placeholders equal to the boosted ones until its error scale is measured. `eosquota` is checked before
+each step.
+
+**Used by step 1** (journal 2026-12-12 to 2026-12-16; `pilot_shower.md`): about 6 300 CPU-h in all (LHE boosted
+about 1 400, resolved, E1 and E3 about 500; showers and records: Pythia boosted 607, Herwig boosted about 1 430,
+resolved and E 2 198; pilots 122), some of them the projections at submission. EOS about 1.1 TB [my sum of the
+`pilot_shower.md` figures], of which about 0.24 TB are the shower jobs' record tars, kept until the user decides.
 
 ## 7. Decisions that are the user's
 Settled by the user (2026-12-11): the tier-1 list (3.1; explicit FSR runs deferred to tier 2); the hard process
@@ -447,9 +452,15 @@ EFT hypotheses (the full polynomial is not cheap); 4M first, then scale up as th
 tier 1 on the resolved category; hadronisation reruns in tier 2; ISR off and MPI off in tier 3; quantised
 particles; NNPDF4.0 and PDF4LHC21 as further weight sets; the faulty Herwig records are replaced by this
 production, not regenerated before; no higher-order decay weight at generation (it is a function of the
-hard-process cos θ* of each W, which every record holds). Open:
-1. **Approved** by the user on 2026-12-11 ("go for the main plan"), after the reviewer's second pass was closed.
-2. **NLO production**: a tier-2 sample or more; the pilot and its investigation are done (3.2).
+hard-process cos θ* of each W, which every record holds). The plan was approved by the user on 2026-12-11 ("go for
+the main plan").
+
+Later (`Vpol_tt_semi_QUESTIONS.md`): E1 and E3 at the higher cost (2026-12-15); step 2 held until there is a clear
+need (2026-12-16); the P1 − P0 Re D difference replicated at half size (`step1_read.md` §4) and H0 and H1 as two
+shower alternatives to P0 (2026-12-17).
+
+Still the user's: step 2; tier 2, including whether the NLO production (Powheg hvq with MadSpin decays, 3.2) is a
+tier-2 sample or more; deletion of the record tars and the LHE pilot chunks.
 
 Also settled (user, 2026-12-11, after the rewrite for vibegraph): the cost of the vibegraph route (step 1 at
 5 950–7 650 CPU-hours); the three EFT points of E1–E3; the group EOS area for the files ("room for a few TB of
@@ -458,6 +469,6 @@ CMS-like CH3 card stays a tier-2 comparison); contact with the Herwig authors is
 (`shower_production/herwig_bug_note.md`; nothing has been sent).
 
 ## 8. Order of work
-User approval → design check of the writer, format and LHE chain → pilots of section 5 → LHE production →
-nominal pilot job, inspected → step 1 → read against 4.4 → step 2 and tier 2. The note scripts and the 4M
-scale-out of the estimator benchmark use the step-1 files.
+Done: user approval → design check of the writer, format and LHE chain → pilots of section 5 → LHE production →
+nominal pilot job, inspected → step 1 → read against 4.4 (`step1_read.md`). Left: step 2 and tier 2, when the
+user decides. The note and WP3–WP6 use the step-1 files.

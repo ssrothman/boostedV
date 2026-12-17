@@ -17,6 +17,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-16 Correction: the C_tW slope prediction](#2026-12-16-correction-the-c_tw-slope-prediction)
 - [2026-12-17 AN layout, figure rule, user decisions on the open list](#2026-12-17-an-layout-figure-rule-user-decisions-on-the-open-list)
 - [2026-12-17 MG8 control pilot (SM-diagram vibegraph, boosted)](#2026-12-17-mg8-control-pilot-sm-diagram-vibegraph-boosted)
+- [2026-12-17 Questions file and plans pruned (tidy)](#2026-12-17-questions-file-and-plans-pruned-tidy)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -1569,8 +1570,10 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   samples). The QCD pilot (cluster 86859122): 6.86% of 17 838 events written (known answer 6.7%), 70 ms CPU per event
   (3.5x the card's 20 ms [I]; the same sample took 28 ms on the login node, so the worker is slower [I]), 4.9 kB per
   written event; its tag was then deleted at the user's word (the new tag repeats it).
-- The user's answers to the open-decision list: `Vpol_tt_semi_QUESTIONS.md`, Decisions made, 2026-12-17. To start: the
+- The user's answers to the open-decision list: `Vpol_tt_semi_QUESTIONS.md`, Decisions in force (the 2026-12-17
+  items; the list as answered is in fc6c840). To start: the
   half-size replication of the reseed Re D difference and the MG8 control pilot.
+
 
 ## 2026-12-17 MG8 control pilot (SM-diagram vibegraph, boosted)
 - Card, results and projection: `planning/mg8_control.md`; design check `reviews/20261217-mg8-control-design.md`
@@ -1601,3 +1604,18 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
 - Surprise, not explained: in the QCD-part check the W⁻ 450–700 bin is +0.072 ± 0.026 (2.8σ). The independent qq̄ Ws
   of t1P0 give +0.001 ± 0.015 there (2.3σ apart); the bin's weight bounds its effect on δ_EW to 3×10⁻⁶.
 - Not launched: the full production is the user's decision.
+
+## 2026-12-17 Questions file and plans pruned (tidy)
+- User request: prune stale and resolved entries of the questions file and the plans. Starting point bacb12b plus
+  wp4b's working-tree entries of the same day; the long forms are in git history.
+- `Vpol_tt_semi_QUESTIONS.md`: Open keeps questions 4, 9 and 14 with their numbers; the decisions are restated in
+  their current form by topic, superseded ones dropped (the MadSpin route, the CMS-recoil nominal of the morning of
+  2026-12-11, the round-4 reuse and re-shower decisions, finished clean-ups, pilots and production details now
+  recorded in `planning/shower_production/`). Closed question numbers are listed so that older references resolve.
+- `planning/Vpol_tt_semi_plan.md`: rebuilt as a status table of the work packages, the round-5 MC migration (R5),
+  the open cards (WP2b beyond truth level, WP5, WP6), the budget used against the approved one, and the decisions.
+  Step 1 of the shower production used about 6 300 CPU-h and about 1.1 TB of EOS (0.86 TB without the shower jobs'
+  record tars), against 0.8 TB approved [sum of the per-item figures of `pilot_shower.md`].
+- `planning/Vpol_shower_production_plan.md`: kept as the specification of the production (code cites its sections)
+  and the plan of step 2 and tier 2; status, the boosted N_eff/N (0.948, not 0.99), Herwig's shower weights (failed
+  pilot 5.3) and the step-1 use updated.
