@@ -1,8 +1,9 @@
-"""Runs ttRecoRecords.py over the NANO files of a Vpol_tt_semi production on LPC HTCondor (one job per sample).
+"""Runs ttRecoRecords.py (or --script wp4Records.py) over the NANO files of a Vpol_tt_semi production on LPC HTCondor
+(one job per sample).
 
 Environment: system python3 on an LPC interactive node; the jobs run in the coffea container (analysis/condor.py
 IMAGE) and read the files over xrootd with the grid proxy. Usage:
-    python3 submit_ttreco.py <tag> <sample> [...] [--out DIR] [--bveto] [--dry-run]
+    python3 submit_ttreco.py <tag> <sample> [...] [--out DIR] [--bveto] [--script wp4Records.py] [--dry-run]
 Inputs: /store/user/srothman/boostedV/<tag>/<sample>/nano_*.root (listed with xrdfs). Output: DIR/<tag>/<sample>.tar
 with one npz per file (DIR default /uscms_data/d3/srothman/vpolgen/reco); unpack with tar -xf into DIR/<tag>/<sample>/.
 """
@@ -20,14 +21,14 @@ from utilities.condor import condorSubmit, proxyPath  # noqa: E402
 
 EOS = 'root://cmseos.fnal.gov/'
 JOB = '''#!/bin/bash
-# args: sample opt files...
+# args: sample opt script files...
 set -e
 tar -xzf code.tgz
 export PYTHONPATH=$PWD/analysis:$PWD/analysis/studies/vpol
-s=$1; opt=$2; shift 2
+s=$1; opt=$2; script=$3; shift 3
 mkdir -p out
 i=0
-for f in "$@"; do python3 analysis/studies/vpol/ttRecoRecords.py "$f" out/$(basename "$f" .root).npz $opt; i=$((i+1)); done
+for f in "$@"; do python3 analysis/studies/vpol/$script "$f" out/$(basename "$f" .root).npz $opt; i=$((i+1)); done
 tar -cf "$s".tar -C out .
 '''
 
@@ -39,14 +40,17 @@ def main():
     ap.add_argument('--out', default='/uscms_data/d3/srothman/vpolgen/reco')
     ap.add_argument('--memory', type=int, default=6000, help='request_memory in MB')
     ap.add_argument('--bveto', action='store_true', help='candidate: leading AK8 jet without a b tag (outputs <tag>_bveto)')
+    ap.add_argument('--script', default='ttRecoRecords.py', choices=['ttRecoRecords.py', 'wp4Records.py'])
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
+    if a.script != 'ttRecoRecords.py' and a.out == ap.get_default('out'):
+        raise SystemExit('--script %s needs its own --out (the default holds the round-4 records)' % a.script)
     outTag = a.tag + ('_bveto' if a.bveto else '')
     logs = os.path.join(a.out, outTag, 'condor')
     os.makedirs(logs, exist_ok=True)
     code = os.path.join(logs, 'code.tgz')
     subprocess.run(['tar', '-czf', code, '-C', os.path.join(ANALYSIS, '..'), '--exclude=__pycache__', 'analysis/bvana',
-                    'analysis/studies/vpol/ttRecoRecords.py', 'analysis/studies/vpol/recoRecords.py',
+                    'analysis/studies/vpol/ttRecoRecords.py', 'analysis/studies/vpol/wp4Records.py', 'analysis/studies/vpol/recoRecords.py',
                     'analysis/studies/vpol/make_merged.py', 'analysis/studies/vpol/make_variants.py',
                     'analysis/studies/vpol/vpolio.py'], check=True)
     job = os.path.join(logs, 'job.sh')
@@ -60,7 +64,7 @@ def main():
         jdl = os.path.join(logs, 'submit_%s.jdl' % s)
         with open(jdl, 'w') as f:
             f.write('\n'.join([
-                'universe = vanilla', 'executable = %s' % job, 'arguments = %s %s %s' % (s, '--bveto' if a.bveto else '-', ' '.join(files)),
+                'universe = vanilla', 'executable = %s' % job, 'arguments = %s %s %s %s' % (s, '--bveto' if a.bveto else '-', a.script, ' '.join(files)),
                 '+ApptainerImage = "%s"' % IMAGE, 'transfer_input_files = %s' % code,
                 'should_transfer_files = YES', 'when_to_transfer_output = ON_EXIT',
                 'transfer_output_files = %s.tar' % s,

@@ -6,7 +6,7 @@ Per event: run, lumi, event, genWeight (GenEventInfoProduct weight, the NANO's g
 none stored), px, py, pz, E (float32). Flat arrays with per-event counts `n`.
 
   read    (inside CMSSW_15_0_22: cmsenv)   python3 wp4Lhe.py read OUT.npz FILE [FILE ...] [--max N]
-  submit  (system python3, LPC node)       python3 wp4Lhe.py submit --tag TAG --out ROOT [--only SAMPLE ...] [--max-jobs N]
+  submit  (system python3, LPC node)       python3 wp4Lhe.py submit --tag TAG --out ROOT [--only SAMPLE ...] [--max-jobs N] [--skip SAMPLE:JOB ...]
           [--dry-run]
 submit runs one condor job per job of the pilot production (work/<tag>/<sample>/jobs.txt, the same file groups), each
 setting up CMSSW_15_0_22 from cvmfs on the worker and copying lhe_<job>.npz to ROOT/<sample>/ with xrdcp (ROOT a
@@ -78,7 +78,7 @@ def read(out, files, maxEvents=-1):
     print('%s: %d events' % (out, len(cols['run'])))
 
 
-def submit(tag, outRoot, only, maxJobs, dryRun):
+def submit(tag, outRoot, only, maxJobs, dryRun, skip=()):
     sys.path.insert(0, os.path.join(HERE, '..', '..', '..'))
     from utilities.condor import condorSubmit, jdl, proxyPath
     samples = only or list(SOURCES)
@@ -89,6 +89,7 @@ def submit(tag, outRoot, only, maxJobs, dryRun):
     for s in samples:
         with open(os.path.join(PRODUCTION, SOURCES[s], s, 'jobs.txt')) as f:
             rows += [(s, *line.split()[:2]) for line in f if line.strip()]   # job index, comma-separated inputs
+    rows = [r for r in rows if '%s:%s' % r[:2] not in skip]
     if maxJobs:
         rows = rows[:maxJobs]
     os.makedirs(logs)
@@ -121,12 +122,13 @@ def main():
     s.add_argument('--out', required=True)
     s.add_argument('--only', nargs='*')
     s.add_argument('--max-jobs', type=int)
+    s.add_argument('--skip', nargs='*', default=[], help='SAMPLE:JOB already done (e.g. under the pilot tag)')
     s.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
     if a.cmd == 'read':
         read(a.out, a.files, a.max)
     else:
-        submit(a.tag, a.out, a.only, a.max_jobs, a.dry_run)
+        submit(a.tag, a.out, a.only, a.max_jobs, a.dry_run, a.skip)
 
 
 if __name__ == '__main__':

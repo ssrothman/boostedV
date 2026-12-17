@@ -146,7 +146,9 @@ selection version, code version). Nothing is run on condor before the design che
       57 600 joint cells, sparse; also the 10 × 10 cos θ*_h × cos θ*_ℓ projection), and the binomial product model ε_ij = a_i b_j
       fitted to them (binomial maximum likelihood, no weights). The test statistic is its deviance D against the
       saturated model, and its p-value is calibrated per bin by a parametric bootstrap at the bin's own counts (200
-      replicas K_ij ~ Binomial(N_ij, a_i b_j), each refitted), not from (I − 1)(J − 1) degrees of freedom, which cells
+      replicas K_ij ~ Binomial(N_ij, a_i b_j), each refitted; below 1/201 the p-value is the tail of a scaled χ²
+      matched to the mean and variance of the replicas' deviances, `ttreco.productTest` pTail, whose uniformity under
+      the null is in the unit test; code review 2026-12-17 item 2), not from (I − 1)(J − 1) degrees of freedom, which cells
       with ε pinned at 0 or 1 overcount (design check item 20). Decision over the set of tests (bins × categories ×
       frames × options): the set is consistent with factorisation when the calibrated p-values are uniform (KS test
       p > 0.01, shown with `pairBenchmark.pullControl`-style plots) and none is below 0.01/n_tests; failing bins are
@@ -207,14 +209,21 @@ selection version, code version). Nothing is run on condor before the design che
 - *Prediction.*
   - Regression: with the round-4 definitions, the new records reproduce `recocat_table.tex` (yields, purities,
     simulated counts of T, W and R_AK8) exactly.
-  - Boosted W, containment edge (two massless quarks, the jet axis on the W, ΔR in (y, φ), which is invariant under
-    longitudinal boosts, so the edge depends on p_T and not on y): the backward quark leaves the R = 0.8 cone at
-    |cos θ*| = c_edge(p_T, φ*), between c_lo and c_hi: 0.588–0.654 at 200 GeV, 0.786–0.823 at 300 GeV (design check's
-    numbers; recomputed by the library edge function, whose test reproduces them). The band comes from φ*: a
+  - Implementation state (2026-12-17, code review `reviews/20261217-wp4-code.md`): T and W take their b-tag
+    requirements from the round-4 columns (`r4_bScore1`, `r4_bScoreIn`: AK4 jets not cleaned against the lepton; 12
+    events of `nano_0`), R from the cleaned AK4 jets; the T/W columns are to be rebuilt from `ak4_*` with the cleaning
+    before the category results. Deferred (before the card A/B results are built on): the regression above, card A's
+    moment-table and card B's top-frame known answers, a test of R1b's candidate rule (only one-tag events), and the
+    log-link γ summary (not yet implemented; a separate c_edge function is dropped, `contained` replaces it).
+  - Boosted W, containment edge (two massless quarks, the jet axis on the W, ΔR in (y, φ)): at y = 0 the backward
+    quark leaves the R = 0.8 cone at |cos θ*| = c_edge(p_T, φ*), between c_lo and c_hi: 0.588–0.654 at 200 GeV,
+    0.786–0.823 at 300 GeV (design check's numbers; `ttreco.contained`, whose test reproduces them). ΔR is invariant
+    under longitudinal boosts but the lab helicity frame is not (it turns with the W rapidity), so in (θ*, φ*) the
+    edge also depends on y (code review 2026-12-17 item 1; card A *Edge* compares per |y| slice). The band comes from φ*: a
     displacement toward the beam (φ* ≈ 0, π) has Δy = asinh(tan α) > α, so ε is lower there inside the band, which
     gives the hadronic map a **negative cos 2φ* moment** (the Re ρ₊₋-like one).
   - Moments of ε_W from the containment alone (toy: massless quarks, the jet axis on the W, 2M uniform decays,
-    `S/tools/edge_toy.py`, the known answer of the library edge function's test), the mean of the library's Y_a over
+    `S/tools/edge_toy.py`, the known answer of `ttreco.contained`'s test), the mean of the library's Y_a over
     contained uniform decays, i.e. Δ_a for an unpolarised W:
     | p_T (GeV) | 200 | 250 | 300 | 450 |
     |---|---|---|---|---|
@@ -246,8 +255,10 @@ selection version, code version). Nothing is run on condor before the design che
   - **Angles of the LHE pass** (the spin-1 decay has only l ≤ 2): the l = 3, 4 moments of all events of each bin are zero within their errors,
     for both W, in both frames. Planted defect: the "fermion" taken as the harder of the two decay products (folds
     cos θ* → |cos θ*|, which has l = 4 power): must fail.
-  - **Edge**: in 20 GeV slices of p_T (central and forward separately, which must agree since the edge does not
-    depend on y), the half-height of the φ*-averaged ε_W(|cos θ*|) lies in the slice's [c_lo, c_hi] widened by 0.03
+  - **Edge**: in 20 GeV slices of p_T and of |y(W)| (the lab helicity frame turns with the W rapidity: at 200 GeV
+    the toy's Δ(3c² − 1) goes from −0.61 at η = 0 to −0.50 at η = 2 and a Δ(sc cos φ) of +0.08 to +0.10 appears,
+    code review 2026-12-17 item 1; the toy table above is for y = 0, and the forward slices are compared with the toy
+    at their own rapidity), the half-height of the φ*-averaged ε_W(|cos θ*|) lies in the slice's [c_lo, c_hi] widened by 0.03
     (jet-axis resolution); the band's cos 2φ* sign as predicted. Planted defect: the leptonic W's angles in place of
     the hadronic ones (no edge: fails).
   - **Azimuth, generator level** (known answer from the Herwig dipole study, `planning/shower_production/
@@ -346,6 +357,14 @@ selection version, code version). Nothing is run on condor before the design che
 - *Reuse.* `neutrino.solutions`/`choose`, `ttspin` (frames, angles), `spin.boost`, `polar.subjetEstimators` (R2 of the
   jet pair), `resolved.choosePair`/`chooseTopB` (the generator-level analogue). New in `bvana/ttreco.py`: the χ²
   assignment (vectorised over hypotheses), the migration matrix with purity and stability.
+- *First measurements* (2026-12-17, TTtoLNu2Q pilot records; `S/tools/chi2_widths.py`; `ttreco.categories` with
+  the six highest-p_T AK4 jets above 30 GeV and ΔR > 0.4 from the lepton, W-jet candidates any jet): the core widths
+  from the correctly assigned R_AK8 candidates (round-4 AK8 candidate present) of half A (2σ-clipped Gaussian,
+  stable after one iteration) are σ_lep = 20.7, σ_had = 17.2, σ_W = 10.3 GeV (means 173.1, 173.1, 82.6); with them
+  the full R assignment (both b and the W pair) is right in 54.5% of half B's 25 173 R_AK8 events and in 53.8% of its
+  42 680 R events without the AK8 requirement (prediction 40–55%). The two b alone are right in 78.6% of R_AK8
+  (code review round 2, current code; prediction 50–65%): a surprise to be investigated in R proper (unskimmed NANO)
+  before it is used [I: the pilot's jet skim selects boosted, well-separated tops].
 - *Cost.* Local on the records, minutes; the generator-level comparison about 1 core-h.
 
 ## C. Backgrounds and control regions
@@ -472,7 +491,8 @@ selection version, code version). Nothing is run on condor before the design che
 ## Records
 - **Pilot records** (`analysis/studies/vpol/wp4Records.py`, thin; logic in `bvana/ttreco.py` and the existing
   `ttRecoRecords` row builders): every written event that passes `Selection_Wmunu` or `Selection_Wenu` (no AK8
-  requirement), one condor job per NANO file (207 files), coffea container, reading over xrootd. Per event: run, lumi,
+  requirement), one condor job per sample (`submit_ttreco.py --script wp4Records.py`; 207 NANO files in 25 samples),
+  coffea container, reading over xrootd. Per event: run, lumi,
   event; weights and their variations (pileup up/down, muon SF, `PSWeight`, `LHEScaleWeight`), lepton, `SelectionMET`,
   the ten leading AK4 jets (p4, UParT score, hadron flavour, ΔR to the four quarks of level ii), the two leading AK8 jets
   (p4, m_SD, τ's, taggers), the E1C estimators and three-subjet rows of the leading AK8 jet (as round 4), level-(ii)
@@ -480,11 +500,28 @@ selection version, code version). Nothing is run on condor before the design che
   any condor job: run locally on one TTtoLNu2Q file; with the round-4 definitions the rows reproduce `ttRecoRecords.py`
   on the same file column by column for the shared columns. Pilot job inspected (row count against the NANO's selected
   events, column ranges, CPU, size) before the rest.
+  Known answer (2026-12-17, TTtoLNu2Q `nano_0`, coffea container, `S/records_test/`): 24 337 rows = the events passing
+  `Selection_Wmunu` or `Selection_Wenu`; the 224 round-4 columns identical to `ttRecoRecords.py` on its 15 777 events;
+  the AK4 jets above 30 GeV and their UParT scores identical to round 4's; 12 s per file, 1.0 GB RSS, 1.47 kB per row
+  (36 MB per tt̄ file). The LHE pass of job 0 joins every one of the file's 44 272 events, its W bosons equal the
+  records' `LHEPart` to 1.2e-4 (NANO float precision), genWeight identical; a one-row offset gives residuals up to 9563.
+  Pilot job (TTtoLNu2Q, 24 files): 579 192 rows, its `nano_0` identical to the local run, 8.7 CPU-min, 955 MB. Outputs:
+  `S/records/20261202_vpolttsemi-pilot2/TTtoLNu2Q/`, the other samples in `S/records_rest/<tag>/<sample>.tar`
+  (W+jets 600 in `S/records_rest2/`, 200 and 400 in `S/records_rest3/`). The DY and W+jets files went over 2–8 GB when read whole; the reader now
+  processes 20 000 entries at a time (output identical on `nano_0`). All 20 samples, 207 files: 8 317 115 rows, every file's rows equal
+  its NANO's selected events, events unique (`S/tools/records_counts.py`).
 - **LHE pass** (the denominators): an FWLite script (`analysis/studies/vpol/wp4Lhe.py`, CMSSW_15_0_22 from cvmfs on the
   worker: FWLite and `LHEEventProduct` are in the release, no project code) reads only `LHEEventProduct` of every
-  event of the pilot's MiniAOD files of TTtoLNu2Q (216) and the m(tt̄) slice (19): run, lumi, event, the LHE weight,
-  the tops, both W, their decay products, the b quarks; it writes per event the level-(i) quantities of the cards
-  (bins, both W's angles in both frames, lepton flavour, τ flag) and the four-vectors in float32. Joined to the pilot
+  event of the pilot's MiniAOD files of TTtoLNu2Q (216) and the m(tt̄) slice (19): run, lumi, event, genWeight and
+  every outgoing and intermediate LHE particle (pdgId, status, mother, four-vector in float32), 166 B per event; the
+  level-(i) quantities of the cards (bins, both W's angles in both frames, lepton flavour, τ flag) are computed from
+  them when read (`lheTruth.fromLhePass`). Done 2026-12-17 (`/store/group/lpcpfnano/srothman/boostedV/20261217_wp4lhepass/`,
+  pilot job 0 inspected first: identical to a local run of its 9 files): TTtoLNu2Q 9 505 089 events in 24 jobs, the
+  m(tt̄) slice 497 114 in 19; every job's count equals the genEventCount of the matching pilot NANO file and the
+  (lumi, event) keys are unique per sample (`S/tools/lhe_counts.py`). `fromLhePass` checked against `nano_0`'s records
+  (code review 2026-12-17, `scratch_claude/wp4review/check_fromLhePass.py`): W and fermions equal `LHEPart` to 1.2e-4,
+  hadronic-W charge equals GenHadV's in every row, tops equal the first-copy GenPart tops to 7e-4. FWLite in CMSSW_15_0_22 segfaults when one
+  Events object or one Handle is reused across files; the reader opens one per file. Joined to the pilot
   records on (run, lumi, event); the joined fraction per sample must equal the NANO's written count exactly. Known
   answer before condor: on 5000 events of one file, the joined events' LHE quantities equal those from the NANO's
   `LHEPart` (W, decay products) to float precision; planted: a one-row offset in the join fails.
@@ -528,8 +565,8 @@ All local, on `/store/mc/RunIII2024Summer24MiniAODv6/TTtoLNu2Q_TuneCP5_13p6TeV_p
 ## Budget
 | Item | Batch | Storage |
 |---|---|---|
-| Pilot records (207 jobs) | 4–10 core-h [E: 1–3 min per file], measured on the pilot job | 3–8 GB [E] |
-| LHE pass over the pilot's 235 MiniAOD files | about 2 core-h (0.5 ms per event measured, plus start-up) | 0.4–1.5 GB |
+| Pilot records (25 jobs, 207 files) | about 1 core-h [measured: 12 s per file locally] | about 3–5 GB [36 MB per tt̄ file; backgrounds fewer rows] |
+| LHE pass over the pilot's 235 MiniAOD files | done 2026-12-17: 43 jobs, about 3 core-h (pilot job 5 min wall) | 1.66 GB, group area `20261217_wp4lhepass/` |
 | Truth-set extractions and precisions (A, B, C) | about 3 core-h | < 0.1 GB |
 | Generator-level model dependence (A, B) | about 3 core-h | < 0.1 GB |
 | Total analysis condor | ≤ 18 core-h of the 20 | — |

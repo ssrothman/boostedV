@@ -104,6 +104,54 @@ def read(files):
     return {k: np.array(v) for k, v in cols.items()}
 
 
+def fromLhePass(L):
+    """From a WP4 LHE-pass record (wp4Lhe.py: flat particle arrays, mother = index among the stored particles of the
+    event): the PARTS four-vectors '<P>_<c>' of read(), 'Wh_id', 'Wl_id', the fermion ids 'Wh_fid', 'Wl_fid', 'weight'
+    (genWeight), 'lheIndex' (the row in the record), run, lumi, event; events without exactly one hadronic and one
+    leptonic W (tau included) and two tops are dropped. No incoming partons, alphas or colour flow."""
+    n = L['n'].astype(np.int64)
+    off = np.concatenate([[0], np.cumsum(n)])
+    ev = np.repeat(np.arange(len(n)), n)
+    pid, mom = L['pdgId'].astype(np.int64), L['mother'].astype(np.int64)
+    gm = np.where(mom >= 0, off[ev] + mom, -1)                      # global index of the mother
+    P = np.stack([L[c].astype(np.float64) for c in ('E', 'px', 'py', 'pz')])
+    out, ok = {}, np.ones(len(n), bool)
+
+    def one(mask):
+        """Global index of the single particle per event satisfying mask (-1 and ok = False otherwise)."""
+        cnt = np.bincount(ev[mask], minlength=len(n))
+        idx = np.full(len(n), -1)
+        idx[ev[mask]] = np.flatnonzero(mask)
+        return idx, cnt == 1
+    momId = np.where(gm >= 0, pid[np.maximum(gm, 0)], 0)
+    for tag, quark in (('Wh', True), ('Wl', False)):
+        fMask = (pid > 0) & (np.abs(momId) == 24) & ((pid <= 5) == quark)
+        f, okf = one(fMask)
+        W = np.where(okf, gm[np.maximum(f, 0)], -1)
+        ok &= okf & (W >= 0)
+        out[tag], out[tag + '_f'] = W, f
+    top = {}
+    for sign in (1, -1):
+        top[sign], okt = one(pid == 6 * sign)
+        ok &= okt
+    sh = np.sign(pid[np.maximum(out['Wh'], 0)])
+    out['th'] = np.where(sh > 0, top[1], top[-1])
+    out['tl'] = np.where(sh > 0, top[-1], top[1])
+    keep = np.flatnonzero(ok)
+    d = {}
+    for name in PARTS:
+        g = out[name][keep]
+        for k, c in enumerate(('E', 'px', 'py', 'pz')):
+            d['%s_%s' % (name, c)] = P[k, g]
+    d['Wh_id'], d['Wl_id'] = pid[out['Wh'][keep]], pid[out['Wl'][keep]]
+    d['Wh_fid'], d['Wl_fid'] = pid[out['Wh_f'][keep]], pid[out['Wl_f'][keep]]
+    d['weight'] = L['genWeight'][keep].astype(np.float64)
+    d['lheIndex'] = keep
+    for k in ('run', 'lumi', 'event'):
+        d[k] = L[k][keep]
+    return d
+
+
 def p4(d, name):
     """(4, n) array (E, px, py, pz) of part `name`."""
     return np.stack([d['%s_%s' % (name, c)] for c in ('E', 'px', 'py', 'pz')])

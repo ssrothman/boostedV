@@ -172,11 +172,11 @@ NAK4 = 8
 TOP3_PT = 300.0
 
 
-def resolvedRows(ev, rows, a4, d1, d2, n):
-    """The leading NAK4 AK4 jets (selection a4, pT order; nan-padded) with their UParT b score and the Delta R to the two
+def resolvedRows(ev, rows, a4, d1, d2, n, nJets=NAK4):
+    """The leading nJets AK4 jets (selection a4, pT order; nan-padded) with their UParT b score and the Delta R to the two
     hadronic-W quarks and to the b quarks of the hadronic and leptonic tops (the resolved category)."""
     for k, b in (('pt', 'pt'), ('eta', 'eta'), ('phi', 'phi'), ('mass', 'mass'), ('b', 'btagUParTAK4B')):
-        rows['ak4_' + k] = ak.to_numpy(ak.fill_none(ak.pad_none(ev['AK4Jet_' + b][a4], NAK4, clip=True),
+        rows['ak4_' + k] = ak.to_numpy(ak.fill_none(ak.pad_none(ev['AK4Jet_' + b][a4], nJets, clip=True),
                                                     np.nan)).astype(np.float32)
     e, ph = rows['ak4_eta'], rows['ak4_phi']
     rows['ak4_dRq1'] = vpolio.deltaR(e, ph, d1[1][:, None], d1[2][:, None]).astype(np.float32)
