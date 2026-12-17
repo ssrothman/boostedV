@@ -832,6 +832,10 @@ def report(R):
     put('FrameHzeroKept', *fr['H0']['rows']['window, top angle kept']['lab'])
     put('FrameHzeroKeptShare', 100 * fr['H0']['keptTop'], d=1, signed=False)
     put('FrameHzeroKeptPart', fr['H0']['keptTop'] * fr['H0']['rows']['window, top angle kept']['lab'][0])
+    hzRest = fr['H0']['rows']['window, top angle changed']
+    put('FrameHzeroRestPart', hzRest['fraction'] * hzRest['lab'][0], hzRest['fraction'] * hzRest['lab'][1])
+    put('FrameHzeroWindowEvents', fr['H0']['window'], d=0, signed=False)
+    put('FrameHzeroLepLab', *fr['H0']['rows']['lep all']['lab'])
     put('FrameHoneLab', *fr['H1']['rows']['window all']['lab'])
     put('FrameHoneKeptShare', 100 * fr['H1']['keptLab'], d=1, signed=False)
     put('FrameHoneTop', *fr['H1']['rows']['window all']['top'])

@@ -235,7 +235,8 @@ Appendix~\ref{app:issues:powheg}).
 \paragraph{Herwig.} In Herwig~7 the top is decayed by the three-body matrix element and the decay system is showered.
 The angular-ordered shower assigns the recoil of an emission so that its component perpendicular to the $W$ direction
 in the top rest frame is taken by the $b$ quark and the component along the $W$ by the $W$, and it applies a hard and a
-soft matrix-element correction. The dipole shower keeps the top momentum, absorbs the recoil of a splitting by a Lorentz
+soft matrix-element correction. In the top decay the dipole shower keeps the top momentum (the production shower
+moves it before), absorbs the recoil of a splitting by a Lorentz
 transformation of all decay products other than the emitter, generates the first emission with a POWHEG-type
 correction by default, and afterwards boosts the decay products of the $W$ to conserve
 momentum~\cite{Cormier:2018tog}. % claim: herwig-top-decay-shower-recoil
@@ -270,18 +271,20 @@ fractions unchanged, and only hard emission, with the virtual corrections, moves
 NLO~\cite{Fischer:2000kx,Czarnecki:2010gb} (Section~\ref{app:lit:whel}). % claim: w-helicity-soft-gluon-born-factor
 After the shower, the top-frame $\rhoz$ of the leptonic $W$ in the dipole Herwig sample H1 differs from that of the hard
 process by $\srHelHone\pm\srHelHoneErr$ (Section~\ref{sec:obs:model}), as much as the NLO and NNLO corrections
-together. It is not that correction. The provisional read of Section~\ref{sec:obs:model} finds that each Herwig shower
-keeps the decay angles of the leptonic $W$ of the hard process exactly in one frame, the top frame for the
-angular-ordered and the laboratory helicity frame for the dipole shower. The change in the other frame is then fixed by the momenta of the top and the $W$ before and after the shower: it is
+together. It is not that correction. Section~\ref{sec:obs:model} finds that each Herwig shower keeps the polar decay angle of
+the leptonic $W$ of the hard process exactly in one frame, the top frame for the
+angular-ordered and the laboratory helicity frame for the dipole shower. The change in the other frame is then fixed by the momenta of the top and the $W$ before and after the shower and,
+for the dipole shower, by its rule for the decay azimuth (HW13): it is
 a change of frame induced by the recoil of the emissions, not a correlation of the emissions with the decay angles
-(Appendix~\ref{app:issues:herwig}, item HW13; why its size differs from the prediction of the earlier samples is open,
-item HW12). The
+(Appendix~\ref{app:issues:herwig}, item HW13). Its size differs from the prediction of the earlier samples; by an
+inference from reweightings, through a wider tilt of the top in the production shower (item HW12). The
 published recoil prescription of the angular-ordered shower agrees with the frame we find preserved: it changes the
 $W$ momentum only along the $W$ direction in the top rest frame, which leaves the top-frame angles unchanged; the
 dipole shower transforms the whole decay system and then boosts the decay products of the
 $W$~\cite{Cormier:2018tog}. % claim: herwig-top-decay-shower-recoil
-That the dipole shower keeps the laboratory-frame angles is a measurement of this note, not a statement of the
-reference. Pythia keeps neither frame exactly (Section~\ref{sec:obs:model}); its recoil options of the samples P0, P2
+That the dipole shower keeps the polar decay angle in the laboratory helicity frame is a measurement of this note, not a statement of the
+reference, which does not say which frame its transformations preserve; the map behind it, through the beam axis, is read
+from the source code (HW13). Pythia keeps neither frame exactly (Section~\ref{sec:obs:model}); its recoil options of the samples P0, P2
 and P3 are not described in the publications read here (Section~\ref{app:lit:gen}). ATLAS also finds that the
 four-momentum reshuffling of the shower changes the lepton decay angle, by a few per mille in its simulation, and
 removes the change by reweighting the generator truth~\cite{ATLAS:2022rms}. % claim: atlas-shower-reshuffling-distorts-cos-theta-star

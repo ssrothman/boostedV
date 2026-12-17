@@ -26,12 +26,11 @@ is meant to be read without them. Table~\ref{tab:issues:summary} lists all items
 independent sample. \emph{Explained}: the cause is known and nothing needs fixing (physics, a convention, or a defect
 that this study avoids by construction). \emph{Open}: the cause is not known, or the test that would settle it was
 not run; the item names the test. \emph{Accepted limitation}: known and not fixed; its effect on the results is
-bounded or avoided. \emph{Provisional} marks an item whose statement rests on the study of the Herwig showers that is
-still under review; it may change when that study closes.
+bounded or avoided. 
 
-\paragraph{Numbers.} Every number is generated, by the scripts of the main text and by two scripts of this
-appendix, \code{make\_artifactdiag.py} (the diagnostic samples of MG1 and MS1) and \code{make\_vgflow.py} (the colour
-flows of VG10, VG11 and VG17). Where the
+\paragraph{Numbers.} Every number is generated, by the scripts of the main text and by three scripts of this
+appendix, \code{make\_artifactdiag.py} (the diagnostic samples of MG1 and MS1), \code{make\_vgflow.py} (the colour
+flows of VG10, VG11 and VG17) and \code{make\_herwigdipole.py} (the recoil maps of HW12 and HW13). Where the
 outputs of an investigation are gone and no kept record regenerates the number, it is quoted from the journal or the
 report and marked with a double dagger, $x^\ddagger$; Table~\ref{tab:issues:provenance} lists all such numbers with
 their source. An item whose numbers all carry the dagger cannot be rechecked from the kept records; its identifier
@@ -96,12 +95,12 @@ HW4$^\ddagger$ & Herwig 7.2.x disables the hard MEC of two-body decays & accepte
 HW5 & crashes of other Herwig versions and options & accepted limitation & -- \\
 HW6$^\ddagger$ & Herwig discards events and shifts the index & closed & \ref{sec:samples:truth} \\
 HW7 & $K^0_S$ and $\Lambda$ decayed by Herwig & closed & -- \\
-HW8 & dipole shower asserts on the $b$ mass & closed (cause provisional) & \ref{sec:samples:showers} \\
+HW8 & dipole shower asserts on the $b$ mass & closed & \ref{sec:samples:showers} \\
 HW9 & hard MEC in $W\to q\bar q'$ makes soft-side outliers & explained & \ref{sec:samples:truth} \\
 HW10$^\ddagger$ & Herwig shower-scale weights unusable & accepted limitation & \ref{sec:samples:showers} \\
 HW11$^\ddagger$ & Herwig doubles the cross section of IDWTUP $=-4$ files & explained & -- \\
-HW12 & dipole recoil map: failed prediction & open (provisional) & \ref{sec:obs:model} \\
-HW13 & each Herwig shower keeps the decay angles in its own frame & open (provisional) & \ref{sec:obs:model} \\
+HW12 & H1 top-frame change differs from the round-four dipole sample & explained & \ref{sec:obs:model} \\
+HW13 & each Herwig shower keeps the polar decay angle in its own frame & explained & \ref{sec:obs:model} \\
 HW14 & passed-over events, aborts, empty truth & accepted limitation & \ref{sec:samples:showers} \\
 HW15 & round-four dipole chunk without events & accepted limitation & -- \\
 HW16$^\ddagger$ & Herwig memory requests & closed & -- \\
@@ -599,12 +598,15 @@ weight problem (its emission overshoots its bound); the dipole tune's $b$ mass r
 \Co fixed with the CMS setting \code{MaxLifeTime} $=10$~mm in every Herwig card.
 \Wh \code{herwig\_others.md}.
 
-\iss{HW8}{The dipole shower asserts on the $b$ mass.}{closed; cause provisional}
-\Sy H1 aborts in \code{DipoleEventRecord.cc}; an off-shell listing of the $b$ instead hadronised it at
-$\prvIssHwBMassOff$.
+\iss{HW8}{The dipole shower asserts on the $b$ mass.}{closed}
+\Sy H1 aborts in \code{DipoleEventRecord.cc} on every event whose $b$ is off the shower's nominal mass (the
+tune's $4.7$~GeV against the hard process's $\srBMassProd$~GeV). Listing the $b$ as allowed off shell
+(\code{OffShellInShower}, HW5) avoids the abort but sends the $b$ into hadronisation at $\prvIssHwBMassOff$ instead of
+the tune's constituent mass.
 \Ca the dipole shower handles on-shell coloured particles only~\cite{Cormier:2018tog}. % claim: herwig-dipole-on-shell-coloured-only
-\Co fixed with the $b$ on shell at the hard-process mass $\srBMassProd$~GeV.
-\Wh Section~\ref{sec:samples:showers}; J~12-12.
+\Co fixed with the $b$ on shell at the hard-process mass $\srBMassProd$~GeV; the $b$ then reaches hadronisation at
+the constituent mass, the fixed $b$-side mass of HW12.
+\Wh Section~\ref{sec:samples:showers}; J~12-12; \code{pilot\_shower.md}.
 
 \iss{HW9}{The hard MEC in $W\to q\bar q'$ makes soft-side outliers.}{explained}
 \Sy in H0, $\prodSoftHzero\%$ of the soft hadronic decay sides move by more than $10^{-4}$ in the decay angle between
@@ -627,39 +629,72 @@ emission of the $W$ decay.
 \Co Herwig samples are normalised to the LHE cross section; events and weights are unaffected.
 \Wh \code{answers\_hardprocess.md} \S4.
 
-\iss{HW12}{The dipole recoil map: a failed prediction.}{open; provisional}
+\iss{HW12}{The H1 top-frame change differs from the round-four dipole sample.}{explained}
 \Sy for H1, the change of $\rho_{00}$ of the leptonic $W$ between levels (i) and (ii) in the top frame was predicted
 from the round-four dipole samples as $\srTruthHonePred\pm\srTruthHonePredErr$ and measured as
 $\srHelHone\pm\srHelHoneErr$ ($\srHelHonePull\sigma$).
 \Ev the prediction was computed with the old join (OC1); the round-four dipole records read with the current reader
 give $\srHelTmpl\pm\srHelTmplErr$, the same value, and H1 differs from them by $\srHelHoneVsTmplPull\sigma$. The
 converter defect of HW2 does not affect these records: the dipole shower writes the moved decay products at the end
-vertex, and the old and the corrected converter give identical $W$ decay products on a test subset
+vertex, and the old and the corrected converter give identical $W$ decay products on a test subset of 200 events
 (\code{helicity\_after\_shower.md} \S5). So the records are read correctly and the two samples differ, not the reader.
-The two hard processes differ in the $b$ mass ($\srBMassTmpl$ and $\srBMassProd$~GeV); the smallest $b$-side mass after
-the shower is the tune's $4.085$~GeV in H1 but $\prvIssHwFloorTmpl$ in the round-four records, unexplained.
-\Ca not known; whether the $b$ mass or another setting of the two samples causes it is not tested. Each decay is carried
-by its own laboratory helicity map in the dipole shower (from the source).
+The change splits into a production part, the production shower's move of the top seen through the $W$'s laboratory
+map (HW13) as a tilt (the angle, in the $W$ rest frame, between the old top and the new top carried back by the $W$'s
+map), and a decay part, the top-decay shower's move of the $W$ and the reshuffle that puts the $b$ side on a fixed mass
+at the end of the shower. The two hard processes differ in the $b$ mass ($\srBMassTmpl$ and $\srBMassProd$~GeV), and
+the fixed $b$-side mass is $\hwdFloorHone$~GeV in H1 (the tune's constituent mass of the $b$, a parameter separate
+from its on-shell mass, HW8) and $\hwdFloorTmpl$~GeV in the round-four records (its source in the card not found).
+Neither acts through the decay: the decay parts are equal ($\hwdHoneDecay\pm\hwdHoneDecayErr$ and
+$\hwdTmplDecay\pm\hwdTmplDecayErr$), and on the events where the $b$ did not radiate the reshuffle alone changes the
+top-frame $\rho_{00}$ by less than $10^{-6}$ in H1 and by $\hwdReshuffleTmpl$ in the round-four records. The production
+parts differ ($\hwdProdHone\pm\hwdProdHoneErr$ and $\hwdProdTmpl\pm\hwdProdTmplErr$), and the tilt rms of H1 is
+$\hwdTiltWiderMinPct$--$\hwdTiltWiderMaxPct\%$ larger in every bin of $\pt(W_\ell)$.
+\Ca a wider tilt of the top in the production shower of H1, an inference from reweightings. H1 reweighted to the
+round-four distribution of $\pt(W_\ell)$, tilt and level-(i) angle gives $\hwdFold\pm\hwdFoldErr$ against
+$\srHelTmpl\pm\srHelTmplErr$, closing the gap of $\hwdGap\pm\hwdGapErr$ to $\hwdResid\pm\hwdResidErr$; the control
+without the tilt leaves $\hwdFoldPtCos\pm\hwdFoldPtCosErr$ ($\hwdControlPull\sigma$). Which of the production-shower
+settings that differ between the two cards (starting scale and phase-space restriction of the dipole handler,
+$\alpha_s$ and tune, four against five flavours) widens the tilt is not separated, nor is the LHE input (generator
+and scale choice), which also differs; separating the settings needs one generation per setting on the same LHE
+events, which leaves the LHE input as the remainder, about $\prvHwdLadderCpuH$ per setting on the full sample (Appendix~\ref{app:ideas}).
 \Co the estimator shifts against the hard-process $\rho$ are not affected; Herwig enters the systematics only through
-them. A dedicated study (\code{herwig\_dipole.md}) is in progress.
-\Wh Section~\ref{sec:obs:model}; J~12-16; \code{step1\_read.md}.
+them.
+\Wh Section~\ref{sec:obs:model}; J~12-16; \code{step1\_read.md}; \code{herwig\_dipole.md} \S2.2.
 
-\iss{HW13}{Each Herwig shower keeps the decay angles in its own frame.}{open; provisional}
-\Sy H0 keeps the hard-process $W$ decay angles exactly in the top rest frame, H1 in the laboratory helicity frame.
-\Ev the change between levels (i) and (ii) in the other frame: H1, top frame, $\srHelHone$; H0, laboratory frame,
-hadronic $W$ in the mass window, $\srTruthHzeroHadWindow\pm\srTruthHzeroHadWindowErr$, of which the
-$\srFrameHzeroKeptShare\%$ of $W$ whose top-frame decay angle H0 keeps change by $\srFrameHzeroKept\pm\srFrameHzeroKeptErr$,
-a contribution of $\srFrameHzeroKeptPart$; the few $W$ with radiation in the decay carry the rest (frame split of the
-step-1 review, a subsample).
+\iss{HW13}{Each Herwig shower keeps the polar decay angle in its own frame.}{explained}
+\Sy H0 keeps the hard-process polar decay angle of the $W$ exactly in the top rest frame, H1 in the laboratory
+helicity frame, where its decay azimuth turns by $-\Delta\phi_W$.
+\Ev H1, from its source code (\code{DipoleEventRecord.cc}, \code{updateDecayMom}): when a decayed particle is moved, its
+decay products are taken into the rest frame of the old parent with its direction rotated onto the beam axis, and out
+of it along the new direction (\code{transformToCMS}, \code{transformFromCMS}: each rotation the minimal one between the
+beam axis and that direction). This is one Lorentz transformation of the decay products and keeps their polar angle in the
+parent's laboratory helicity frame. It is applied level by level, to the top's decay products when the production
+shower moves the top and to the $W$'s when the top-decay shower moves the $W$; the two maps together are not one
+Lorentz transformation of the chain, so the top-frame angles are not kept. The leptonic decay follows this map in all of
+$\hwdHoneLepEventsM$M events (residual below $10^{-5}$), and its azimuth in our convention turns by $-\Delta\phi_W$
+(and by $\pi$ more when $p_z$ of the $W$ changes sign) in $\hwdHoneAzimuthPct\%$; the hadronic $W$'s end-vertex pair
+keeps the hard-process laboratory angle in $\prvHwdEndVertexPct$ of the $\hwdChunkEvents$ events of a regenerated
+chunk. Its top-frame change is the map applied to its own recoil: the same map on Pythia's and H0's kinematics gives
+$\hwdSwapPzeroPct$ and $\hwdSwapHzeroPct\%$ of its production part. H0 keeps the top-frame angle in
+$\hwdHzeroKeepLepPct\%$ (leptonic) and $\hwdHzeroKeepHadPct\%$ (hadronic, $200<\pt(W)<450\GeV$, $|\eta|<2.4$); in the
+laboratory frame its hadronic change in that window is $\srTruthHzeroHadWindow\pm\srTruthHzeroHadWindowErr$, most of it
+from the $W$ whose top-frame angle it keeps (frame split on a tenth of the events, Section~\ref{sec:obs:model}: $\srFrameHzeroKeptPart$).
+The level-(ii) truth of H1's hadronic $W$ is the pair after the first branching of its own shower, which turns it in
+$\hwdHoneHadTurnedPct\%$ of the decays. The estimator shift H1 $-$ P0 of $\rho_{00}$ splits as in
+Section~\ref{sec:obs:model} into selection $\hwdSel\pm\hwdSelErr$, decay angles $\hwdDecAng\pm\hwdDecAngErr$ and
+response $\hwdResp\pm\hwdRespErr$: H1's map adds nothing to it through the polar angle.
 \Ca the recoil maps of the two showers in the top decay. The angular-ordered shower gives the recoil perpendicular to
-the $W$ direction in the top rest frame to the $b$ and the parallel component to the $W$ (from which it follows that the
-$W$ direction there, and with it the top-frame decay angles, is kept: our inference); the dipole shower absorbs the recoil of a decay-dipole splitting by a
-Lorentz transformation of all decay products except the emitter~\cite{Cormier:2018tog}. % claim: herwig-top-decay-shower-recoil
-That this transformation keeps the laboratory helicity frame is our reading of the source code (HW12), not stated
-there.
-\Co a level-(ii) truth carries the generator's recoil map; H1 $-$ H0 $\approx0$ in the laboratory frame is a
-cancellation.
-\Wh Section~\ref{sec:obs:model}; J~12-16.
+the $W$ direction in the top rest frame to the $b$ and the parallel component to the $W$; the dipole shower absorbs the
+recoil of a decay-dipole splitting by a Lorentz transformation of all decay products except the
+emitter~\cite{Cormier:2018tog}, which keeps the polar decay angle in the laboratory helicity frame (shown per event
+here, and in the source code). % claim: herwig-top-decay-shower-recoil
+\Co a level-(ii) truth carries the generator's recoil map and its own definition; shifts are quoted against the hard
+process. The similar laboratory-frame changes of H1 and H0 come from different parts. Not tested: the effect of H1's
+azimuth turn on the azimuthal parameters ($\mathrm{Re}$ and $\mathrm{Im}$ of $\rho_{+-}$ and $D$), and the inference that
+it could also reach the fitted $\rho_{00}$ through the correlations of the five-parameter fit. The test undoes the
+turn per event, rotating H1's decay products about the $W$ direction by $+\Delta\phi_W$, and by $\pi$ more where $p_z$
+of the $W$ changed sign, and repeats the five-parameter fit (Section~\ref{sec:conclusions}, \emph{Open}).
+\Wh Section~\ref{sec:obs:model}; J~12-16; \code{herwig\_dipole.md} \S0, \S2.1, \S2.3.
 
 \iss{HW14}{Passed-over events, aborts and empty truth.}{accepted limitation}
 \Sy Herwig passes over LHE events in every sample, a few jobs abort, and H1 writes events without a $t\bar t$ record

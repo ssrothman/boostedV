@@ -283,11 +283,6 @@
   what: 'cross section quoted by Herwig for a vibegraph file of 187.6 pb (IDWTUP = -4, two processes)'
   source: 'answers_hardprocess.md:233-234, 2026-12-11'
   why: 'scratch answers_hard/'
-- name: IssHwFloorTmpl
-  value: '6.856~\mathrm{GeV}'
-  what: 'minimum b-side mass $m(t-W)$ after the shower in the round-four dipole template records (H1: 4.085 GeV, the tune constituent mass)'
-  source: 'herwig_dipole.md:71, 2026-12-16'
-  why: 'study in progress'
 - name: IssHwSumW
   value: '2\times10^{-5}'
   what: 'relative shortfall of the sum of weights of H1 from the empty-truth events'
@@ -391,3 +386,13 @@
   what: 'significance (in $\sigma$) of the soft-side counts of the P5 and P6 resolved chunk-0 pilots, in opposite directions'
   source: 'pilot_shower.md:1657, 2026-12-16'
   why: 'pilot, no result file'
+- name: HwdEndVertexPct
+  value: '100\%'
+  what: 'share of the hadronic $W$ of H1 whose end-vertex quark pair has the LHE laboratory polar angle, regenerated chunk 6 (4003 events)'
+  source: 'herwig_dipole.md:425, 2026-12-16'
+  why: 'check on a regenerated HepMC chunk, not in the result file'
+- name: HwdLadderCpuH
+  value: '1030~\mathrm{CPU\,h}'
+  what: 'cost of one H1 generation on the 4M LHE events, at the measured 0.93 s per event'
+  source: 'herwig_dipole.md:241, 2026-12-16'
+  why: 'a cost estimate of the study, not in the result file'

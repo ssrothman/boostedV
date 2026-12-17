@@ -38,11 +38,14 @@ $\srPoneReDPull\sigma$ (Section~\ref{sec:obs:model}). A replication would also t
 shower weights in P0 alone causes it, and would settle on one configuration for the nominal sample and its
 variations. Its cost was estimated at $\srMdCostDtwo$ CPU-hours and $\srMdEosDtwo$~GB at full size, about
 $\srMdCostDtwoHalf$ CPU-hours at half size.
-\item \emph{The Herwig dipole shower in the systematic uncertainties}, once the dedicated study of its recoil maps
-(Appendix~\ref{app:issues}) has established the mechanism. If the frame-dependent recoil is confirmed on events, a
-note to the Herwig authors would follow.
-\item \emph{A generation test of the difference between the round-four and the tier-1 dipole samples}, if the dipole
-study does not settle it.
+\item \emph{The Herwig dipole shower in the systematic uncertainties.} Its map of the decay products is known from the
+source code and holds per event (HW13), and the difference from the round-four dipole sample is located, by an
+inference from reweightings, in the tilt of the top in the production shower (HW12). Two tests remain before H1 enters as a two-point variation of the shower:
+undo its turn of the decay azimuth per event on the existing records and repeat the five-parameter fits of every
+estimator set (a reader job, of the order of the step-1 read), and separate the production-shower settings that differ
+between the round-four and the tier-1 cards by one generation per setting on the same LHE events (about
+$\prvHwdLadderCpuH$ each on the full sample, less on a subsample); the LHE input, which also differs, remains as the
+remainder.
 \item \emph{The dependence on final-state radiation without the soft-drop mass window.} The showered radiation
 variations of tier~1 may answer it without a new production (inference).
 \item \emph{Tier-2 samples} with NLO production matched to the shower.

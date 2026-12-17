@@ -266,32 +266,88 @@ hadronic $W$ stays within $\srTruthPythiaBound$ of P0's
 laboratory frame, all events, by $\srTruthPtwoHadLab\pm\srTruthPtwoHadLabErr$ ($\srTruthPtwoHadLabPull\sigma$). It is
 not understood.
 
-\paragraph{The recoil maps of Herwig (provisional).} The following is the result of the step-1 read; a dedicated study
-of the Herwig showers is in progress. Each Herwig shower keeps the $W$ decay angles of the hard process exactly in one
-frame, and the frame differs:
+\paragraph{The recoil maps of Herwig.} When a shower moves a decayed particle, it must move the decay products with
+it. Each Herwig shower does this with a map that keeps the hard-process polar decay angle of the $W$ exactly (to
+$10^{-5}$ in $\cos\theta$) in one frame, and the frame differs between the two showers:
 \begin{itemize}
-\item the angular-ordered shower (H0) keeps them in the top rest frame, except where it radiates in the $W$ decay;
-\item the dipole shower (H1) keeps them in the laboratory helicity frame: the leptonic $W$ in every event, the hadronic
-$W$ except where it radiates in its decay.
+\item the angular-ordered shower (H0) keeps it in the top rest frame, for $\hwdHzeroKeepLepPct\%$ of the leptonic $W$
+and $\hwdHzeroKeepHadPct\%$ of the hadronic $W$ with $200<\pt<450\GeV$ and $|\eta|<2.4$; that the others are the $W$
+that radiate in their decay is an inference;
+\item the dipole shower (H1) keeps it in the laboratory helicity frame. Its map, from the source code
+(Appendix~\ref{app:issues}, HW13), takes the decay products into the rest frame of the old parent, with the old
+direction rotated onto the beam axis, and out of it along the new direction, each rotation the minimal one between the
+beam axis and that direction; it is applied level by level, to the top's decay products when the production shower
+moves the top, and to the $W$'s when the top-decay shower moves the $W$. The leptonic $W$ follows it in all of
+$\hwdHoneLepEventsM$M events (residual below $10^{-5}$); the hadronic $W$'s pair at its decay vertex keeps the
+laboratory polar angle in $\prvHwdEndVertexPct$ of the $\hwdChunkEvents$ events of a regenerated chunk (‡: quoted from
+the study's records, Table~\ref{tab:issues:provenance}). Because it passes through the beam axis, the map turns the decay
+azimuth of our convention (Section~\ref{sec:formalism:frame}) by the full $-\Delta\phi_W$, where $\Delta\phi_W$ is the change of
+the $W$'s laboratory azimuth between levels (i) and (ii), and by $\pi$ more when $p_z$ of the $W$ changes sign, since
+our $x$ axis points to the beam on the $W$'s side; a single rotation from the old to the new direction would turn it
+by less. This relation holds in $\hwdHoneAzimuthPct\%$ of the leptonic decays.
 \end{itemize}
 Pythia keeps neither exactly. The change between levels (i) and (ii) therefore contains each generator's recoil map in
-the other frame. For H1 in the top frame it is $\srHelHone\pm\srHelHoneErr$ for the leptonic $W$, all events; for H0 in
-the laboratory frame it is $\srTruthHzeroHadWindow\pm\srTruthHzeroHadWindowErr$ for the hadronic $W$ in the mass window
-(Table~\ref{tab:model:truth}). In the frame split of the step-1 review (a subsample, change
-$\srFrameHzeroLab\pm\srFrameHzeroLabErr$), the $\srFrameHzeroKeptShare\%$ of these $W$ in which H0 keeps the top-frame
-decay angle change by $\srFrameHzeroKept\pm\srFrameHzeroKeptErr$ and so contribute $\srFrameHzeroKeptPart$, most of
-it: the recoil map of H0 carries the larger part, and the few $W$ in which H0 radiates in the decay carry the rest (Appendix~\ref{app:issues}, HW12 and HW13). An after-shower truth is
-therefore not a generator-independent reference in any frame, and the near-zero difference between H1 and H0 in the
-laboratory frame is a cancellation of different parts, not evidence that each part is zero. No mechanism is claimed here.
-The estimator shifts above are referred to the hard-process $\rho$ and are not affected by this.
+the frame it does not keep. For H1 in the top frame it is $\srTruthHoneLepTop\pm\srTruthHoneLepTopErr$ for the leptonic $W$, all
+events; for H0 in the laboratory frame it is $\srTruthHzeroHadWindow\pm\srTruthHzeroHadWindowErr$ for the hadronic
+$W$ in the $\pt$ window (Table~\ref{tab:model:truth}). A split of these $W$ on a tenth of the events
+($\srFrameHzeroWindowEvents$ hadronic $W$ in the window, change $\srFrameHzeroLab\pm\srFrameHzeroLabErr$), with the
+tighter criterion $|\Delta\theta|<10^{-6}$ (criterion and sample differ from the $\hwdHzeroKeepHadPct\%$ above),
+locates the change: the $\srFrameHzeroKeptShare\%$ of these $W$ in which H0 keeps the top-frame angle change by
+$\srFrameHzeroKept\pm\srFrameHzeroKeptErr$ and contribute $\srFrameHzeroKeptPart$, the recoil map of H0; the others
+contribute $\srFrameHzeroRestPart\pm\srFrameHzeroRestPartErr$ (Appendix~\ref{app:issues}, HW13). For the leptonic $W$,
+which has no QCD radiation in its decay, the same tenth gives a laboratory-frame change of
+$\srFrameHzeroLepLab\pm\srFrameHzeroLepLabErr$ for H0 over all $\pt$, growing to
+$\srFrameHzeroLepHighLab\pm\srFrameHzeroLepHighLabErr$ above 180\GeV, and zero for H1 by its map. Besides the frame, the level-(ii) truth of the hadronic $W$ differs by definition.
+For H1 it is the quark pair after the first branching of the $W$ decay's own shower, which turns the pair in the $W$
+rest frame in $\hwdHoneHadTurnedPct\%$ of the decays; H1's hadronic change in the laboratory frame is therefore its
+first $W$-decay emission as seen by the truth definition, not its recoil map. For H0 the pair includes the hard emission
+of its matrix-element correction in $W\to q\bar q'$ (HW9). For Pythia it is the pair before its $W$-decay shower. An
+after-shower truth is therefore not a generator-independent reference in any frame, and the similar changes of H1 and
+H0 of the hadronic $W$ in the laboratory frame ($\srTruthHoneHadLab\pm\srTruthHoneHadLabErr$ and
+$\srTruthHzeroHadLab\pm\srTruthHzeroHadLabErr$ for all events, $\srTruthHoneHadWindow\pm\srTruthHoneHadWindowErr$ and
+$\srTruthHzeroHadWindow\pm\srTruthHzeroHadWindowErr$ in the window) come from different parts, not from parts that
+are each small.
+The estimator shifts above are referred to the hard-process $\rho$ and are not affected by this. In the H1 $-$ P0
+shift of $\rhoz$ of the nominal set, the selection term (the change of the hard-process truth set of the selected
+candidates) is $\hwdSel\pm\hwdSelErr$, the decay-angle term (the shower truth set minus the hard-process truth set on
+the same candidates) $\hwdDecAng\pm\hwdDecAngErr$, and the response term (the estimator minus the shower truth set)
+$\hwdResp\pm\hwdRespErr$, together the $\hwdTot\pm\hwdTotErr$ of Table~\ref{tab:model:rho}. H1's map adds nothing
+through the polar angle. The effect of its azimuth turn on the azimuthal parameters is not tested, nor is the
+inference that the turn could also reach the fitted $\rhoz$ through the correlations of the five-parameter fit.
 
 One prediction failed. The H1 change in the top frame for the leptonic $W$ was predicted from the round-four dipole
 samples as $\srTruthHonePred\pm\srTruthHonePredErr$, from unweighted events. The measurement in the same
-convention is $\srHelHone\pm\srHelHoneErr$ ($\srHelHonePull\sigma$); with the event weights, as in
-Table~\ref{tab:model:truth}, it is $\srTruthHoneLepTop\pm\srTruthHoneLepTopErr$ ($\srTruthHoneLepTopPull\sigma$). The round-four dipole records read with the current code give $\srHelTmpl\pm\srHelTmplErr$, the
-predicted value. The converter defect of Appendix~\ref{app:issues} (item HW2) does not affect them: the old and the
-corrected converter read their $W$ decay products identically. So the samples differ, not the reader. The two hard
-processes use different $b$ masses ($\srBMassTmpl$ and $\srBMassProd$~GeV); whether this is the cause is not tested.
+convention is $\srHelHone\pm\srHelHoneErr$ ($\srHelHonePull\sigma$); with the hard-process event weights of the sample
+(Section~\ref{sec:samples:hp}), as in Table~\ref{tab:model:truth}, it is $\srTruthHoneLepTop\pm\srTruthHoneLepTopErr$ ($\srTruthHoneLepTopPull\sigma$); on the same events the two conventions differ by about one statistical
+error. The round-four dipole records are compared unweighted, and so are the values below. The
+round-four dipole records read with the current code give $\srHelTmpl\pm\srHelTmplErr$, the predicted value. The
+converter defect of Appendix~\ref{app:issues} (item HW2) does not affect them: on a test subset the old and the
+corrected converter read their $W$ decay products identically (HW12). So the samples differ, not the reader.
+
+In H1 the top-frame change of the leptonic $W$ is the move of the top seen through the $W$'s laboratory map: the map
+carries the $W$'s decay with the $W$, not with the top, so the axis of the top-frame angle, the top direction in the
+$W$ rest frame, turns by the angle between the old top direction and the new one carried back by the $W$'s map (the
+tilt). Each decay angle then changes by between zero and the tilt, depending on its azimuth about the turn, and
+$\rhoz$ changes at second order in the tilt. H0 keeps the top-frame angle
+by construction and has no such change. The change splits into a production part (the production shower's move of
+the top) and a decay part (the top-decay shower's move of the $W$, and the reshuffle that puts the $b$ side on a fixed
+mass at the end of the shower). The decay parts of the two samples are equal ($\hwdHoneDecay\pm\hwdHoneDecayErr$ and
+$\hwdTmplDecay\pm\hwdTmplDecayErr$). On the events where the $b$ did not radiate, the reshuffle alone changes the
+top-frame $\rhoz$ by $\hwdReshuffleTmpl$ in the round-four sample and by less than $10^{-6}$ in H1. The hard-process
+$b$ masses of the two samples ($\srBMassTmpl$ and $\srBMassProd$~GeV) and the fixed $b$-side masses of the two showers
+($\hwdFloorTmpl$ and $\hwdFloorHone$~GeV, HW12) therefore do not cause the difference through the decay. The production parts differ ($\hwdProdHone\pm\hwdProdHoneErr$ and
+$\hwdProdTmpl\pm\hwdProdTmplErr$), and the H1 change falls with $\pt(W_\ell)$ as the tilt narrows ($\hwdBinLowHone$ at
+0--50\GeV{} with a tilt rms of $\hwdTiltLowHone$, $\hwdBinHighHone$ at 180--300\GeV{} with $\hwdTiltHighHone$). The tilt
+rms is $\hwdTiltRmsHone$ in H1 and $\hwdTiltRmsTmpl$ in the round-four sample. That the gap of $\hwdGap\pm\hwdGapErr$
+($\hwdGapPull\sigma$) is this wider tilt is an inference from reweightings: H1 reweighted to the round-four sample's
+distribution of $\pt(W_\ell)$, tilt and level-(i) angle gives $\hwdFold\pm\hwdFoldErr$ against
+$\srHelTmpl\pm\srHelTmplErr$ (remaining gap $\hwdResid\pm\hwdResidErr$, $\hwdResidPull\sigma$), and to $\pt(W_\ell)$
+and the tilt alone $\hwdFoldPtTilt\pm\hwdFoldPtTiltErr$, while the control without the tilt, $\pt(W_\ell)$ and the
+level-(i) angle, leaves $\hwdFoldPtCos\pm\hwdFoldPtCosErr$ ($\hwdControlPull\sigma$ from the round-four value). The
+production-shower settings that differ between the round-four and the tier-1 dipole cards (the starting scale and the
+phase-space restriction of the dipole handler, $\alpha_s$ and the tune, four against five flavours) are not separated, so
+which of them widens the tilt is not known; nor is the LHE input (generator and scale choice), which differs too and
+which a series of generations on the same LHE events would leave as the remainder.
 
 \paragraph{Open.} Two further deviations of the reseed null are not understood.
 \begin{itemize}
@@ -341,7 +397,8 @@ predictions written before the read. Generated by \texttt{make\_showerread.py}.}
 \centering
 \caption{Change of $\rho_{00}$ between the hard-process truth (i) and the truth after the shower (ii): P0, and the
 differences of each variation from P0; for Herwig, (ii) $-$ (i) of the sample itself. Hadronic $W$ in the laboratory
-frame (all events and in the mass window) and in the top frame; leptonic $W$ in the top frame. Generated by
+frame (all events, and in the window $200<\pt(W)<450\GeV$, $|\eta|<2.4$ of the hard process) and in the top frame;
+leptonic $W$ in the top frame. Generated by
 \texttt{make\_showerread.py}.}
 \label{tab:model:truth}
 \input{sr_table_truth.tex}
@@ -938,8 +995,9 @@ median of the same maximum for noise only. Generated by \texttt{make\_wp3.py}.}
 but not to better than a floor set by two effects that no simulation removes: the higher-order shift of $F_0$, about
 $-\wptPredHigherOrder$ ($F_0=0.687$ with the higher orders and the $b$ mass~\cite{Czarnecki:2010gb}, against $\stFzeroMassless$ at LO;
 Appendix~\ref{app:lit:whel}; the value written before the run, $-\wptPredHigherOrderCard$, used the LO at the top mass
-of that reference), which no shower supplies, and the spread of the showers' recoil
-maps in the top frame, up to $\wptPredRecoilTop$ for H1 (Section~\ref{sec:obs:model}). In quadrature the floor is
+of that reference), which no shower supplies, and the spread of the showers'
+after-shower truth in the top frame, up to $\wptPredRecoilTop$ for H1 (Section~\ref{sec:obs:model}; for the hadronic
+$W$ of H1 it includes the first emission of the $W$ decay). In quadrature the floor is
 $\wptTopFloor$. The test uses the resolved candidates of Section~\ref{sec:obs:resolved}: the top is the pair plus the
 $b$-tagged jet that gives the three-jet mass closest to $172.5\GeV$, and the estimators (T2) are the dijet decay angles of
 R2 in the top-frame helicity frame of that top. Only $\rhoz$ is fitted, the rest fixed at the generated state, with the
