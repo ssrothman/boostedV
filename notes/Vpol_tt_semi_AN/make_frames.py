@@ -1,5 +1,5 @@
-"""Reference frame of the azimuth of the hadronic W in tt l+jets and its consequences: (1) truth density matrix
-against |eta_W| per W charge (the x axis flips between eta_W > 0 and < 0); (2) fraction of W jets whose eta has the
+"""Reference frame of the azimuth of the hadronic W in tt l+jets and its consequences: (1) Re D of the truth at
+|eta_W| < 0.3 (the x axis flips between eta_W > 0 and < 0); (2) fraction of W jets whose eta has the
 opposite sign to the W's; (3) alternative references for the azimuth (beam: nominal; the leptonic W; a random one as
 control): the shifts of Re rho_+- under the colour-reconnection and hadronisation variations of TTsemi; (4) the
 azimuthal energy flow of the jet periphery (theta > 2 sqrt(M2)) as an in-situ control of those shifts.
@@ -12,25 +12,19 @@ _variants.npz (analysis/studies/vpol/make_variants.py).
 Rotation: an azimuth reference at azimuth alpha about the axis (beam frame) gives phi' = phi - alpha, so the complex
 estimators rotate exactly: Q2 -> Q2 e^{-2i alpha}, D -> D e^{-i alpha} (alpha about the jet axis for the estimators,
 about the true V for the truth angles).
-Outputs: numbers_frames.tex, <figures>/frames_eta.pdf/png (error bars:
-statistical, from the sample size).
+Outputs: numbers_frames.tex.
 """
 import os
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 import anNumbers
-import anPaths
-import cmsplot
 import records as rec
 import vpolcommon as vc
 from bvana import polar, spin
 
 PT = rec.PT_RANGE
 EST = rec.EVEN_EST
-TEX = {'rho_00': r'$\rhoz$', 'Re_rho_pm': r'$\Re\rho_{+-}$', 'Im_rho_pm': r'$\Im\rho_{+-}$', 'Re_D': r'$\Re D$',
-       'Im_D': r'$\Im D$', 'Delta': r'$\Delta$', 'Re_S': r'$\Re S$', 'Im_S': r'$\Im S$'}
 J9 = np.stack([polar.paramsToTheta(np.eye(9)[a]) for a in range(9)], axis=1)
 
 
@@ -76,38 +70,17 @@ def frameAngles(d, k, ref, rng):
 
 
 def main():
-    cmsplot.style()
     numbers = {}
     rng = np.random.default_rng(5)
 
-    # (1) truth against |eta_W|, per W charge
-    fig, axs = plt.subplots(1, 2, figsize=(16, 7))
-    fig.subplots_adjust(wspace=0.3)
+    # (1) truth at small |eta_W|
     etaEdges = np.linspace(0, 2.4, 9)
     tr = vc.load(CH, 'truth')
     base = vc.tagSelection(CH, tr) & (tr['V_pt'] >= PT[0]) & (tr['V_pt'] < PT[1])
-    x = 0.5 * (etaEdges[1:] + etaEdges[:-1])
-    for c, lab, _, color in vc.CHARGES:
-        vals = []
-        for lo, hi in zip(etaEdges[:-1], etaEdges[1:]):
-            k = base & vc.chargeMask(tr, c) & (np.abs(tr['V_eta']) >= lo) & (np.abs(tr['V_eta']) < hi)
-            vals.append(theta(tr['thetaStar'][k], tr['phiStar'][k], tr['pMinus'][k], tr['w'][k]))
-        for ax, p in zip(axs, ('Re_D', 'Re_rho_pm')):
-            i = polar.THETA.index(p)
-            ax.errorbar(x, [v[0][i] for v in vals], yerr=[v[1][i] for v in vals], xerr=0.15, fmt='o', color=color,
-                        label=lab)
     k = base & (np.abs(tr['V_eta']) < etaEdges[1])
     v0 = theta(tr['thetaStar'][k], tr['phiStar'][k], tr['pMinus'][k], tr['w'][k])
     numbers['frameReDEtaZeroTTsemi'] = '%.3f' % v0[0][polar.THETA.index('Re_D')]
     numbers['frameReDEtaZeroErrTTsemi'] = '%.3f' % v0[1][polar.THETA.index('Re_D')]
-    for ax, p in zip(axs, ('Re_D', 'Re_rho_pm')):
-        ax.axhline(0, color='gray', lw=0.8)
-        ax.set_xlabel(r'$|\eta_W|$')
-        ax.set_ylabel(TEX[p] + ' (helicity frame, truth)')
-        ax.text(0.04, 0.05, r'$%d<p_{T}^{W}<%d$ GeV' % PT, transform=ax.transAxes, fontsize=16)
-        cmsplot.label(ax)
-        cmsplot.legend(ax)
-    cmsplot.save(fig, anPaths.figure('frames_eta'))
 
     # (2) eta-sign flips of the frame for W jets
     nom = vc.load(CH, 'jets')

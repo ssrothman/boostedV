@@ -1,6 +1,6 @@
-"""Mass sidebands for the background estimator means in tt l+jets, at generator level: mean E1C estimators of
-background jets against the soft-drop mass, and the bias of a linear interpolation from the sidebands into the signal
-window, propagated to rho_00 (an even parameter: both W charges pooled).
+"""Mass sidebands for the background estimator means in tt l+jets, at generator level: the bias of a linear
+interpolation from the sidebands into the signal window, propagated to rho_00 (an even parameter: both W charges
+pooled).
 
 Environment: mambaforge dev (PYTHONPATH=<repo>/analysis). Inputs: vpolcommon.RECORDS/TTsemi_jets.npz, _truth.npz,
 Wj_jets.npz. Leading jets in the channel selection (vpolcommon.channelSelection), 200 < pT < 450 GeV: hadronic-W jets
@@ -9,23 +9,17 @@ jets (backgrounds, jet pT). Window 65-105 GeV, sidebands 40-65 and 105-140 GeV; 
 straight-line fit of the per-bin means in the sidebands, evaluated as the mean over the window jets' masses. The rho_00
 shift of a background b is (B_b/S) times its bias divided by the signal response dP2/drho_00, with the yields of the
 window selection.
-Outputs: numbers_sideband.tex, <figures>/sideband_means.pdf/png (error bars: standard error of
-the weighted mean per bin).
+Outputs: numbers_sideband.tex.
 """
 import os
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 import anNumbers
-import anPaths
-import cmsplot
 import records as rec
 import vpolcommon as vc
 from bvana import polar
 
-EST = (('P2', r'$\langle\hat P_2\rangle$'), ('cos2phi', r'$\langle\cos2\phi\rangle$ estimator'),
-       ('D_cos', r'$\langle\mathcal{D}\cos\rangle$'))
 EDGES = np.arange(30, 185, 10.0)
 PT = rec.PT_RANGE
 CH = 'TTsemi'
@@ -66,7 +60,6 @@ def leading(d, ptKey):
 
 
 def main():
-    cmsplot.style()
     numbers = {}
     tt = vc.load(CH, 'jets')
     wj = vc.load('Wj', 'jets')
@@ -83,32 +76,17 @@ def main():
     J = resp.jacobian(polar.paramsToTheta(rGen))
     S = tt['w'][ks].sum()
     numbers['sbBoverS'] = '%.2f' % sum(d['w'][k & MSD(d)].sum() / S for _, key, d, k in sets if key != 'Sig')
-    fig, axs = plt.subplots(1, 3, figsize=(24, 8))
-    fig.subplots_adjust(wspace=0.3)
-    for lab, key, d, k in sets:
+    for _, key, d, k in sets:
+        if key == 'Sig':
+            continue
         m = d['jet_sdMass'][k]
         BoverS = d['w'][k & MSD(d)].sum() / S
-        for i, (e, ylab) in enumerate(EST):
-            x = d['jet_all_' + e][k]
-            mu, err = means(x, m, d['w'][k])
-            axs[i].errorbar(0.5 * (EDGES[1:] + EDGES[:-1]), mu, yerr=err, xerr=5, fmt='o', label=lab)
-            if key != 'Sig' and e == 'P2':
-                b, eb = interpolationBias(x, m, d['w'][k])
-                j = GEST.index(e)
-                shift = BoverS * b / J[j, 0]
-                numbers['sbBiasPTwo' + key] = '%.4f' % abs(b)
-                numbers['sbRhoShift' + key] = '%.3f' % abs(shift)
-                numbers['sbRhoShiftErr' + key] = '%.3f' % abs(BoverS * eb / J[j, 0])
-    for i, (e, ylab) in enumerate(EST):
-        for lo, hi in SB:
-            axs[i].axvspan(lo, hi, color='gray', alpha=0.15)
-        axs[i].axvspan(*WIN, color='orange', alpha=0.1)
-        axs[i].set_xlabel(r'$m_{\mathrm{SD}}$ [GeV]')
-        axs[i].set_ylabel(ylab)
-    axs[0].text(0.03, 0.03, r'leading jet, $%d<p_{T}<%d$ GeV' % PT, transform=axs[0].transAxes, fontsize=16)
-    cmsplot.figureLabel(fig, list(axs))
-    cmsplot.legend(axs[0])
-    cmsplot.save(fig, anPaths.figure('sideband_means'))
+        b, eb = interpolationBias(d['jet_all_P2'][k], m, d['w'][k])
+        j = GEST.index('P2')
+        shift = BoverS * b / J[j, 0]
+        numbers['sbBiasPTwo' + key] = '%.4f' % abs(b)
+        numbers['sbRhoShift' + key] = '%.3f' % abs(shift)
+        numbers['sbRhoShiftErr' + key] = '%.3f' % abs(BoverS * eb / J[j, 0])
     anNumbers.writeNumbers('numbers_sideband.tex', numbers, __file__)
 
 

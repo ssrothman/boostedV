@@ -5,17 +5,13 @@ _tt.npz (ttcommon.loadJets: hadronic-W jets, true W pT 200-450 GeV, |eta| < 2.4)
 Per estimator g and its leading-order target harmonic h: correlation r, correlation ratio eta (eta^2 = Var(E[g|h]) /
 Var(g), from 40 quantile bins of h, corrected for the bin-mean noise), linearity r^2/eta^2 (1 when E[g|h] is a line),
 least-squares slope and intercept of g on h, and the slope expected at leading order (1).
-Outputs: linearity_table.tex, numbers_linearity.tex, <figures>/linearity_profiles.pdf/png (profiles E[g|h] with
-their fitted line, error bars: standard error of the bin mean).
+Outputs: linearity_table.tex, numbers_linearity.tex.
 """
 import os
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 import anNumbers
-import anPaths
-import cmsplot
 import ttcommon as tc
 
 NBINS = 40
@@ -32,11 +28,6 @@ EST = [
     (r'$g_{c\sin\phi}$', 'jet_all_D_sin', 'cs'),
     (r'$g_{c\cos\phi}$ (finite boost)', 'E3d__Dx_cos', 'cc'),
 ]
-SHORT = {'jet_all_P2': r'$\hat P_2$', 'E3d__P2x': r'$\hat P_2^{x}$', 'jet_all_cos2phi': r'$g_{\cos2\phi}$',
-         'jet_all_sin2phi': r'$g_{\sin2\phi}$', 'jet_all_sDcos': r'$g_{sc\cos\phi}$',
-         'jet_all_sDsin': r'$g_{sc\sin\phi}$', 'E3d__sDx_cos': r'$g_{sc\cos\phi}^{x}$',
-         'jet_all_D_cos': r'$g_{c\cos\phi}$', 'jet_all_D_sin': r'$g_{c\sin\phi}$',
-         'E3d__Dx_cos': r'$g_{c\cos\phi}^{x}$'}
 TARGET = {'P2': r'$P_2(\cos\theta)$', 'cos2': r'$\cos2\phi$', 'sin2': r'$\sin2\phi$',
           'scc': r'$\sin\theta\cos\theta\cos\phi$', 'scs': r'$\sin\theta\cos\theta\sin\phi$',
           'cc': r'$\cos\theta\cos\phi$', 'cs': r'$\cos\theta\sin\phi$'}
@@ -79,7 +70,6 @@ def measures(h, g):
 
 
 def main():
-    cmsplot.style()
     d = tc.loadJets('TTsemi')
     tgt = targets(d)
     rows, res = [], {}
@@ -91,22 +81,6 @@ def main():
     anNumbers.writeTable('linearity_table.tex', 'llcccccc',
                          'Estimator $g$ & Target $h$ & $r$ & $\\eta$ & $r^2/\\eta^2$ & slope & intercept & '
                          '$\\chi^2/\\mathrm{ndf}$ (line) \\\\', rows, __file__)
-
-    fig, axs = plt.subplots(2, 5, figsize=(26, 10))
-    for ax, (lab, col, t) in zip(axs.ravel(), EST):
-        m = res[col]
-        hm, gm, ge = m['prof']
-        ax.errorbar(hm, gm, ge, fmt='o', ms=3, color='k', label='profile')
-        x = np.linspace(hm.min(), hm.max(), 2)
-        ax.plot(x, m['icpt'] + m['slope'] * x, color='#3f90da', label='least-squares line')
-        ax.plot(x, x, color='#94a4a2', ls='--', label='slope 1')
-        ax.set_xlabel(TARGET[t])
-        ax.set_ylabel(r'$\langle g \mid h\rangle$')
-        cmsplot.legend(ax, handles=[], title=SHORT[col])
-    fig.subplots_adjust(wspace=0.35, hspace=0.3)
-    cmsplot.figureLabel(fig, list(axs[0]))
-    cmsplot.figureLegend(fig, axs[0, 0], 3, 0.04)
-    cmsplot.save(fig, anPaths.figure('linearity_profiles'))
 
     lins = [res[c]['lin'] for _, c, _ in EST]
     anNumbers.writeNumbers('numbers_linearity.tex', {

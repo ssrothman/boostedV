@@ -21,14 +21,13 @@ means with the template replicas), in quadrature.
 
 Two steps:
     python3 make_precision.py --compute [samples...]   analysis: records and fits (condor with submit_an.py; quick.py)
-    python3 make_precision.py                          report: tables, macros and figures from the result (seconds)
+    python3 make_precision.py                          report: tables and macros from the result (seconds)
 Environment: mambaforge dev or the coffea container (PYTHONPATH=<repo>/analysis:<repo>/analysis/studies/vpol:<this
 directory>); the report reads no records and fits nothing.
 Inputs: analysis: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz of the samples (default TTsemi_chain) and
 numbers_lumi.tex; report: result_precision.json (anResults.readResult: env VPOL_RESULTS, else anResults.RESULTS).
 Outputs: analysis: result_precision.json (anResults.writeResult; contents in compute()); report:
-precision_table_single.tex, precision_table_joint.tex, precision_table_bins.tex, numbers_precision.tex and the figures
-precision_joint_<plus|minus> at anPaths.figure.
+precision_table_single.tex, precision_table_joint.tex, precision_table_bins.tex, numbers_precision.tex.
 """
 import argparse
 import os
@@ -187,27 +186,6 @@ def jointClosure(G, Nn, reps, Theta, cov, sData, sTempl, rng, n=300):
     p1, p2 = np.concatenate(p1), np.concatenate(p2)
     return {'mean': p1.mean(), 'width': p1.std(ddof=1), 'repMean': p2.mean(), 'repWidth': p2.std(ddof=1),
             'n': len(p1) // len(con)}
-
-
-def jointFigure(conn, cor, cor310, ch, run3):
-    """The 64 connected correlations of the simulation with their expected uncertainty per 100 fb^-1 and for the full
-    Run 3 luminosity (entries without information not drawn)."""
-    import matplotlib.pyplot as plt
-    import anPaths
-    import cmsplot
-    cmsplot.style()
-    fig, ax = plt.subplots(figsize=(14, 7))
-    x = np.arange(64)
-    ax.axhline(0, color='gray', lw=1)
-    ok = np.isfinite(cor.ravel())
-    ax.errorbar(x[ok] - 0.15, conn.ravel()[ok], yerr=cor.ravel()[ok], fmt='o', ms=4, label=r'uncertainty per 100 fb$^{-1}$')
-    ax.errorbar(x[ok] + 0.15, conn.ravel()[ok], yerr=cor310.ravel()[ok], fmt='s', ms=4,
-                label=r'uncertainty for %.0f fb$^{-1}$' % run3)
-    ax.set_xlabel(r'correlation index $8(a-1)+(b-1)$ (hadronic $a$, leptonic $b$)')
-    ax.set_ylabel(r'connected correlation $\Theta_{ab}-\Theta_{a0}\Theta_{0b}$')
-    cmsplot.label(ax)
-    cmsplot.legend(ax)
-    cmsplot.save(fig, anPaths.figure('precision_joint_' + ch))
 
 
 def jointTemplateTerm(G, Nn, reps, Theta, cov, sData):
@@ -445,7 +423,6 @@ def report(R):
                     numbers['precJointHalfN' + ch] = '%d' % h['n']
                 unc = [(a, b) for a in range(8) for b in range(8) if not np.isfinite(cor[a, b])]
                 numbers['precJointUncList' + ch] = ', '.join('(%s, %s)' % (NAMES[a], NAMES[b]) for a, b in unc)
-                jointFigure(conn, cor, cor310, ch, R['lumiRun3'])
             jrows.append('%s & %s & %s & %s & %s & %d & %d \\\\' % (
                 '$W^%s_{\\mathrm{had}}$' % '+-'[sgn < 0] if key == 'E' else '', jname,
                 fmtRange(had[:5]), fmtRange(lep), fmtRange(cor), int(np.sum(~np.isfinite(cor))), nSig))

@@ -7,21 +7,14 @@ jets (vpolcommon.bosonJets: matched to the hadronic W within Delta R 0.6, b quar
 |eta| < 2.4.
 Outputs: axes_table_corr.tex (correlation of each estimator with its true harmonic, per axis and particle set),
 axes_table_kin.tex (direction and momentum estimators: bias and resolution; no recoil estimator, since the leptonic W
-does not balance the hadronic one in tt), numbers_axes.tex,
-<figures>/axes_residuals.pdf/png (signed direction residuals and momentum ratios, unit area,
-Poisson errors), <figures>/axes_p2_<axis>.pdf/png (estimated vs true P2 for the jet axis), axes_corr_pt.pdf/png.
+does not balance the hadronic one in tt), numbers_axes.tex.
 """
 import os
 
-import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import LogNorm
 
 import anNumbers
-import anPaths
-import cmsplot
 import vpolcommon as vc
-from bvana import kinematics
 
 AXES = [('truth', 'true $W$'), ('jet', 'jet'), ('sd', 'soft drop'), ('wta', 'WTA')]
 SETS = [('all', 'all'), ('sd', 'groomed'), ('charged', 'charged')]
@@ -53,7 +46,6 @@ def angle(eta1, phi1, eta2, phi2):
 
 
 def main():
-    cmsplot.style()
     chans = vc.available('jets')
     data = {ch: vc.loadChannel(ch, 'jets') for ch in chans}
     keys = set.intersection(*(set(data[c]) for c in chans))
@@ -95,64 +87,6 @@ def main():
         kin.append('%s & $p_{\\mathrm T}/p_{\\mathrm T}^W$ & %.3f & %.3f \\\\' % (name, q50, 0.5 * (q84 - q16)))
     anNumbers.writeTable('axes_table_kin.tex', 'llcc', 'Estimator & Quantity & Median & Spread \\\\', kin, __file__)
 
-    # signed direction residuals and momentum ratios (the distributions behind axes_table_kin)
-    fig, axs = plt.subplots(1, 3, figsize=(24, 8))
-    fig.subplots_adjust(wspace=0.3)
-    scale = d['V_pt'] / d['V_mass']
-    resid = [(axs[0], r'$(p_{T}^{W}/m_W)\,\Delta\eta$ (axis $-$ true $W$)', np.linspace(-1, 1, 41),
-              [(n, (e - d['V_eta']) * scale) for n, e, _ in dirs]),
-             (axs[1], r'$(p_{T}^{W}/m_W)\,\Delta\phi$ (axis $-$ true $W$)', np.linspace(-1, 1, 41),
-              [(n, kinematics.deltaPhi(p, d['V_phi']) * scale) for n, _, p in dirs]),
-             (axs[2], r'$p_{T}/p_{T}^{W}$', np.linspace(0.5, 1.5, 41), [(n, pt / d['V_pt']) for n, pt in pts])]
-    meanResid = []
-    for a, xlab, edges, series in resid:
-        for n, x in series:
-            x = x[np.isfinite(x)]
-            cnt = np.histogram(x, edges)[0]
-            norm = len(x) * np.diff(edges)
-            a.errorbar(0.5 * (edges[1:] + edges[:-1]), cnt / norm, yerr=np.sqrt(cnt) / norm, xerr=0.5 * np.diff(edges),
-                       fmt='o', ms=4, label=n)
-            if a is not axs[2]:
-                meanResid.append(abs(np.mean(x)))
-        a.set_xlabel(xlab)
-        a.set_ylabel('Fraction of jets / unit')
-        cmsplot.legend(a)
-    numbers['axesMaxMeanResid'] = '%.4f' % max(meanResid)
-    cmsplot.figureLabel(fig, list(axs))
-    cmsplot.save(fig, anPaths.figure('axes_residuals'))
-
-    for ax in ('jet', 'sd'):
-        fig, a = plt.subplots()
-        h = a.hist2d(tru['P2'], np.clip(d['%s_all_P2' % ax], -0.6, 1.199), bins=[30, 36], range=[[-0.5, 1], [-0.6, 1.2]],
-                     cmap='viridis', norm=LogNorm(), rasterized=True)
-        a.grid(False)
-        a.set_ylim(-0.6, 1.6)   # headroom for the CMS label
-        fig.colorbar(h[3], ax=a, label='Jets / bin')
-        a.set_xlabel(r'$P_2(\cos\theta^*)$ (true)')
-        a.set_ylabel(r'$\hat P_2$ (%s axis, all particles)' % dict(AXES)[ax])
-        cmsplot.label(a)
-        cmsplot.save(fig, anPaths.figure('axes_p2_%s' % ax))
-
-    # correlation vs V pT, jet axis, all particles
-    edges = vc.PT_BINS + [np.inf]
-    fig, a = plt.subplots()
-    for e, el in EST[:4]:
-        xs, ys, es = [], [], []
-        for lo, hi in zip(edges[:-1], edges[1:]):
-            k = (d['V_pt'] >= lo) & (d['V_pt'] < hi)
-            if k.sum() < 200:
-                continue
-            c = corr(d['jet_all_' + e][k], tru[e][k], w[k])
-            xs.append(0.5 * (lo + min(hi, 1300)))
-            ys.append(c)
-            es.append((1 - c * c) / np.sqrt(k.sum()))
-        a.errorbar(xs, ys, yerr=es, fmt='o-', label=el)
-    a.set_xlabel(r'$p_{T}^{W}$ [GeV]' + (r' (last bin: $>1000$)' if max(xs) > 1000 else ''))
-    a.set_ylabel('Correlation with true harmonic')
-    a.set_ylim(0, 1.25)
-    cmsplot.label(a)
-    cmsplot.legend(a)
-    cmsplot.save(fig, anPaths.figure('axes_corr_pt'))
     anNumbers.writeNumbers('numbers_axes.tex', numbers, __file__)
 
 

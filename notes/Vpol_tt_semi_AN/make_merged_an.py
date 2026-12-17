@@ -10,24 +10,19 @@ Per category and W charge: the fraction of tops, the purity of the W candidate (
 correlation of the estimators with their true harmonics, and the statistical precision of the even parameters (odd fixed)
 (linear moments, response by reweighting the hard-process decay angles (ttcommon.hpByEvent) with the charge's production
 rho of all hadronic W with |eta| < 2.4 as reference; debiased information of bvana.polar) per records.LUMI.
-Outputs: merged_table.tex, numbers_merged.tex, <figures>/merged_fraction.pdf/png (fraction of hadronic tops per
-category against the top pT; binomial errors).
+Outputs: merged_table.tex, numbers_merged.tex.
 """
 import os
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 import anNumbers
-import anPaths
-import cmsplot
 import records as rec
 import ttcommon as tc
 import vpolcommon as vc
 from bvana import polar
 
 SAMPLE = 'TTsemi_pt450'
-TOP_BINS = [450, 550, 700, 1000, 1500]
 
 
 def precision(g, th, ph, w, rgen, event, rng=np.random.default_rng(31)):
@@ -45,33 +40,16 @@ def precision(g, th, ph, w, rgen, event, rng=np.random.default_rng(31)):
 
 
 def main():
-    cmsplot.style()
     m = rec.load(SAMPLE, 'merged')
     tt = rec.loadTT(SAMPLE)
     jets = rec.loadSample(SAMPLE)
     rec.mergeAligned(jets, SAMPLE)
     numbers, rows = {}, []
-    # fractions per top pT (all hadronic tops with |eta_W| < 2.4)
+    # fractions (all hadronic tops with |eta_W| < 2.4)
     inAcc = np.abs(tt['Wh_eta']) < 2.4
     mergedEv = np.isin(tt['event'], m['event'])
     res = vc.bosonJets('TTsemi', jets) & (np.abs(jets['V_eta']) < 2.4) & (jets['jet_pt'] > 200)
     resolvedEv = np.isin(tt['event'], jets['event'][res]) & ~mergedEv
-    fig, ax = plt.subplots()
-    ctr = (np.array(TOP_BINS[1:]) + TOP_BINS[:-1]) / 2
-    for lab, sel, col in (('fully merged top jet', mergedEv, '#3f90da'), ('boosted W jet ($b$ outside)', resolvedEv, '#ffa90e')):
-        f, e = [], []
-        for lo, hi in zip(TOP_BINS[:-1], TOP_BINS[1:]):
-            k = inAcc & (tt['th_pt'] >= lo) & (tt['th_pt'] < hi)
-            p = sel[k].mean()
-            f.append(p)
-            e.append(np.sqrt(p * (1 - p) / k.sum()))
-        ax.errorbar(ctr, f, e, xerr=np.diff(TOP_BINS) / 2, fmt='o', color=col, label=lab)
-    ax.set_xlabel(r'hadronic top $p_T$ [GeV]')
-    ax.set_ylabel('Fraction of hadronic tops')
-    ax.set_ylim(0, 1)
-    cmsplot.label(ax)
-    cmsplot.legend(ax)
-    cmsplot.save(fig, anPaths.figure('merged_fraction'))
     numbers['mergedFracAll'] = '%.0f' % (100 * mergedEv[inAcc].mean())
     numbers['mergedFracResolved'] = '%.0f' % (100 * resolvedEv[inAcc].mean())
     for charge, sgn in (('plus', 1), ('minus', -1)):

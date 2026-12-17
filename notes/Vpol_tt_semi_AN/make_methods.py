@@ -37,7 +37,7 @@ events) and the closure on PSEUDO (independent events).
 
 Two steps:
     python3 make_methods.py --compute [--swap]   analysis: records and fits (condor with submit_an.py --lazy; quick.py)
-    python3 make_methods.py                      report: tables, macros and figures from each result found (seconds)
+    python3 make_methods.py                      report: tables and macros from each result found (seconds)
 --swap: templates and pool exchanged (result methods_swap, outputs with the suffix _swap, macro prefix methSwap instead
 of meth).
 Environment: coffea container (analysis/condor.py IMAGE; scikit-learn) or mambaforge dev with scikit-learn,
@@ -47,21 +47,17 @@ Inputs: analysis: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz of TEMP
 result_methods[_swap].json and .npz (anResults.readResult, readArrays: env VPOL_RESULTS, else anResults.RESULTS).
 Outputs: analysis: result_methods[_swap].json and .npz (anResults.writeResult; contents in compute()); report:
 methods_table_sigma[_swap].tex, methods_table_closure[_swap].tex, methods_table_replica[_swap].tex,
-numbers_methods[_swap].tex, <figures>/methods_residuals[_swap].pdf/png, methods_residuals_abs[_swap].pdf/png,
-methods_pulls[_swap].pdf/png.
+numbers_methods[_swap].tex.
 """
 import argparse
 import os
 import sys
 
-import matplotlib.pyplot as plt
 import numpy as np
 from scipy.stats import chi2
 
 import anNumbers
-import anPaths
 import anResults
-import cmsplot
 from bvana import intervals, joint, polar, spin
 from vpolconst import EVEN_EST
 # record modules load when the analysis step first uses them (reportguard.py)
@@ -338,8 +334,7 @@ def compute():
 
 
 def report(R, arrays):
-    """The tables, macros and figures from the result and the arrays of compute()."""
-    cmsplot.style()
+    """The tables and macros from the result and the arrays of compute()."""
     suffix = '_swap' if R['swap'] else ''
     numbers, srows, crows, trows = {}, [], [], []
     numbers['methNTempl'] = '%d' % R['nTempl']
@@ -419,7 +414,6 @@ def report(R, arrays):
                 for a_, (_, _, b0, sb) in resid[ch].items():
                     numbers['methSlope%s%s' % (TAG[a_], ch)] = '%+.3f' % b0
                     numbers['methSlopeErr%s%s' % (TAG[a_], ch)] = '%.3f' % sb
-                resid[ch + 'pulls'] = pulls
     numbers['methOddMin'], numbers['methOddMax'] = '%.2f' % min(oddSig), '%.2f' % max(oddSig)
     c2, nd = map(sum, zip(*meanChi))
     numbers['methPullMeanChi'], numbers['methPullMeanNdf'] = '%.0f' % c2, '%d' % nd
@@ -443,7 +437,6 @@ def report(R, arrays):
         f.write('$W$ & method & %s \\\\\n' % ' & '.join('\\multicolumn{2}{c}{%s}' % n for n in NAMES[:5]))
         f.write(' & & %s \\\\\n\\midrule\n' % ' & '.join(['pulls: mean / width & pool bias'] * 5))
         f.write('\n'.join(crows) + '\n\\bottomrule\n\\end{tabular}\n')
-    plotResiduals(resid, suffix)
     numbers['methFitFailures'] = '%d' % R['fitFailures']
     numbers['methCtrlFinite'] = '%d' % len(ctrlRatio)
     numbers['methCtrlMinRatio'] = '%.0f' % min(ctrlRatio) if ctrlRatio else '--'
@@ -556,46 +549,6 @@ def residuals(gP, p, resp, reps, free, t0, dens0, covData, rng):
                       np.std([slope(x, templRows[:, k]) for k in ok(templRows)], ddof=1))
         out[a] = (x, rows, b0, sb)
     return out
-
-
-def plotResiduals(resid, suffix):
-    for absolute in (False, True):
-        fig, axes = plt.subplots(1, 3, figsize=(24, 7))
-        for j, (a, lab) in enumerate(((0, r'$\rho_{00}$'), (1, r'$\Re\rho_{+-}$'), (3, r'$\Re D$'))):
-            ax = axes[j]
-            for ch, color, name in (('plus', 'C0', r'$W^+$'), ('minus', 'C1', r'$W^-$')):
-                s, r, b0, sb = resid[ch][a]
-                unit = 1.0 if absolute else r[:, 3]
-                y, eT, eP = r[:, 0] / unit, r[:, 1] / unit, r[:, 2] / unit
-                ax.fill_between(s, y - np.hypot(eT, eP), y + np.hypot(eT, eP), color=color, alpha=0.25)
-                ax.errorbar(s, y, yerr=eP, fmt='o-', color=color,
-                            label='%s (slope %.3f $\\pm$ %.3f)' % (name, b0, sb))
-            ax.axhline(0, color='gray', lw=1)
-            ax.set_xlabel('shift of ' + lab + ' from the template')
-            ax.set_ylabel(('fit $-$ target, ' if absolute else '(fit $-$ target) / $\\sigma_{\\mathrm{data}}$, ') + lab)
-            if j == 0:
-                cmsplot.label(ax)
-            ax.legend(loc='upper right', fontsize=13)
-        cmsplot.save(fig, anPaths.figure('methods_residuals' + ('_abs' if absolute else '') + suffix))
-    fig, axes = plt.subplots(2, 3, figsize=(24, 14), sharex=True)
-    axes = axes.ravel()
-    axes[5].axis('off')
-    for a in range(5):
-        ax = axes[a]
-        for ch, color in (('plus', 'C0'), ('minus', 'C1')):
-            ax.hist(resid[ch + 'pulls'][:, a], bins=np.linspace(-4, 4, 41), histtype='step', color=color, lw=2,
-                    label=r'$W^%s$' % ('+' if ch == 'plus' else '-'))
-        x = np.linspace(-4, 4, 200)
-        ax.plot(x, NTOYS * 0.2 * np.exp(-x * x / 2) / np.sqrt(2 * np.pi), 'k--', lw=1, label='unit Gaussian')
-        ax.set_xlabel('pull, ' + NAMES[a])
-        ax.xaxis.set_tick_params(labelbottom=True)
-        if a % 3 == 0:
-            ax.set_ylabel('Pseudo-experiments / 0.2')
-        ax.set_ylim(0, ax.get_ylim()[1] * 1.25)          # headroom for the CMS label
-        if a == 0:
-            cmsplot.label(ax)
-    axes[5].legend(*axes[0].get_legend_handles_labels(), loc='center', fontsize=28, frameon=False)
-    cmsplot.save(fig, anPaths.figure('methods_pulls' + suffix))
 
 
 def main():
