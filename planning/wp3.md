@@ -967,8 +967,7 @@ C1 and the precision of C2. Card rewritten after C1 and C2.
   `diag_boosted.npz`, quoted in the note as `\prvWpdDeltaSourceZeroed`): with the even–odd block of the information
   zeroed, σ(Δ) of the boosted κ = 0.3 set is 0.22 (W⁺) / 0.26 (W⁻); with the even rows alone Δ is unconstrained, so
   the charge-flow rows carry Δ and the even rows only sharpen it through the coupling. [I] The FSR response of Δ is
-  not a mirror image between the charges (−0.98 ± 0.29 against a smaller W⁺ shift), beyond what CP of the shower
-  predicts; test: reweight W⁺ by the CP image of W⁻'s hard-process angles and compare the two responses. Not in the
+  not a mirror image between the charges (W⁻: −0.98 ± 0.29), beyond what CP of the shower predicts; test: reweight W⁺ by the CP image of W⁻'s hard-process angles and compare the two responses. Not in the
   note: for κ = 0.3 W⁺ the FSR μ_R × ½ weight moves the fitted ρ₀₀ by −0.052 ± 0.006, against −0.020 ± 0.002 for the
   truth set, an estimator response 2.6 times the truth's.
 - *Follow-up*: compute the Δ-source decomposition with a repository script into the result file (it is quoted from
