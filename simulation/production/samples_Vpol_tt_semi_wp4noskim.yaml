@@ -1,6 +1,7 @@
 # Vpol_tt_semi WP4 (../../planning/wp4.md, Records): the unskimmed TTtoLNu2Q NANO for the resolved category, into
-# ../configs/Vpol_tt_semi_wp4noskim.yaml, no constituents. Two MiniAOD files that the pilot did not use (user approval
-# 2026-12-16 for 2 files; wp4_noskim/TTtoLNu2Q.txt), one per job; 44 220 events each. Group area (the user area is full).
+# ../configs/Vpol_tt_semi_wp4noskim.yaml, no constituents. Twenty MiniAOD files that the pilot did not use (user approval
+# 2026-12-17 for 20 files; wp4_noskim/TTtoLNu2Q.txt: block 2520000, sorted, none in the pilot's job lists), one per job;
+# 44 220 events each (DAS). Group area (the user area is full).
 outputBase: /store/group/lpcpfnano/srothman/boostedV
 storageSite: T3_US_FNALLPC
 eosRedirector: root://cmseos.fnal.gov
