@@ -438,10 +438,11 @@ selection version, code version). Nothing is run on condor before the design che
     without a selected channel or a skim jet), and the bcToE veto test above.
 - *Reuse.* `make_bkgreq` (its two functions move to `bvana/ttreco.py` when the second script needs them),
   `polar.responseMatrix`, `polar.debiasedInformation`; `make_fullsim.stitchSamples`.
-- *Cost.* Local on the records. QCD pilot (production): 21 files, about 0.63M events; CPU 6.5–20 ms per event
-  (the skim's 6.5 ms from 2026-12-02, the unskimmed 20 ms measured below) → 1.1–3.5 CPU-h; output below 0.2 GB in the
-  group area.
-
+- *Cost.* Local on the records. QCD pilot (production): 21 files, about 0.63M events. Known-answer run of the config
+  (2026-12-17, `S/qcdtest/`, 5000 events of `QCD_Bin-PT-470to600_Fil-MuEnriched`, with constituents): 6.7% written, 318
+  by WmunuNonIso and 12 by the isolated channels (0.24%, as the 1 in 400 measured before); 28 ms CPU per event; 13.6 kB
+  per written event with constituents. Without constituents (the manifest; the pilot sizes yields) about 20 ms per
+  event and 2.4 kB per written event [I: from the tt̄ measurement]: about 3.5 CPU-h and 0.1 GB in the group area.
 ## D. Bins in m(tt̄), p(W), |y(W)| and topology
 - *Definition.* Truth bins at level (i) (the hadronic W, the tt̄ system), reconstructed with card B, **including
   underflow and overflow truth bins** (true p_T(W) below the lowest edge, above the highest, |y| > 2.4, and true
@@ -532,14 +533,14 @@ All local, on `/store/mc/RunIII2024Summer24MiniAODv6/TTtoLNu2Q_TuneCP5_13p6TeV_p
 | Truth-set extractions and precisions (A, B, C) | about 3 core-h | < 0.1 GB |
 | Generator-level model dependence (A, B) | about 3 core-h | < 0.1 GB |
 | Total analysis condor | ≤ 18 core-h of the 20 | — |
-| QCD multijet pilot (production; after the design check) | 1.1–3.5 CPU-h (21 files) | < 0.2 GB, group area |
+| QCD multijet pilot (production; after the design check) | about 3.5 CPU-h (21 files) | about 0.1 GB, group area |
 | Unskimmed TTtoLNu2Q NANO for R (production) | approved: 2 files, 0.5 CPU-h; see Decision 2 | 0.10 GB, group area |
 
 ## Decisions for the user
 Lead's answers of 2026-12-17 are recorded under each item.
 1. **QCD multijet pilot** (decision 6, question 8): approved by the lead (within decision 6) once card C has no open
-   major item. Now 21 files (MuEnriched, EMEnriched and bcToE, p̂_T ≥ 120 GeV) with the non-isolated channels: 1.1–3.5
-   CPU-h, < 0.2 GB in the group area; then the production sized by the rule of card C, asked again. The QCD cross
+   major item. Now 21 files (MuEnriched, EMEnriched and bcToE, p̂_T ≥ 120 GeV) with the non-isolated channels, no constituents: about
+   3.5 CPU-h, 0.1 GB in the group area; then the production sized by the rule of card C, asked again. The QCD cross
    sections go into `analysis/xsec.yaml` once the design check resolves item 9 (lead, 2026-12-17; the commit cites the
    `GenXSecAnalyzer` runs).
 2. **Unskimmed tt̄ for the resolved category** (the user approved 2 MiniAOD files): 2 files are 88k events (the

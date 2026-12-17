@@ -1,0 +1,241 @@
+# Vpol_tt_semi WP4 QCD multijet pilot (../../planning/wp4.md, card C; Vpol_tt_semi_QUESTIONS.md question 8, decision 6):
+# one MiniAOD file (the first in DAS order) of each RunIII2024Summer24 QCD sample with pT-hat >= 120 GeV, MuEnriched,
+# EMEnriched and bcToE, into ../configs/Vpol_tt_semi_wp4qcd.yaml (the pilot plus non-isolated channels), one file per job,
+# no constituents (the pilot sizes yields).
+# The electron channel uses EMEnriched + bcToE (the EMEnriched GEN step vetoes b/c -> e), the muon channel MuEnriched.
+outputBase: /store/group/lpcpfnano/srothman/boostedV
+storageSite: T3_US_FNALLPC
+eosRedirector: root://cmseos.fnal.gov
+inputRedirector: root://cmsxrootd.fnal.gov
+samples:
+  QCD_PT-120to170_Mu:
+    input: {dataset: /QCD_Bin-PT-120to170_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-170to300_Mu:
+    input: {dataset: /QCD_Bin-PT-170to300_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-300to470_Mu:
+    input: {dataset: /QCD_Bin-PT-300to470_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-470to600_Mu:
+    input: {dataset: /QCD_Bin-PT-470to600_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-600to800_Mu:
+    input: {dataset: /QCD_Bin-PT-600to800_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-800to1000_Mu:
+    input: {dataset: /QCD_Bin-PT-800to1000_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-1000_Mu:
+    input: {dataset: /QCD_Bin-PT-1000_Fil-MuEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-120to170_EM:
+    input: {dataset: /QCD_Bin-PT-120to170_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-170to300_EM:
+    input: {dataset: /QCD_Bin-PT-170to300_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-300to470_EM:
+    input: {dataset: /QCD_Bin-PT-300to470_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-470to600_EM:
+    input: {dataset: /QCD_Bin-PT-470to600_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-600to800_EM:
+    input: {dataset: /QCD_Bin-PT-600to800_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-800to1000_EM:
+    input: {dataset: /QCD_Bin-PT-800to1000_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-1000_EM:
+    input: {dataset: /QCD_Bin-PT-1000_Fil-EMEnriched_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-120to170_bcToE:
+    input: {dataset: /QCD_Bin-PT-120to170_Fil-bcToE_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-170to300_bcToE:
+    input: {dataset: /QCD_Bin-PT-170to300_Fil-bcToE_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-300to470_bcToE:
+    input: {dataset: /QCD_Bin-PT-300to470_Fil-bcToE_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-470to600_bcToE:
+    input: {dataset: /QCD_Bin-PT-470to600_Fil-bcToE_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-600to800_bcToE:
+    input: {dataset: /QCD_Bin-PT-600to800_Fil-bcToE_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-800to1000_bcToE:
+    input: {dataset: /QCD_Bin-PT-800to1000_Fil-bcToE_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
+  QCD_PT-1000_bcToE:
+    input: {dataset: /QCD_Bin-PT-1000_Fil-bcToE_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v2/MINIAODSIM}
+    isMC: true
+    globalTag: 150X_mcRun3_2024_realistic_v2
+    config: ../configs/Vpol_tt_semi_wp4qcd.yaml
+    lumiMask: ''
+    backend: condor
+    splitting: {mode: files, unitsPerJob: 1}
+    maxJobs: 1
+    cmsswConfig: eecNano_cfg.py
+    writeConstituents: false
