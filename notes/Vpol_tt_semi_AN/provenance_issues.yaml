@@ -396,3 +396,8 @@
   what: 'cost of one H1 generation on the 4M LHE events, at the measured 0.93 s per event'
   source: 'herwig_dipole.md:241, 2026-12-16'
   why: 'a cost estimate of the study, not in the result file'
+- name: HwdAzFlatCoarse
+  value: '-0.0011'
+  what: 'the mechanism check of HW19 (turn on the kept candidates, selection azimuth dependence weighted out) with the coarse $|\eta|$ cells of the first runs, against $-0.0005$ with the fine cells'
+  source: 'herwig_dipole.md:904, 2026-12-17'
+  why: 'the coarse-cell refit of the mechanism check is not in the result file'

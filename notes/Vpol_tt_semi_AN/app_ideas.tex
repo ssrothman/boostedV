@@ -40,15 +40,25 @@ variations. Its cost was estimated at $\srMdCostDtwo$ CPU-hours and $\srMdEosDtw
 $\srMdCostDtwoHalf$ CPU-hours at half size.
 \item \emph{The Herwig dipole shower in the systematic uncertainties.} Its map of the decay products is known from the
 source code and holds per event (HW13), and the difference from the round-four dipole sample is located, by an
-inference from reweightings, in the tilt of the top in the production shower (HW12). Two tests remain before H1 enters as a two-point variation of the shower:
-undo its turn of the decay azimuth per event on the existing records and repeat the five-parameter fits of every
-estimator set (a reader job, of the order of the step-1 read), and separate the production-shower settings that differ
-between the round-four and the tier-1 cards by one generation per setting on the same LHE events (about
-$\prvHwdLadderCpuH$ each on the full sample, less on a subsample); the LHE input, which also differs, remains as the
-remainder.
+inference from reweightings, in the tilt of the top in the production shower (HW12); its turn of the decay azimuth
+cancels in the sum of its own selection and decay-angle terms, fitted with its own response; that the terms of its
+shift with P0's response, and the shift itself, are unaffected is an inference (HW19, whose open points are listed
+there). One test remains before H1 enters
+as a two-point variation of the shower: separate the production-shower settings that differ between the round-four and
+the tier-1 cards by one generation per setting on the same LHE events (about $\prvHwdLadderCpuH$ each on the full
+sample, less on a subsample); the LHE input, which also differs, remains as the remainder.
 \item \emph{The dependence on final-state radiation without the soft-drop mass window.} The showered radiation
 variations of tier~1 may answer it without a new production (inference).
 \item \emph{Tier-2 samples} with NLO production matched to the shower.
+\item \emph{The mechanism of the odd dependence of the even estimators.} The even energy-flow estimators of the hadronic
+$W$ depend on $\Delta$, $\Re S$ and $\Im S$ mostly through the $W\to c\bar s$ decays (Section~\ref{sec:obs:charge}). That
+the semileptonic decays of the charm hadron (energy lost to neutrinos) or the harder fragmentation of the $c$ quark make
+the energy flow asymmetric between the $c$ and the $\bar s$ prong is an inference. Splitting the $c\bar s$ decays by the
+presence of a neutrino from the charm-hadron decay would separate the two; it needs the hadron record. The fragmentation weight of the
+charm quark ($r_c$, already applied in Appendix~\ref{app:charge}) evaluated on the odd derivatives of the even
+estimators would test the fragmentation route without a new production. A $c$-tag veto, or a
+response split by flavour, may remove the conditioning of the even-only fits on the odd parameters; whether either does,
+and at what cost in precision, is not known.
 \end{enumerate}
 
 %-----------------------------------------------------------------------------------------------------------------------

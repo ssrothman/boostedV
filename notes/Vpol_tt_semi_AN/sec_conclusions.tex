@@ -18,7 +18,13 @@ and $C_{\varphi q}^{(3)}$ leaves every normalised spin matrix unchanged in the $
 
 \paragraph{First results on the observables.} On four million events per sample, the estimator shifts between shower
 models are resolved for every Pythia variation and for both Herwig showers. The predicted shifts are met, and the
-validations pass (Section~\ref{sec:obs:model}). An after-shower truth is not a generator-independent reference. In the
+validations pass (Section~\ref{sec:obs:model}). An after-shower truth is not a generator-independent reference. The
+boosted selection depends on the decay azimuth at fixed $\theta$ (by $\hwdAzAoneHone$ in its
+$\mathrm{sgn}(\cos\theta)\cos\phi$ harmonic), so the response mixes the azimuthal parameters into $\rho_{00}$; the Herwig
+dipole shower's turn of the decay azimuth therefore moves its own selection and decay-angle terms, fitted with its own
+response, by $\hwdAzTurnSel\pm\hwdAzTurnSelErr$ and $\hwdAzTurnDec\pm\hwdAzTurnDecErr$, which cancel as predicted
+($\hwdAzSum\pm\hwdAzSumErr$); that the terms of its shift with P0's response, and the shift itself, are unaffected is an
+inference. In the
 resolved topology the dijet decay angles reach $\wptSigRtwoRhoZeroMid$ in $\rho_{00}$ per 100\fbinv{} in 100--200\GeV;
 an error of $\wptTarget$ on the shower comparison there needs about $\wptNforTarget$ million events per sample
 (Section~\ref{sec:obs:resolved}). The boosted in-jet selection keeps about $\wptBoundPartonBoostedPct\%$ of the
@@ -29,7 +35,20 @@ its spin-correlation part is $\wptSpinPlusTopPull\sigma$ ($W^+$) and $\wptSpinMi
 A calibration model common to all bins, fitted with the resolved dijet angles, is determined to $\wptCalMeanRhoZero$ in
 $\rho_{00}$ at 100\fbinv; this is the precision of the model, not of the calibration. The top frame as a
 consistency test is limited by the shower dependence of the response: the dipole Herwig shower moves it by
-$\wptTopHoneOverFloor$ times the higher-order floor (Section~\ref{sec:obs:calib}).
+$\wptTopHoneOverFloor$ times the higher-order floor (Section~\ref{sec:obs:calib}). The charge flow of the boosted $W$
+gives $\sigma(\Delta)\approx\cfBstSigDeltaDeclMin$--$\cfBstSigDeltaKthreeMax$ and
+$\sigma(\Re S)\approx\cfBstSigReSKthreeMin$--$\cfBstSigReSDeclMax$ per 100\fbinv, about the size of the generated
+$|\Delta|=\cfBstGenDeltaAbsPlus$ and more than $|\Re S|$: the boosted odd parameters are not measurable with 100\fbinv, and
+the boosted $\Re S$, and $\Delta$ of the one-point sets, move under the final-state scale by more than their errors (the
+declustering set's $\Delta$ does not). The resolved jets measure $\Delta$ to about
+$\cfResSignifAllMinus$--$\cfResSignifAllPlus$ standard deviations per 100\fbinv, and the known top-frame $\Delta$ calibrates
+their charge tag to $\cfTopRelPctPlus\%$ per 100\fbinv; these are data terms, and with the template term of the present
+sample they become $\cfResSignifAllCombMinus$--$\cfResSignifAllCombPlus$ standard deviations and $\cfTopRelPctCombPlus\%$. The even energy-flow estimators depend on the odd parameters, mostly through
+$W\to c\bar s$, so every fit of the even parameters alone is conditional on the simulation's $\Delta$, $\Re S$ and
+$\Im S$; freeing them raises the error of $\rhoz$ per charge from $\cfBstSigRhoEven$ to $\cfBstSigRhoPlusMin$ or more
+(Section~\ref{sec:obs:charge}). The model shifts change
+across the bins of $\pt(W)$, $|y(W)|$ and $\mtt$, so a binned measurement needs its model uncertainty per bin
+(Appendix~\ref{app:bins}).
 
 \paragraph{Open.} The following are not understood and are not called consistent:
 \begin{itemize}
@@ -57,18 +76,27 @@ selection effect, of the size of the higher-order term of $F_0$ (Section~\ref{se
 \item the part of the boosted information loss not due to the $|\cos\theta|$ acceptance, $\wptDecDiffRhoZero\pm
 \wptDecDiffRhoZeroErr$ (Section~\ref{sec:obs:info});
 \item the offset of the laboratory state of the template samples from its prediction from the top frame, which the
-controls do not attribute (Appendix~\ref{app:gen:truth}, MG8).
+controls do not attribute (Appendix~\ref{app:gen:truth}, MG8);
+\item the response of the boosted $\rho_{00}$ to $\Delta$, which is not the mirror image between $W^+$ and $W^-$
+($\prvWpdCondRhoDeltaPlus$ against $\prvWpdCondRhoDeltaMinus$; Section~\ref{sec:obs:charge}), nor is the final-state
+scale shift of the boosted one-point $\Delta$ (same-sign part $\cfFsrDeltaSameHalf\pm\cfFsrDeltaSameHalfErr$;
+Appendix~\ref{app:charge});
+\item a shift of $\Im\rho_{+-}$ by $\kbLeak$ ($\kbLeakPull\sigma$) when $\rho_{00}$ is planted, in one $\mtt$ bin of the resolved
+topology, tied to the sample P1 (Appendix~\ref{app:bins});
+\item the residual of $\hwdAzFlat\pm\hwdAzFlatErr$ ($\hwdAzFlatPull\sigma$) in $\rho_{00}$ when the Herwig dipole shower's turn
+of the decay azimuth is applied with the selection's azimuth dependence weighted out, where zero was predicted; that it
+is the limit of the efficiency model is an inference, which a model in the level-(ii) $W$ kinematics with harmonics up
+to $m=4$ would test; the effect of the selection's azimuth dependence on $\rho_{00}$, larger in H1 than in P0; and the
+origin of that dependence (Appendix~\ref{app:issues}, HW19).
 \end{itemize}
-Two points of the Herwig dipole shower are explained in their mechanism but not tested in their consequence: the
-effect of its turn of the decay azimuth on the azimuthal parameters (and, an inference, on $\rho_{00}$ through the
-fit), and which production-shower setting widens its
-tilt of the top (Section~\ref{sec:obs:model}; Appendix~\ref{app:issues}, HW12 and HW13).
+Not tested: which production-shower setting widens the Herwig dipole shower's tilt of the top (Appendix~\ref{app:issues},
+HW12).
 
 \paragraph{Next.} The closure of the calibration with the bound of its kinematic part from the scale and PDF
-weights, the charge-flow information and the comparison with the traditional
+weights and the comparison with the traditional
 observables, the selection, reconstruction and extraction at
 detector level with their systematic uncertainties, the detector-level entanglement test, and the expected limits on
-the operators are in progress (Sections~\ref{sec:obs:info}--\ref{sec:obs:trad}, \ref{sec:meas}, \ref{sec:ent} and
+the operators are in progress (Sections~\ref{sec:obs:info}, \ref{sec:obs:calib}, \ref{sec:obs:trad}, \ref{sec:meas}, \ref{sec:ent} and
 \ref{sec:bsm:limits}). The second step of the shower samples, with more events, sets the statistical precision of the
 model comparisons. Studies proposed for after the current plan, none of them approved yet, are collected in
 Appendix~\ref{app:ideas}: wider-cone $W$ candidates and larger samples for precision, the open shower-modelling

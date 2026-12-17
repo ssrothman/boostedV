@@ -72,7 +72,7 @@ the boost, for exactly boosted two-parton decays ($m=80.4\GeV$, uniform decay an
 
 \paragraph{Charge flow.} The charge-flow observables are $Q_z=\sum_iQ_iz_i^\kappa$ and
 $Q_{\mathrm{dip}}=\sum_iQ_iz_i^\kappa e^{i\phi_i}$ (and $Q_{\mathrm{dip}}\sqrt{M_1^2/M_2}$), with $Q_i$ the electric charge
-and the exponent $\kappa=0.5$. They are odd under the exchange of the partons and measure the three odd parameters
+and the exponent $\kappa\in\{0,0.3,0.5,1\}$; the jet charge of a resolved jet is the same sum with $\kappa=0.5$. They are odd under the exchange of the partons and measure the three odd parameters
 (Section~\ref{sec:formalism:flows}).
 
 \paragraph{Subjets.} Two estimator sets use the two exclusive $k_{\mathrm T}$ subjets of the jet constituents:
@@ -213,6 +213,10 @@ The truth in the weight must be the decay angles of the hard process, because th
 process. The decay angles after the shower contain the generator's treatment of recoil, which differs between
 generators (Section~\ref{sec:samples:truth}).
 
+A fit of the even parameters alone fixes the odd ones at $\rho_\mathrm{gen}$. The even energy-flow estimators of the
+hadronic $W$ are not independent of the odd parameters, so such a fit is conditional on the simulation's $\Delta$, $\Re S$
+and $\Im S$; Section~\ref{sec:obs:charge} gives the size of this dependence.
+
 \subsection{Dependence on the shower and hadronisation model}
 \label{sec:obs:model}
 The response constants of Section~\ref{sec:obs:linear} come from a simulation of the shower and the hadronisation. Their
@@ -255,6 +259,9 @@ sets; the recoil of the decay radiation moves the pair moments most.
 \item The two Herwig showers move the nominal set by $\srHzeroRhoZero\pm\srHzeroRhoZeroErr$ (angular ordered) and
 $\srHoneRhoZero\pm\srHoneRhoZeroErr$ (dipole). These shifts bundle the shower, the hadronisation and the recoil map of
 each generator (below); they are the quantity to use in a systematic uncertainty.
+\item Per bin of $\pt(W)$, $|y(W)|$ and $\mtt$ the shifts are not uniform: in the resolved topology the Herwig shifts change
+sign between low and high $\pt$ and $\mtt$, and the boosted P5 shift falls from $\kbBstMttAPfive$ at $\mtt<600\GeV$ to
+$\kbBstMttCPfive$ above 750\GeV{} (Appendix~\ref{app:bins}). A binned measurement needs its model uncertainty per bin.
 \end{itemize}
 Which sets are carried into the measurement, and with which uncertainty, is decided on the second
 step of these samples.
@@ -311,9 +318,27 @@ The estimator shifts above are referred to the hard-process $\rho$ and are not a
 shift of $\rhoz$ of the nominal set, the selection term (the change of the hard-process truth set of the selected
 candidates) is $\hwdSel\pm\hwdSelErr$, the decay-angle term (the shower truth set minus the hard-process truth set on
 the same candidates) $\hwdDecAng\pm\hwdDecAngErr$, and the response term (the estimator minus the shower truth set)
-$\hwdResp\pm\hwdRespErr$, together the $\hwdTot\pm\hwdTotErr$ of Table~\ref{tab:model:rho}. H1's map adds nothing
-through the polar angle. The effect of its azimuth turn on the azimuthal parameters is not tested, nor is the
-inference that the turn could also reach the fitted $\rhoz$ through the correlations of the five-parameter fit.
+$\hwdResp\pm\hwdRespErr$, together the $\hwdTot\pm\hwdTotErr$ of Table~\ref{tab:model:rho}. H1 keeps the polar angle in the laboratory
+helicity frame, the frame of these fits, so its map adds nothing through it. It turns the decay azimuth, and the turn
+reaches the fitted $\rhoz$ because the selection depends on the decay azimuth at fixed $\theta$, against the
+expectation of a flat dependence: in both generators the efficiency varies as
+$1+a_1\,\mathrm{sgn}(\cos\theta)\cos\phi+a_2\cos2\phi$, with $a_1=\hwdAzAoneHone$ and $a_2=\hwdAzAtwoHone$ in H1
+($\hwdAzAonePzero$ and $\hwdAzAtwoPzero$ in P0), averaged over cells of $\pt$, $|\eta|$ and $\cos\theta$. Our $x$ axis
+points to the beam on the $W$'s side, so the $a_1$ term favours decays whose forward daughter leans toward that beam;
+why the selection does so is not established. The truth sets fit the azimuthal harmonics too, and through this
+dependence the response mixes them into $\rhoz$, so a turn at fixed $\theta$ moves the fitted $\rhoz$. The selection and
+the decay-angle terms see the turn with opposite signs: their sum is the change of the after-shower truth set of the
+selected candidates, and since the selection acts on the same turned angles that this truth set measures, the turn can
+move the sum only by rotating the azimuthal parameters, which is small (the prediction written before the full run). Measured
+on H1's candidates with H1's own response against the same candidates with the turn undone (for the selection term by
+reweighting with a fitted efficiency; Appendix~\ref{app:issues}, HW19), the turn moves the selection term by $\hwdAzTurnSel\pm\hwdAzTurnSelErr$ (model $\pm\hwdAzTurnSelModel$) and the
+decay-angle term by $\hwdAzTurnDec\pm\hwdAzTurnDecErr$, about all of H1's own decay-angle change; the sum,
+$\hwdAzSum\pm\hwdAzSumErr$ (model $\pm\hwdAzTurnSelModel$), is far below the error of the H1 shift ($\pm\hwdTotErr$). That the terms above,
+fitted with P0's response, split the same way, and that the response term, which sees only the after-shower state, is
+not moved by the turn either, are inferences; on this count H1 remains usable as a variation. On the candidates whose
+laboratory angle is kept, the turn moves $\rhoz$ by $\hwdAzKept\pm\hwdAzKeptErr$; with the selection's azimuth dependence
+weighted out, where zero was predicted, $\hwdAzFlat\pm\hwdAzFlatErr$ ($\hwdAzFlatPull\sigma$) remains. That this is the
+limit of the efficiency model is an inference, with its test in HW19.
 
 One prediction failed. The H1 change in the top frame for the leptonic $W$ was predicted from the round-four dipole
 samples as $\srTruthHonePred\pm\srTruthHonePredErr$, from unweighted events. The measurement in the same
@@ -445,7 +470,8 @@ $\wptYieldHigh$ million per 100\fbinv). The resolved and boosted selections are 
 categories are those of Section~\ref{sec:meas:sel}.
 
 Three estimator sets are fitted, each for the five even parameters, with the odd parameters fixed at the production state
-$\rho_\mathrm{gen}$ of the bin (the two charges averaged) and the response of P0 obtained by reweighting
+$\rho_\mathrm{gen}$ of the bin (the two charges averaged; the results are therefore conditional on the simulation's odd
+parameters, Section~\ref{sec:obs:charge}) and the response of P0 obtained by reweighting
 (Section~\ref{sec:obs:rw}):
 \begin{itemize}
 \item \emph{R2, the dijet decay angles}: the declustering estimators of Section~\ref{sec:obs:def} with the two jets in
@@ -786,9 +812,11 @@ At parton level the resolved-pair requirement also keeps more of the $\rhoz$ inf
 with the $b$ beyond ($f\,a=\wptConeResProd$ against $\wptConeEightBProd$, Table~\ref{tab:info:cones}); that this accounts for part of the
 larger share of the resolved selection is an inference.
 
+The efficiency per bin of $\pt(W)$, $|y(W)|$ and $\mtt$ is given in Appendix~\ref{app:bins}; the information on the odd
+parameters is in Section~\ref{sec:obs:charge}.
 \begin{inprogress}
-The information per bin of $\mtt$, $W$ momentum and rapidity and for the boosted top, and the information on the odd
-parameters from the charge-flow estimators.
+The information for the boosted top, which needs three-subjet records with a $b$-tagged choice of the $W$ pair
+(Appendix~\ref{app:bins}).
 \end{inprogress}
 
 \begin{table}[htbp]
@@ -1087,12 +1115,168 @@ angles in the top rest frame (T2), per bin of the hard-process $\pt(W_\mathrm{ha
 The closure of the calibration at generator level: the leptonic $W$ with the true neutrino
 calibrates planted defects of the hadronic response that are not a scale (a mixing of $\rhoz$ into $\Re D$, a
 momentum-dependent scale), within the irreducible difference and the precision above. The second route, the hadronic $W^+$
-against the leptonic $W^-$ of the same events through the CP map (Section~\ref{sec:formalism:cp}). The top-frame $\Delta$
-as the in-situ calibration of the charge analysing power of the charge-flow estimators, with a response built without importance weights,
-since the top-frame state lies on the boundary $\rho_{++}=0$. The bound of the kinematic part of the irreducible
+against the leptonic $W^-$ of the same events through the CP map (Section~\ref{sec:formalism:cp}). The bound of the kinematic part of the irreducible
 difference with the scale and PDF weights of the hard process. The split of the initial-state-scale shifts between the
 production mix and the formation of the candidate (Section~\ref{sec:obs:resolved} and the top frame above).
 \end{inprogress}
+
+\subsection{The odd parameters: charge flow}
+\label{sec:obs:charge}
+The three odd parameters $\Delta$, $\Re S$ and $\Im S$ need an observable that tells the fermion from the antifermion
+(Section~\ref{sec:formalism:flows}). This subsection measures how well the charge-flow estimators give them, per $W$
+charge, on the boosted (t1P0, 200--450\GeV) and the resolved (t1rP0) tier-1 samples. Each set adds its charge-weighted
+estimators to the even ones and is fitted for all eight parameters with P0's response, with $\wptReplicas$ replicas
+paired on the LHE events; the details, tables and controls are in Appendix~\ref{app:charge}.
+\begin{itemize}
+\item \emph{Boosted}: the one-point set with $Q_z$, $Q_{\mathrm{dip}}$ and its scaled form for
+$\kappa\in\{0,0.3,0.5,1\}$, and the declustering set with the subjets ordered by their charge
+(Section~\ref{sec:obs:def}).
+\item \emph{Resolved}: R2 with the two jets ordered by their jet charge with $\kappa=0.5$, in the bins of
+Section~\ref{sec:obs:resolved}.
+\item The truth set: all eight hard-process harmonics.
+\end{itemize}
+In the generated state of the boosted bin, $\Delta=\cfBstGenDeltaPlus$ ($W^+$) and $\cfBstGenDeltaMinus$ ($W^-$),
+$\Re S=\cfBstGenReSPlus$ and $\cfBstGenReSMinus$, and $\Im S$ vanishes; in the resolved inclusive bin
+$\Delta=\cfResGenDeltaAllPlus$ and $\cfResGenDeltaAllMinus$.
+
+\paragraph{Analysing power.} The analysing power of a set is the correlation of its charge-odd estimators with the
+hard-process harmonics they stand for: of $Q_z$ with $\cos\theta$ and of $Q_{\mathrm{dip}}$ with $\sin\theta\cos\phi$ and
+$\sin\theta\sin\phi$ for the one-point sets, of the decay angles of the charge-ordered subjets or jets for the others. It
+is small: $|r|\le\cfBstRQzMax$ for $Q_z$ ($\kappa\le0.5$), $\cfBstRQdipMin$--$\cfBstRQdipMax$ for $Q_{\mathrm{dip}}$
+($\kappa=0.3$), $\cfBstRDeclMin$--$\cfBstRDeclMax$ for the declustering set and $\cfResRMin$--$\cfResRMax$ for the resolved
+jets, whose charge orders the pair correctly in $\cfResSignPctMin$--$\cfResSignPctMax\%$ of the candidates. The partonic charge
+analysing power is only $\frac16$, because both partons of a $W$ decay carry charge of the same sign ($+\frac23$ and
+$+\frac13$ for $W^+\to u\bar d$), and hadronisation dilutes it further (Section~\ref{sec:formalism:flows}).
+
+\paragraph{Precision.} Per 100\fbinv{} and charge, the boosted one-point set with $\kappa=0.3$ gives
+$\sigma(\Delta)=\cfBstSigDeltaKthreeMin$--$\cfBstSigDeltaKthreeMax$, $\sigma(\Re S)=\cfBstSigReSKthreeMin$--$\cfBstSigReSKthreeMax$
+and $\sigma(\Im S)=\cfBstSigImSKthreeMin$--$\cfBstSigImSKthreeMax$, and the declustering set
+$\cfBstSigDeltaDeclMin$--$\cfBstSigDeltaDeclMax$, $\cfBstSigReSDeclMin$--$\cfBstSigReSDeclMax$ and $\cfBstSigImSDeclMax$
+(Table~\ref{tab:charge:boosted}). These are data terms, which scale with the luminosity of the data; the template term of
+$\sigma(\Delta)$ of the four-million-event sample is given next to it in the appendix. Against the generated values, 100\fbinv{} of boosted
+$W$ bosons would see $\Delta$ at about one standard deviation and $\Re S$ not at all. The $\Delta$ information is in the
+charge-flow estimators: with the odd dependence of the even estimators (below) set to zero, $\sigma(\Delta)$ of the
+$\kappa=0.3$ set is $\prvWpdDeltaSourceZeroed$ ($W^+$/$W^-$), and with the charge-flow estimators replaced by a
+permutation among the candidates every odd parameter is unconstrained. Inclusively in 0--450\GeV, the resolved jets give
+$\sigma(\Delta)=\cfResSigDeltaAllPlus$ ($W^+$) and $\cfResSigDeltaAllMinus$ ($W^-$), about $\cfResSignifAllPlus$ and
+$\cfResSignifAllMinus$ standard deviations of the generated value (data term), $\sigma(\Re S)=\cfResSigReSAllMin$--$\cfResSigReSAllMax$ and
+$\sigma(\Im S)=\cfResSigImSAllMin$--$\cfResSigImSAllMax$ (Table~\ref{tab:charge:resolved}; $\Delta$ is unconstrained at
+200--450\GeV). The truth set reaches $\sigma(\Delta)=\cfResSigDeltaTruthAllMin$: the weak charge tag, not the number of
+$W$ bosons, sets the data term. At the size of the simulated sample the template term of the resolved $\sigma(\Delta)$ is
+larger still ($\cfResTmplDeltaAllPlus$ and $\cfResTmplDeltaAllMinus$); with both terms the generated $\Delta$ is
+$\cfResSignifAllCombPlus$ and $\cfResSignifAllCombMinus$ standard deviations from zero, so the simulation, not the data,
+limits the resolved $\Delta$ at present. Two caveats are part of the result:
+\begin{itemize}
+\item \emph{Constraints at the noise level.} The information matrix of a fit is corrected for the bias that the
+statistical noise of the simulated templates adds to it, and a direction in parameter space is kept only when its
+corrected information exceeds the size of that correction; otherwise its parameter is reported as unconstrained. In the
+boosted one-point sets with $\kappa=0.5$ and 1 (both charges) and $\kappa=0$ ($W^-$), the $\Delta$ direction is only
+$\prvWpdLambdaWithdrawn$ times its noise. Their odd precisions are not quoted, and the same rule withdraws the resolved
+cells in that range: the $W^-$ at 0--100\GeV{} ($\prvWpdLambdaResLowMinus$) and $\Re S$ and $\Im S$ of the $W^-$ at
+200--450\GeV{} ($\prvWpdLambdaResHighMinus$). For $W^+$ with $\kappa=0.5$ and 1 the
+cross information of two independent halves of the sample, which has no noise bias, leaves $\Delta$ unconstrained and
+does not reproduce $\sigma(\rhoz)$, so $\sigma(\rhoz)$ is not quoted there either; for the other cells it reproduces
+$\sigma(\rhoz)$ (Appendix~\ref{app:charge}). The $\kappa=0.3$ and declustering sets are well above the noise
+($\prvWpdLambdaKthree$ and $\prvWpdLambdaDecl$ times the noise for $W^+$/$W^-$; $\kappa=0$, $W^+$: $\prvWpdLambdaKzeroPlus$).
+\item \emph{False keeps.} Where a quoted precision rests on a direction with up to 3 times its noise (the resolved
+$W^+$ at 0--100\GeV, $\prvWpdLambdaResLowPlus$, and $\Re S$ of the $W^+$ at 200--450\GeV, $\prvWpdLambdaResHighPlus$), the
+rule keeps a direction made of template noise alone in $\prvWpdFalseKeep$ of 100 realisations.
+\end{itemize}
+The final-state scale weights move $\Re S$ of the boosted charge flow with opposite signs for the two charges
+($\kappa=0.3$, $\mu_R\times\frac12$: $\cfFsrReSHalfPlus\pm\cfFsrReSHalfPlusErr$ for $W^+$,
+$\cfFsrReSHalfMinus\pm\cfFsrReSHalfMinusErr$ for $W^-$). This is more than $\sigma(\Re S)$ per 100\fbinv: the boosted $\Re S$
+would be limited by the model of final-state radiation, to which the charge of the jet constituents is sensitive. The
+same weight moves $\Delta$ of the one-point set ($\kappa=0.3$, $W^-$) by $\cfFsrDeltaHalfMinus\pm\cfFsrDeltaHalfMinusErr$
+($\mu_R\times\frac12$) and $\cfFsrDeltaTwoMinus\pm\cfFsrDeltaTwoMinusErr$ ($\times2$), $\cfFsrDeltaHalfMinusOverSigma$ times
+its $\sigma(\Delta)$ per 100\fbinv{} and of the size of the physical range of $\Delta$. With analysing powers of a few
+per cent, a small change of the mean charge estimator at fixed decay state becomes a large change of the fitted $\Delta$, so
+the one-point $\Delta$ is set by the radiation model rather than measured (an inference on the mechanism). The shift is
+not the mirror image between the charges (Appendix~\ref{app:charge}). $\Delta$ of the declustering set moves by at most
+$\cfFsrDeclDeltaMaxPull\sigma$ (Table~\ref{tab:charge:fsr}): of the boosted sets only the declustering set measures
+$\Delta$ robustly against the final-state radiation. The errors of these weight shifts are the paired replica errors; no
+null test of them was run. No other shower weight moves a kept cell of the boosted charge flow by more than
+$\cfBstNonFsrMaxPull\sigma$, and none moves the resolved one by more than
+$\cfResWeightMaxPull\sigma$ (Appendix~\ref{app:charge}).
+
+\paragraph{The top-frame $\Delta$ as a calibration.} In the top frame $\Delta=\rho_{++}-\rho_{--}\approx\mp(1-F_0)$
+follows from the Standard Model top decay, which the generated sample reproduces (Section~\ref{sec:truth:single};
+generated: $\cfTopGenDeltaPlusMin$ to $\cfTopGenDeltaPlusMax$ for $W^+$, $\cfTopGenDeltaMinusMin$ to
+$\cfTopGenDeltaMinusMax$ for $W^-$ in the resolved bins). The resolved charge set measured there therefore calibrates the
+analysing power of the jet charge in situ. Only $\rhoz$ and $\Delta$ are fitted, the rest fixed at the generated
+top-frame state. Since that state lies on the boundary of the physical region ($\rho_{++}\approx0$), the response is not
+built with importance weights (Section~\ref{sec:obs:rw}) but in a transfer form: the mean estimator of the selected
+candidates in bins of the true top-frame $\cos\theta$, times the acceptance of each bin, both resampled in the replicas.
+Its price is a binning bias. On a tenth of the sample, a planted $\Delta+0.005$ on P0's own events is recovered as
+$\prvWpdTopBinsPlus$ with 10, 20, 40 and 80 bins ($W^+$; $\prvWpdTopBinsMinus$ for $-0.005$ and $W^-$): no trend in the
+number of bins, only scatter. With an analysing power of $\cfTopRMin$--$\cfTopRMax$ (the $\cos\theta$ component, below 450\GeV) the plant moves the tagged means by less
+than the noise of the per-bin means, which explains the scatter (an inference). No criterion separates the binnings at this
+size; 40 bins were taken, and the checks at full size test that choice:
+\begin{itemize}
+\item the truth set recovers a $\pm0.005$ plant to $\cfTopPlantTruthMin$--$\cfTopPlantTruthMax$ in every bin and charge;
+\item the charge set recovers it to $\cfTopPlantAllPlus$ ($W^+$) and $\cfTopPlantAllMinus$ ($W^-$) inclusively, with an rms
+of the pulls over the bins, both parameters and both plants of $\cfTopPlantPlusRms$ and $\cfTopPlantMinusRms$ (expected
+band $\cfTopPlantBandLo$--$\cfTopPlantBandHi$). For an analyser this weak the recovered plant tests the response slope
+only to $\prvWpdTopSlopeKnown$;
+\item the spread of the fits on 20 disjoint parts of the sample agrees with the replica errors, except at 200--450\GeV,
+where 40 bins are too fine for a twentieth of the sample (Appendix~\ref{app:charge}).
+\end{itemize}
+The precision is $\sigma(\Delta)=\cfTopSigDeltaAllPlus$ ($W^+$) and $\cfTopSigDeltaAllMinus$ ($W^-$) per 100\fbinv{}
+inclusively, $\cfTopSigDeltaLowMidMin$--$\cfTopSigDeltaLowMidMax$ per bin below 200\GeV, with $\Delta$ unconstrained at
+200--450\GeV{} (Table~\ref{tab:charge:top}). The analysing power of the resolved jet charge is thus calibrated to
+$\cfTopRelPctPlus\%$ ($W^+$) and $\cfTopRelPctMinus\%$ ($W^-$) per 100\fbinv{} inclusively, with the information from the
+bins below 200\GeV; the boosted subjet charge has no such calibration in this sample. These are data terms: the template
+term of the four-million-event sample, $\cfTopTmplDeltaAllPlus$ and $\cfTopTmplDeltaAllMinus$, is larger, and with both
+terms the calibration is $\cfTopRelPctCombPlus\%$ and $\cfTopRelPctCombMinus\%$: at the present size the simulation limits
+it. In data the calibration rests on the Standard-Model top-frame state: the
+measured helicity fractions, $F_L=0.318\pm0.008$ and $F_R=-0.002\pm0.014$ (Table~3 of Ref.~\cite{ATLAS:2022rms}), fix the top-frame
+$\Delta=F_R-F_L$ of the $W^+$ to better than $\sigma(\Delta)$ per 100\fbinv. A right-handed $tbW$ coupling, such as the
+operator $O_{tW}$ of Section~\ref{sec:bsm}, would change that state, so a calibration on it gives up the sensitivity to
+such a coupling.
+
+\paragraph{The even estimators carry odd-parameter information.} With the odd parameters free, $\sigma(\rhoz)$ per charge
+of the boosted charge sets is $\cfBstSigRhoPlusMin$--$\cfBstSigRhoPlusMax$ ($W^+$) and
+$\cfBstSigRhoMinusMin$--$\cfBstSigRhoMinusMax$ ($W^-$), against $\cfBstSigRhoEven$ for the even-only fit of the same
+candidates scaled to one charge. This is not an artefact of the information matrix. The even energy-flow estimators
+depend on the odd parameters: their derivatives in $\Delta$, $\Re S$ and $\Im S$ differ from zero by up to
+$\prvWpdOddColMaxZ\sigma$, with the same pattern in two independent halves of the sample. The dependence comes mostly from
+$W\to c\bar s$: on those decays the largest derivative reaches $\prvWpdFlavourCsMaxZ\sigma$, on $W\to u\bar d$ at most
+$\prvWpdFlavourUdMaxZ\sigma$, with opposite signs for the two charges because the $c$ quark is the fermion of the $W^+$ and
+the antifermion of the $W^-$. The premise of Section~\ref{sec:formalism:flows}, that the energy flow is the same in the
+fermion and the antifermion directions, holds for massless partons but not for the hadrons of a $c$ and an $\bar s$ quark;
+the mechanism is not established (Appendix~\ref{app:ideas}). The cross information of the two halves, which has no
+template-noise bias, gives $\prvWpdHalvesRatio$ times the quoted $\sigma(\rhoz)$; with the odd derivatives set to zero it
+gives $\prvWpdHalvesPlant$, the even-only value.
+
+Every fit of the even parameters alone in this note (the boosted shower study of Section~\ref{sec:obs:model}, the resolved
+sets of Section~\ref{sec:obs:resolved}, the hadronic precision of Section~\ref{sec:obs:calib}, the kinematic bins of
+Appendix~\ref{app:bins}) fixes $\Delta$, $\Re S$ and $\Im S$ at the generated state. Its results are therefore
+conditional on the simulation's odd parameters. For the boosted nominal set, a change of the true $\Delta$ or $\Re S$ that
+respects CP, $\delta_+$ for the $W^+$ and $\delta_-=-\delta_+$ for the $W^-$ (Section~\ref{sec:formalism:cp}), moves the
+charge-summed fit by
+\begin{equation}
+\label{eq:charge:cond}
+\begin{aligned}
+\frac{\partial\rhoz}{\partial\Delta_+}&=\prvWpdCondRhoDelta, &
+\frac{\partial\rhoz}{\partial\Re S_+}&=\prvWpdCondRhoReS,\\
+\frac{\partial\Re D}{\partial\Re S_+}&=\prvWpdCondReDReS,
+\end{aligned}
+\end{equation}
+and every other entry by at most $\prvWpdCondOtherMax$ (the resolved values are in Appendix~\ref{app:charge}). A
+CP-respecting change of $\Im S$ is the same for both charges; it moves $\Im D$ of the $W^+$ and the $W^-$ fits by
+$\prvWpdCondImDImS$ per unit, opposite as CP requires of $\Im D$, and the charge-summed $\Im D$ by
+$\prvWpdCondImDImSSum$. With
+$\sigma(\rhoz)=\cfBstSigRhoEvenBoth$ per 100\fbinv{} for both charges, a change of $\Delta$ by $\prvWpdCondScale$ moves
+$\rhoz$ by about a third of its error. Whether plausible deviations of the odd parameters from the simulation (from the
+modelling of the top-quark production or from the operators of Section~\ref{sec:bsm}) reach this size has not been
+evaluated. A combined fit of the even and odd parameters removes the conditioning at the price above, an error of
+$\rhoz$ per charge of $\cfBstSigRhoPlusMin$ or more instead of $\cfBstSigRhoEven$; an uncertainty on the odd parameters
+propagated through Eq.~\eqref{eq:charge:cond} is the alternative. Per charge the two responses are not mirror images:
+$\rhoz$ moves by $\prvWpdCondRhoDeltaPlus$ per unit $\Delta$ for the $W^+$ and $\prvWpdCondRhoDeltaMinus$ for the $W^-$,
+where CP symmetry of the two samples would give equal and opposite values. The difference also makes the response to a
+same-sign change of $\Delta$, $\prvWpdCondRhoDeltaSame$, differ from zero, and the $W^-$ loses more precision when the odd
+parameters are freed. The production states of the two charges differ (the $pp$ initial state is not CP symmetric); that
+this causes the difference is an inference, which the same computation with the production states of the two charges
+exchanged by reweighting would test.
 
 \subsection{Comparison with the traditional observables}
 \label{sec:obs:trad}

@@ -1,0 +1,252 @@
+# Numbers of WP3 D and E (charge flow, kinematic bins) quoted from planning/wp3.md: offline analyses of the study's
+# scratch outputs (dumped Jacobians, replicas, extra condor runs) that no result file holds. See make_provenance.py.
+- name: WpdOddColMaxZ
+  value: '7.8'
+  what: 'largest $|z|$ of the Jacobian columns of $\Delta$, $\Re S$, $\Im S$ in the even estimators, boosted 200-450 GeV, in either of two LHE-id halves (the other half gives 6.4 for the same entry)'
+  source: 'scratch_claude/wp3d/results/ana_halves_boosted.txt, 2026-12-17'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdFlavourCsMaxZ
+  value: '15.6'
+  what: 'the same $|z|$, largest entry, on the $W\to c\bar s$ decays alone (50 replicas)'
+  source: 'planning/wp3.md:880, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdFlavourUdMaxZ
+  value: '3.1'
+  what: 'the same $|z|$, largest entry, on the $W\to u\bar d$ decays alone'
+  source: 'planning/wp3.md:881, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdCondRhoDelta
+  value: '+0.043 \pm 0.004'
+  what: 'shift of the even-only $\rho_{00}$ (boosted nominal set, both charges) per unit change of the true $\Delta(W^+)$, CP-respecting change ($\Delta(W^-)$ $=-\Delta(W^+)$)'
+  source: 'planning/wp3.md:902, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdCondRhoReS
+  value: '-0.016 \pm 0.004'
+  what: 'the same, $\rho_{00}$ per unit $\Re S(W^+)$'
+  source: 'planning/wp3.md:904, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdCondReDReS
+  value: '-0.061 \pm 0.004'
+  what: 'the same, $\Re D$ per unit $\Re S(W^+)$'
+  source: 'planning/wp3.md:903, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdCondImDImSSum
+  value: '+0.002 \pm 0.004'
+  what: 'the same, charge-summed fit, for a CP-respecting change of $\Im S$ (the same for both charges)'
+  source: 'scratch_claude/wp3d/results/ana_bias_sum.txt (first block, "sum, same sign"), 2026-12-17'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdCondImDImS
+  value: '-0.042 \pm 0.006 / +0.046 \pm 0.006'
+  what: '$\Im D$ of the boosted nominal set per unit $\Im S$, $W^+$ / $W^-$ fit alone'
+  source: 'scratch_claude/wp3d/results/ana_bias_sum.txt (first block), 2026-12-17'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdCondOtherMax
+  value: '0.007'
+  what: 'largest of the other entries of the same matrix (absolute)'
+  source: 'planning/wp3.md:905, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdCondRhoDeltaPlus
+  value: '+0.033 \pm 0.006'
+  what: 'boosted $\rho_{00}$ per unit $\Delta$, $W^+$ fit alone'
+  source: 'planning/wp3.md:902, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdCondRhoDeltaMinus
+  value: '-0.053 \pm 0.005'
+  what: 'boosted $\rho_{00}$ per unit $\Delta$, $W^-$ fit alone'
+  source: 'planning/wp3.md:902, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdCondRhoDeltaSame
+  value: '-0.010 \pm 0.004'
+  what: 'boosted $\rho_{00}$ of both charges per unit change of $\Delta$ of the same sign for both'
+  source: 'planning/wp3.md:903, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdCondResRhoDelta
+  value: '+0.022,\ +0.023,\ +0.063,\ -0.009'
+  what: 'resolved R2 $\rho_{00}$ per unit $\Delta(W^+)$, CP-symmetric, 0-100, 100-200, 200-450 GeV and inclusive (each $\pm$0.004 to 0.012)'
+  source: 'planning/wp3.md:906-907, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdCondResReDReS
+  value: '-0.052,\ -0.064,\ -0.081,\ -0.033'
+  what: 'resolved R2 $\Re D$ per unit $\Re S(W^+)$, CP-symmetric, the same bins (each $\pm$0.006 to 0.011)'
+  source: 'planning/wp3.md:907, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdHalvesPlant
+  value: '0.0089\mbox{--}0.0090'
+  what: 'boosted $\sigma(\rho_{00})$ per charge from the cross information of two LHE-id halves with the odd columns of the even estimators set to zero (planted)'
+  source: 'planning/wp3.md:891, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdHalvesDecl
+  value: '0.0106 / 0.0103'
+  what: 'boosted $\sigma(\rho_{00})$, declustering + subjet charge, $W^+$: cross information of the two halves / quoted'
+  source: 'planning/wp3.md:888-889, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdLambdaWithdrawn
+  value: '1.2\mbox{--}2.1'
+  what: 'smallest noise-whitened eigenvalue of the debiased information (the $\Delta$ direction) of the withdrawn boosted cells'
+  source: 'planning/wp3.md:919-923, 2026-12-16'
+  why: 'scratch analysis of the information matrices, no result file'
+- name: WpdLambdaKthree
+  value: '5.5 / 3.8'
+  what: 'the same eigenvalue, one-point + charge flow $\kappa=0.3$, $W^+$ / $W^-$'
+  source: 'planning/wp3.md:919-920, 2026-12-16'
+  why: 'scratch analysis of the information matrices, no result file'
+- name: WpdLambdaDecl
+  value: '12 / 8.4'
+  what: 'the same eigenvalue, declustering + subjet charge, $W^+$ / $W^-$'
+  source: 'planning/wp3.md:919-920, 2026-12-16'
+  why: 'scratch analysis of the information matrices, no result file'
+- name: WpdFalseKeep
+  value: '0\mbox{--}3\%'
+  what: 'rate at which the pruning rule keeps a direction when the three odd columns are replaced by template noise (100 realisations), boosted and resolved charge sets'
+  source: 'planning/wp3.md:921, 929, 2026-12-16'
+  why: 'scratch analysis of the information matrices, no result file'
+- name: WpdTopBinsPlus
+  value: '+0.0039,\ +0.0035,\ +0.0057,\ +0.0050'
+  what: 'top-frame $\Delta$ + 0.005 plant on P0 recovered by the charge set with 10, 20, 40, 80 $\cos\theta$ bins of the transfer response, $W^+$, a tenth of the events'
+  source: 'planning/wp3.md:780, 2026-12-16'
+  why: 'quick run, scratch log'
+- name: WpdTopBinsMinus
+  value: '-0.0061,\ -0.0057,\ -0.0051,\ -0.0055'
+  what: 'the same for the $W^-$ (plant -0.005)'
+  source: 'planning/wp3.md:780, 2026-12-16'
+  why: 'quick run, scratch log'
+- name: WpdTopQuickPullRms
+  value: '2.5 / 2.1'
+  what: 'pull rms of the top-frame charge-set plant with 20 bins on a tenth of the events, $W^+$ / $W^-$'
+  source: 'planning/wp3.md:778, 2026-12-16'
+  why: 'quick run, scratch log'
+- name: WpdTopHeld
+  value: '0.0010 / 0.0008'
+  what: 'paired $\sigma$ of the recovered top-frame plant (plant - control) with the response held at its central value in every replica, inclusive, $W^+$ / $W^-$'
+  source: 'planning/wp3.md:807-810, 2026-12-16'
+  why: 'review run, scratch outputs'
+- name: WpdTopSlopeRatio
+  value: '0.56\mbox{--}1.17'
+  what: 'ratio of the true to the fitted response slope of $\Delta$ in the top frame per bin and charge (outside 200-450 GeV $W^+$)'
+  source: 'planning/wp3.md:815, 2026-12-16'
+  why: 'review run, scratch outputs'
+- name: WpdPeMeans
+  value: '1.01,\ 1.00,\ 0.98'
+  what: 'mean over cells of the pseudo-sample spread over the replica $\sigma$, transfer form, charge set, three partitions of the LHE ids'
+  source: 'planning/wp3.md:829-830, 2026-12-16'
+  why: 'review runs, scratch outputs'
+- name: WpdPeMeansTruth
+  value: '0.84,\ 0.96,\ 0.93'
+  what: 'the same for the truth set'
+  source: 'planning/wp3.md:830, 2026-12-16'
+  why: 'review runs, scratch outputs'
+- name: WpdPeDefect
+  value: '1.42\mbox{--}2.01'
+  what: 'factor by which the pseudo-sample ratio moves when the replica $\sigma$ is halved (planted defect), transfer form'
+  source: 'planning/wp3.md:835-837, 2026-12-16'
+  why: 'review run, scratch outputs'
+- name: WpdRppMin
+  value: '-0.0041'
+  what: 'most negative $\rho_{++}$ of the labelled top-frame state $r_\mathrm{gen}$ ($W^+$, 200-450 GeV)'
+  source: 'planning/wp3.md:841, 2026-12-16'
+  why: 'review run, scratch outputs'
+- name: WpdBstNullMinusP
+  value: '0.022'
+  what: 'probability of a pull rms at or below the observed 0.578 for the boosted $W^-$ null'
+  source: 'planning/wp3.md:940, 2026-12-16'
+  why: 'scratch analysis of the result file rows'
+- name: WpdBstPeShift
+  value: '1.06 / 1.17'
+  what: 'spread of the P1 - P0 shift over 10 disjoint LHE-id parts / $\sqrt{10}$ / replica $\sigma$, rms over the even parameters and sets, $W^+$ / $W^-$'
+  source: 'planning/wp3.md:943, 2026-12-16'
+  why: 'review run, scratch outputs'
+- name: KbLeakSplit
+  value: '(-0.9 \pm 0.7) \times 10^{-4}'
+  what: 'the same with P0 split by LHE id (response from one half, control and plant on the other)'
+  source: 'planning/wp3.md:1119, 2026-12-16'
+  why: 'review run, scratch outputs'
+- name: KbKnownQuick
+  value: '0.02\mbox{--}0.87'
+  what: '$|$rebuilt $-$ inclusive$|$ / $\sigma$ of the inclusive shift over the 28 variation-read pairs with the response models and shares of a tenth of the events (median 0.27)'
+  source: 'planning/wp3.md:1126, 2026-12-16'
+  why: 'local check on the read files, scratch log'
+- name: KbKnownExact
+  value: '6 \times 10^{-14}'
+  what: 'largest $|$rebuilt $-$ inclusive$|$ of the exact check at 4M (resolved $m_{t\bar t}$ FSR weights, full models and shares)'
+  source: 'planning/wp3.md:1129, 2026-12-16'
+  why: 'one condor job, scratch outputs'
+- name: KbFwdFixedPt
+  value: '0.81 / 0.89'
+  what: 'R of resolved R2 $\rho_{00}$ at $1.6<|y|<2.4$ inside the 0-100 / 100-200 GeV bins, $r_\mathrm{gen}$ of each $|y|$ bin at the same $p_T$ (truth set 1.08 / 0.99)'
+  source: 'planning/wp3.md:1089-1090, 2026-12-16'
+  why: 'two condor jobs, scratch outputs'
+- name: KbTopPairPct
+  value: '50\%'
+  what: 'share of the boosted-top jets (AK8 $p_T$ > 400 GeV, three-subjet mass 140-200 GeV) whose recorded W pair, chosen by the mass closest to $m_W$, is the correct one (69\% with the true b)'
+  source: 'planning/wp3.md:1165, 2026-12-16'
+  why: 'quick count, scratch'
+- name: WpdCondScale
+  value: '0.05'
+  what: 'change of the true odd parameters from the simulated ones above which the conditioning of the even-only boosted $\rho_{00}$ is relevant against its $\sigma$ per 100\,fb$^{-1}$'
+  source: 'planning/wp3.md:908-909, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: WpdTopPlantErr
+  value: '0.0012 / 0.0011'
+  what: 'paired $\sigma$ of the recovered top-frame plant (plant - control), response resampled, inclusive, $W^+$ / $W^-$'
+  source: 'planning/wp3.md:799-800, 2026-12-16'
+  why: 'the paired sigma of the difference is not kept in the result file'
+- name: WpdTopSlopeKnown
+  value: '20\mbox{--}50\%'
+  what: 'relative precision of the ratio of the true to the fitted top-frame response slope of $\Delta$ per bin'
+  source: 'planning/wp3.md:816, 2026-12-16'
+  why: 'review run, scratch outputs'
+- name: WpdPeConservative
+  value: '10\%'
+  what: 'largest overestimate of the replica errors of the top-frame truth set allowed by the mean pseudo-sample ratio 0.91 over three partitions'
+  source: 'planning/wp3.md:832-833, 2026-12-16'
+  why: 'review runs, scratch outputs'
+- name: WpdLambdaKzeroPlus
+  value: '5.2'
+  what: 'smallest noise-whitened eigenvalue of the debiased information, one-point + charge flow $\kappa=0$, $W^+$'
+  source: 'planning/wp3.md:919, 2026-12-16'
+  why: 'scratch analysis of the information matrices, no result file'
+- name: WpdDeltaSourceZeroed
+  value: '0.22 / 0.26'
+  what: 'boosted $\sigma(\Delta)$ per 100\,fb$^{-1}$, one-point + charge flow $\kappa=0.3$, $W^+$ / $W^-$, cross information of the two LHE-id halves with the odd columns of the even estimators set to zero (with them: 0.29 / 0.27); with the charge-flow rows removed $\Delta$ is unconstrained'
+  source: 'scratch_claude/writer/ana_delta_source_boosted.txt (from wp3d diag_boosted.npz), 2026-12-17'
+  why: 'offline analysis of dumped Jacobians for the reader review, no result file'
+- name: WpdHalvesRatio
+  value: '0.92\mbox{--}1.14'
+  what: 'boosted $\sigma(\rho_{00})$ from the cross information of two LHE-id halves over the quoted value, kept cells'
+  source: 'planning/wp3.md:888-890, 2026-12-16'
+  why: 'scratch analysis of dumped Jacobians, no result file'
+- name: KbKnownSubExact
+  value: '2.5 \times 10^{-14}'
+  what: 'largest $|$rebuilt $-$ inclusive$|$ of the exact known-answer check on a tenth of the events (boosted t1P1; resolved t1rP1 and the FSR weights)'
+  source: 'planning/wp3.md:1054, 2026-12-16'
+  why: 'local check on the read files, scratch log'
+- name: KbKnownSubDefect
+  value: '4 \times 10^{-5}'
+  what: 'smallest $|$rebuilt $-$ inclusive$|$ of the planted defects (nominal shares, two bins swapped, last bin dropped) in the same check'
+  source: 'planning/wp3.md:1055-1057, 2026-12-16'
+  why: 'local check on the read files, scratch log'
+- name: KbKnownDefectMin
+  value: '0.9'
+  what: 'smallest $|$rebuilt $-$ inclusive$|$ / $\sigma$ of a planted defect at four million events with the reduced models (last bin dropped, P6, resolved $m_{t\bar t}$)'
+  source: 'planning/wp3.md:1130-1131, 2026-12-16'
+  why: 'local check on the read files, scratch log'
+- name: WpdLambdaResLowPlus
+  value: '2.45'
+  what: 'smallest noise-whitened eigenvalue, resolved R2 + jet charge, 0-100 GeV, $W^+$'
+  source: 'scratch_claude/wp3d/results/lam_resolved.txt, 2026-12-17'
+  why: 'scratch analysis of the information matrices, no result file'
+- name: WpdLambdaResLowMinus
+  value: '1.55'
+  what: 'the same, $W^-$'
+  source: 'scratch_claude/wp3d/results/lam_resolved.txt, 2026-12-17'
+  why: 'scratch analysis of the information matrices, no result file'
+- name: WpdLambdaResHighPlus
+  value: '2.7'
+  what: 'the same for $\Re S$ at 200-450 GeV, $W^+$'
+  source: 'planning/wp3.md:931, 2026-12-16'
+  why: 'scratch analysis of the information matrices, no result file'
+- name: WpdLambdaResHighMinus
+  value: '1.3\mbox{--}1.9'
+  what: 'the same for $\Re S$ and $\Im S$ at 200-450 GeV, $W^-$'
+  source: 'scratch_claude/wp3d/results/lam_resolved.txt, 2026-12-17'
+  why: 'scratch analysis of the information matrices, no result file'

@@ -106,6 +106,7 @@ HW15 & round-four dipole chunk without events & accepted limitation & -- \\
 HW16$^\ddagger$ & Herwig memory requests & closed & -- \\
 HW17 & H0 against its reseed in $\Re D$ & closed & \ref{sec:obs:model} \\
 HW18 & reseed pulls of the $b$-first study & closed & -- \\
+HW19 & the dipole shower's azimuth turn and the selection's azimuth dependence & open & \ref{sec:obs:model} \\
 PY1 & the shower moves the decay angle & explained & \ref{sec:obs:model} \\
 PY2$^\ddagger$ & Pythia weight and setting pathologies & accepted limitation & \ref{sec:samples:showers} \\
 PY3$^\ddagger$ & the nominal lacked the CMS QED settings & closed & -- \\
@@ -682,18 +683,15 @@ from the $W$ whose top-frame angle it keeps (frame split on a tenth of the event
 The level-(ii) truth of H1's hadronic $W$ is the pair after the first branching of its own shower, which turns it in
 $\hwdHoneHadTurnedPct\%$ of the decays. The estimator shift H1 $-$ P0 of $\rho_{00}$ splits as in
 Section~\ref{sec:obs:model} into selection $\hwdSel\pm\hwdSelErr$, decay angles $\hwdDecAng\pm\hwdDecAngErr$ and
-response $\hwdResp\pm\hwdRespErr$: H1's map adds nothing to it through the polar angle.
+response $\hwdResp\pm\hwdRespErr$: H1's map adds nothing to it through the polar angle; its turn of the azimuth is
+item HW19.
 \Ca the recoil maps of the two showers in the top decay. The angular-ordered shower gives the recoil perpendicular to
 the $W$ direction in the top rest frame to the $b$ and the parallel component to the $W$; the dipole shower absorbs the
 recoil of a decay-dipole splitting by a Lorentz transformation of all decay products except the
 emitter~\cite{Cormier:2018tog}, which keeps the polar decay angle in the laboratory helicity frame (shown per event
 here, and in the source code). % claim: herwig-top-decay-shower-recoil
 \Co a level-(ii) truth carries the generator's recoil map and its own definition; shifts are quoted against the hard
-process. The similar laboratory-frame changes of H1 and H0 come from different parts. Not tested: the effect of H1's
-azimuth turn on the azimuthal parameters ($\mathrm{Re}$ and $\mathrm{Im}$ of $\rho_{+-}$ and $D$), and the inference that
-it could also reach the fitted $\rho_{00}$ through the correlations of the five-parameter fit. The test undoes the
-turn per event, rotating H1's decay products about the $W$ direction by $+\Delta\phi_W$, and by $\pi$ more where $p_z$
-of the $W$ changed sign, and repeats the five-parameter fit (Section~\ref{sec:conclusions}, \emph{Open}).
+process. The similar laboratory-frame changes of H1 and H0 come from different parts.
 \Wh Section~\ref{sec:obs:model}; J~12-16; \code{herwig\_dipole.md} \S0, \S2.1, \S2.3.
 
 \iss{HW14}{Passed-over events, aborts and empty truth.}{accepted limitation}
@@ -726,6 +724,55 @@ weights of H1 is short by a fraction $\prvIssHwSumW$, below every statistical er
 reseed nulls pass (Section~\ref{sec:obs:model}).
 \Ca the study's own error estimate, not the shower.
 \Wh J~12-11.
+
+\iss{HW19}{The dipole shower's turn of the decay azimuth, and the azimuth dependence of the selection.}{open}
+\Sy H1 turns the decay azimuth of our convention by $-\Delta\phi_W$, and by $\pi$ more where $p_z$ of the $W$ changes
+sign (HW13). The boosted selection depends on the decay azimuth at fixed $\theta$ in H1 and in P0, where a flat dependence
+had been predicted, so the turn reaches the fitted $\rho_{00}$ (Section~\ref{sec:obs:model}).
+\Ev \emph{Efficiency model.} The selection efficiency of the hadronic $W$ in the measurement window is measured against
+its level-(ii) decay angles in 160 cells of the hard-process $\pt$ and $|\eta|$ and of $\cos\theta$, and fitted per cell
+with the harmonics $\cos m\phi$, $\sin m\phi$, $m\le2$. The averaged amplitudes are $a_1\,\mathrm{sgn}(\cos\theta)=
+\hwdAzAoneHone$ and $a_2=\hwdAzAtwoHone$ in H1, $\hwdAzAonePzero$ and $\hwdAzAtwoPzero$ in P0. A planted $\cos2\phi$
+dependence (candidates dropped with a probability that changes $a_2$ by $\hwdAzPlantInjected$) is recovered as
+$\hwdAzPlantAtwo\pm\hwdAzPlantAtwoErr$. The plant moves $\Re\rho_{+-}$ by $\hwdAzPlantEffRe$ and $\rho_{00}$ by only
+$\hwdAzPlantEffRho$; after weighting the planted and the unplanted sample to a flat efficiency they differ by
+$\hwdAzPlantFlatRe\pm\hwdAzPlantFlatReErr$ in $\Re\rho_{+-}$ ($\hwdAzPlantRemovedPct\%$ of the plant removed, the rest
+$\hwdAzPlantFlatRePull\sigma$ from zero) and
+$\hwdAzPlantFlat\pm\hwdAzPlantFlatErr$ in $\rho_{00}$. The reweighting removes most of a known dependence; in $\rho_{00}$
+this test resolves neither the sum nor the residual below.
+\emph{Undoing the turn.} Per candidate the level-(ii) azimuth is turned back by $\Delta\phi_W$, and by $\pi$ where $p_z$
+of the $W$ changed sign; on the candidates whose laboratory angle is kept, the undone azimuth equals the hard-process one
+within $10^{-3}$\,rad in all but $\hwdAzUndoneFailPpm$ per million. Both terms below are the actual minus the undone value,
+on all selected candidates, with H1's own response. The decay-angle term is the shower truth set against the same set
+with the turn undone: $\hwdAzTurnDec\pm\hwdAzTurnDecErr$, about all of H1's own decay-angle change ($\hwdAzOwn\pm
+\hwdAzOwnErr$, shower against hard-process truth set); the H1 $-$ P0 decay-angle term of HW13 is this change minus
+P0's own, fitted with P0's response, and P0's own change is not measured separately; the candidates whose pair is turned by the first branching of the
+$W$ decay's shower (HW13) keep that turn in both. The selection term compares the hard-process truth set of the selected
+candidates with the same set reweighted by the ratio of the efficiency at the undone and at the actual azimuth:
+$\hwdAzTurnSel\pm\hwdAzTurnSelErr$; on the candidates whose laboratory angle is kept, $\hwdAzPiSharePct\%$ of it comes
+from the $\hwdAzPiRowsPct\%$ whose azimuth changed by more than $\pi/2$, the $W$ having crossed $\eta=0$. Its model error,
+$\pm\hwdAzTurnSelModel$, is the change between two choices of the $|\eta|$ cells. The sum is $\hwdAzSum\pm\hwdAzSumErr$
+(model $\pm\hwdAzTurnSelModel$), as predicted; its error treats the two terms as independent, although both come from the
+same candidates and replicas, which does not affect the cancellation.
+\emph{Mechanism check.} On the candidates whose laboratory angle is kept, $\theta$ is unchanged and the moment of
+$\cos^2\theta$ with it, while the fitted $\rho_{00}$ moves by $\hwdAzKept\pm\hwdAzKeptErr$. With the efficiency's azimuth
+dependence weighted out of both fits, where zero was predicted, $\hwdAzFlat\pm\hwdAzFlatErr$ ($\hwdAzFlatPull\sigma$)
+remains. With the coarser $|\eta|$ cells of the first runs it is $\prvHwdAzFlatCoarse$: the residual changes between
+the two cell choices by more than the model error of the turn term, which is why the efficiency model is the first
+suspect. \emph{Flat selection.} Against a selection weighted flat in the azimuth, the selection's azimuth dependence moves
+$\rho_{00}$ of the hard-process truth set of the selected candidates by $\hwdAzPhiHone\pm\hwdAzPhiHoneErr$ in H1 and
+$\hwdAzPhiPzero\pm\hwdAzPhiPzeroErr$ in P0, each fitted with its own sample's response.
+\Ca the selection's azimuth dependence, through which the response mixes the azimuthal harmonics into $\rho_{00}$. Its
+origin is not established.
+\Co the turn does not move the sum of the selection and decay-angle terms of H1's shift measured here. Open, each with its
+test: (i) the residual of the mechanism check; that it is the limit of the efficiency model (cells in the hard-process
+kinematics, harmonics up to $m=2$) is an inference, which a model in the level-(ii) $W$ kinematics with harmonics up to
+$m=4$ would test, together with the part of the plant that the flattening leaves in $\Re\rho_{+-}$; (ii) why the azimuth dependence moves H1 more than P0 although their amplitudes are close, and whether
+the difference is part of the H1 $-$ P0 selection term, which the selection term with both samples flattened and P0's
+response would test; (iii) that the terms of Section~\ref{sec:obs:model}, fitted with P0's response, split as these do,
+and that the response term is not moved by the turn, so that H1's estimator shift is unaffected (inferences: the turn
+cannot be undone on the hadrons of the existing records); (iv) the origin of the azimuth dependence of the selection.
+\Wh Section~\ref{sec:obs:model}; \code{herwig\_dipole.md} \S2.7.
 \end{issues}
 
 %-----------------------------------------------------------------------------------------------------------------------
@@ -925,7 +972,8 @@ the wrong muon (2026-12-06); the pileup weight read from a wrong branch name (20
 \subsection{Numbers quoted from the records of the study}
 \label{app:issues:provenance}
 Some numbers of this note come from investigations whose outputs were deleted (the scratch areas cleaned on
-2026-12-15) and that no kept record regenerates at small cost. They are quoted from the journal or the report where
+2026-12-15) and that no kept record regenerates at small cost, or from offline analyses of intermediate outputs that no
+result file keeps. They are quoted from the journal or the report where
 they were first recorded, and printed with a double dagger, $x^\ddagger$, wherever the text uses them.
 Table~\ref{tab:issues:provenance} lists each with its quantity, its source (file, line and date) and the reason it
 is not regenerated.
