@@ -132,6 +132,10 @@ Who decided: *user* (quoted where the words are the authority) or *lead* (revers
   validation with polarized samples is not run (no round-5 input). Method details: `planning/wp4.md`.
 - Offline electron ID scale factors: EGM's 2026-12-07 release (user, 12-17; `OPEN_QUESTIONS.md` Analysis decisions 6).
 - FSR without the window (question 11): in the AN's next-step ideas, possibly answered by tier 1's shower variations.
+- Wider-cone step 3 (`planning/wide_cone.md` §3): wait for WP4 card C's background, then try both candidates, (a) the
+  relaxed or removed soft-drop window and (b) the AK8 jet plus the nearest AK4 jet with the pair mass (new records,
+  one-chunk pilot first) (user, 12-17: "lets wait. I think we should try both (a) and (b)"). The window/B₀'s
+  small Herwig estimator part is a cancellation of contained and uncontained W (wide-cone result, 4f4d98e).
 
 ### Batch, storage and productions
 - Storage: the group area `/store/group/lpcpfnano/srothman/boostedV` (user, 12-09), "room for a few TB of quantized
