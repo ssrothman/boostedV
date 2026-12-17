@@ -1,6 +1,6 @@
 
-- **2026-12-17, user: round-4 samples and MadGraph effects are out of scope for round 5.** "In general we shouldn't
-  worry about any madgraph effects that don't appear in our new vibegraph samples. The round 4 samples have various
-  known problems and should not be used for anything in round 5 (this is why we generated a large set of new MC)."
-  Consequence: MG8 is rewritten as a vibegraph-only question (no template comparison); the places where round-5 text
-  still uses round-4 samples as a reference are listed before a separate cleanup.
+- **2026-12-17, user: round-5 work relies on round-5 MC only.** "Please make sure that all of the round 5 work
+  relies on round 5 MC (with the potential exception of closed studies which have been carried forward from round
+  4)". Round-5 MC: the vibegraph samples of the shower production and their showers and records, and the CMS-official
+  MiniAOD in our NANO productions. An audit of every round-5 script, result and AN statement against this rule is
+  running (lead, 2026-12-17); violations are fixed by rerunning on round-5 samples, within budget or asked.
