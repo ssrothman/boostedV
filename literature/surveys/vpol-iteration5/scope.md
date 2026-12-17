@@ -45,7 +45,7 @@ searches; lepton- or photon-collider studies, unless they carry a method we can 
   2607.20246, 1504.03512, 1606.00689, 2604.25678, 2509.13759 and `CS_to_helicity_mapping.md`. These are listed, not
   read again.
 - Syntheses `literature/spin_density_matrix.md`, `literature/polarization_fL.md`, `literature/limits.md`.
-- AN bibliography (`notes/Vpol_tt_semi_AN/references.bib`): eprints marked `AN` in `candidates.md`.
+- AN bibliography (`notes/Vpol_tt_semi_AN/bib/references.bib`): eprints marked `AN` in `candidates.md`.
 - Claims index (`~/nobackup/simon-claims-index/`): only `drell-yan-angular.md` exists; nothing on these topics.
 
 ## Seeds
