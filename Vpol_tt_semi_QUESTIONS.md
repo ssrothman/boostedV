@@ -414,3 +414,9 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
 - **2026-12-16, WP3 D/E routes** (wp3b, accepted by the lead; `planning/wp3.md` D and E): the D3 sample-variation
   shifts of Δ are skipped (σ ≈ 0.21 at 4M, the size of Δ itself; design review item 10); the top-frame charge flow uses
   40 cos θ bins (the 20-bin response gave noisy plant recovery in the quick run).
+- **2026-12-16, user: "Please go ahead with the wider-cone studies. Can we also start WP4 in parallel?"** Applied
+  (lead): (a) a wider-cone work package (idea 1 of the note's appendix `app:ideas`): method card and design check,
+  then the test on the existing records (`_wide.npz` regions R = 1.0/1.2/1.5), up to 20 core-h without asking;
+  new records (a candidate built about the W direction) are sized in a pilot and asked before production. (b) WP4 on
+  the full-simulation pilot as the plan defines it, analysis condor up to 20 core-h without asking; the QCD multijet
+  production (decision 6) is sized in a pilot and asked before it runs.
