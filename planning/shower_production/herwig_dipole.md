@@ -203,6 +203,11 @@ prediction is a surprise and is investigated before anything is built on it.
 - **Cost.** 13 condor jobs (`S/jobs/wp12.txt`, 10 GB memory), about 4 core-h. Outputs about 1.5 GB on NFS under `S`.
 
 ### WP2. Template dipole against t1H1: the −0.00066 ± 0.00023 leptonic top-frame difference (question 2)
+**Dropped (user rule, 2026-12-17).** Round-5 work relies on round-5 samples only, so the comparison with the
+round-four template dipole records and the settings ladder it motivated (one H1 generation per production-shower
+setting) are dropped; the AN no longer quotes them (HW12 is out of scope). H1's own production and decay parts, its
+tilt and its pT(W_ℓ) dependence stay (Section "Model dependence" of the AN, HW13). Kept below as the record.
+
 Full step-1 values: H1 −0.00937 ± 0.00016, template −0.00871 ± 0.00017.
 
 - **Settings that differ.**
@@ -461,6 +466,9 @@ every event of chunk 6; the hadronic 16% are the truth definition.**
 H0 is the outlier here, as in the ATLAS figure, but the observable and phase space differ, so no link is claimed.
 
 ### 2.2 WP2: the template-vs-H1 difference lies in the production shower's top recoil
+**Dropped (user rule, 2026-12-17)**: the template comparison and the settings ladder, as in WP2 above; only H1's own
+numbers of this section are still used (`make_herwigdipole.py`).
+
 - **Partition check** (floor events, first W copy against W^(a) rescaled): D passes in 1.0000 for H1 and the
   template; the planted B passes in 0.0001. Passes.
 - **The reshuffle is negligible.** Decay part on floor events: H1 −0.00000, template +0.00002 (|x| < 10⁻⁴).

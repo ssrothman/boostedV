@@ -4,9 +4,9 @@ LHE events) against the nominal P0, paired by LHE event:
 (a) estimator shifts v - P0 of the even parameters for every estimator set of pairBenchmark (the nominal's response;
     Poisson bootstrap over LHE events, 200 replicas, the response resampled), the truth sets, the raw hard-process
     and shower truths of the selected rows (T_hp, T_sh); E - (truth set), v - P1, pullControl, the sigma per set over
-    the Pythia variations and its projection to 12M events; P2 and P5 against the WP3a predictions;
-(b) the all-event truth after the shower (level (ii) - (i), lab and top frames) and the leptonic reshuffle of H1
-    against the template dipole records, per LHE pT(W_lep) bin; the frame split of the recoil maps;
+    the Pythia variations and its projection to 12M events;
+(b) the all-event truth after the shower (level (ii) - (i), lab and top frames) and the leptonic reshuffle of P0 and
+    H1, per LHE pT(W_lep) bin; the frame split of the recoil maps;
 (c) charged particles in the W cone (nch) and the Herwig soft-side tail;
 (d) the reseed nulls (P1 - P0, H0r - H0), the per-chunk nulls and the injected truth at 4M;
 (e) D1: P0's and P1's cards on 80 604 events, Pythia's warning counts and paired emission observables.
@@ -20,14 +20,13 @@ nothing.
 Inputs: analysis: the outputs of the step1_read study under S = $VPOL_STEP1 (default $VPOL_INPUTS/step1_read, with
 VPOL_INPUTS default /uscms_data/d3/srothman/vpolgen/vpolinputs, the durable copies of its MANIFEST.md):
 results/pb/{pb_t1<v>,plant_hp}.json, results/truth/truth{,U}_t1<v>/*.json,
-results/restA/{helicity_t1P0,helicity_t1H1}/report.txt and helicity_t1H1.npz, results/restA/null_{P1,H0r,P1_unpaired}/*.json, results/tmpl/{report.txt,dip?.npz},
+results/restA/{helicity_t1P0,helicity_t1H1}/report.txt and helicity_t1H1.npz, results/restA/null_{P1,H0r,P1_unpaired}/*.json,
 results/report_files{,_vsH0}.json, d1/{d1read.json,warnings.txt,redVsDef.txt}, and the review's frame split
-$VPOL_STEP1_REVIEW/frame.log (default $VPOL_INPUTS/step1_review); the hard-process b masses are the column mb of
-helicity_t1H1.npz (production LHE) and dip?.npz (template LHE); the predictions and the numbers that exist only
-in step1_read.md are constants below (MARKDOWN). Report: result_showerread.json (anResults.readResult: env
+$VPOL_STEP1_REVIEW/frame.log (default $VPOL_INPUTS/step1_review); the hard-process b mass is the column mb of
+helicity_t1H1.npz (production LHE); the numbers that exist only in step1_read.md are constants below (MARKDOWN). Report: result_showerread.json (anResults.readResult: env
 VPOL_RESULTS, else anResults.RESULTS).
 Outputs: analysis: result_showerread.json (anResults.writeResult; contents in compute()); report: numbers_showerread.tex
-and the tables sr_table_{rho,even,pred,truth,nch,soft,recoil,hbins,frame,nulls,plant,done,sigma,vsPone}.tex.
+and the tables sr_table_{rho,even,truth,nch,soft,recoil,hbins,frame,nulls,plant,done,sigma,vsPone}.tex.
 """
 import argparse
 import glob
@@ -103,42 +102,15 @@ TRUTH_ROWS = ['had_lab all', 'had_lab pt200-450', 'had_top all', 'had_top pt200-
               'lep_top ptWl>180']
 PTBINS = [0, 50, 100, 180, 300, 1e9]
 
-# Predictions of the card (step1_read.md 1.2, lines 131-146; WP3a columns of the journal at 400k on the template LHE),
-# and the few numbers of step1_read.md without a machine-readable output: inputs of the report, not results of this
-# script. Source line after each. The H1 prediction (predHoneLepTop) is the pilot's unweighted mean over template
-# events ("the pilot's convention", step1_read.md:21, 407): srHelHone and srTruthHoneLepTopU are in that convention,
-# srTruthHoneLepTop (event weights, the convention of sr_table_truth) is not.
+# The numbers of step1_read.md without a machine-readable output: inputs of the report, not results of this script.
+# Source line after each. The card's predictions (step1_read.md 1.2) came from round-four template events and are not
+# used (user rule of 2026-12-17: round-5 work relies on round-5 samples).
 MARKDOWN = {
-    'predP2': {NOM: (0.016, 0.004), 'one-point, finite-boost form': (0.036, 0.013),
-               'one-point, charged only': (0.024, 0.014), 'two subjets as axes (round 4)': (0.008, 0.012),
-               'declustering, pair frame': (-0.008, 0.012), 'declustering, soft-drop constituents': (-0.009, 0.012),
-               'pair moments n=1 (s2, A)': (-0.062, 0.014), 'E2C n=1 all: spectrum': (-0.017, 0.012),
-               'E2C n=1 all: spectrum + alignment': (-0.018, 0.012),
-               'E2C n=1 charged: spectrum + alignment': (0.025, 0.017),
-               'E2C n=0.5 all: spectrum + alignment': (0.024, 0.017), 'E2C n=2 all: spectrum + alignment': (0.016, 0.022),
-               'one-point nominal + E2C n=1 spectrum': (0.004, 0.012), 'one-point nominal + declustering': (0.007, 0.012)},
-    'predP5': {NOM: (-0.031, 0.012), 'one-point, finite-boost form': (-0.111, 0.012),
-               'one-point, charged only': (-0.030, 0.013), 'two subjets as axes (round 4)': (-0.006, 0.012),
-               'declustering, pair frame': (0.004, 0.012), 'declustering, soft-drop constituents': (-0.001, 0.011),
-               'pair moments n=1 (s2, A)': (0.020, 0.015), 'E2C n=1 all: spectrum': (0.008, 0.011),
-               'E2C n=1 all: spectrum + alignment': (0.009, 0.011),
-               'E2C n=1 charged: spectrum + alignment': (0.006, 0.017),
-               'E2C n=0.5 all: spectrum + alignment': (0.018, 0.018), 'E2C n=2 all: spectrum + alignment': (0.008, 0.021),
-               'one-point nominal + E2C n=1 spectrum': (-0.017, 0.011), 'one-point nominal + declustering': (-0.015, 0.011)},
-    'predSigmaNominal': 0.0035,                      # sigma of a rho_00 shift, nominal set, 4M (step1_read.md:133)
-    'predFsrHi': (0.80, 0.05), 'predFsrLo': (-0.45, 0.02),          # nch FSR weights (step1_read.md:142)
-    'predPsixNch': (-0.61, 0.34), 'predNchPzero': 22.5,             # step1_read.md:434, 145
-    'predPzeroHadLabAll': (-0.0008, 0.0002), 'predPzeroHadLabWindow': (-0.0008, 0.0014),       # step1_read.md:139
-    'predPzeroLepTop': (-0.0010, -0.0007), 'predHzeroLepTop': (-0.00032, 0.00015),             # step1_read.md:141
-    'predHzeroHadTop': (-0.0054, 0.0020),                                                      # step1_read.md:140
-    'predHoneLepTop': (-0.0087, 0.0002), 'predHoneLepTopHigh': (-0.00154, 0.00012),            # step1_read.md:141, 408
     'predSoftLow': 0.0089, 'predSoftHigh': 0.0157, 'softCriterion': 0.02,                      # step1_read.md:146
     'pilotHzeroReD': (-0.049, 0.016),                # Re D of H0 against its reseed, pilot 5.6 (step1_read.md:154, 578)
-    'pilotTemplateHone': -0.00873,                   # the pilot's template dipole value (step1_read.md:478)
     # used core-hours of step 1 (step1_read.md:257; condor logs via jobstat.py, output not kept), and the D2 option:
     # CPU-h, EOS GB, sigma (step1_read.md:54-55, 684-685)
     'costStepOne': 21.0, 'costDtwo': 188.0, 'eosDtwo': 74.0, 'costDtwoHalf': 100.0, 'sigmaDtwo': 0.0033,
-    'vpolReDFsr': 0.027,                             # frozen Vpol: FSR x2 shift of Re D (step1_read.md:775)
     'sigmaScaleUncertainty': 0.10,                   # precision of the quoted sigma (step1_read.md:633)
 }
 
@@ -296,30 +268,23 @@ def binsOf(x, name, edges):
 
 
 def recoil(files):
-    """The H1 reshuffle (showerHelicity reports of t1P0, t1H1, the template dipole records) and its bins."""
+    """The H1 reshuffle (showerHelicity reports of t1P0 and t1H1) and its bins."""
     out = {}
     for tag, fn in (('P0', S + '/results/restA/helicity_t1P0/report.txt'),
-                    ('H1', S + '/results/restA/helicity_t1H1/report.txt'), ('tmpl', S + '/results/tmpl/report.txt')):
+                    ('H1', S + '/results/restA/helicity_t1H1/report.txt')):
         files.append(fn)
         out[tag] = helicityReport(fn)
     keys = ('c1', 'c2', 'ptWl', 'mt', 'mW', 'mb', 'mbX')
-    tfiles = sorted(glob.glob(S + '/results/tmpl/dip?.npz'))
     hfile = S + '/results/restA/helicity_t1H1/helicity_t1H1.npz'
-    files.extend(tfiles + [hfile])
-    T = {k: np.concatenate([np.load(f)[k] for f in tfiles]).astype(float) for k in keys}
+    files.append(hfile)
     with np.load(hfile) as h:
         H = {k: h[k].astype(float) for k in keys}
     yH = -5 * (H['c2'] ** 2 - H['c1'] ** 2)
-    binsT, binsH = ptBins(T), ptBins(H)
-    out['ptBins'] = {'template': binsT, 'H1': binsH,
-                     'H1folded': float(np.dot([b['fraction'] for b in binsT], [b['dRho'] for b in binsH])),
-                     'mbxLowShare': {'template': float((T['mbX'] < 5.5).mean()), 'H1': float((H['mbX'] < 5.5).mean())},
+    out['ptBins'] = {'H1': ptBins(H), 'mbxLowShare': {'H1': float((H['mbX'] < 5.5).mean())},
                      'H1all': [float(yH.mean()), float(yH.std() / np.sqrt(len(yH)))]}
-    # hard-process b masses (level (i)) of the production LHE (H1's events) and of the template LHE
-    out['bMass'] = {}
-    for k, x in (('production', H), ('template', T)):
-        med = float(np.median(x['mb']))
-        out['bMass'][k] = {'median': med, 'maxDev': float(np.max(np.abs(x['mb'] - med)))}
+    # hard-process b mass (level (i)) of the production LHE (H1's events)
+    med = float(np.median(H['mb']))
+    out['bMass'] = {'production': {'median': med, 'maxDev': float(np.max(np.abs(H['mb'] - med)))}}
     out['H1bins'] = {'mt': binsOf(H, 'mt', [0, 168, 171, 172.5, 174, 177, 999]),
                      'mW': binsOf(H, 'mW', [0, 78, 79.5, 80.4, 81.3, 83, 999]),
                      'c1': binsOf(H, 'c1', [-1, -0.6, -0.2, 0.2, 0.6, 1.0001]),
@@ -498,27 +463,8 @@ def report(R):
     rows = ['%s & %s \\\\' % (v, ' & '.join(pm(*sh(v, NOM, p)) for p in EVEN)) for v in VARS]
     anNumbers.writeTable('sr_table_even.tex', 'lccccc', '$v - P0$ & %s \\\\' % ' & '.join(PTEX[p] for p in EVEN), rows,
                          __file__, resize=True)
-    # P2 and P5 against WP3a
-    rows, pulls = [], {}
-    for v, key in (('P2', 'predP2'), ('P5', 'predP5')):
-        pulls[v] = []
-        rows.append('\\multicolumn{4}{l}{%s $-$ P0} \\\\' % v)
-        for lab, tex in SETS:
-            if lab not in mdc[key]:
-                continue
-            m, s = mdc[key][lab]
-            x, e = sh(v, lab)
-            pulls[v].append((x - m) / np.hypot(e, s))
-            rows.append('\\quad %s & %s & %s & $%+.1f$ \\\\' % (tex, pm(x, e), pm(m, s, 3), pulls[v][-1]))
-    anNumbers.writeTable('sr_table_pred.tex', 'lccc', 'Estimator set & shift at 4M & prediction (WP3a) & pull \\\\',
-                         rows, __file__)
     for v in ('P2', 'P5'):
-        x, e = sh(v, NOM)
-        m, s = mdc['pred' + v][NOM]
-        put(VMAC[v] + 'Nom', x, e)
-        put(VMAC[v] + 'Pred', m, s, 3)
-        put(VMAC[v] + 'Pull', pulls[v][0], d=1)
-        N['sr%sMaxPull' % VMAC[v]] = '%.1f' % max(abs(p) for p in pulls[v])
+        put(VMAC[v] + 'Nom', *sh(v, NOM))
     # every variation, nominal set, all parameters
     for v in VARS + ['H0r']:
         for p in EVEN:
@@ -531,7 +477,6 @@ def report(R):
     put('SigmaNom', med[NOM], d=4, signed=False)
     put('SigmaNomMin', min(sig[NOM]), d=4, signed=False)
     put('SigmaNomMax', max(sig[NOM]), d=4, signed=False)
-    put('SigmaNomPred', mdc['predSigmaNominal'], d=4, signed=False)
     tw = {lab: med[lab] * np.sqrt(4 / 12) for lab in med}
     put('SigmaTwelveMin', min(tw[c] for c in CANDIDATES), signed=False)
     put('SigmaTwelveMax', max(tw[c] for c in CANDIDATES), signed=False)
@@ -712,9 +657,6 @@ def report(R):
     put('TruthPzeroHadLab', *g('t1P1', 'had_lab all', 'nominal ii - i'), d=5)
     put('TruthPzeroHadWindow', *g('t1P1', 'had_lab pt200-450', 'nominal ii - i'), d=5)
     put('TruthPzeroLepTop', *g('t1P1', 'lep_top all', 'nominal ii - i'), d=5)
-    m, s = mdc['predPzeroHadLabAll']
-    x, e = g('t1P1', 'had_lab all', 'nominal ii - i')
-    put('TruthPzeroHadLabPull', (x - m) / np.hypot(e, s), d=1)
     put('TruthPtwoHadLab', *g('t1P2', 'had_lab all'), d=5)
     put('TruthPtwoHadLabPull', g('t1P2', 'had_lab all')[0] / g('t1P2', 'had_lab all')[1], d=2, signed=False)
     put('TruthPeightHadLab', *g('t1P8', 'had_lab all'), d=5)
@@ -726,19 +668,7 @@ def report(R):
         for c, cm in (('had_lab all', 'HadLab'), ('had_lab pt200-450', 'HadWindow'), ('had_top all', 'HadTop'),
                       ('lep_top all', 'LepTop'), ('lep_top ptWl>180', 'LepTopHigh')):
             put('Truth%s%s' % (mac, cm), *g(s, c, 'sample ii - i'), d=5)
-    x, e = g('t1H1', 'lep_top all', 'sample ii - i')
-    xu, eu = g('U_t1H1', 'lep_top all', 'sample ii - i')
-    m, s = mdc['predHoneLepTop']
-    put('TruthHoneLepTopU', xu, eu, d=5)
-    put('TruthHoneLepTopPull', (x - m) / np.hypot(e, s), d=1)
-    put('TruthHoneLepTopUPull', (xu - m) / np.hypot(eu, s), d=1)
-    put('TruthHonePred', m, s)
-    x, e = g('t1H0', 'had_top all', 'sample ii - i')
-    m, s = mdc['predHzeroHadTop']
-    put('TruthHzeroHadTopPull', (x - m) / np.hypot(e, s), d=1)
-    x, e = g('t1H0', 'lep_top all', 'sample ii - i')
-    m, s = mdc['predHzeroLepTop']
-    put('TruthHzeroLepTopPull', (x - m) / np.hypot(e, s), d=1)
+    put('TruthHoneLepTopU', *g('U_t1H1', 'lep_top all', 'sample ii - i'), d=5)
     put('TruthHoneReDLab', *g('t1H1', 'had_lab all', p='Re_D'))
     put('TruthPoneReDWindow', *g('t1P1', 'had_lab pt200-450', p='Re_D'))
     put('TruthHoneMinusHzeroWindow', g('t1H1', 'had_lab pt200-450')[0] - g('t1H0', 'had_lab pt200-450')[0])
@@ -750,55 +680,37 @@ def report(R):
     rc = R['recoil']
     hb = lambda t, lab='all': rc[t]['blocks'][lab]  # noqa: E731
     rows = []
-    for t, tex in (('P0', 't1P0'), ('H1', 't1H1'), ('tmpl', 'template dipole, same code')):
+    for t, tex in (('P0', 't1P0'), ('H1', 't1H1')):
         hi = rc[t]['blocks'].get('LHE ptWl > 180 GeV')
         rows.append('%s & %s & %s & %s \\\\' % (tex, pm(hb(t)['dRho'], hb(t)['dRhoErr'], 5),
-                                               pm(hi['dRho'], hi['dRhoErr'], 5) if t != 'tmpl' else '',
-                                               pm(hb(t)['dFplus'], hb(t)['dFplusErr'], 5)))
+                                               pm(hi['dRho'], hi['dRhoErr'], 5), pm(hb(t)['dFplus'], hb(t)['dFplusErr'], 5)))
     anNumbers.writeTable('sr_table_recoil.tex', 'lccc', 'Sample & $\\rho_{00}$ (ii) $-$ (i), all & LHE $p_T(W_\\ell) > '
                          '180$~GeV & $F_+$ (ii) $-$ (i) \\\\', rows, __file__)
     put('HelPzero', hb('P0')['dRho'], hb('P0')['dRhoErr'], d=5)
     put('HelPzeroHigh', hb('P0', 'LHE ptWl > 180 GeV')['dRho'], hb('P0', 'LHE ptWl > 180 GeV')['dRhoErr'], d=5)
+    put('HelPzeroFplus', hb('P0')['dFplus'], hb('P0')['dFplusErr'], d=5)
+    put('HelPzeroFirst', hb('P0', 'first W copy (lepton carried back) instead of the last')['dRho'], d=5)
     put('HelHone', hb('H1')['dRho'], hb('H1')['dRhoErr'], d=5)
-    m, s = mdc['predHoneLepTop']
-    put('HelHonePull', (hb('H1')['dRho'] - m) / np.hypot(hb('H1')['dRhoErr'], s), d=1)
     put('HelHoneHigh', hb('H1', 'LHE ptWl > 180 GeV')['dRho'], hb('H1', 'LHE ptWl > 180 GeV')['dRhoErr'], d=5)
     put('HelHoneFirst', hb('H1', 'first W copy (lepton carried back) instead of the last')['dRho'], d=5)
     put('HelHoneFplus', hb('H1')['dFplus'], hb('H1')['dFplusErr'], d=5)
-    put('HelTmpl', hb('tmpl')['dRho'], hb('tmpl')['dRhoErr'], d=5)
-    put('HelTmplFplus', hb('tmpl')['dFplus'], hb('tmpl')['dFplusErr'], d=5)
-    put('HelTmplPilot', mdc['pilotTemplateHone'], d=5)
-    dd = hb('H1')['dRho'] - hb('tmpl')['dRho']
-    put('HelHoneVsTmplPull', dd / np.hypot(hb('H1')['dRhoErr'], hb('tmpl')['dRhoErr']), d=1, signed=False)
-    put('HelHoneVsTmplFplusPull', (hb('H1')['dFplus'] - hb('tmpl')['dFplus']) / np.hypot(hb('H1')['dFplusErr'],
-                                                                                         hb('tmpl')['dFplusErr']),
-        d=1, signed=False)
     put('HelHoneMeanAbsDc', rc['H1']['meanAbsDc'], d=3, signed=False)
     p = rc['ptBins']
     rows = []
-    for bT, bH in zip(p['template'], p['H1']):
-        lab = '$>%d$' % bT['lo'] if bT['hi'] > 1e8 else '%d--%d' % (bT['lo'], bT['hi'])
-        rows.append('%s & %.3f & %s & %.3f & %s & %.3f \\\\' % (lab, bT['fraction'], pm(bT['dRho'], bT['err'], 4),
-                                                              bH['fraction'], pm(bH['dRho'], bH['err'], 4),
-                                                              bH['meanAbsDc']))
+    for bH in p['H1']:
+        lab = '$>%d$' % bH['lo'] if bH['hi'] > 1e8 else '%d--%d' % (bH['lo'], bH['hi'])
+        rows.append('%s & %.3f & %s & %.3f \\\\' % (lab, bH['fraction'], pm(bH['dRho'], bH['err'], 4), bH['meanAbsDc']))
     for name, tex in (('c1', '$\\cos\\theta^*_\\mathrm{(i)}$'), ('mt', 'LHE $m_t$'), ('mW', 'LHE $m_W$'),
                       ('mbX', '$m_{bX}$')):
         for b in rc['H1bins'][name]:
             lab = '%s $\\geq %g$' % (tex, b['lo']) if b['hi'] > 900 else '%s $[%g, %g)$' % (tex, b['lo'], min(b['hi'], 1))\
                 if name == 'c1' else '%s $[%g, %g)$' % (tex, b['lo'], b['hi'])
-            rows.append('%s & & & %.3f & %s & \\\\' % (lab, b['fraction'], pm(b['dRho'], b['err'], 4)))
-    anNumbers.writeTable('sr_table_hbins.tex', 'lccccc', 'LHE $p_T(W_\\ell)$ [GeV] or bin & template fraction & '
-                         'template $\\Delta\\rho_{00}$ & H1 fraction & H1 $\\Delta\\rho_{00}$ & H1 '
-                         '$\\langle|c_2-c_1|\\rangle$ \\\\', rows, __file__, resize=True)
+            rows.append('%s & %.3f & %s & \\\\' % (lab, b['fraction'], pm(b['dRho'], b['err'], 4)))
+    anNumbers.writeTable('sr_table_hbins.tex', 'lccc', 'LHE $p_T(W_\\ell)$ [GeV] or bin & H1 fraction & '
+                         'H1 $\\Delta\\rho_{00}$ & H1 $\\langle|c_2-c_1|\\rangle$ \\\\', rows, __file__, resize=True)
     put('HbinLowHone', p['H1'][0]['dRho'], p['H1'][0]['err'])
-    put('HbinLowTmpl', p['template'][0]['dRho'], p['template'][0]['err'])
-    put('HbinLowPull', (p['H1'][0]['dRho'] - p['template'][0]['dRho']) / np.hypot(p['H1'][0]['err'], p['template'][0]['err']),
-        d=1, signed=False)
-    put('HbinFolded', p['H1folded'], d=5)
     put('HbinMbxLowShare', p['mbxLowShare']['H1'], d=2, signed=False)
-    put('HbinMbxLowShareTmpl', p['mbxLowShare']['template'], d=3, signed=False)
     put('HbinFiftyHone', p['H1'][1]['dRho'], p['H1'][1]['err'])
-    put('HbinFiftyTmpl', p['template'][1]['dRho'], p['template'][1]['err'])
     for i, mac in ((0, 'Low'), (2, 'Mid'), (4, 'High')):
         put('HbinDc%s' % mac, p['H1'][i]['meanAbsDc'], d=3, signed=False)
         put('HbinRho%s' % mac, p['H1'][i]['dRho'], p['H1'][i]['err'], d=4)
@@ -865,17 +777,11 @@ def report(R):
     put('NchFsrHiTwo', pz['weight fsrdefhi']['shift'], d=2)
     put('NchFsrLoTwo', pz['weight fsrdeflo']['shift'], d=2)
     for key, wk in (('FsrHi', 'weight fsrdefhi'), ('FsrLo', 'weight fsrdeflo')):
-        m, s = mdc['pred' + key]
-        x = pz[wk]
-        put('Nch%sPred' % key, m, s, d=2)
-        put('Nch%sPull' % key, (x['shift'] - m) / np.hypot(x['error'], s), d=1)
-        N['srNch%sNeff' % key] = '%.2f' % x['NeffOverN']
+        N['srNch%sNeff' % key] = '%.2f' % pz[wk]['NeffOverN']
     for v in VARS:
         x = nc['t1' + v]
         put('Nch%s' % VMAC[v], x['shift'], x['shiftError'], d=3)
-    m, s = mdc['predPsixNch']
     put('NchPsixTwo', nc['t1P6']['shift'], nc['t1P6']['shiftError'], d=2)
-    put('NchPsixPull', (nc['t1P6']['shift'] - m) / np.hypot(nc['t1P6']['shiftError'], s), d=2)
     put('NchHzeror', xr['shift'], xr['shiftError'], d=3)
     N['srNchEvents'] = '%d' % pz['events']
     so = R['nch']['vsP0']['soft']
@@ -944,7 +850,6 @@ def report(R):
         ex.append((abs(r['diff']) + 3 * r['err']) / abs(D['defShift'][k]['fsrdefhi'][0]))
     put('DoneBoundMin', min(ex), d=2, signed=False)
     put('DoneBoundMax', max(ex), d=2, signed=False)
-    put('DoneReDBound', max(ex) * mdc['vpolReDFsr'], d=3, signed=False)
     isr = 'Warning in SimpleSpaceShower::pT2nextQCD: weight above unity'
     n0, n1 = D['warnings'][isr]
     e0, e1 = D['jobs']['P0'][1], D['jobs']['P1'][1]
@@ -970,7 +875,6 @@ def report(R):
 
     bm = R['recoil']['bMass']
     put('BMassProd', bm['production']['median'], d=2, signed=False)
-    put('BMassTmpl', bm['template']['median'], d=1, signed=False)
     # constants quoted from the markdown
     put('MdCostStepOne', mdc['costStepOne'], d=0, signed=False)
     put('MdCostDtwo', mdc['costDtwo'], d=0, signed=False)

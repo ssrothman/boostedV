@@ -242,14 +242,11 @@ $\srHzerorRms$ (Table~\ref{tab:model:nulls}).
 \item \emph{A planted unpaired bootstrap} makes the per-chunk pulls of P1 too narrow, as it must.
 \end{itemize}
 
-\paragraph{Predictions met.} The predictions written before the read, from the shower variations of the template samples of
-round four, are met within their errors (Table~\ref{tab:model:pred}). The recoil of the top-decay radiation to the $b$ (P2) shifts $\rho_{00}$ of the
-nominal set by $\srPtwoNom\pm\srPtwoNomErr$ against $\srPtwoPred\pm\srPtwoPredErr$, and the gluon-move reconnection (P5)
-by $\srPfiveNom\pm\srPfiveNomErr$ against $\srPfivePred\pm\srPfivePredErr$; every other set agrees with its
-prediction within $\srPtwoMaxPull\sigma$. The shower weights of the final-state renormalisation scale move the
-charged multiplicity of the $W$ cone by $\srNchFsrHiTwo$ and $\srNchFsrLoTwo$ against the predicted $\srNchFsrHiPred$ and
-$\srNchFsrLoPred$. The statistical error of a shift of the nominal set is $\srSigmaNom$ at four million events, against
-$\srSigmaNomPred$ predicted.
+\paragraph{Statistical error.} The statistical error of a shift of the nominal set is $\srSigmaNom$ at four million
+events (median over the Pythia variations). The shower weights of the final-state renormalisation scale move the
+charged multiplicity of the $W$ cone of P0 by $\srNchFsrHiTwo$ (scale halved) and $\srNchFsrLoTwo$ (doubled).
+% D1 (lead): the predictions of P2, P5, the charged multiplicity and this error came from round-four template events
+% and are no longer validation evidence; a comparison re-derived from tier 1 goes here if the argument needs one.
 
 \paragraph{The shifts.} Table~\ref{tab:model:rho} and Figure~\ref{fig:model:shifts} give the shift of $\rho_{00}$ for every
 set and variation, and Table~\ref{tab:model:even} the five even parameters of the nominal set.
@@ -341,39 +338,20 @@ laboratory angle is kept, the turn moves $\rhoz$ by $\hwdAzKept\pm\hwdAzKeptErr$
 weighted out, where zero was predicted, $\hwdAzFlat\pm\hwdAzFlatErr$ ($\hwdAzFlatPull\sigma$) remains. That this is the
 limit of the efficiency model is an inference, with its test in HW19.
 
-One prediction failed. The H1 change in the top frame for the leptonic $W$ was predicted from the round-four dipole
-samples as $\srTruthHonePred\pm\srTruthHonePredErr$, from unweighted events. The measurement in the same
-convention is $\srHelHone\pm\srHelHoneErr$ ($\srHelHonePull\sigma$); with the hard-process event weights of the sample
-(Section~\ref{sec:samples:hp}), as in Table~\ref{tab:model:truth}, it is $\srTruthHoneLepTop\pm\srTruthHoneLepTopErr$ ($\srTruthHoneLepTopPull\sigma$); on the same events the two conventions differ by about one statistical
-error. The round-four dipole records are compared unweighted, and so are the values below. The
-round-four dipole records read with the current code give $\srHelTmpl\pm\srHelTmplErr$, the predicted value. The
-converter defect of Appendix~\ref{app:issues} (item HW2) does not affect them: on a test subset the old and the
-corrected converter read their $W$ decay products identically (HW12). So the samples differ, not the reader.
-
-In H1 the top-frame change of the leptonic $W$ is the move of the top seen through the $W$'s laboratory map: the map
-carries the $W$'s decay with the $W$, not with the top, so the axis of the top-frame angle, the top direction in the
-$W$ rest frame, turns by the angle between the old top direction and the new one carried back by the $W$'s map (the
-tilt). Each decay angle then changes by between zero and the tilt, depending on its azimuth about the turn, and
-$\rhoz$ changes at second order in the tilt. H0 keeps the top-frame angle
-by construction and has no such change. The change splits into a production part (the production shower's move of
-the top) and a decay part (the top-decay shower's move of the $W$, and the reshuffle that puts the $b$ side on a fixed
-mass at the end of the shower). The decay parts of the two samples are equal ($\hwdHoneDecay\pm\hwdHoneDecayErr$ and
-$\hwdTmplDecay\pm\hwdTmplDecayErr$). On the events where the $b$ did not radiate, the reshuffle alone changes the
-top-frame $\rhoz$ by $\hwdReshuffleTmpl$ in the round-four sample and by less than $10^{-6}$ in H1. The hard-process
-$b$ masses of the two samples ($\srBMassTmpl$ and $\srBMassProd$~GeV) and the fixed $b$-side masses of the two showers
-($\hwdFloorTmpl$ and $\hwdFloorHone$~GeV, HW12) therefore do not cause the difference through the decay. The production parts differ ($\hwdProdHone\pm\hwdProdHoneErr$ and
-$\hwdProdTmpl\pm\hwdProdTmplErr$), and the H1 change falls with $\pt(W_\ell)$ as the tilt narrows ($\hwdBinLowHone$ at
-0--50\GeV{} with a tilt rms of $\hwdTiltLowHone$, $\hwdBinHighHone$ at 180--300\GeV{} with $\hwdTiltHighHone$). The tilt
-rms is $\hwdTiltRmsHone$ in H1 and $\hwdTiltRmsTmpl$ in the round-four sample. That the gap of $\hwdGap\pm\hwdGapErr$
-($\hwdGapPull\sigma$) is this wider tilt is an inference from reweightings: H1 reweighted to the round-four sample's
-distribution of $\pt(W_\ell)$, tilt and level-(i) angle gives $\hwdFold\pm\hwdFoldErr$ against
-$\srHelTmpl\pm\srHelTmplErr$ (remaining gap $\hwdResid\pm\hwdResidErr$, $\hwdResidPull\sigma$), and to $\pt(W_\ell)$
-and the tilt alone $\hwdFoldPtTilt\pm\hwdFoldPtTiltErr$, while the control without the tilt, $\pt(W_\ell)$ and the
-level-(i) angle, leaves $\hwdFoldPtCos\pm\hwdFoldPtCosErr$ ($\hwdControlPull\sigma$ from the round-four value). The
-production-shower settings that differ between the round-four and the tier-1 dipole cards (the starting scale and the
-phase-space restriction of the dipole handler, $\alpha_s$ and the tune, four against five flavours) are not separated, so
-which of them widens the tilt is not known; nor is the LHE input (generator and scale choice), which differs too and
-which a series of generations on the same LHE events would leave as the remainder.
+In H1 the top-frame change of the leptonic $W$, $\srTruthHoneLepTop\pm\srTruthHoneLepTopErr$
+(Table~\ref{tab:model:truth}), is the move of the top seen through the $W$'s laboratory map: the map carries the $W$'s
+decay with the $W$, not with the top, so the axis of the top-frame angle, the top direction in the $W$ rest frame, turns
+by the angle between the old top direction and the new one carried back by the $W$'s map (the tilt). Each decay angle
+then changes by between zero and the tilt, depending on its azimuth about the turn, and $\rhoz$ changes at second order
+in the tilt. H0 keeps the top-frame angle by construction and has no such change. On unweighted events, where it is
+$\srHelHone\pm\srHelHoneErr$ (about one statistical error from the weighted value), the change splits into a production
+part, the production shower's move of the top, $\hwdProdHone\pm\hwdProdHoneErr$, and a decay part,
+$\hwdHoneDecay\pm\hwdHoneDecayErr$: the top-decay shower's move of the $W$, and the reshuffle that puts the $b$ side on a
+fixed mass of $\hwdFloorHone$~GeV at the end of the shower (the tune's constituent mass of the $b$, a parameter separate
+from its on-shell mass, HW8), which on the events where the $b$ did not radiate changes the top-frame $\rhoz$ by less
+than $10^{-6}$. The change falls with $\pt(W_\ell)$ as the tilt narrows ($\hwdBinLowHone$ at 0--50\GeV{} with a tilt
+rms of $\hwdTiltLowHone$, $\hwdBinHighHone$ at 180--300\GeV{} with $\hwdTiltHighHone$; $\hwdTiltRmsHone$ over all
+events).
 
 \paragraph{Open.} Two further deviations of the reseed null are not understood.
 \begin{itemize}
@@ -410,14 +388,6 @@ events are selected or, for $T_\mathrm{sh}$, the decay angles after the shower. 
 \caption{Shifts $v-\mathrm{P0}$ of the five even parameters, nominal set. Generated by \texttt{make\_showerread.py}.}
 \label{tab:model:even}
 \input{generated/sr_table_even.tex}
-\end{table}
-\begin{table}[htbp]
-\centering
-\caption{Shifts of $\rho_{00}$ for the recoil to the $b$ (P2) and the gluon-move reconnection (P5) against the
-predictions written before the read. Generated by \texttt{make\_showerread.py}.}
-\label{tab:model:pred}
-\small
-\input{generated/sr_table_pred.tex}
 \end{table}
 \begin{table}[htbp]
 \centering
@@ -523,8 +493,7 @@ within $\wptNiPlantMaxPct\%$ of the unturned one, so the control removes only in
 \end{itemize}
 
 \paragraph{Precision.} Table~\ref{tab:res:sigma} gives the precision per 100\fbinv{} of every set, parameter and bin.
-For R2 and $\rhoz$ in 100--200\GeV{} it is $\wptSigRtwoRhoZeroMid$, against the prediction
-$\wptPredSigmaMid\pm\wptPredSigmaTol\%$ written before the run from the data term of the round-four resolved study.
+For R2 and $\rhoz$ in 100--200\GeV{} it is $\wptSigRtwoRhoZeroMid$.
 Inclusively (0--450\GeV) R2 gives $\wptSigRtwoRhoZeroAll$, $\wptSigRtwoReRhoPMAll$ and $\wptSigRtwoReDAll$ for $\rhoz$,
 $\Re\rho_{+-}$ and $\Re D$. The template term of the four-million-event sample ($\wptLumiMC\fbinv$) is
 $\wptTmplRatioMin$--$\wptTmplRatioMax$ times the data term for R2 (mean $\wptTmplRatioMean$), as expected if the template
@@ -533,10 +502,12 @@ response therefore needs a simulated sample far larger than the data; with equal
 $\sqrt2$ times the data term.
 
 The error of a paired shift at four million events (R2, $\rhoz$, median over the Pythia variations) is
-$\wptPairedLow$, $\wptPairedMid$, $\wptPairedHigh$ and $\wptPairedAll$ in the four bins. In 100--200\GeV{} the prediction
-was $\wptPredPairedMid$ (range $\wptPredPairedLo$--$\wptPredPairedHi$), met. This error scales as $1/\sqrt N$ in the
-number $N$ of LHE events per sample: an error of $\wptTarget$ in 100--200\GeV{} needs $\wptNforTarget$ million events per
-sample (predicted $\wptPredNMid$ million, range $\wptPredNLo$--$\wptPredNHi$ million). This is the size of a resolved
+$\wptPairedLow$, $\wptPairedMid$, $\wptPairedHigh$ and $\wptPairedAll$ in the four bins. This error scales as $1/\sqrt N$
+in the number $N$ of LHE events per sample: an error of $\wptTarget$ in 100--200\GeV{} needs $\wptNforTarget$ million
+events per sample.
+% D1 (lead): the card's prediction of this error rested on the data term of round four and is no longer validation
+% evidence.
+This is the size of a resolved
 second step of the shower samples.
 
 \begin{table}[htbp]
@@ -557,15 +528,11 @@ set is the part of the shift that comes from the estimator itself.
 \begin{itemize}
 \item \emph{Pythia above 100\GeV.} In 100--200 and 200--450\GeV{} every Pythia variation, P6 included, is within
 $\wptPyTwoBinMaxPull\sigma$ of zero in $\rhoz$ of R2; the largest is \wptPyTwoBinMaxName{} in
-\wptPyTwoBinMaxBin\GeV, $\wptPyTwoBinMax\pm\wptPyTwoBinMaxErr$. The gluon-move reconnection (P5) was predicted at
-$\wptPredPfive\pm\wptPredPfiveErr$ from round four (both charges), with an allowance of $\pm\wptPredFsrTol\%$ for the
-binning and the selection, so $\wptPredPfiveLo$ to $\wptPredPfiveHi$; it gives
-$\wptRtwoPfiveMid\pm\wptRtwoPfiveMidErr$ in 100--200\GeV{} (met) and $\wptRtwoPfiveHigh\pm\wptRtwoPfiveHighErr$ in
-200--450\GeV, $\wptPfiveVsPredHigh\sigma$ below the range (the errors of the shift and of the prediction combined).
-The split into the two parts locates it: the truth set moves by $\wptTruthPfiveHigh\pm\wptTruthPfiveHighErr$
-($\wptTruthPfiveHighPull\sigma$), the estimator part is $\wptEstPartPfiveHigh\pm\wptEstPartPfiveHighErr$, $\wptEstPfiveVsPredHigh\sigma$ below the
-predicted range, which was made for the estimator. The deviation, not significant in itself, is in which events are
-selected, and that part alone is not significant either; nothing below is built on it.
+\wptPyTwoBinMaxBin\GeV, $\wptPyTwoBinMax\pm\wptPyTwoBinMaxErr$. The gluon-move reconnection (P5) gives
+$\wptRtwoPfiveMid\pm\wptRtwoPfiveMidErr$ in 100--200\GeV{} and $\wptRtwoPfiveHigh\pm\wptRtwoPfiveHighErr$ in
+200--450\GeV; in the higher bin the truth set moves by $\wptTruthPfiveHigh\pm\wptTruthPfiveHighErr$
+($\wptTruthPfiveHighPull\sigma$) and the estimator part is $\wptEstPartPfiveHigh\pm\wptEstPartPfiveHighErr$.
+% D1 (lead): the P5 prediction came from round four and is no longer validation evidence.
 \item \emph{The early resonance decays (P6) below 100\GeV{} and inclusively.} P6 shifts $\rhoz$ of R2 by
 $\wptRtwoPsixLow\pm\wptRtwoPsixLowErr$ ($\wptRtwoPsixLowPull\sigma$) in 0--100\GeV{} and by
 $\wptRtwoPsixAll\pm\wptRtwoPsixAllErr$ ($\wptRtwoPsixAllPull\sigma$) inclusively, and $\Re D$ by
@@ -623,11 +590,9 @@ $\wptRtwoHoneReRhoPMHigh\pm\wptRtwoHoneReRhoPMHighErr$ and $\Re D$ by $\wptRtwoH
 \paragraph{Shower weights.} The weights of the final-state renormalisation scale move $\rhoz$ of R2 by
 $\wptRtwoFsrHalfMid\pm\wptRtwoFsrHalfMidErr$ ($\mu_R\times\frac12$) and $\wptRtwoFsrTwoMid\pm\wptRtwoFsrTwoMidErr$
 ($\mu_R\times2$) in 100--200\GeV, and by $\wptRtwoFsrHalfHigh\pm\wptRtwoFsrHalfHighErr$ and
-$\wptRtwoFsrTwoHigh\pm\wptRtwoFsrTwoHighErr$ in 200--450\GeV. The predictions came from the round-four shifts
-at 180--250\GeV, $\wptPredFsrHalfLo$ to $\wptPredFsrHalfHi$ and $\wptPredFsrTwoLo$ to $\wptPredFsrTwoHi$, with a
-$\wptPredFsrTol\%$ allowance for the binning and the selection: $\wptPredFsrHalfLoTol$ to $\wptPredFsrHalfHiTol$ and
-$\wptPredFsrTwoLoTol$ to $\wptPredFsrTwoHiTol$. They are met in 100--200\GeV; in 200--450\GeV{} the two shifts lie
-$\wptFsrHalfOutHigh\sigma$ and $\wptFsrTwoOutHigh\sigma$ outside these ranges. The estimator part in 100--200\GeV{} is $\wptEstPartFsrHalfMid\pm\wptEstPartFsrHalfMidErr$
+$\wptRtwoFsrTwoHigh\pm\wptRtwoFsrTwoHighErr$ in 200--450\GeV.
+% D1 (lead): the FSR predictions came from round-four shifts and are no longer validation evidence.
+The estimator part in 100--200\GeV{} is $\wptEstPartFsrHalfMid\pm\wptEstPartFsrHalfMidErr$
 ($\wptEstPartFsrHalfMidPull\sigma$) and $\wptEstPartFsrTwoMid\pm\wptEstPartFsrTwoMidErr$
 ($\wptEstPartFsrTwoMidPull\sigma$): the final-state scale changes the response of R2. The weights of the initial-state scale move the truth set
 ($\wptTruthIsrHalfMid\pm\wptTruthIsrHalfMidErr$ for $\mu_R\times\frac12$ in 100--200\GeV). Two causes are possible: the
@@ -883,7 +848,7 @@ initial state and kinematics (\code{bvana.ttspin.correlationLO}); the weight is 
 at $\kappa=1$. For $\kappa\in[0,1]$ this is a physical family, a mixture of the correlated and the uncorrelated $t\bar t$
 state at fixed production kinematics. The spin-correlation part is $\delta(\kappa=1)-\delta(\kappa=0)$, and the rest is
 kinematic. Each $\rho$ is computed with two estimators: (a) the mean of the dual functions (Eq.~\eqref{eq:dual}) of the
-true decay angles, which carries everything MadGraph does beyond the LO state (off-shell tops); (b) the mean of the LO
+true decay angles, which carries everything vibegraph does beyond the LO state (off-shell tops); (b) the mean of the LO
 state of the $W$ predicted from the event's $W$ directions and the partner's decay angles, which has no decay noise of
 the measured $W$ and is exact at LO. Estimator (b) gives the results below; (a) checks it. The errors are linearised
 (influence functions).
@@ -895,7 +860,7 @@ expected), with $N_\mathrm{eff}/N=\wptNeffZero$ and $\wptNeffHalf$.
 \item \emph{The correlation itself.} The correlation block $\Theta_{ab}$ of the joint state (Eq.~\eqref{eq:joint}),
 measured from the decay angles of the reweighted events, equals the weighted mean of the predicted block at every
 $\kappa$: $\chi^2=\wptCorrChiZero$, $\wptCorrChiHalf$ and $\wptCorrChiOne$ for $\wptCorrNdf$ entries at $\kappa=0$,
-$\frac12$ and 1 (p-values $\wptCorrPZero$, $\wptCorrPHalf$, $\wptCorrPOne$). At $\kappa=1$ this shows that MadGraph's
+$\frac12$ and 1 (p-values $\wptCorrPZero$, $\wptCorrPHalf$, $\wptCorrPOne$). At $\kappa=1$ this shows that vibegraph's
 decays follow the LO chain at this precision. On the first 100\,000 events, three planted defects fail it: the $W^+$ and
 $W^-$ angles exchanged in the weights, the laboratory triads in place of the top ones, and $\kappa$ applied as
 $\kappa^2$ (which passes the exact null below, so both tests are needed).

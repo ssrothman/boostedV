@@ -27,7 +27,7 @@ of a paired $\rhoz$ shift between two shower models is $\srSigmaNom$ at four mil
 (Section~\ref{sec:obs:model}) and is expected to fall to $\srSigmaTwelveMin$--$\srSigmaTwelveMax$ at twelve million.
 \item \emph{The size of the resolved samples.} The paired $\rhoz$ shift of the resolved topology has a standard deviation
 of $\wptPairedMid$ at four million events in $100<\pt<200\GeV$ (Section~\ref{sec:obs:resolved}); a standard deviation
-of $\wptTarget$ needs about $\wptNforTarget$ million events per sample (range $\wptPredNLo$--$\wptPredNHi$ million).
+of $\wptTarget$ needs about $\wptNforTarget$ million events per sample.
 \end{enumerate}
 
 %-----------------------------------------------------------------------------------------------------------------------
@@ -40,14 +40,10 @@ shower weights in P0 alone causes it, and would settle on one configuration for 
 variations. Its cost was estimated at $\srMdCostDtwo$ CPU-hours and $\srMdEosDtwo$~GB at full size, about
 $\srMdCostDtwoHalf$ CPU-hours at half size.
 \item \emph{The Herwig dipole shower in the systematic uncertainties.} Its map of the decay products is known from the
-source code and holds per event (HW13), and the difference from the round-four dipole sample is located, by an
-inference from reweightings, in the tilt of the top in the production shower (HW12); its turn of the decay azimuth
-cancels in the sum of its own selection and decay-angle terms, fitted with its own response; that the terms of its
-shift with P0's response, and the shift itself, are unaffected is an inference (HW19, whose open points are listed
-there). One test remains before H1 enters
-as a two-point variation of the shower: separate the production-shower settings that differ between the round-four and
-the tier-1 cards by one generation per setting on the same LHE events (about $\prvHwdLadderCpuH$ each on the full
-sample, less on a subsample); the LHE input, which also differs, remains as the remainder.
+source code and holds per event (HW13); its turn of the decay azimuth cancels in the sum of its own selection and
+decay-angle terms, fitted with its own response; that the terms of its shift with P0's response, and the shift itself,
+are unaffected is an inference. The open points of HW19 are what remains before H1 enters as a two-point variation of
+the shower.
 \item \emph{The dependence on final-state radiation without the soft-drop mass window.} The showered radiation
 variations of tier~1 may answer it without a new production (inference).
 \item \emph{Tier-2 samples} with NLO production matched to the shower.
@@ -66,12 +62,6 @@ and at what cost in precision, is not known.
 \subsection{Hard process and generators}
 \label{app:ideas:generators}
 \begin{enumerate}[resume]
-\item \emph{The mechanism of the MadEvent decay-chain artifact} (Section~\ref{sec:truth:artifact}, MG1 of
-Appendix~\ref{app:issues}). A gridpack and four times the phase-space points per refine iteration were already tested
-and remove it; the mechanism, which does not scale with the inverse number of points, is not identified. The note avoids
-the artifact by using MadSpin and vibegraph. Any MadEvent gridpack production with decay chains should check
-$\rho_{++}=0$ with a massless $b$ on its own gridpack (a short run), since only one gridpack grid was tested; and whether
-MG2 disappears under the same variants is the test named in MG2.
 \item \emph{A larger control of the laboratory state predicted from the top frame} (MG8 of
 Appendix~\ref{app:issues}). On the boosted vibegraph sample of tier~1 the prediction misses the laboratory $\rho_{00}$
 by $\topCtlVGRhoZeroOffsetRep\pm\topCtlVGRhoZeroOffsetRepErr$, against $\topEWDelta$ expected from electroweak

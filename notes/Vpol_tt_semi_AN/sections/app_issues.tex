@@ -27,11 +27,13 @@ is meant to be read without them. Table~\ref{tab:issues:summary} lists all items
 independent sample. \emph{Explained}: the cause is known and nothing needs fixing (physics, a convention, or a defect
 that this study avoids by construction). \emph{Open}: the cause is not known, or the test that would settle it was
 not run; the item names the test. \emph{Accepted limitation}: known and not fixed; its effect on the results is
-bounded or avoided. 
+bounded or avoided. \emph{Out of scope}: a MadGraph or MadSpin effect absent from the vibegraph samples, or a
+comparison with samples of round four, left as it stood when the user's rule of 2026-12-17 put them out of scope of
+this round; kept as a record and not followed up.
 
 \paragraph{Numbers.} Every number is generated, by the scripts of the main text and by three scripts of this
 appendix, \code{make\_artifactdiag.py} (the diagnostic samples of MG1 and MS1), \code{make\_vgflow.py} (the colour
-flows of VG10, VG11 and VG17) and \code{make\_herwigdipole.py} (the recoil maps of HW12 and HW13). Where the
+flows of VG10, VG11 and VG17) and \code{make\_herwigdipole.py} (the recoil maps of HW13 and Section~\ref{sec:obs:model}). Where the
 outputs of an investigation are gone and no kept record regenerates the number, it is quoted from the journal or the
 report and marked with a double dagger, $x^\ddagger$; Table~\ref{tab:issues:provenance} lists all such numbers with
 their source. An item whose numbers all carry the dagger cannot be rechecked from the kept records; its identifier
@@ -53,17 +55,17 @@ item & title & status & used in \\
 \endhead
 \bottomrule
 \endfoot
-MG1 & decay-chain events depart from their matrix element in the $W$ decay angle & open (avoided) & \ref{sec:truth:artifact} \\
-MG2 & the same with the opposite sign under a hadronic-$W$ $\pt$ requirement & open (attributed to MG1) & \ref{sec:truth:artifact} \\
+MG1 & decay-chain events depart from their matrix element in the $W$ decay angle & out of scope & \ref{app:gen:choice} \\
+MG2 & the same with the opposite sign under a hadronic-$W$ $\pt$ requirement & out of scope & \ref{app:gen:choice} \\
 MG3 & polarised $\{T\}$ resonance biased by the weight truncation & closed & -- \\
 MG4$^\ddagger$ & equal weights of split channels in \code{combine\_runs} (3.6.4) & explained & -- \\
 MG5 & two samples generated with the same seed & closed & -- \\
-MG6 & witness without rank-1 parameters above its prediction & open & \ref{sec:truth:ww} \\
-MG7 & corrected partial-transpose eigenvalues of the decay chain & open & \ref{sec:truth:ww} \\
+MG6 & witness without rank-1 parameters above its prediction & out of scope & \ref{sec:truth:ww} \\
+MG7 & corrected partial-transpose eigenvalues of the decay chain & out of scope & \ref{sec:truth:ww} \\
 MG8 & laboratory state of vibegraph from the top frame & open & \ref{app:gen:truth} \\
-MS1 & MadSpin follows LO at six million events & closed & \ref{sec:truth:single} \\
-MS2 & MadSpin hadronic-$W$ $\ell=3$ Legendre moment & open & \ref{sec:truth:single} \\
-MS3 & MadSpin laboratory $\Re\rho_{+-}$ and $\ell=7$ of the $W^-$ & open & \ref{sec:truth:single} \\
+MS1 & MadSpin follows LO at six million events & closed & \ref{app:gen:choice} \\
+MS2 & MadSpin hadronic-$W$ $\ell=3$ Legendre moment & out of scope & \ref{app:gen:choice} \\
+MS3 & MadSpin laboratory $\Re\rho_{+-}$ and $\ell=7$ of the $W^-$ & out of scope & \ref{app:gen:choice} \\
 MS4$^\ddagger$ & MadSpin on Powheg input: format and weight traps & closed & -- \\
 VG1 & no reweighting of external LHE files & accepted limitation & \ref{sec:bsm:sim} \\
 VG2$^\ddagger$ & electroweak $t\bar t$ production in the sample & explained & \ref{sec:samples:hp} \\
@@ -82,7 +84,7 @@ VG14$^\ddagger$ & the \code{sm} weight of E3 keeps E3's top width & accepted lim
 VG15 & stopping-rule item 5: boosted hadronic $W$ & open & \ref{sec:samples:hp} \\
 VG16 & Legendre moments $\ell\ge3$ of the pilots & closed & \ref{sec:samples:hp} \\
 VG17 & effective sample size of the four-quark hypotheses & accepted limitation & \ref{sec:bsm:sim} \\
-PH1 & hvq's own decays: $\rho_\mathrm{wrong}$ above LO & explained & \ref{sec:truth:artifact}, \ref{app:gen} \\
+PH1 & hvq's own decays: $\rho_\mathrm{wrong}$ above LO & explained & \ref{app:gen:choice}, \ref{app:gen} \\
 PH2 & radiation-in-decay population of hvq & open & \ref{app:gen} \\
 PH3 & on-shell $D$ residual between Powheg and MadGraph & open & \ref{app:gen} \\
 PH4 & small hvq points (\code{pdfcorr}, \code{bornktmin}, $b$ mass) & open & \ref{app:gen} \\
@@ -100,7 +102,7 @@ HW8 & dipole shower asserts on the $b$ mass & closed & \ref{sec:samples:showers}
 HW9 & hard MEC in $W\to q\bar q'$ makes soft-side outliers & explained & \ref{sec:samples:truth} \\
 HW10$^\ddagger$ & Herwig shower-scale weights unusable & accepted limitation & \ref{sec:samples:showers} \\
 HW11$^\ddagger$ & Herwig doubles the cross section of IDWTUP $=-4$ files & explained & -- \\
-HW12 & H1 top-frame change differs from the round-four dipole sample & explained & \ref{sec:obs:model} \\
+HW12 & H1 top-frame change against the round-four dipole sample & out of scope & -- \\
 HW13 & each Herwig shower keeps the polar decay angle in its own frame & explained & \ref{sec:obs:model} \\
 HW14 & passed-over events, aborts, empty truth & accepted limitation & \ref{sec:samples:showers} \\
 HW15 & round-four dipole chunk without events & accepted limitation & -- \\
@@ -140,9 +142,9 @@ EA1--6 & earlier studies and CMS-side items & closed & -- \\
 \subsection{MadEvent and MadGraph}
 \label{app:issues:madevent}
 MadGraph5\_aMC@NLO~\cite{Alwall:2014hca} version 3.6.4 generated the decay-chain samples of
-Section~\ref{sec:truth}: semileptonic $t\bar t$ with the decays in the matrix element (MadEvent's event generation).
+Appendix~\ref{app:gen:choice}: semileptonic $t\bar t$ with the decays in the matrix element (MadEvent's event generation).
 \begin{issues}
-\iss{MG1}{The decay-chain events depart from their own matrix element in the $W$ decay angle.}{open; avoided}
+\iss{MG1}{The decay-chain events depart from their own matrix element in the $W$ decay angle.}{out of scope}
 \Sy over both $W$ bosons of the $\stMGEvents$ inclusive events, top frame, $\rho_\mathrm{wrong}=\stMGBothWrong$
 against $\stMGBothWrongLO$ at LO ($\stMGBothWrongPull\sigma$), a negative population that no spin state has, and
 $\rho_{00}$ $\stMGBothRhoPull\sigma$ above LO. The Legendre moments $\ell\ge3$ are null, so the distortion is a smooth
@@ -173,21 +175,21 @@ over sampling density in \code{dsample.f}; not shown).
 The tier-1 hard process is generated by vibegraph, which follows LO (Section~\ref{sec:truth:single}). A production
 from MadEvent gridpacks must check $\rho_{++}=0$ with a massless $b$ on its own gridpack, since only one grid
 was tested.
-\Wh Section~\ref{sec:truth:artifact}; J~12-09, 12-11; \code{answers\_hardprocess.md} \S1.
+\Wh Appendix~\ref{app:gen:choice}; J~12-09, 12-11; \code{answers\_hardprocess.md} \S1.
 
-\iss{MG2}{The same artifact with the opposite sign under a hadronic-$W$ $\pt$ requirement.}{open; attributed to MG1}
+\iss{MG2}{The same artifact with the opposite sign under a hadronic-$W$ $\pt$ requirement.}{out of scope}
 \Sy the round-four template samples (decay chain with a requirement on the hadronic-$W$ $\pt$) give
 $\rho_{00}=\stTmplRhoHad$ for the hadronic $W$ against $\stTmplRhoHadLO$ ($\stTmplRhoHadPull\sigma$); the leptonic $W$
 of the same events has $\stTmplRhoLep$ against $\stTmplRhoLepLO$.
 \Ev a requirement on the $W$ momentum cannot change the decay-angle distribution of an unpolarised top's $W$; the
 Legendre moments are not null ($\chi^2=\stTmplChiLeg$ for $\stDofLeg$), and the standalone matrix element on these
-events follows LO (Section~\ref{sec:truth:artifact}).
+events follows LO (Appendix~\ref{app:gen:choice}).
 \Ca attributed to the generation artifact of MG1, with a sign that depends on the requirement and the side
 (inference from the pattern; the mechanism of MG1 is open). Test that would settle it: the same requirement on a
 gridpack or with four times the points per refine iteration, which remove MG1.
-\Co if the attribution holds, it explains the round-four $F_0=\topFzeroMC$ of the simulation and its rise with the $W$ transverse
-momentum, which round four had left open. No round-four truth from these samples is used.
-\Wh Section~\ref{sec:truth:artifact}; J~12-09.
+\Co if the attribution holds, it explains the round-four $F_0$ below LO of the simulation and its rise with the $W$
+transverse momentum, which round four had left open. No round-four truth from these samples is used.
+\Wh Appendix~\ref{app:gen:choice}; J~12-09.
 
 \iss{MG3}{The polarised $\{T\}$ decay-chain resonance is biased by the weight truncation.}{closed}
 \Sy MadGraph's transversely polarised sample has a longitudinal fraction $\mgFrameF\pm\mgFrameErrF$ in its own frame
@@ -214,7 +216,7 @@ not affected by this mechanism at the level then tested; MG1 is a different effe
 \Co the duplicate was dropped; the submission script refuses a seed found in any earlier run banner.
 \Wh J~12-03.
 
-\iss{MG6}{The witness without rank-1 parameters lies above its prediction on the decay chain.}{open}
+\iss{MG6}{The witness without rank-1 parameters lies above its prediction on the decay chain.}{out of scope}
 \Sy with neither $W$'s rank-1 parameters, the decay-chain events give $\stMGWitNeither$ against
 $\stMGWitNeitherPred$ ($\stMGWitNeitherPull\sigma$); both decay-chain samples together differ by
 $\stNeitherChainDiff$ ($\stNeitherChainPull\sigma$).
@@ -226,7 +228,7 @@ A hypothesis that off-shell tops cause it was disfavoured by a split chosen afte
 decay-chain sample size.
 \Wh Section~\ref{sec:truth:ww}; J~12-09, 12-11.
 
-\iss{MG7}{Bias-corrected smallest partial-transpose eigenvalues of the decay chain.}{open}
+\iss{MG7}{Bias-corrected smallest partial-transpose eigenvalues of the decay chain.}{out of scope}
 \Sy after the toy correction of the bias of the smallest eigenvalue, $\stPTCorrBeyondTwo$ of the $\stPTCells$ cells of
 Table~\ref{tab:truth:pt} lie beyond $2\sigma$ from the prediction (about one in twenty for independent Gaussian significances), the
 largest at $\stPTCorrMaxPull\sigma$. Over all $\stMGPTCells$ cells of this sample the
@@ -286,10 +288,10 @@ MadEvent. The $\stMSEvents$ events of 40 samples give $\rho_\mathrm{wrong}=\stMS
 $\stMSBothWrongLO$ and $\chi^2=\stMSChiLO$ for $\stDofLO$ parameters against LO.
 \Ca the subset was a fluctuation; MadSpin's decays are generated by its own phase-space sampler and accepted against
 the full matrix element, outside MadEvent's survey and refine.
-\Co MadSpin and vibegraph are the references that follow LO (Section~\ref{sec:truth:single}).
-\Wh Section~\ref{sec:truth:single}; J~12-09, 12-11.
+\Co MadSpin and vibegraph are the references that follow LO (Appendix~\ref{app:gen:choice}).
+\Wh Appendix~\ref{app:gen:choice}; J~12-09, 12-11.
 
-\iss{MS2}{The hadronic-$W$ $\ell=3$ Legendre moment of MadSpin.}{open}
+\iss{MS2}{The hadronic-$W$ $\ell=3$ Legendre moment of MadSpin.}{out of scope}
 \Sy ordered by role, the selected statistic of the stopping rule gives $\chi^2=\stMSChiSel$ for $\stDofSel$ (p-value
 $\stMSChiSelP$), driven by the $\ell=3$ moment of the hadronic $W$ at $\stMSSelOne\sigma$.
 \Ev an $\ell=3$ moment cannot arise in a spin-1 decay; the charge-ordered Legendre moments of the same events give
@@ -297,9 +299,9 @@ $\chi^2=\stMSChiLeg$ for $\stDofLeg$.
 \Ca not known; a fluctuation among the 22 terms is not excluded (p-value above).
 \Co nothing in this note is built on the MadSpin hadronic-$W$ Legendre moments; tier 1 does not use MadSpin. Test
 that would settle it: the moment in an independent MadSpin sample of the same size.
-\Wh Section~\ref{sec:truth:single}; substance review of iteration five (2026-12-16).
+\Wh Appendix~\ref{app:gen:choice}; substance review of iteration five (2026-12-16).
 
-\iss{MS3}{Two further MadSpin deviations of the $W^-$.}{open}
+\iss{MS3}{Two further MadSpin deviations of the $W^-$.}{out of scope}
 \Sy in the laboratory helicity frame the $W^-$ has $\Re\rho_{+-}=\stMSLabRePMMinus$ against $\stMSLabRePMMinusLO$
 ($\stMSLabRePMMinusPull\sigma$; frame $\chi^2=\stMSChiLab$ for $\stDofLO$); in the top frame the $\ell=7$ moment of the
 $W^-$ is at $\adMSLegSevenMinusPull\sigma$ (per-event errors).
@@ -307,7 +309,7 @@ $W^-$ is at $\adMSLegSevenMinusPull\sigma$ (per-event errors).
 the 36 later samples on their own (J~12-11); the $W^+$ agrees with LO. About 44 numbers were tested on this sample.
 \Ca not known; the laboratory LO reference assumes unpolarised tops.
 \Co not used.
-\Wh Section~\ref{sec:truth:single}; J~12-11.
+\Wh Appendix~\ref{app:gen:choice}; J~12-11.
 
 \iss{MS4}{MadSpin on Powheg input: format and weight traps.}{closed}
 \Sy decaying Powheg events with MadSpin (Appendix~\ref{app:gen}) needed a fake MadGraph banner, a relabelling and
@@ -492,7 +494,7 @@ of the same gridpack ($\pwdDvsMSEightAll$ in $D$), but the clip is not its cause
 is lifted. It belongs to items PH2 (off shell) and PH3 (on shell). The CMS dilepton measurement sees the same ordering
 of Powheg and MadSpin in $D$~\cite[Table~3]{CMS:2019nrx}. % claim: cms-dilepton-d-powheg-vs-mg5-madspin
 A note to the authors is drafted and not sent.
-\Wh Section~\ref{sec:truth:artifact}; Appendix~\ref{app:gen:powheg}; J~12-11; \code{powheg\_decay\_cause.md}.
+\Wh Appendix~\ref{app:gen:choice}; Appendix~\ref{app:gen:powheg}; J~12-11; \code{powheg\_decay\_cause.md}.
 
 \iss{PH2}{The radiation-in-decay population.}{open}
 \Sy most of the weight the bound clips is a population with a gluon radiated in the top decay. Off shell, \code{hvq}'s
@@ -615,7 +617,7 @@ tune's $4.7$~GeV against the hard process's $\srBMassProd$~GeV). Listing the $b$
 the tune's constituent mass.
 \Ca the dipole shower handles on-shell coloured particles only~\cite{Cormier:2018tog}. % claim: herwig-dipole-on-shell-coloured-only
 \Co fixed with the $b$ on shell at the hard-process mass $\srBMassProd$~GeV; the $b$ then reaches hadronisation at
-the constituent mass, the fixed $b$-side mass of HW12.
+the constituent mass, the fixed $b$-side mass of Section~\ref{sec:obs:model}.
 \Wh Section~\ref{sec:samples:showers}; J~12-12; \code{pilot\_shower.md}.
 
 \iss{HW9}{The hard MEC in $W\to q\bar q'$ makes soft-side outliers.}{explained}
@@ -639,37 +641,14 @@ emission of the $W$ decay.
 \Co Herwig samples are normalised to the LHE cross section; events and weights are unaffected.
 \Wh \code{answers\_hardprocess.md} \S4.
 
-\iss{HW12}{The H1 top-frame change differs from the round-four dipole sample.}{explained}
-\Sy for H1, the change of $\rho_{00}$ of the leptonic $W$ between levels (i) and (ii) in the top frame was predicted
-from the round-four dipole samples as $\srTruthHonePred\pm\srTruthHonePredErr$ and measured as
-$\srHelHone\pm\srHelHoneErr$ ($\srHelHonePull\sigma$).
-\Ev the prediction was computed with the old join (OC1); the round-four dipole records read with the current reader
-give $\srHelTmpl\pm\srHelTmplErr$, the same value, and H1 differs from them by $\srHelHoneVsTmplPull\sigma$. The
-converter defect of HW2 does not affect these records: the dipole shower writes the moved decay products at the end
-vertex, and the old and the corrected converter give identical $W$ decay products on a test subset of 200 events
-(\code{helicity\_after\_shower.md} \S5). So the records are read correctly and the two samples differ, not the reader.
-The change splits into a production part, the production shower's move of the top seen through the $W$'s laboratory
-map (HW13) as a tilt (the angle, in the $W$ rest frame, between the old top and the new top carried back by the $W$'s
-map), and a decay part, the top-decay shower's move of the $W$ and the reshuffle that puts the $b$ side on a fixed mass
-at the end of the shower. The two hard processes differ in the $b$ mass ($\srBMassTmpl$ and $\srBMassProd$~GeV), and
-the fixed $b$-side mass is $\hwdFloorHone$~GeV in H1 (the tune's constituent mass of the $b$, a parameter separate
-from its on-shell mass, HW8) and $\hwdFloorTmpl$~GeV in the round-four records (its source in the card not found).
-Neither acts through the decay: the decay parts are equal ($\hwdHoneDecay\pm\hwdHoneDecayErr$ and
-$\hwdTmplDecay\pm\hwdTmplDecayErr$), and on the events where the $b$ did not radiate the reshuffle alone changes the
-top-frame $\rho_{00}$ by less than $10^{-6}$ in H1 and by $\hwdReshuffleTmpl$ in the round-four records. The production
-parts differ ($\hwdProdHone\pm\hwdProdHoneErr$ and $\hwdProdTmpl\pm\hwdProdTmplErr$), and the tilt rms of H1 is
-$\hwdTiltWiderMinPct$--$\hwdTiltWiderMaxPct\%$ larger in every bin of $\pt(W_\ell)$.
-\Ca a wider tilt of the top in the production shower of H1, an inference from reweightings. H1 reweighted to the
-round-four distribution of $\pt(W_\ell)$, tilt and level-(i) angle gives $\hwdFold\pm\hwdFoldErr$ against
-$\srHelTmpl\pm\srHelTmplErr$, closing the gap of $\hwdGap\pm\hwdGapErr$ to $\hwdResid\pm\hwdResidErr$; the control
-without the tilt leaves $\hwdFoldPtCos\pm\hwdFoldPtCosErr$ ($\hwdControlPull\sigma$). Which of the production-shower
-settings that differ between the two cards (starting scale and phase-space restriction of the dipole handler,
-$\alpha_s$ and tune, four against five flavours) widens the tilt is not separated, nor is the LHE input (generator
-and scale choice), which also differs; separating the settings needs one generation per setting on the same LHE
-events, which leaves the LHE input as the remainder, about $\prvHwdLadderCpuH$ per setting on the full sample (Appendix~\ref{app:ideas}).
-\Co the estimator shifts against the hard-process $\rho$ are not affected; Herwig enters the systematics only through
-them.
-\Wh Section~\ref{sec:obs:model}; J~12-16; \code{step1\_read.md}; \code{herwig\_dipole.md} \S2.2.
+\iss{HW12}{The H1 top-frame change against the round-four dipole sample.}{out of scope}
+\Sy the change of $\rho_{00}$ of the leptonic $W$ between levels (i) and (ii) in the top frame differs between H1 and
+the round-four dipole records, from which it had been predicted.
+\Co the comparison with records of round four, and the series of generations that would have separated the
+production-shower settings of the two cards, are out of scope (user rule of 2026-12-17). H1's own top-frame change,
+its production and decay parts and its dependence on $\pt(W_\ell)$, are given in Section~\ref{sec:obs:model}; its map is
+HW13.
+\Wh J~12-16; \code{herwig\_dipole.md} \S2.2.
 
 \iss{HW13}{Each Herwig shower keeps the polar decay angle in its own frame.}{explained}
 \Sy H0 keeps the hard-process polar decay angle of the $W$ exactly in the top rest frame, H1 in the laboratory
@@ -816,8 +795,8 @@ recoil runs with the MECs on against the manual; Vincia has no MECs and no weigh
 \Wh J~12-12.
 
 \iss{PY4}{Soft window calibrated on a $4.7$~GeV $b$.}{closed}
-\Sy the window that defines a soft decay side was set on the round-four hard process ($m_b=\srBMassTmpl$~GeV); tier 1
-has $\srBMassProd$~GeV.
+\Sy the window that defines a soft decay side was set on the hard process of round four, with the $b$ mass of the
+title; tier 1 has $\srBMassProd$~GeV.
 \Co the window is relative to the hard-process $b$ mass, $m_{bX}^2-m_b^2<8.2~\mathrm{GeV}^2$
 (\code{pilot\_shower.md}).
 \Wh J~12-12.
@@ -886,7 +865,7 @@ round-four estimate of the effect used the old join (OC1) and is not carried.
 \Ev the processing history of the CMS Run~3 $t\bar t$ samples (Summer24) shows their generation in CMSSW~14\_0, which
 ships Pythia 8.309; their settings set no recoil option, so the 8.309 default applies, \code{recoilToColoured = on},
 the $b$ as recoiler (\code{pythia\_vincia.md} \S2). In tier 1 this is the variation P2, which shifts $\rho_{00}$ of the
-nominal set by $\srPtwoNom\pm\srPtwoNomErr$ against the $\srPtwoPred\pm\srPtwoPredErr$ predicted.
+nominal set by $\srPtwoNom\pm\srPtwoNomErr$.
 \Co the nominal keeps the recoil to the top (Pythia 8.317's default), a decision of the analysts reported to follow a
 recommendation of the Pythia authors (second-hand, not checked); P2 measures the difference to the CMS simulation and
 is carried as a shower variation.

@@ -41,12 +41,9 @@ from vpolconst import MT, MW
 INPUTS = {'resolved': 'resolved_v2', 'massless': 'massless', 'matched': 'matched_lhe_v2', 'noinfo': 'noinfo',
           'information': 'information', 'calibration': 'calibration_v2', 'top': 'top', 'topb': 'topb'}
 PRED = {
-    # A, planning/wp3.md:79-91 (card A, Prediction): data-term sigma 100-200 GeV, both charges, +-30%; paired sigma of a
-    # shift at 4M and its range (transfer factor 0.8-1.5); events for 0.0025 (M); FSR shifts of round 4 at 180-250 GeV,
-    # signs flipped, +-50% (both charges: mu_R x 1/2 +0.035 and +0.044, x 2 -0.023 and -0.014); P5 (CR2) W+ and W-
-    'sigmaMid': 0.0035, 'sigmaTol': 30, 'pairedMid': 0.008, 'pairedLo': 0.0055, 'pairedHi': 0.0105,
-    'nMid': 42, 'nLo': 20, 'nHi': 75, 'fsrHalfLo': 0.035, 'fsrHalfHi': 0.044, 'fsrTwoLo': -0.014, 'fsrTwoHi': -0.023,
-    'fsrTol': 50, 'pFivePlus': (0.008, 0.003), 'pFiveMinus': (0.009, 0.006),
+    # Card A's predictions (planning/wp3.md:79-91) rest on round-four numbers (the data-term sigma, from which the
+    # paired sigma and the events for 0.0025 follow, the FSR and P5 shifts) and are not used (user rule of 2026-12-17:
+    # round-5 work relies on round-5 samples).
     # B, planning/wp3.md:253-256: resolved R1 rho_00 at 100-200 GeV from the quick run, eps <= (0.0017/0.0033)^2; the
     # inferred boosted I_bound/I_parton
     'epsROneMid': 0.27, 'boundPartonLo': 0.6, 'boundPartonHi': 0.85,
@@ -189,10 +186,6 @@ def reportResolved(R, N):
     N['wptTmplRatioMax'] = '%.1f' % max(ratios[R2])
     N['wptTmplRatioMean'] = '%.1f' % np.mean(ratios[R2])
     N['wptTmplRatioROneMax'] = '%.1f' % max(ratios[R1])
-    for k in ('sigmaMid', 'pairedMid', 'pairedLo', 'pairedHi'):
-        N['wptPred' + k[0].upper() + k[1:]] = '%g' % PRED[k]
-    N['wptPredSigmaTol'] = '%d' % PRED['sigmaTol']
-    N['wptPredNMid'], N['wptPredNLo'], N['wptPredNHi'] = ('%d' % PRED[k] for k in ('nMid', 'nLo', 'nHi'))
     # paired error of a shift at 4M: the median over the Pythia variations, R2 rho_00
     for b, m in BINS:
         r = rows['hp_pt %s | %s' % (b, R2)]
@@ -281,36 +274,6 @@ def reportResolved(R, N):
             put(N, 'wptRone%s%s' % (wm, m), *shiftOf(r1, w))
             put(N, 'wptTruth%s%s' % (wm, m), *shiftOf(hp, w))
             put(N, 'wptEstPart%s%s' % (wm, m), *r2['minusTruthSet'][w]['rho_00'])
-    N['wptPredFsrHalfLo'], N['wptPredFsrHalfHi'] = ('+%.3f' % PRED[k] for k in ('fsrHalfLo', 'fsrHalfHi'))
-    N['wptPredFsrTwoLo'], N['wptPredFsrTwoHi'] = ('%.3f' % PRED[k] for k in ('fsrTwoLo', 'fsrTwoHi'))
-    N['wptPredFsrTol'] = '%d' % PRED['fsrTol']
-    tol = PRED['fsrTol'] / 100
-    N['wptPredFsrHalfLoTol'] = '+%.3f' % (PRED['fsrHalfLo'] * (1 - tol))
-    N['wptPredFsrHalfHiTol'] = '+%.3f' % (PRED['fsrHalfHi'] * (1 + tol))
-    N['wptPredFsrTwoLoTol'] = '%.3f' % (PRED['fsrTwoLo'] * (1 - tol))
-    N['wptPredFsrTwoHiTol'] = '%.3f' % (PRED['fsrTwoHi'] * (1 + tol))
-    # P5: the card's two charges combined by inverse variance, with the card's +-50% allowance as for FSR
-    wv = [1 / e ** 2 for _, e in (PRED['pFivePlus'], PRED['pFiveMinus'])]
-    p5 = sum(w * x for w, (x, _) in zip(wv, (PRED['pFivePlus'], PRED['pFiveMinus']))) / sum(wv)
-    p5Err = 1 / math.sqrt(sum(wv))
-    N['wptPredPfive'], N['wptPredPfiveErr'] = '+%.3f' % p5, '%.3f' % p5Err
-    p5Lo, p5Hi = p5 * (1 - PRED['fsrTol'] / 100), p5 * (1 + PRED['fsrTol'] / 100)
-    N['wptPredPfiveLo'], N['wptPredPfiveHi'] = '+%.3f' % p5Lo, '+%.3f' % p5Hi
-    # FSR shifts against the predicted ranges widened by the allowance: distance outside the range in sigma
-    tol = PRED['fsrTol'] / 100
-    ranges = {'w:fsrdefhi': (PRED['fsrHalfLo'] * (1 - tol), PRED['fsrHalfHi'] * (1 + tol)),
-              'w:fsrdeflo': (PRED['fsrTwoHi'] * (1 + tol), PRED['fsrTwoLo'] * (1 - tol))}
-    for w, wm, _ in WEIGHTS[:2]:
-        for b, m in BINS[1:3]:
-            x, e = shiftOf(rows['hp_pt %s | %s' % (b, R2)], w)
-            lo, hi = ranges[w]
-            N['wpt%sOut%s' % (wm, m)] = '%.1f' % (max(lo - x, x - hi, 0) / e)
-    for b, m in BINS[1:3]:
-        # distance outside the widened range, in the shift's and the prediction's errors combined
-        x, e = shiftOf(rows['hp_pt %s | %s' % (b, R2)], 'P5')
-        N['wptPfiveVsPred' + m] = '%.1f' % (max(p5Lo - x, x - p5Hi, 0) / math.hypot(e, p5Err))
-        x, e = rows['hp_pt %s | %s' % (b, R2)]['minusTruthSet']['t1rP5']['rho_00']
-        N['wptEstPfiveVsPred' + m] = '%.1f' % (max(p5Lo - x, x - p5Hi, 0) / math.hypot(e, p5Err))
 
 
 def reportInformation(R, N):

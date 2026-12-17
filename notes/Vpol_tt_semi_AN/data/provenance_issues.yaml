@@ -391,11 +391,6 @@
   what: 'share of the hadronic $W$ of H1 whose end-vertex quark pair has the LHE laboratory polar angle, regenerated chunk 6 (4003 events)'
   source: 'herwig_dipole.md:425, 2026-12-16'
   why: 'check on a regenerated HepMC chunk, not in the result file'
-- name: HwdLadderCpuH
-  value: '1030~\mathrm{CPU\,h}'
-  what: 'cost of one H1 generation on the 4M LHE events, at the measured 0.93 s per event'
-  source: 'herwig_dipole.md:241, 2026-12-16'
-  why: 'a cost estimate of the study, not in the result file'
 - name: HwdAzFlatCoarse
   value: '-0.0011'
   what: 'the mechanism check of HW19 (turn on the kept candidates, selection azimuth dependence weighted out) with the coarse $|\eta|$ cells of the first runs, against $-0.0005$ with the fine cells'
