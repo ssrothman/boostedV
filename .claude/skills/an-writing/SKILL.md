@@ -92,7 +92,7 @@ python3 submit_an.py make_X.py --samples S1 S2 ... --kinds jets tt ... --lazy --
   submission.
 - Macro names are checked only when `numbers_<step>.tex` is written: map tags with digits to letters (`vincia1` →
   `Vincia`, `CP5CR2` → `CPFiveCRtwo`).
-- Long scans go one point per job (e.g. `make_intervals.py --points I`, merged by `--combine`).
+- Long scans go one point per job (an option such as `--points I`), merged by a separate step (`--combine`).
 - Outputs: `/uscms_data/d3/srothman/vpolgen/condor/an/<script>_<time>/out.tar` holds only the `.tex`, `diag_*.npz` and
   `result_*` files the script wrote, and its figures. First check the job's exit code (`return value` in
   `condor.log`; a failed script still returns `out.tar`, its traceback is in `job.err`). Then copy the `result_*`

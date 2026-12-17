@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
 AN = os.path.relpath(HERE, REPO)
 STAMPS = '/uscms_data/d3/srothman/vpolgen/condor/an/.quick'
-# repository paths a job receives (the AN directory last); analysis/tests/test_polar.py has the toys of make_noinfo
+# repository paths a job receives (the AN directory last)
 SHIPPED = ('analysis/bvana', 'analysis/condor.py', 'analysis/xsec.yaml', 'analysis/studies/vpol',
            'analysis/tests/test_polar.py', 'simulation/production/samples_Vpol_tt_semi_pilot.yaml',
            'simon-cmsplot/src/cmsplot', AN)

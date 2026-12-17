@@ -436,3 +436,9 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   submitted from it; (2) the unskimmed TTtoLNu2Q NANO runs on 20 MiniAOD files (about 5 CPU-h, 0.9 GB in the group
   area), replacing the 2-file approval; (3) the offline electron ID scale factors use EGM's 2026-12-07 release
   (OPEN_QUESTIONS Analysis decisions 6).
+- **2026-12-17, lead: the AN's make scripts that no longer feed it are deleted** with their 85 generated `.tex` files:
+  make_axes, bkgreq, budget, calib, categories, charge, containment, deltaresponse, detgap, foundation, frames,
+  frames_rho, fsr, gensamples, genselection, intervals, jointcheck, linearity, mccheck, merged_an, methods, noinfo,
+  polsim, precision, reco_categories, recoil, resolved, sideband, spinres, stages, syst, truthdef, xaxis (`.py`).
+  Reason: dropped round-4 sections; nothing in the AN uses their outputs; recoverable from git at
+  db83b0c, their last commit. Their result files in `vpolresults/` stay.
