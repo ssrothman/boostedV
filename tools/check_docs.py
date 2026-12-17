@@ -8,7 +8,8 @@ Environment: system python3, from anywhere. Checks:
 - every "CLAUDE.md, *Section*" reference names a heading of CLAUDE.md;
 - every generated .tex of the current AN names a generator that exists, and every make_*.py there has a docstring with
   an "Environment" statement;
-- every script of SCRIPT_DIRS is named in its README.
+- every script of SCRIPT_DIRS that git knows (tracked or staged) is named in its README; untracked work in progress
+  is checked once it is staged.
 Generated .tex files that nothing \\input's are listed as a note, not as a finding.
 """
 import glob
@@ -98,12 +99,14 @@ def anFindings(an):
     return bad, notes
 
 
-def scriptFindings():
+def scriptFindings(files):
     bad = []
     for readme, patterns in SCRIPT_DIRS.items():
         text = open(os.path.join(REPO, readme)).read()
         for pat in patterns:
             for f in sorted(glob.glob(os.path.join(REPO, pat))):
+                if '\n/%s\n' % rel(f) not in files:
+                    continue
                 name = os.path.basename(f)
                 if not name.startswith(('test_', '__')) and name not in text and re.sub(r'\d+', '<N>', name) not in text:
                     bad.append('%s: %s is not named' % (readme, rel(f)))
@@ -135,7 +138,7 @@ def main():
     else:
         b, notes = anFindings(an)
         bad += b
-    bad += scriptFindings()
+    bad += scriptFindings(files)
     if notes:
         print('note: %d generated .tex files are not \\input anywhere: %s' % (len(notes), ' '.join(notes)))
     for b in bad:

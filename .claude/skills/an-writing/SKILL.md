@@ -12,8 +12,9 @@ main file and `<figures>` its figures directory (CLAUDE.md, *Project roles*).
 
 ## Layout
 - `<main>.tex`: preamble (unit and symbol macros, `\code`), the abstract with its status block, the body; sections and appendices in their own files via `\input`.
-- Figures go to `<figures>` (`anPaths.FIGURES`, `\graphicspath` in the preamble; git-ignored, so the AN builds only
-  where they exist). Figures whose inputs are gone (ZX_careful steps 3-4) exist only in `plots/` and in git history
+- Figures go to `<figures>` (`anPaths.FIGURES`; the AN includes them as `figures/<name>.pdf`). Their PDFs are tracked,
+  so every checkout builds the AN; commit a regenerated figure with the script and numbers that made it
+  (`anPaths` fixes `SOURCE_DATE_EPOCH`, so a figure only differs when its content does). Figures whose inputs are gone (ZX_careful steps 3-4) exist only in `plots/` and in git history
   before 2026-12-01: never delete them.
 - `references.bib`: biblatex + biber, numeric-comp; entries through `general-kit:bibliography`.
 - Numbers: the module is `anNumbers.py` in `<AN>` (the technical-note template plus `readNumbers` and `power10`);

@@ -1,6 +1,8 @@
-"""Where the make_*.py scripts write the AN figures: plots/Vpol_tt_semi_AN/figures (git-ignored, like every plot); the AN
-finds them through \\graphicspath in Vpol_tt_semi_AN.tex, which must name the same directory."""
+"""Where the make_*.py scripts write the AN figures: notes/Vpol_tt_semi_AN/figures (the PDFs are tracked in git, the PNG
+previews git-ignored); the AN includes them as figures/<name>.pdf relative to Vpol_tt_semi_AN.tex."""
 import os
 
-FIGURES = os.environ.get('AN_FIGURES') or os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'plots', 'Vpol_tt_semi_AN',
-                                        'figures'))
+# a fixed PDF creation date, so a regenerated figure differs from the committed one only when its content does
+os.environ.setdefault('SOURCE_DATE_EPOCH', '0')
+
+FIGURES = os.environ.get('AN_FIGURES') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'figures')

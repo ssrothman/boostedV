@@ -16,8 +16,10 @@
 *.xdv
 *.synctex.gz
 
-# Figures and built documents: plots are generated under plots/ (AN figures: plots/Vpol_tt_semi_AN/figures; earlier: plots/Vpol_AN/figures, plots/ZX_careful_AN/figures), never committed
+# Figures and built documents: plots are generated under plots/ and never committed (earlier ANs: plots/Vpol_AN/figures,
+# plots/ZX_careful_AN/figures), except the current AN's figure PDFs, which are tracked so every checkout builds it
 *.pdf
+!notes/Vpol_tt_semi_AN/figures/*.pdf
 *.png
 *.jpg
 *.jpeg
