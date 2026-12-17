@@ -411,3 +411,6 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   Applied (lead): the ideas list moves into a note appendix, which becomes its one home (`planning/next_ideas.md`
   becomes a pointer); B and D share one appendix of generator issues and investigations, to which every later
   finding is added; the main body keeps one sentence and a reference per item.
+- **2026-12-16, WP3 D/E routes** (wp3b, accepted by the lead; `planning/wp3.md` D and E): the D3 sample-variation
+  shifts of Δ are skipped (σ ≈ 0.21 at 4M, the size of Δ itself; design review item 10); the top-frame charge flow uses
+  40 cos θ bins (the 20-bin response gave noisy plant recovery in the quick run).
