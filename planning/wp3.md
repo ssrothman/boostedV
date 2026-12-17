@@ -901,9 +901,10 @@ C1 and the precision of C2. Card rewritten after C1 and C2.
     CP-symmetric change has δ(W⁻) = −δ(W⁺); "summed" is the charge-summed fit for such a change, per unit δ(W⁺).
     Boosted nominal set (E3d, 200–450 GeV): ρ₀₀ per unit Δ +0.033 ± 0.006 (W⁺), −0.053 ± 0.005 (W⁻), summed
     +0.043 ± 0.004 (−0.010 ± 0.004 for a same-sign change); Re D per unit Re S −0.058 ± 0.006, +0.064 ± 0.006, summed
-    −0.061 ± 0.004; Im D per unit Im S −0.042 ± 0.006, +0.046 ± 0.006, summed −0.044 ± 0.004; ρ₀₀ per unit Re S
-    −0.012 / +0.020, summed −0.016 ± 0.004; the other entries ≤ 0.007. The two charges' terms add for a CP-symmetric
-    change (computed, not inferred). Resolved R2 (lab), summed, per pT bin 0–100 / 100–200 / 200–450 / all: ρ₀₀ per
+    −0.061 ± 0.004; Im D per unit Im S −0.042 ± 0.006, +0.046 ± 0.006, summed +0.002 ± 0.004 (Im S keeps its sign under CP,
+    ρ⁻_{λλ'} = ρ⁺_{−λ,−λ'}, so its CP-symmetric change is the same-sign one); ρ₀₀ per unit Re S −0.012 / +0.020,
+    summed −0.016 ± 0.004; the other entries ≤ 0.007. For a CP-symmetric change the two charges' terms add for Δ and
+    Re S and cancel for Im S (computed, not inferred). Resolved R2 (lab), summed, per pT bin 0–100 / 100–200 / 200–450 / all: ρ₀₀ per
     unit Δ +0.022 / +0.023 / +0.063 / −0.009 (± 0.004–0.012); Re D per unit Re S −0.052 / −0.064 / −0.081 / −0.033
     (± 0.006–0.011). Scale: a change of 0.01 in Δ moves the boosted ρ₀₀ by 0.0004 (σ 0.0063 per 100 fb⁻¹), so the
     conditioning matters only for models whose odd parameters differ from the MC's by ≳ 0.05; a combined even + odd
@@ -960,7 +961,7 @@ C1 and the precision of C2. Card rewritten after C1 and C2.
   predicted): σ(Δ) 0.17–0.42 (higher). The declustering set moves
   least (−0.052 ± 0.044 / +0.036 ± 0.032). FSR also moves Δ (κ = 0.3, W⁻: −0.98 ± 0.29 under μ_R × ½, +0.51 ±
   0.16 under × 2). The eight fragmentation weights (`drest2`): largest |shift/σ| 1.6–2.6 each (b_Lund ↓ Δ +0.44 ±
-  0.17, W⁻, κ = 0.3), none beyond what about 30 values per weight give by chance. **Only FSR shifts the boosted
+  0.17, W⁻, κ = 1; κ = 0.3 at most 2.2σ), none beyond what about 30 values per weight give by chance. **Only FSR shifts the boosted
   charge flow beyond 3σ.**
 - *Result file*: `result_wp3_charge.json` (`chargeRead.py combine` over the eight runs: sections `resolved top`,
   `resolved lab`, `boosted lab`; per key σ, template σ, analysing power, nominal fit, every shift with σ; the
