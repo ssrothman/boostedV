@@ -138,7 +138,9 @@ Who decided: *user* (quoted where the words are the authority) or *lead* (revers
   data" (user, 12-11); large data on EOS by default (user, 12-10); `eosquota` before each production.
 - **Shower production approved** (user, 12-11: "In parallel go for the main plan"): step 1 at 6 350–8 000 CPU-h when
   approved (5 950–7 650 after E2 shrank), 0.8 TB on the group area; E1 and E3 at the higher cost (user, 12-15). Tier 1
-  is complete and merged (journal 12-16).
+  is complete and merged (journal 12-16). Measured on 12-17 (files only): step 1 holds about 1.1 TB (0.80 TB showers
+  including 0.26 TB of shower-job record tars, 0.28 TB records, 0.06 TB LHE) against 0.8 TB; user: "We are still fine
+  on EOS quota. No action needed" (the tars stay).
 - Analysis condor without asking: up to 20 core-h each for the wider-cone study and WP4 (user, 12-16); new
   wider-cone records are sized in a pilot and asked before production.
 - WP4 productions (user, 12-17: "Go ahead and bring the branch into the main checkout"; "Go ahead on 20 files"): the
