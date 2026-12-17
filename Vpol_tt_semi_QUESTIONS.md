@@ -423,3 +423,10 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
 - **2026-12-16, user: "Yes WP4 can skim"** (asked: may WP4 process an unskimmed TTtoLNu2Q NANO for the resolved
   category, 2 MiniAOD files, about 2 CPU-h, about 2 GB in the group area). Approved; this is not a decision on the
   full-simulation scale-out (item 4).
+- **2026-12-17, lead: the information pruning rule stays crit = info − noise > 0 (t = 1).** wp3d showed
+  `polar.precisionFromInformation` is correct (charge/binning review item 1: the even estimators' Jacobian columns
+  of Δ, Re S, Im S are nonzero at up to 7σ in independent halves, so freeing the odd parameters really costs ρ00
+  precision). The rule keeps a null parameter in 11–27% of cells, which inflates σ (conservative); t = 2 would drop
+  a real λ = 3 parameter 71% of the time and understate σ. Keep t = 1, and state the false-keep rate where a
+  precision with a weakly constrained parameter (1 < λ < 3) is quoted. Reversible: one constant in `bvana/polar.py`
+  and a rerun of the callers.
