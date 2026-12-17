@@ -35,6 +35,12 @@ Details: `simulation/EventSelection/README.md` § "Muon corrections: points to c
 4. **No 2024 MET XY correction.** `Run3-24CDEReprocessingFGHIPrompt-Summer24-NanoAODv15/JME` (2026-07-16) has no
    `met_xyCorrections` file, and the JME MET page lists none for 2024 (a CMS Talk thread "MET XY corrections for 2024"
    is linked from the JME FAQ). `Vpol_tt_semi_pilot.yaml` runs without the XY shift (optional per JME). Is one planned?
+5. **No 2024 soft-drop mass scale and resolution, and no 2024 W/top-tagger or τ₂₁ SFs** (draft, 2026-12-16). The
+   dated `Run3-24CDEReprocessingFGHIPrompt-Summer24-NanoAODv15/JME` directories (`fatJet_jerc.json.gz` 2026-07-16)
+   have no JMS/JMR, and the tagger SFs exist only in the branch directories `add-W-Top-SF` and `add-GloParT3-WPs`.
+   Are JMS/JMR and tagger SFs for 2024 planned, and what should a 2024 analysis use meanwhile?
+   Meanwhile the m_SD windows are applied uncorrected and their sensitivity to ±1% scale and +10% resolution is
+   reported; τ₂₁ and the taggers are measured as options only. Details: `planning/wp4.md` (Conventions, card A).
 
 ## Ask the EGM POG
 1. **Gen electrons in the ECAL barrel–endcap gap** (review 1). The gen channels drop gen electrons with 1.4442 < |eta| < 1.566 to mirror the reco supercluster cut (on the gen eta, since gen electrons have no supercluster). Is this recommended for unfolding to particle level, or should the gap be treated as an efficiency/migration?
@@ -51,3 +57,9 @@ Details: `simulation/EventSelection/README.md` § "Muon corrections: points to c
    productions made before. Decide: pin 2025-12-15 (the version before), pin 2026-12-01, or both with a comparison.
    Meanwhile nothing is changed.
 
+6. **Newer 2024 EGM file after the Vpol_tt_semi pilot's pin** (2026-12-16). `Run3-24CDEReprocessingFGHIPrompt-
+   Summer24-NanoAODv15/EGM` has 2026-12-04 and 2026-12-07 after the pilot's 2026-12-01; by checksum only
+   `electron.json.gz` differs (12-04 = 12-07; the promptMVA fix), while `electronSS_EtDependent` (applied in the
+   production) and `electronHlt` are identical in all three. The production is unaffected. WP4's offline electron ID
+   and HLT SFs (`planning/wp4.md`, Conventions) propose 2026-12-07; decide whether the offline weights take 2026-12-07
+   or stay on the pin 2026-12-01.
