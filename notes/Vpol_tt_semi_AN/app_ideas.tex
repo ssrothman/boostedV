@@ -1,0 +1,87 @@
+%=======================================================================================================================
+\section{Ideas for the next steps}
+\label{app:ideas}
+This appendix collects the studies proposed for after the current plan is complete. None of them is approved or
+running; each is to be decided with the analysis team when the current work packages close. Costs are estimates
+made when the idea was written down, and they are quoted to set the scale, not as results. Statements marked as
+inferences are untested.
+
+%-----------------------------------------------------------------------------------------------------------------------
+\subsection{Precision levers}
+\label{app:ideas:precision}
+\begin{enumerate}
+\item \emph{A wider-cone $W$ candidate.} At parton level, in $200<\pt<450\GeV$, requiring both quarks of the hadronic $W$
+within $\Delta R<0.8$ of its direction keeps a fraction $\wptConeEightF$ of the $W$ bosons and a per-event $\rhoz$
+information ratio of $\wptConeEightA$ relative to the full decay-angle range. A cone of $1.2$ gives $\wptConeTwelveF$
+and $\wptConeTwelveA$, and a cone of $1.5$ gives $\wptConeFifteenF$ and $\wptConeFifteenA$. The resolved
+requirement (both quarks above $30\GeV$) gives $\wptConeResF$ and $\wptConeResA$, because the soft quark of a decay
+near $|\cos\theta|=1$ falls below the threshold (Section~\ref{sec:obs:info}, Table~\ref{tab:info:cones}). The
+boosted in-jet measurement uses about $\wptBoundPartonBoostedPct\%$ of the parton-level $\rhoz$ information in this
+range. Whether the gain of a wider cone survives initial-state radiation, the underlying event and the radiation of
+the $b$ quark is not known (inference). A first test needs no new production: the efficiency and the information ratio
+on the existing records of wider regions about the large-radius jet axis; a candidate centred on the $W$ direction
+needs new records.
+\item \emph{The second step of the boosted shower production}, twelve million events per sample. The standard deviation
+of a paired $\rhoz$ shift between two shower models is $\srSigmaNom$ at four million events
+(Section~\ref{sec:obs:model}) and is expected to fall to $\srSigmaTwelveMin$--$\srSigmaTwelveMax$ at twelve million.
+\item \emph{The size of the resolved samples.} The paired $\rhoz$ shift of the resolved topology has a standard deviation
+of $\wptPairedMid$ at four million events in $100<\pt<200\GeV$ (Section~\ref{sec:obs:resolved}); a standard deviation
+of $\wptTarget$ needs about $\wptNforTarget$ million events per sample (range $\wptPredNLo$--$\wptPredNHi$ million).
+\end{enumerate}
+
+%-----------------------------------------------------------------------------------------------------------------------
+\subsection{Shower modelling}
+\label{app:ideas:shower}
+\begin{enumerate}[resume]
+\item \emph{A replication of the reseed difference in $\Re D$.} The difference between P1 and P0 in $\Re D$ is
+$\srPoneReDPull\sigma$ (Section~\ref{sec:obs:model}). A replication would also test whether running the block of
+shower weights in P0 alone causes it, and would settle on one configuration for the nominal sample and its
+variations. Its cost was estimated at $\srMdCostDtwo$ CPU-hours and $\srMdEosDtwo$~GB at full size, about
+$\srMdCostDtwoHalf$ CPU-hours at half size.
+\item \emph{The Herwig dipole shower in the systematic uncertainties}, once the dedicated study of its recoil maps
+(Appendix~\ref{app:issues}) has established the mechanism. If the frame-dependent recoil is confirmed on events, a
+note to the Herwig authors would follow.
+\item \emph{A generation test of the difference between the round-four and the tier-1 dipole samples}, if the dipole
+study does not settle it.
+\item \emph{The dependence on final-state radiation without the soft-drop mass window.} The showered radiation
+variations of tier~1 may answer it without a new production (inference).
+\item \emph{Tier-2 samples} with NLO production matched to the shower.
+\end{enumerate}
+
+%-----------------------------------------------------------------------------------------------------------------------
+\subsection{Hard process and generators}
+\label{app:ideas:generators}
+\begin{enumerate}[resume]
+\item \emph{The mechanism of the MadEvent decay-chain artifact} (Section~\ref{sec:truth:artifact}, MG1 of
+Appendix~\ref{app:issues}). A gridpack and four times the phase-space points per refine iteration were already tested
+and remove it; the mechanism, which does not scale with the inverse number of points, is not identified. The note avoids
+the artifact by using MadSpin and vibegraph. Any MadEvent gridpack production with decay chains should check
+$\rho_{++}=0$ with a massless $b$ on its own gridpack (a short run), since only one gridpack grid was tested; and whether
+MG2 disappears under the same variants is the test named in MG2.
+\item \emph{A larger control of the laboratory state predicted from the top frame} (MG8 of
+Appendix~\ref{app:issues}). The boosted vibegraph offset, $\topCtlVGRhoZeroOffsetRep\pm\topCtlVGRhoZeroOffsetRepErr$,
+lies between zero and the template samples' $\topRhoZeroOffsetRep$. A hard-process-only Standard-Model sample with
+about four times the events of the boosted tier-1 sample (some 16 million, without the EFT weights, whose matrix
+elements dominate the generation cost; the cost is to be measured in a pilot) halves that error and separates the
+two readings: the artifact of the decay chain alone, or a miss of the prediction common to all generators, which
+would then limit any use of the top-frame fractions to predict the laboratory state.
+\item \emph{The spin correlation of Powheg's own top decays.} The wrong-helicity population is explained (PH1); the
+weaker $D$ against MadSpin decays of the same production is not: off shell through the line shape and its
+radiation-in-decay population (PH2), on shell through which productions end up on shell (PH3, an inference with its
+test named there), and the small hvq points (PH4) (Appendices~\ref{app:gen} and~\ref{app:issues}).
+\item \emph{The colour flow of four-quark contact operators.} The dedicated sample at $C_{Qj}^{(1,1)}$ was dropped
+because the generators give contact diagrams no colour flow (Appendix~\ref{app:issues}); a pair of samples with the
+colour-singlet and colour-octet flows assigned replaces it.
+\item \emph{A higher-order weight for the top decay} in the $W$ decay angle, computable from the stored hard-process
+decay angles and the NNLO fractions of Appendix~\ref{app:lit}.
+\end{enumerate}
+
+%-----------------------------------------------------------------------------------------------------------------------
+\subsection{Detector level and backgrounds}
+\label{app:ideas:detector}
+\begin{enumerate}[resume]
+\item The scale-out of the full simulation beyond its pilot, the QCD multijet background, the cross section of the
+$\mtt$-binned $t\bar t$ sample between 700 and 1000~GeV, and two open choices of the systematic uncertainties of the method:
+which sample tests the factorisation of production and decay, and which data--simulation difference of the laboratory
+$\rho_{00}$ is assumed for the production-model term (Section~\ref{sec:meas:syst}).
+\end{enumerate}

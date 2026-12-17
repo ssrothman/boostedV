@@ -30,6 +30,8 @@
 \newcommand{\rhoz}{\rho_{00}}
 \renewcommand{\Re}{\operatorname{Re}}
 \renewcommand{\Im}{\operatorname{Im}}
+% a number quoted from a journal or plan because its outputs are gone (make_provenance.py, tab:issues:provenance)
+\newcommand{\quoted}[1]{\ensuremath{{#1}^{\ddagger}}}
 % A placeholder for work in progress: what the subsection will contain and where it comes from.
 \newenvironment{inprogress}{\begin{quote}\small\textbf{In progress.}\ }{\end{quote}}
 
@@ -43,6 +45,10 @@
 \input{numbers_production.tex}
 \input{numbers_showerread.tex}
 \input{numbers_smeft.tex}
+\input{numbers_provenance.tex}
+\input{inputs_gen.tex}      % numbers files of app_generation (owned by its writer)
+\input{inputs_issues.tex}   % numbers files of app_issues (owned by its writer)
+\input{inputs_wp3.tex}      % numbers files of the WP3 text (owned by its writer)
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -79,6 +85,10 @@ with energy correlators, and their sensitivity to new physics (\code{Vpol\_tt\_s
 \appendix
 \input{app_samples.tex}
 \input{app_lumi_xsec.tex}
+\input{app_literature.tex}
+\input{app_generation.tex}
+\input{app_issues.tex}
+\input{app_ideas.tex}
 
 \printbibliography
 

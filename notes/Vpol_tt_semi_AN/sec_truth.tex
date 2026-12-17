@@ -84,7 +84,9 @@ negative population, which no spin state has. $\rho_{00}=\stMGBothRho$ lies $\st
 of the same process, with the $W$ decay rotated over a quadrature grid at the momenta of the events, is physical and
 agrees with the LO formula. The artifact is therefore in the event generation, not in the amplitude. A dependence on
 the generator cuts, the fermion masses, the scale or the kinematics of the event was looked for and not found. The
-cause is not known.
+artifact is located but not identified: it is absent from a gridpack and with four times the phase-space points per
+refine iteration, so it arises in the integration grid of the event generation; its mechanism is not known
+(Appendix~\ref{app:issues}, MG1).
 
 \paragraph{The $F_0$ below LO of round four.} The template samples, which have a hadronic-$W$ $\pt$ requirement, show
 the artifact with the opposite sign on the hadronic side: $\rho_{00}=\stTmplRhoHad$ against $\stTmplRhoHadLO$
@@ -95,10 +97,10 @@ for any spin-1 decay, do not: $\chi^2=\stTmplChiLeg$ for $\stDofLeg$ (p-value \s
 moment, $\stTmplLegPThreePlus$ for the $W^+$ ($\stTmplLegPThreePlusPull\sigma$) and $\stTmplLegPThreeMinus$ for the
 $W^-$ ($\stTmplLegPThreeMinusPull\sigma$); ordered by role instead of charge, the $\ell=3$ moments are within
 $1\sigma$ of zero ($\stTmplLegPThreeHadPull\sigma$ hadronic, $\stTmplLegPThreeLepPull\sigma$ leptonic). And the
-standalone matrix element at the kinematics of $20\,000$ of these events gives $\rho_{00}=0.6977\pm0.0010$ ($W^+$) and
-$0.6965\pm0.0011$ ($W^-$), consistent with LO (journal of 2026-12-09, \code{Vpol\_tt\_semi\_JOURNAL.md}; quoted, the
-outputs were not kept). Round four took its truth from these samples. The artifact explains
-the $F_0$ below LO that round four reported as open, and its dependence on the $W$ transverse momentum.
+standalone matrix element at the kinematics of $20\,000$ of these events gives $\rho_{00}=\prvTruthTmplMEWplus$ ($W^+$)
+and $\prvTruthTmplMEWminus$ ($W^-$), consistent with LO (quoted from the journal, Table~\ref{tab:issues:provenance}). Round four took its truth from these samples. The $F_0$
+below LO that round four reported as open, and its dependence on the $W$ transverse momentum, are attributed to this
+artifact (Appendix~\ref{app:issues}, MG2).
 
 \paragraph{Consequence.} The top frame remains a valid reference: the physics is diagonal there, with the LO
 $\rho_{00}$. A calibration or closure test against the truth of the decay-chain samples is limited by the artifact at
@@ -106,15 +108,19 @@ the level of the deviations above, unless the truth is taken from the events the
 LO in $\rho_{00}$ and $\rho_\mathrm{wrong}$ (Section~\ref{sec:truth:single}; the MadSpin $\ell=3$ moment is open),
 and vibegraph is the hard process of tier~1. The CP comparison of Section~\ref{sec:formalism:cp} uses a decay-chain
 sample with a hadronic-$W$ requirement; there the artifact cancels between the charges only approximately
-(Section~\ref{sec:formalism:cp}).
+(Section~\ref{sec:formalism:cp}). The diagnostics of the artifact, with every other generator issue met in this study,
+are in Appendix~\ref{app:issues}.
 
 \paragraph{Other generators.} Generators with NLO production also differ in their decays. In the CMS dilepton
 measurement at $35.9~\mathrm{fb}^{-1}$, Powheg v2 with Pythia 8 predicts a slightly weaker spin correlation than
 MG5\_aMC@NLO with MadSpin: $D=-0.226$ against $-0.233$, with statistical-plus-scale uncertainties of 0.003--0.006
-(measured $-0.237\pm0.011$)~\cite[Table~3]{CMS:2019nrx}. The top decays that Powheg's \texttt{hvq} generates itself
-have a defect of their own: a fixed bound in the hit-and-miss sampling of the decay, above which the decay angles are
-taken from the flat proposal. These samples are not used in this note. The size of the effect on the spin state will
-be quoted when they are.
+(measured $-0.237\pm0.011$)~\cite[Table~3]{CMS:2019nrx}. The top decays that Powheg's \texttt{hvq} generates itself,
+in the CMS samples not used in this note, depart from LO: a fixed bound in their hit-and-miss sampling raises
+$\rho_\mathrm{wrong}$ by $\pwdWrongEightAll$, and $D$ is weaker than with MadSpin decays of the same gridpack by
+$\pwdDvsMSEightAll$, not because of the bound: off shell, where the difference is $\pwdDvsMSEightOff$, through their
+line shape; on shell, where it is $\pwdDvsMSEightOn$, the cause is not identified, and that it is their sampling of
+the top virtualities is an inference (Appendices~\ref{app:gen:powheg} and~\ref{app:gen:pwms}, items PH1--PH3 of
+Appendix~\ref{app:issues:powheg}).
 
 %-----------------------------------------------------------------------------------------------------------------------
 \subsection{The $W$ pair}

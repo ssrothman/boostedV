@@ -1,0 +1,393 @@
+# Numbers of the appendix "Generator and simulation issues and investigations" (app_issues.tex) whose outputs are
+# gone; format in make_provenance.py. J = Vpol_tt_semi_JOURNAL.md; planning files under planning/shower_production/.
+# Every value was checked against the line named in its source (2026-12-16).
+
+# ---- MadEvent / MadGraph
+- name: IssStandaloneRho
+  value: '0.6972 \pm 0.0002'
+  what: '$\rho_{00}$ of the MadGraph standalone matrix element, W decay rotated over a quadrature grid, 100k decay-chain events'
+  source: 'J:396, 2026-12-09'
+  why: 'scratch run'
+- name: IssMedbgWeighted
+  value: '-0.0028 \pm 0.0003'
+  what: '$\rho_{++}$ (massless b, physical value 0) of 2.56M weighted MadEvent events of four runs, before unweighting'
+  source: 'J:1135, 2026-12-11'
+  why: 'scratch medbg/'
+- name: IssMedbgUnweighted
+  value: '-0.0024 \pm 0.0004'
+  what: '$\rho_{++}$ of the unweighted events of the same four runs'
+  source: 'J:1135, 2026-12-11'
+  why: 'scratch medbg/'
+- name: IssMedbgSingleDiag
+  value: '-0.0040 \pm 0.0009'
+  what: '$\rho_{++}$ of the single-diagram $q\bar q$ subprocess'
+  source: 'J:1136, 2026-12-11'
+  why: 'scratch medbg/'
+- name: IssMedbgFourIter
+  value: '-0.0045 \pm 0.0005'
+  what: '$\rho_{++}$ with exactly four refine iterations forced per job'
+  source: 'J:1138, 2026-12-11'
+  why: 'scratch medbg/'
+- name: IssMedbgAtRest
+  value: '+0.0010 \pm 0.0002'
+  what: '$\rho_{++}$ of MadEvent top decays at rest (4M events each of two processes)'
+  source: 'J:1142, 2026-12-11'
+  why: 'scratch medbg/'
+- name: IssCombineRuns
+  value: '+0.0005'
+  what: 'shift of $\rho_{++}$ by the equal weights of combine_runs.copy_events in MadGraph 3.6.4'
+  source: 'J:1143-1144, 2026-12-11'
+  why: 'scratch medbg/'
+- name: IssAhpDefault
+  value: '-0.0027 \pm 0.0003'
+  what: '$\rho_{++}$ (massless b), MadGraph 3.6.4 default, 7 runs of 400k events'
+  source: 'answers_hardprocess.md:21-22, 2026-12-11'
+  why: 'scratch answers_hard/'
+- name: IssAhpGridpack
+  value: '-0.0001 \pm 0.0004'
+  what: '$\rho_{++}$ (massless b) from one gridpack, three seeds'
+  source: 'answers_hardprocess.md:23, 2026-12-11'
+  why: 'scratch answers_hard/'
+- name: IssAhpFourPts
+  value: '+0.0002 \pm 0.0003'
+  what: '$\rho_{++}$ (massless b) with four times the points per refine iteration, 8 runs'
+  source: 'answers_hardprocess.md:24, 2026-12-11'
+  why: 'scratch answers_hard/'
+- name: IssAhpQuarterPts
+  value: '-0.0016 \pm 0.0004'
+  what: '$\rho_{++}$ (massless b) with a quarter of the points per refine iteration'
+  source: 'answers_hardprocess.md:27, 2026-12-11'
+  why: 'scratch answers_hard/'
+- name: IssAhpSdeTwo
+  value: '-0.0022 \pm 0.0004'
+  what: '$\rho_{++}$ (massless b) with sde_strategy 2'
+  source: 'answers_hardprocess.md:26, 2026-12-11'
+  why: 'scratch answers_hard/'
+- name: IssAhpVthreeEight
+  value: '-0.0025 \pm 0.0004'
+  what: '$\rho_{++}$ (massless b) with MadGraph 3.8.1'
+  source: 'answers_hardprocess.md:26, 2026-12-11'
+  why: 'scratch answers_hard/'
+
+# ---- MadSpin and Powheg + MadSpin
+- name: IssPMSWarnings
+  value: '13,\ 10 \to 2,\ 0'
+  what: 'Pythia momentum warnings per $10^4$ Powheg+MadSpin events before and after the b is put back on its mass (two samples)'
+  source: 'J:1359-1361, 2026-12-11 (powheg_madspin_pilot.md)'
+  why: 'scratch powheg_madspin/'
+- name: IssPMSAboveMax
+  value: '2.2\times10^{-4}'
+  what: 'fraction of MadSpin decays above the stored maximum weight, maxima of one saved ms_dir doubled'
+  source: 'J:1363, 2026-12-11'
+  why: 'scratch powheg_madspin/'
+- name: IssPMSSplitOn
+  value: '-0.00115 \pm 0.00043'
+  what: 'Powheg+MadSpin $\rho_\mathrm{wrong}$ minus LO, both tops on shell, first 1.65M events'
+  source: 'J:1352, 2026-12-11'
+  why: 'scratch powheg_madspin/'
+- name: IssPMSSplitOff
+  value: '+0.00170 \pm 0.00066'
+  what: 'the same, off shell'
+  source: 'J:1353, 2026-12-11'
+  why: 'scratch powheg_madspin/'
+- name: IssPMSSplitRep
+  value: '+0.00083 \pm 0.00064'
+  what: 'on-shell minus off-shell split of $\rho_\mathrm{wrong}$ on an independent 2.42M events (original -0.00285 +- 0.00079)'
+  source: 'J:1377-1378, 2026-12-11'
+  why: 'scratch powheg_madspin/'
+- name: IssPMSSplitOrig
+  value: '-0.00285 \pm 0.00079'
+  what: 'the same split on the first 1.65M events'
+  source: 'J:1378, 2026-12-11'
+  why: 'scratch powheg_madspin/'
+- name: IssPMSOffDiagChi
+  value: '38.3/16'
+  what: 'chi2 of the 16 single-W parameters, Powheg+MadSpin, top frame, against LO'
+  source: 'J:1385-1386, 2026-12-11'
+  why: 'scratch powheg_madspin/'
+- name: IssPMSReS
+  value: '+0.0015,\ -0.0013'
+  what: '$\Re S$ of the $W^+$ and of the $W^-$, Powheg+MadSpin, top frame (LO 0)'
+  source: 'J:1386-1387, 2026-12-11'
+  why: 'scratch powheg_madspin/'
+- name: IssPMSShapeNull
+  value: '-2.6\sigma'
+  what: 'pre-filter null test, Powheg+MadSpin: shape difference at 180-200 GeV of $\pt(t_\mathrm{had})$'
+  source: 'powheg_madspin_pilot.md:726, 2026-12-11'
+  why: 'scratch powheg_madspin/'
+- name: IssPMSLowExcess
+  value: '+3.7\sigma'
+  what: 'pre-filter null test: excess at $\pt(t_\mathrm{had})$ < 50 GeV against hvq own decays'
+  source: 'powheg_madspin_pilot.md:726-727, 2026-12-11'
+  why: 'scratch powheg_madspin/'
+# ---- vibegraph
+- name: IssVGEWRate
+  value: '0.07\%'
+  what: 'electroweak $t\bar t$ production in the vibegraph sample, share of the rate'
+  source: 'planning/Vpol_shower_production_plan.md:212, 2026-12-11'
+  why: 'pilot, no result file'
+- name: IssVGEWqq
+  value: '0.554\%'
+  what: 'electroweak $q\bar q\to t\bar t$, share of the $q\bar q$ rate'
+  source: 'vibegraph_checks.md:24-25, 2026-12-11'
+  why: 'scratch run'
+- name: IssVGCPoddOld
+  value: '93.5/64'
+  what: 'chi2 of the CP-odd linear null test (ctWIm, ctGIm; gg and $q\bar q$), 940k events, top frame'
+  source: 'J:638, 2026-12-10'
+  why: 'scratch run'
+- name: IssVGCPoddQQZero
+  value: '87.4/16'
+  what: 'ctWIm $q\bar q$ slopes (529k events, lab frame) against zero'
+  source: 'vibegraph_checks.md:28, 2026-12-11'
+  why: 'pooled outputs not kept'
+- name: IssVGCPoddQQPred
+  value: '15.2/16'
+  what: 'the same against the electroweak prediction'
+  source: 'vibegraph_checks.md:28, 2026-12-11'
+  why: 'pooled outputs not kept'
+- name: IssVGCPoddGGNew
+  value: '34.2/16'
+  what: 'ctWIm gg slopes of the new sample, top frame, against zero'
+  source: 'vibegraph_checks.md:32-33, 2026-12-11'
+  why: 'pooled outputs not kept'
+- name: IssVGCPoddGGPooled
+  value: '23.9/16'
+  what: 'the same, old and new samples pooled (1.23M gg events)'
+  source: 'vibegraph_checks.md:34, 2026-12-11'
+  why: 'pooled outputs not kept'
+- name: IssVGFilterNull
+  value: '34.9/16'
+  what: 'gg CtGIm slopes, lab frame, boosted pilot with the hadronic-W filter (the planned CP-odd null)'
+  source: 'pilot_lhe.md:80, 2026-12-12'
+  why: 'pilot, no result file'
+- name: IssVGIntegrand
+  value: '25\mbox{--}33'
+  what: 'CPU per trial of the EFT model integrand over the SM diagrams (same values, same events)'
+  source: 'vibegraph_checks.md:45, 2026-12-11'
+  why: 'scratch run'
+- name: IssVGHtjminEff
+  value: '0.33\%'
+  what: 'unweighting efficiency of the converged \code{htjmin} $=180$~GeV grid'
+  source: 'vibegraph_checks.md:49, 2026-12-11'
+  why: 'scratch run'
+- name: IssVGQuadHyp
+  value: '1\,092'
+  what: 'hypotheses needed for the quadratic truncation of the EFT polynomial'
+  source: 'J:1346, 2026-12-11'
+  why: 'card study, no result file'
+- name: IssVGOffDiag
+  value: '1.5\mbox{--}2\%'
+  what: 'error per event of a two-coefficient EFT point off the stored diagonals'
+  source: 'J:1348, 2026-12-11'
+  why: 'scratch run'
+- name: IssVCFExpected
+  value: '13.3\%'
+  what: 'colour-singlet share of $|M|^2$, $u\bar u\to t\bar t$ at $c_{Qj}^{(1,1)}=1$ ($1-\sigma_\mathrm{QCD}/\sigma$)'
+  source: 'vibegraph_contact_flow_note.md:52, 2026-12-12'
+  why: 'scratch run'
+- name: IssVCFWritten
+  value: '0.28 \pm 0.07\%'
+  what: 'events written with the singlet flow by vibegraph at $c_{Qj}^{(1,1)}=1$ (14 of 5000)'
+  source: 'vibegraph_contact_flow_note.md:52, 2026-12-12'
+  why: 'scratch run'
+- name: IssVCFMG
+  value: '0.20 \pm 0.06\%'
+  what: 'the same written by MadGraph 3.6.4 madevent (10 of 5000)'
+  source: 'vibegraph_contact_flow_note.md:59, 2026-12-12'
+  why: 'scratch run'
+- name: IssVCFModelOne
+  value: '97.8/10'
+  what: 'chi2 of the written singlet counts against a pure colour-factor mis-weighting (400k SM $q\bar q$ events)'
+  source: 'vibegraph_contact_flow_note.md:83, 2026-12-12'
+  why: 'scratch run'
+- name: IssVCFModelTwo
+  value: '8.6/10'
+  what: 'the same against the configuration rule without the $\gamma$--$Z$ interference'
+  source: 'vibegraph_contact_flow_note.md:84, 2026-12-12'
+  why: 'scratch run'
+- name: IssVGCopyChunks
+  value: '13/981'
+  what: 'boosted chunks holding 5001-5005 records for 5000 requested (copy groups)'
+  source: 'J:1475, 2026-12-12'
+  why: 'merge logs'
+- name: IssVGEthreeRate
+  value: '1.403'
+  what: 'rate of E3 $\times\, w_\mathrm{sm}$ over the nominal (E3 width kept in the sm weight)'
+  source: 'pilot_lhe.md:72-73, 2026-12-12'
+  why: 'pilot, no result file'
+- name: IssVGLegPilot
+  value: '54.2/36'
+  what: 'chi2 of the Legendre moments $\ell=3$--$8$ of the three vibegraph pilots'
+  source: 'pilot_lhe.md:554, 2026-12-12'
+  why: 'pilot, no result file'
+- name: IssVGLegPlantP
+  value: '0.036'
+  what: 'p-value of the Legendre test for a planted lepton selection $\pt>10$~GeV, $|\eta|<2.5$ (not flagged)'
+  source: 'pilot_lhe.md:670, 2026-12-12'
+  why: 'pilot, no result file'
+
+# ---- Herwig
+- name: IssHwConvLepton
+  value: '84\%'
+  what: 'round-four Herwig records: events whose converted lepton differs from Herwig moved lepton (median 1.1 GeV)'
+  source: 'J:1322, 2026-12-11 (helicity_after_shower.md:41)'
+  why: 'scratch helicity_shower/'
+- name: IssHwBFirst
+  value: '1.61 \pm 0.11\%'
+  what: 'Herwig 7.3.0 events with a momentum defect, b before W in the LHE (193 of 12000)'
+  source: 'J:1297-1298, 2026-12-11 (answers_herwig.md)'
+  why: 'scratch answers_herwig_b/, text only'
+- name: IssHwWFirst
+  value: '0/26\,200'
+  what: 'the same with the W before the b'
+  source: 'J:1300-1301, 2026-12-11'
+  why: 'scratch answers_herwig_b/, text only'
+- name: IssHwBFirstRhoKept
+  value: '-0.001 \pm 0.004'
+  what: '$\rho_{00}$ proxy shift of the defect on b-first input, flagged events kept'
+  source: 'answers_herwig.md:159 (J:1303), 2026-12-11'
+  why: 'scratch answers_herwig_b/, text only'
+- name: IssHwBFirstRhoDropped
+  value: '-0.003 \pm 0.005'
+  what: 'the same, flagged events dropped'
+  source: 'answers_herwig.md:161 (J:1303), 2026-12-11'
+  why: 'scratch answers_herwig_b/, text only'
+- name: IssHwSevenTwoJet
+  value: '+1.6 \pm 0.5~\mathrm{GeV}'
+  what: '$W$-jet mass, Herwig 7.2.3p2 minus 7.3.0p1 on the same 10000 events'
+  source: 'answers_herwig.md:276-277, 2026-12-11'
+  why: 'scratch answers_herwig_b/, text only'
+- name: IssHwDiscard
+  value: '1/2000'
+  what: 'rate of events discarded by Herwig 7.3 (decay of $D_{s0}(2590)$)'
+  source: 'answers_herwig.md:182-183, 2026-12-11'
+  why: 'scratch answers_herwig_b/, text only'
+- name: IssHwBMassOff
+  value: '3.47~\mathrm{GeV}'
+  what: 'b mass at which the off-shell listing of the H1 dipole card hadronised the b'
+  source: 'J:1465, 2026-12-12'
+  why: 'pilot, no result file'
+- name: IssHwSoftRho
+  value: '-0.0054 \pm 0.0020'
+  what: '$\rho_{00}(\mathrm{ii})-\rho_{00}(\mathrm{i})$, angular-ordered Herwig, all hadronic sides of 8037 pilot events, with the hard MEC'
+  source: 'pilot_shower.md:190, 2026-12-12'
+  why: 'pilot, no result file'
+- name: IssHwScaleNeff
+  value: '0\mbox{--}0.008'
+  what: '$N_\mathrm{eff}/N$ of Herwig shower-scale weights (9 of 10 groups)'
+  source: 'pilot_shower.md:19, 2026-12-12'
+  why: 'pilot, no result file'
+- name: IssHwIdwtup
+  value: '2 \times 187.6~\mathrm{pb}'
+  what: 'cross section quoted by Herwig for a vibegraph file of 187.6 pb (IDWTUP = -4, two processes)'
+  source: 'answers_hardprocess.md:233-234, 2026-12-11'
+  why: 'scratch answers_hard/'
+- name: IssHwFloorTmpl
+  value: '6.856~\mathrm{GeV}'
+  what: 'minimum b-side mass $m(t-W)$ after the shower in the round-four dipole template records (H1: 4.085 GeV, the tune constituent mass)'
+  source: 'herwig_dipole.md:71, 2026-12-16'
+  why: 'study in progress'
+- name: IssHwSumW
+  value: '2\times10^{-5}'
+  what: 'relative shortfall of the sum of weights of H1 from the empty-truth events'
+  source: 'J:1531-1532, 2026-12-16'
+  why: 'merge logs'
+- name: IssHwMemory
+  value: '8~\mathrm{GB}\ /\ 1.2~\mathrm{GB}'
+  what: 'round-four Herwig jobs: memory requested / largest use measured'
+  source: 'J:266-267, 2026-12-07'
+  why: 'condor history'
+- name: IssHwAgentPulls
+  value: '1.9'
+  what: 'rms of the per-chunk pulls of the paired errors of the Herwig b-first study (reseed null test)'
+  source: 'J:1306-1307, 2026-12-11'
+  why: 'scratch answers_herwig_b/, text only'
+- name: IssReseedControl
+  value: '1.06'
+  what: 'rms of the reseed control pulls of records.shiftWithError (WP3a benchmark)'
+  source: 'J:1307, 2026-12-11'
+  why: 'scratch bench/'
+
+# ---- Pythia
+- name: IssPyFsrHalfNeff
+  value: '0.002'
+  what: '$N_\mathrm{eff}/N$ of the Pythia FSR $\times\frac12$ weight on the 295k-event production'
+  source: 'answers_pythia.md:115, 2026-12-11'
+  why: 'scratch answers_pythia/'
+- name: IssPyQED
+  value: '+0.0022 \pm 0.0127'
+  what: '$\rho_{00}$, Pythia nominal with minus without the CMS QED settings, 400k events'
+  source: 'J:1461-1462, 2026-12-12'
+  why: 'pilot, no result file'
+- name: IssPySixPred
+  value: '-0.61 \pm 0.34'
+  what: 'predicted P6 - P0 change of the charged multiplicity of the W cone (600 paired events)'
+  source: 'step1_read.md:434, 2026-12-16'
+  why: 'pilot, no result file'
+- name: IssPyPeightTail
+  value: '12/1857'
+  what: 'P8 chunk-0 soft sides above $10^{-4}$ (reseed 9/9048)'
+  source: 'J:1479-1480, 2026-12-12'
+  why: 'pilot, no result file'
+- name: IssPySoftPairP
+  value: '10^{-7}'
+  what: 'probability of the pair of opposite 3.5 sigma soft counts of the P5 and P6 resolved chunk-0 pilots'
+  source: 'pilot_shower.md:1657, 2026-12-16'
+  why: 'pilot, no result file'
+
+# ---- our code, readers, records
+- name: IssBenchPairs
+  value: '1188/4371'
+  what: 'Herwig candidate rows sharing an event number with the nominal that are the same LHE event'
+  source: 'J:1161, 2026-12-11'
+  why: 'scratch bench/'
+- name: IssPairMemory
+  value: '12/16'
+  what: 'pair-record jobs held at the 6 GB memory limit'
+  source: 'J:689, 2026-12-10'
+  why: 'condor history'
+
+# ---- earlier studies
+- name: IssSJFrameChi
+  value: '237/16 \to 13/16'
+  what: 'chi2 of the Legendre $\ell=3,4$ moments of Powheg hadronic bosons, massless boost against the LHE mass'
+  source: 'simulation/JOURNAL.md:366-367, 2026-11-18'
+  why: 'earlier study'
+- name: IssSJAell
+  value: '0.95 \pm 0.07'
+  what: 'window-averaged effective $A_\ell$ ratio of hadronic to leptonic Z ($\gamma^*/Z$ interference), ZZ LHE'
+  source: 'simulation/JOURNAL.md:323, 2026-11-18'
+  why: 'earlier study'
+- name: IssVJPowhegRho
+  value: '0.136'
+  what: 'production $\rho_{00}$ of $Z(\ell\ell)+V$ in the Powheg full simulation, $V$ $\pt$ 200-450 GeV (MadGraph LO 0.18)'
+  source: 'Vpol_JOURNAL.md:68, 2026-12-02'
+  why: 'earlier study'
+- name: IssSJAKEight
+  value: '0.27,\ 0.51'
+  what: 'scale factors of the corrupted slimmedJetsAK8 four-momenta of two jets'
+  source: 'simulation/JOURNAL.md:271, 2026-11-16'
+  why: 'earlier study'
+
+# ---- counts quoted in the item texts (review of 2026-12-16, item 8)
+- name: IssMedbgEvents
+  value: '2.56\,\mathrm{M}'
+  what: 'weighted events of the four bounded diagnostic runs with a massless $b$, before unweighting'
+  source: 'J:1134, 2026-12-11'
+  why: 'scratch run'
+- name: IssPMSRepEvents
+  value: '2.42\,\mathrm{M}'
+  what: 'events of the independent Powheg$+$MadSpin sample that repeated the on-shell/off-shell split'
+  source: 'J:1377, 2026-12-11'
+  why: 'scratch powheg_madspin/'
+- name: IssPMSSplitsLooked
+  value: '40'
+  what: 'number of splits of the Powheg$+$MadSpin events that had been looked at (approximate)'
+  source: 'J:1378, 2026-12-11'
+  why: 'scratch powheg_madspin/'
+- name: IssPySoftPull
+  value: '3.5'
+  what: 'significance (in $\sigma$) of the soft-side counts of the P5 and P6 resolved chunk-0 pilots, in opposite directions'
+  source: 'pilot_shower.md:1657, 2026-12-16'
+  why: 'pilot, no result file'

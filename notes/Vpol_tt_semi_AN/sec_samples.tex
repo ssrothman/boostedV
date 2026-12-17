@@ -24,7 +24,12 @@ topologies;
 \item \emph{E1} and \emph{E3}, generated at $C_{tG}=1$ and $C_{tW}=1$, to test the operator weights on events drawn from
 the modified distribution.
 \end{itemize}
-A colour-singlet $q\bar q$ pair sample tests the colour flow of the four-quark operators.
+A colour-singlet $q\bar q$ pair sample tests the colour flow of the four-quark operators. Two properties of the samples
+matter downstream. The operator weights require the generation without an order restriction, so the samples contain
+electroweak $q\bar q\to t\bar t$ production, whose tops are polarised (Appendix~\ref{app:issues}, VG2 and VG4). And the
+generator writes the colour-singlet flow of $q\bar q$ events too rarely; a flow-correction weight restores it, at the cost
+of $N_\mathrm{eff}/N$ of the $q\bar q$ events, $\vgfBoostedNeffGenOff\to\vgfBoostedNeffGenOn$ in the boosted and
+$\vgfResolvedNeffGenOff\to\vgfResolvedNeffGenOn$ in the resolved sample (VG10).
 \begin{table}[htbp]
 \centering
 \caption{The LHE samples of tier 1: chunks, events, cross section after the generation filter, $N_\mathrm{eff}/N$ of the
@@ -77,7 +82,8 @@ Every LHE event of the boosted and the resolved samples is showered and hadronis
 configurations (Table~\ref{tab:samples:all}); the losses are a few events per sample, listed below and in the table.
 \begin{itemize}
 \item \emph{P0}, the nominal: Pythia~$\prodPythiaVersion$~\cite{Bierlich:2022pfr} with the CP5
-tune~\cite{CMS:2019csb}, the recoil of the top-decay radiation taken by the top, and the shower weights of the
+tune~\cite{CMS:2019csb}, the recoil of the top-decay radiation taken by the top (the default of this Pythia version; the
+CMS Run~3 samples let the $b$ take it, which is P2; Appendix~\ref{app:issues}, PY13), and the shower weights of the
 renormalisation scales of initial- and final-state radiation.
 \item \emph{P1}, a reseed of P0 without the shower weights: the null for every comparison.
 \item \emph{P2} and \emph{P3}: the recoil of the top-decay radiation taken by the $b$ (the CMS default) and by the $W$.
@@ -89,7 +95,8 @@ tunes~\cite{CMS:2022awf}.
 angular-ordered shower; \emph{H0r}: a reseed of H0 on a tenth of the events.
 \item \emph{H1}: Herwig with the dipole shower~\cite{Platzer:2009jq,Platzer:2011bc}.
 \end{itemize}
-The dedicated samples E1 and E3 and the colour-singlet pair are showered with P0 only. Herwig passes over a few LHE
+A showered sample is named by tier, hard-process sample and shower: t1P0 is the boosted sample of tier~1 with
+P0, and t1rP0 the resolved one. The dedicated samples E1 and E3 and the colour-singlet pair are showered with P0 only. Herwig passes over a few LHE
 events in every sample (Table~\ref{tab:samples:herwig}), and P4 lost $\prodSkipPfourRecords$ events to the event time
 limit of its jobs; the comparisons drop such events from both samples of a pair.
 \begin{table}[htbp]
@@ -119,3 +126,36 @@ paired with their hard process, and the joined masses agree to $\prodJoinMaxMass
 samples by the $W$ mass instead; that join lost $\prodJoinLossMin$--$\prodJoinLossMax\%$ of the events of the template
 samples ($\prodJoinLossPeakMin$--$\prodJoinLossPeakMax\%$ near the $W$ peak), and on the four-million-event P1 sample it
 would keep only $\prodJoinKeptFourM\%$. The round-four numbers that depended on that join are not carried into this note.
+
+%-----------------------------------------------------------------------------------------------------------------------
+\subsection{The generator-level selections}
+\label{sec:samples:sel}
+The studies of Section~\ref{sec:obs} select one hadronic-$W$ candidate per event at generator level, on the particles
+after the shower and the hadronisation. Neutrinos are not used. The detector-level selection is that of
+Section~\ref{sec:meas:sel}. There are three selections:
+\begin{itemize}
+\item \emph{Lepton} (boosted and resolved candidates; \code{records.truthLepton}): the charged lepton of the leptonic
+$W$ of the top record, a muon with $\pt>27\GeV$ and $|\eta|<2.4$ or an electron with $\pt>33\GeV$ and $|\eta|<2.5$
+outside $1.4442<|\eta|<1.566$. These are the offline thresholds of the detector-level single-lepton channels
+(\code{vpolconst.MU\_PT}, \code{EL\_PT}).
+\item \emph{Boosted candidate}, used in Sections~\ref{sec:obs:model} and~\ref{sec:obs:info}:
+  \begin{itemize}
+  \item the jets are anti-$k_\mathrm{T}$ jets of radius 0.8 (AK8) of all visible final-state particles, with soft drop
+  ($\beta=0$, $z_\mathrm{cut}=0.1$; \code{gen/vpolntuple.h});
+  \item the candidate is the first of the two leading jets with $\pt>200\GeV$, $|\eta|<2.4$ and $\Delta R>0.8$
+  from the lepton;
+  \item the $b$ requirement stands in for a $b$ tag, whose efficiency is not modelled: a $b$ quark from a top decay
+  with $\pt>30\GeV$ and $|\eta|<2.5$ lies outside the jet ($\Delta R>0.8$), and no top-decay $b$ quark lies within
+  $\Delta R=0.8$ of it;
+  \item \emph{the mass window}: the soft-drop mass of the jet is within 65--105\GeV;
+  \item the jet lies within $\Delta R=0.6$ of the hadronic $W$ of the shower record;
+  \item the hadronic $W$ of the hard process has $200\leq\pt<450\GeV$ (the range of the measurement) and $|\eta|<2.4$.
+  \end{itemize}
+  The bins of these studies are bins of the hard-process $\pt(W_\mathrm{had})$. The code is
+  \code{records.genSelection} and \code{pairBenchmark.baseSelection}, with the constants in \code{vpolconst}.
+\item \emph{Resolved candidate} (Section~\ref{sec:obs:resolved}): the same lepton, AK4 jets with a $b$ tag from $B$
+hadrons, and the dijet pair closest to the $W$ mass; the full definition is in Section~\ref{sec:obs:resolved}.
+\end{itemize}
+The calibration study (Section~\ref{sec:obs:calib}) is made at the hard process and does not use these selections. It
+uses parton-level cuts, which it gives itself: one lepton threshold for both flavours, and the partner $W$ resolved or
+merged.

@@ -84,6 +84,14 @@ def extract(theta, phi, pMinus, weights=None):
     return Minv @ mean, Minv @ cov @ Minv.T
 
 
+def extractReplicas(theta, phi, pMinus, weightSets):
+    """Parameters of rho as extract gives them, for each row of weightSets (R, n): the same events under R weightings
+    (e.g. Poisson-bootstrap replicas, whose spread is the statistical error); pMinus a constant."""
+    g = testFunctions(theta, phi)
+    W = np.asarray(weightSets, dtype=float)
+    return (W @ g.T / W.sum(axis=1)[:, None]) @ np.linalg.inv(momentMatrix(float(pMinus))).T
+
+
 def helicityWeights(theta, aF):
     """Per-decay functions f_l (l = +1, 0, -1), shape [3][...], with E[f_l] = rho_ll for every rho, given the decay's own
     analysing power aF (per decay: exact also when rho depends on the flavour). Being the helicity projectors, their

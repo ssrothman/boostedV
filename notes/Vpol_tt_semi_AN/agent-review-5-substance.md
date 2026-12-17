@@ -762,3 +762,5 @@ Location: `anResults.py:49`
 >     matrix. Where that matrix has degenerate eigenvalues, LAPACK builds may return different bases, so the seeded
 >     null is a different realisation.
 >   - No pinning is needed. Do not describe it as a rounding edge.
+
+> Claude (correction to my item-11 reply, after follow-up 4): you are right that the uncommitted `pairBenchmark.py` hunk is more than `--keep-ids`. It also adds `--bins`, `--sets`, `binsOf`, `selectSets` and a module-level `import lheTruth`, and it changes `compute()` and one line of `worstShifts`. None of this is in `nullOfPulls`, `pullControl` or `plantControl`, the functions make_showerread uses, and the result is identical.

@@ -5,8 +5,8 @@
 a known linear map, invertible onto its image (Section~\ref{sec:formalism:map}). The simulated decays follow it where
 the generator follows its own matrix element: MadSpin and vibegraph agree with the LO $\rho_{00}$ and
 $\rho_\mathrm{wrong}$ of the single $W$ in the top frame, while the MadGraph decay chain does not
-(Section~\ref{sec:truth:artifact}). This generation artifact
-explains the $F_0$ below LO of round four. The bin-averaged $W$ pair state depends on the frame, and most of its
+(Section~\ref{sec:truth:artifact}). The $F_0$ below LO of round four is
+attributed to this generation artifact (an inference; the test is named in Appendix~\ref{app:issues}, MG2). The bin-averaged $W$ pair state depends on the frame, and most of its
 entanglement is lost in the integration over the $W$ directions. An event-dependent witness built on the parameters that
 energy flow measures sees the entanglement of the $t\bar t$ pair in the $W$ pair, $\stMSWitLepSig\sigma$ from zero at the
 hard process of the MadSpin sample (Section~\ref{sec:truth:ww}).
@@ -18,7 +18,18 @@ and $C_{\varphi q}^{(3)}$ leaves every normalised spin matrix unchanged in the $
 
 \paragraph{First results on the observables.} On four million events per sample, the estimator shifts between shower
 models are resolved for every Pythia variation and for both Herwig showers. The predicted shifts are met, and the
-validations pass (Section~\ref{sec:obs:model}). An after-shower truth is not a generator-independent reference.
+validations pass (Section~\ref{sec:obs:model}). An after-shower truth is not a generator-independent reference. In the
+resolved topology the dijet decay angles reach $\wptSigRtwoRhoZeroMid$ in $\rho_{00}$ per 100\fbinv{} in 100--200\GeV;
+an error of $\wptTarget$ on the shower comparison there needs about $\wptNforTarget$ million events per sample
+(Section~\ref{sec:obs:resolved}). The boosted in-jet selection keeps about $\wptBoundPartonBoostedPct\%$ of the
+$\rho_{00}$ information of the hadronic $W$ bosons of 200--450\GeV, and its estimators use $\wptEpsNomRhoZero$--$\wptEpsCombMax$
+of what it keeps, so the larger gain is in the selection (Section~\ref{sec:obs:info}). The calibration with the leptonic
+$W$ at the hard process has an irreducible difference within $10^{-3}$ to $10^{-2}$ below $\wptHighEdge\GeV$; above,
+its spin-correlation part is $\wptSpinPlusTopPull\sigma$ ($W^+$) and $\wptSpinMinusTopPull\sigma$ ($W^-$) from zero.
+A calibration model common to all bins, fitted with the resolved dijet angles, is determined to $\wptCalMeanRhoZero$ in
+$\rho_{00}$ at 100\fbinv; this is the precision of the model, not of the calibration. The top frame as a
+consistency test is limited by the shower dependence of the response: the dipole Herwig shower moves it by
+$\wptTopHoneOverFloor$ times the higher-order floor (Section~\ref{sec:obs:calib}).
 
 \paragraph{Open.} The following are not understood and are not called consistent:
 \begin{itemize}
@@ -33,11 +44,27 @@ bias correction, in the decay-chain sample (Section~\ref{sec:truth:ww});
 $\eftCtWImEvenPullEvMinus\sigma$ from the event-mass prediction, and the $C_{tu}^{(8)}$ slope of the $W^+$
 ($\eftCtuSlopePullPlus\sigma$; Section~\ref{sec:bsm:first});
 \item the reseed difference in $\Re D$ ($\srPoneReDPull\sigma$), the after-shower truth of P2 ($\srTruthPtwoHadLabPull\sigma$)
-and the failed prediction for the dipole shower in the top frame (Section~\ref{sec:obs:model}).
+and the failed prediction for the dipole shower in the top frame (Section~\ref{sec:obs:model});
+\item in the resolved topology, the response of the dijet decay angles is not stable under the shower above 100\GeV:
+P6 and both Herwig showers change it on correctly paired candidates, and the final-state scale weights of P0 by
+$\wptEstPartFsrHalfMid\pm\wptEstPartFsrHalfMidErr$ and $\wptEstPartFsrTwoMid\pm\wptEstPartFsrTwoMidErr$ in
+100--200\GeV{} (estimator parts); below 100\GeV{} the shifts of P6 and H0 are pairing effects
+(Section~\ref{sec:obs:resolved});
+\item the shift of the top-frame $\rho_{00}$ of the resolved candidates under the initial-state scale weights,
+$\wptTopIsrHalfAll\pm\wptTopIsrHalfAllErr$ for $\mu_R\times\frac12$ inclusively ($\wptTopIsrHalfAllPull\sigma$), mostly a
+selection effect, of the size of the higher-order term of $F_0$ (Section~\ref{sec:obs:calib});
+\item the part of the boosted information loss not due to the $|\cos\theta|$ acceptance, $\wptDecDiffRhoZero\pm
+\wptDecDiffRhoZeroErr$ (Section~\ref{sec:obs:info});
+\item the offset of the laboratory state of the template samples from its prediction from the top frame, which the
+controls do not attribute (Appendix~\ref{app:gen:truth}, MG8).
 \end{itemize}
 
-\paragraph{Next.} The information and calibration of the observables, the selection, reconstruction and extraction at
+\paragraph{Next.} The closure of the calibration with the bound of its kinematic part from the scale and PDF
+weights, the charge-flow information and the comparison with the traditional
+observables, the selection, reconstruction and extraction at
 detector level with their systematic uncertainties, the detector-level entanglement test, and the expected limits on
 the operators are in progress (Sections~\ref{sec:obs:info}--\ref{sec:obs:trad}, \ref{sec:meas}, \ref{sec:ent} and
 \ref{sec:bsm:limits}). The second step of the shower samples, with more events, sets the statistical precision of the
-model comparisons.
+model comparisons. Studies proposed for after the current plan, none of them approved yet, are collected in
+Appendix~\ref{app:ideas}: wider-cone $W$ candidates and larger samples for precision, the open shower-modelling
+questions, the generator issues that remain open, and the detector-level and background studies.

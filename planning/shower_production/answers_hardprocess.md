@@ -132,8 +132,10 @@ here, [D] read in documentation or code, [L] literature (checked), [mem] from me
   - Singlet operators: cQj11 +0.0048, ctu1 +0.0108, ctj1 +0.0029, cQu1 +0.0041 (interference with γ/Z only).
   - Octet partners: cQj18 +0.109, ctu8 +0.073, ctj8 +0.086, cQu8 +0.055 (interference with the gluon).
   - The singlet quadratic terms are large: cQj11 +0.105 per unit² in qq̄.
-- [inf] Weak Sudakov corrections in the boosted region are negative and of a few % at p_T ~ 0.5–1 TeV [mem:
-  Kühn, Scharf, Uwer; Czakon et al. 2017]. That is 30–100× the tree-level electroweak term.
+- [inf] The electroweak (weak Sudakov) corrections in the boosted region are negative and grow with p_T (Kühn,
+  Scharf, Uwer, arXiv:1305.5773; Czakon et al., arXiv:1705.04105; claim ttbar-ew-corrections-high-pt-negative). Their
+  size at p_T ~ 0.5–1 TeV, a few %, is read off Fig. 1 of those papers and is approximate; their text quotes no number
+  there. If so, that is 30–100× the tree-level electroweak term (inference).
 
 ## 3. Duplicated events
 

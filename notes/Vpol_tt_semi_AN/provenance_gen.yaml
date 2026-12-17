@@ -1,0 +1,42 @@
+# Numbers of the appendix "Generation of the top decays at LO and NLO, and the higher orders" (app_generation.tex)
+# whose outputs are gone; format in make_provenance.py. J = Vpol_tt_semi_JOURNAL.md; planning files under planning/shower_production/.
+# Every value was checked against the line named in its source (2026-12-16).
+
+# ---- Powheg hvq pilot (own decays, 9.5M events)
+- name: GenPwSigma
+  value: '762.14 \pm 0.27~\mathrm{pb}'
+  what: 'Powheg hvq inclusive tt cross section at 13.6 TeV (pwg-stat.dat of the gridpack)'
+  source: 'powheg_pilot.md:73, 2026-12-11'
+  why: 'scratch powheg/'
+- name: GenPwSigmaRatio
+  value: '0.825'
+  what: 'that cross section over the NNLO+NNLL prediction, 924 pb at 13.6 TeV (CMS-TOP-22-012, cited in the text)'
+  source: 'powheg_pilot.md:75-76, 2026-12-11'
+  why: 'scratch powheg/'
+- name: GenPwBoostRho
+  value: '-0.0026 \pm 0.0004'
+  what: 'Powheg minus MadGraph LO: hard-process $\rho_{00}$ of the hadronic W with $\pt>200$ GeV, lab helicity frame'
+  source: 'powheg_pilot.md:267, 2026-12-11'
+  why: 'scratch powheg/'
+- name: GenPwBoostReD
+  value: '-0.0066 \pm 0.0007'
+  what: 'the same, $\Re D$'
+  source: 'powheg_pilot.md:267, 2026-12-11'
+  why: 'scratch powheg/'
+- name: GenPwMassShift
+  value: '-0.0016'
+  what: 'LO top-frame $\rho_{00}$ at the Powheg masses (b 5.06 GeV, Breit-Wigner t) minus at the MadGraph masses'
+  source: 'powheg_pilot.md:256-257, 2026-12-11'
+  why: 'scratch powheg/'
+# ---- MadGraph decay chain and MadSpin on MadGraph
+- name: GenMGD
+  value: '-0.2295 \pm 0.0012'
+  what: '$D$ of the MadGraph LO decay chain, 2M events'
+  source: 'powheg_pilot.md:120, 2026-12-11'
+  why: 'scratch powheg/'
+
+- name: GenMSonMGD
+  value: '-0.2306 \pm 0.0011'
+  what: '$D$ of MadSpin decays of MadGraph LO tt events, 2.4M events (MadGraph LO decay chain $-0.2295\pm0.0012$)'
+  source: 'powheg_madspin_pilot.md:532, 2026-12-11'
+  why: 'scratch powheg_madspin/'

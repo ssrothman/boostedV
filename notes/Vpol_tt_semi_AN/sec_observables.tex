@@ -6,10 +6,13 @@ This section covers the observables of the hadronic $W$:
 \item their definitions (Section~\ref{sec:obs:def});
 \item why the mean of any of them is a known function of $\rho$ (Section~\ref{sec:obs:linear}), and how that function is
 obtained from the simulation (Section~\ref{sec:obs:rw});
-\item how their response depends on the model of the shower and the hadronisation (Section~\ref{sec:obs:model}).
+\item how their response depends on the model of the shower and the hadronisation (Section~\ref{sec:obs:model}), and
+the same for the resolved topology, where the $W$ is reconstructed from two jets (Section~\ref{sec:obs:resolved});
+\item how much of the available information the estimators use (Section~\ref{sec:obs:info});
+\item the calibration of the hadronic $W$ with the leptonic one, and the top frame as a consistency test
+(Section~\ref{sec:obs:calib}).
 \end{itemize}
-The information each observable carries, its calibration with the leptonic $W$, and the comparison with the traditional
-observables are in progress (Sections~\ref{sec:obs:info} to~\ref{sec:obs:trad}).
+The comparison with the traditional observables is in progress (Section~\ref{sec:obs:trad}).
 
 \subsection{Definitions}
 \label{sec:obs:def}
@@ -214,7 +217,8 @@ generators (Section~\ref{sec:samples:truth}).
 \label{sec:obs:model}
 The response constants of Section~\ref{sec:obs:linear} come from a simulation of the shower and the hadronisation. Their
 dependence on that model is measured as the shift of each estimator between a variation $v$ of the shower and the
-nominal P0 (Section~\ref{sec:samples:showers}), on the same $\srCommonEvents$ events of the boosted hard process. Each
+nominal P0 (Section~\ref{sec:samples:showers}), on the same $\srCommonEvents$ events of the boosted hard process, with the
+boosted candidate of Section~\ref{sec:samples:sel}. Each
 estimator set is fitted with P0's response, so a shift $E(v)-E(\mathrm{P0})$ is the error that the measurement would
 make if $v$ were the truth and P0 the model. Both samples share the hard-process $\rho$ of every event, which no shower
 changes. The errors come from a bootstrap paired on the LHE events. This subsection reports the first read of these
@@ -233,8 +237,8 @@ $\srHzerorRms$ (Table~\ref{tab:model:nulls}).
 \item \emph{A planted unpaired bootstrap} makes the per-chunk pulls of P1 too narrow, as it must.
 \end{itemize}
 
-\paragraph{Predictions met.} The predictions written before the read, from the shower variations of the template samples
-(work package WP3a), are met within their errors (Table~\ref{tab:model:pred}). The recoil of the top-decay radiation to the $b$ (P2) shifts $\rho_{00}$ of the
+\paragraph{Predictions met.} The predictions written before the read, from the shower variations of the template samples of
+round four, are met within their errors (Table~\ref{tab:model:pred}). The recoil of the top-decay radiation to the $b$ (P2) shifts $\rho_{00}$ of the
 nominal set by $\srPtwoNom\pm\srPtwoNomErr$ against $\srPtwoPred\pm\srPtwoPredErr$, and the gluon-move reconnection (P5)
 by $\srPfiveNom\pm\srPfiveNomErr$ against $\srPfivePred\pm\srPfivePredErr$; every other set agrees with its
 prediction within $\srPtwoMaxPull\sigma$. The shower weights of the final-state renormalisation scale move the
@@ -252,7 +256,7 @@ sets; the recoil of the decay radiation moves the pair moments most.
 $\srHoneRhoZero\pm\srHoneRhoZeroErr$ (dipole). These shifts bundle the shower, the hadronisation and the recoil map of
 each generator (below); they are the quantity to use in a systematic uncertainty.
 \end{itemize}
-Which sets are carried into the measurement, and with which uncertainty, is decided in work package WP5 on the second
+Which sets are carried into the measurement, and with which uncertainty, is decided on the second
 step of these samples.
 
 \paragraph{The truth after the shower.} Table~\ref{tab:model:truth} gives the change of $\rho_{00}$ between the
@@ -272,7 +276,11 @@ $W$ except where it radiates in its decay.
 \end{itemize}
 Pythia keeps neither exactly. The change between levels (i) and (ii) therefore contains each generator's recoil map in
 the other frame. For H1 in the top frame it is $\srHelHone\pm\srHelHoneErr$ for the leptonic $W$, all events; for H0 in
-the laboratory frame it is about $\srFrameHzeroKeptPart$ for the hadronic $W$ in the mass window. An after-shower truth is
+the laboratory frame it is $\srTruthHzeroHadWindow\pm\srTruthHzeroHadWindowErr$ for the hadronic $W$ in the mass window
+(Table~\ref{tab:model:truth}). In the frame split of the step-1 review (a subsample, change
+$\srFrameHzeroLab\pm\srFrameHzeroLabErr$), the $\srFrameHzeroKeptShare\%$ of these $W$ in which H0 keeps the top-frame
+decay angle change by $\srFrameHzeroKept\pm\srFrameHzeroKeptErr$ and so contribute $\srFrameHzeroKeptPart$, most of
+it: the recoil map of H0 carries the larger part, and the few $W$ in which H0 radiates in the decay carry the rest (Appendix~\ref{app:issues}, HW12 and HW13). An after-shower truth is
 therefore not a generator-independent reference in any frame, and the near-zero difference between H1 and H0 in the
 laboratory frame is a cancellation of different parts, not evidence that each part is zero. No mechanism is claimed here.
 The estimator shifts above are referred to the hard-process $\rho$ and are not affected by this.
@@ -280,9 +288,10 @@ The estimator shifts above are referred to the hard-process $\rho$ and are not a
 One prediction failed. The H1 change in the top frame for the leptonic $W$ was predicted from the round-four dipole
 samples as $\srTruthHonePred\pm\srTruthHonePredErr$, from unweighted events. The measurement in the same
 convention is $\srHelHone\pm\srHelHoneErr$ ($\srHelHonePull\sigma$); with the event weights, as in
-Table~\ref{tab:model:truth}, it is $\srTruthHoneLepTop\pm\srTruthHoneLepTopErr$ ($\srTruthHoneLepTopPull\sigma$). The round-four records rerun with the same code give $\srHelTmpl$, so the samples differ,
-not the code. The two hard processes use different $b$ masses ($\srBMassTmpl$ and $\srBMassProd$~GeV); whether this
-is the cause is not tested.
+Table~\ref{tab:model:truth}, it is $\srTruthHoneLepTop\pm\srTruthHoneLepTopErr$ ($\srTruthHoneLepTopPull\sigma$). The round-four dipole records read with the current code give $\srHelTmpl\pm\srHelTmplErr$, the
+predicted value. The converter defect of Appendix~\ref{app:issues} (item HW2) does not affect them: the old and the
+corrected converter read their $W$ decay products identically. So the samples differ, not the reader. The two hard
+processes use different $b$ masses ($\srBMassTmpl$ and $\srBMassProd$~GeV); whether this is the cause is not tested.
 
 \paragraph{Open.} Two further deviations of the reseed null are not understood.
 \begin{itemize}
@@ -306,7 +315,11 @@ the LHE events. Generated by \texttt{make\_showerread.py}.}
 \begin{table}[htbp]
 \centering
 \caption{Shift of $\rho_{00}$, $v-\mathrm{P0}$, for every estimator set and shower variation; boosted tier~1, the same
-events in every sample. The last four rows are truth sets. Generated by \texttt{make\_showerread.py}.}
+events in every sample. The last four rows are truth sets: the two sets of harmonics fitted with P0's response, and
+$T_\mathrm{hp}$ and $T_\mathrm{sh}$, the $\rho_{00}$ of the hard-process (i) and the after-shower (ii) decay angles of
+the selected candidates as plain moments, without a response (raw); they move only when a variation changes which
+events are selected or, for $T_\mathrm{sh}$, the decay angles after the shower. Generated by
+\texttt{make\_showerread.py}.}
 \label{tab:model:rho}
 \input{sr_table_rho.tex}
 \end{table}
@@ -348,32 +361,688 @@ with the planted unpaired bootstrap. Generated by \texttt{make\_showerread.py}.}
 \input{sr_table_plant.tex}
 \end{table}
 
+\subsection{The resolved topology}
+\label{sec:obs:resolved}
+Below a $W$ momentum of about $200\GeV$ the two decay quarks are separated by more than the radius of a large jet
+($\Delta R\approx2m_W/\pt$), and the hadronic $W$ is reconstructed from two jets. No estimator had been benchmarked in
+this topology in this study. This subsection measures, on the resolved tier-1 samples (Section~\ref{sec:samples:showers}),
+the statistical precision of two dijet estimator sets, the size of a resolved sample that the shower comparisons need,
+and the dependence of the estimators on the shower model, with the paired method of Section~\ref{sec:obs:model}.
+
+\paragraph{Candidate and estimators.} The selection is made at generator level, with one candidate per event:
+\begin{itemize}
+\item the charged lepton of the boosted candidate (Section~\ref{sec:samples:sel}: muon with $\pt>27\GeV$,
+$|\eta|<2.4$; electron with $\pt>33\GeV$, $|\eta|<2.5$ outside the barrel--endcap transition);
+\item jets of the generator record clustered with the anti-$k_\mathrm{T}$ algorithm of radius 0.4 (AK4), with
+$\pt>\wptJetPt\GeV$, $|\eta|<\wptJetEta$ and $\Delta R>\wptLepDR$ from the lepton; a jet is $b$ tagged when a $B$ hadron
+lies within $\Delta R=0.4$ of it, and at least one $b$-tagged jet is required;
+\item the $W$ candidate, the pair of jets without $b$ tag whose mass is closest to $\wptMwPair\GeV$, within
+$\wptWindowLo$--$\wptWindowHi\GeV$.
+\end{itemize}
+No match to the decay quarks is required: a wrong pair is part of the response. The fraction of candidates whose two
+jets both lie within $\Delta R=0.4$ of the two hard-process quarks is $\wptMatchedLow$, $\wptMatchedMid$ and
+$\wptMatchedHigh$ in the bins of the hard-process $\pt(W_\mathrm{had})$ used throughout, 0--100, 100--200 and
+200--450\GeV, with 0--450\GeV{} as the inclusive bin; the hard-process $W$ has $|\eta|<2.4$. Of the $\wptNlhe$ events,
+$\wptCandLow$, $\wptCandMid$ and $\wptCandHigh$ give a candidate in these bins ($\wptYieldLow$, $\wptYieldMid$ and
+$\wptYieldHigh$ million per 100\fbinv). The resolved and boosted selections are not made exclusive here; the exclusive
+categories are those of Section~\ref{sec:meas:sel}.
+
+Three estimator sets are fitted, each for the five even parameters, with the odd parameters fixed at the production state
+$\rho_\mathrm{gen}$ of the bin (the two charges averaged) and the response of P0 obtained by reweighting
+(Section~\ref{sec:obs:rw}):
+\begin{itemize}
+\item \emph{R2, the dijet decay angles}: the declustering estimators of Section~\ref{sec:obs:def} with the two jets in
+place of the two subjets, that is the decay angles of one jet in the rest frame of the pair, in the helicity frame built
+on the pair. R2 is the resolved analogue of declustering, and needs no ordering of the jets.
+\item \emph{R1}: the finite-boost one-point forms of Section~\ref{sec:obs:def} with the two jets as the only particles.
+For massless jets they reduce to the estimators of R2 except for the alignment term ($\cos2\phi$ against
+$\sin^2\theta\cos2\phi$); the jet masses enter through the pair's $m/E$ and $\beta$.
+\item the hard-process harmonics as a truth set, as in Section~\ref{sec:obs:model}.
+\end{itemize}
+The AK4 records carry no constituents, so no energy-flow set over particles, the analogue of the boosted one-point
+sets, can be built. Every precision below is the \emph{data term}, the error that data of 100\fbinv{} would have with a
+perfectly known response, which scales with the luminosity of the data; the \emph{template term}, the additional error
+from the finite simulated sample that gives the response, is quoted next to it and does not. The errors of the shifts
+come from a bootstrap paired on the LHE events with $\wptReplicas$ replicas.
+
+\paragraph{Validation.}
+\begin{itemize}
+\item \emph{Library tests} (\code{tests/test\_resolved.py}). Two massless partons are used as the two jets, with decay
+angles drawn at $W$ momenta of 20--400\GeV: R2 returns the decay angles to rounding, and R1 its two-body finite-boost
+values. A hand-built event table checks the choice of the pair (closest mass, $b$-tagged jets excluded, lepton cleaning,
+window). Planted defects that fail these tests: the sign of the azimuth flipped, the boost to the pair dropped, a
+$b$-tagged jet allowed in the pair, and the jets joined to the events with an offset of one row.
+\item \emph{Reseed null.} The $\wptNullN$ pulls of P1 $-$ P0 over the two sets, the four bins and the five parameters
+(Figure~\ref{fig:res:null}) have an rms of $\wptNullRms$, inside the band $\wptNullBandLo$--$\wptNullBandHi$ expected
+for correlated pulls; the largest is $\wptNullMax$ (p-value $\wptNullMaxP$). The band and the p-value come from Gaussian
+pseudo-pulls with the correlation of the bootstrap replicas: R1 and R2 are nearly the same estimators, so the pulls are
+far from independent.
+\item \emph{Injected truth.} A change of $+0.020$ in $\rhoz$, $\Re\rho_{+-}$ or $\Re D$, planted in P1 by reweighting
+its hard-process decays, is recovered by both sets in every bin. The pull of a parameter is (recovered $-$ injected)
+divided by the spread over the bootstrap replicas of the difference between the planted and the unplanted P1, which share
+every event (the injected value is zero for the parameters not planted); this error is much smaller than that of a
+shift against P0. The pulls have an rms of $\wptPlantRmsRhoZero$,
+$\wptPlantRmsReRhoPM$ and $\wptPlantRmsReD$ (bands about $\wptPlantBandLoRhoZero$--$\wptPlantBandHiRhoZero$), and the
+largest pull has a p-value of at least $\wptPlantMinP$.
+\item \emph{No-information control.} R2 with the azimuth of every candidate turned by a uniform random angle (four
+million events) leaves $\Re\rho_{+-}$, $\Im\rho_{+-}$, $\Re D$ and $\Im D$ unconstrained in 100--200, 200--450\GeV{}
+and inclusively. With the azimuthal parameters unconstrained, $\rhoz$ of the turned candidates is quoted with them
+fixed: $\wptNiRhoZeroMid$, $\wptNiRhoZeroHigh$ and $\wptNiRhoZeroAll$ per 100\fbinv. The unturned precision with the
+same parameters fixed was not computed; with all five free it is $\wptNiRhoZeroRefMid$, $\wptNiRhoZeroRefHigh$ and
+$\wptNiRhoZeroRefAll$, an upper limit of it. The comparison therefore shows that $\rhoz$ keeps a precision of the same
+size, not that it keeps all its information. In 0--100\GeV{} $\Re D$ comes out finite but at $\wptNiReDLow$,
+$\wptNiReDLowRatio$ times its unturned precision, and $\rhoz$, with $\Re D$ free and the other azimuthal parameters fixed, at
+$\wptNiRhoZeroLow$ instead of $\wptNiRhoZeroRefLow$ (five free): no azimuthal information. That the nearly unconstrained
+$\Re D$ inflates the error of $\rhoz$ is an inference; the fit of the turned candidates with $\Re D$ fixed as well
+would test it, and was not run. With the angle restricted to $\pm0.1$ (a planted defect of the control) every precision is
+within $\wptNiPlantMaxPct\%$ of the unturned one, so the control removes only information that is there.
+\end{itemize}
+
+\paragraph{Precision.} Table~\ref{tab:res:sigma} gives the precision per 100\fbinv{} of every set, parameter and bin.
+For R2 and $\rhoz$ in 100--200\GeV{} it is $\wptSigRtwoRhoZeroMid$, against the prediction
+$\wptPredSigmaMid\pm\wptPredSigmaTol\%$ written before the run from the data term of the round-four resolved study.
+Inclusively (0--450\GeV) R2 gives $\wptSigRtwoRhoZeroAll$, $\wptSigRtwoReRhoPMAll$ and $\wptSigRtwoReDAll$ for $\rhoz$,
+$\Re\rho_{+-}$ and $\Re D$. The template term of the four-million-event sample ($\wptLumiMC\fbinv$) is
+$\wptTmplRatioMin$--$\wptTmplRatioMax$ times the data term for R2 (mean $\wptTmplRatioMean$), as expected if the template
+term of a sample equals the data term of data of the same luminosity: $\sqrt{100/\wptLumiMC}=\wptTmplExpected$. The
+response therefore needs a simulated sample far larger than the data; with equal luminosities the total error would be
+$\sqrt2$ times the data term.
+
+The error of a paired shift at four million events (R2, $\rhoz$, median over the Pythia variations) is
+$\wptPairedLow$, $\wptPairedMid$, $\wptPairedHigh$ and $\wptPairedAll$ in the four bins. In 100--200\GeV{} the prediction
+was $\wptPredPairedMid$ (range $\wptPredPairedLo$--$\wptPredPairedHi$), met. This error scales as $1/\sqrt N$ in the
+number $N$ of LHE events per sample: an error of $\wptTarget$ in 100--200\GeV{} needs $\wptNforTarget$ million events per
+sample (predicted $\wptPredNMid$ million, range $\wptPredNLo$--$\wptPredNHi$ million). This is the size of a resolved
+second step of the shower samples.
+
+\begin{table}[htbp]
+\centering
+\caption{Resolved topology: precision per 100\fbinv{} (data term; in brackets the template term of the
+four-million-event sample, $\wptLumiMC\fbinv$) of the even parameters, per set and bin of the hard-process
+$\pt(W_\mathrm{had})$; t1rP0. Generated by \texttt{make\_wp3.py}.}
+\label{tab:res:sigma}
+\input{wp3_table_sigma.tex}
+\end{table}
+
+\paragraph{Shifts of $\rhoz$.} Table~\ref{tab:res:shifts} and Figure~\ref{fig:res:shifts} give the shift of $\rhoz$ of
+R2 and of the truth set for every variation, and Table~\ref{tab:res:azi} the shifts of $\Re\rho_{+-}$ and $\Re D$ of
+R2. Every shift is quoted against P0, whose response is used; the reseed P1 $-$ P0, the first row of each table, is the
+scatter of that reference and is quoted next to a shift where it matters (Section~\ref{sec:obs:model}, ``Open''). The truth set fitted with
+P0's response moves only when the variation changes which events are selected; the difference between R2 and the truth
+set is the part of the shift that comes from the estimator itself.
+\begin{itemize}
+\item \emph{Pythia above 100\GeV.} In 100--200 and 200--450\GeV{} every Pythia variation, P6 included, is within
+$\wptPyTwoBinMaxPull\sigma$ of zero in $\rhoz$ of R2; the largest is \wptPyTwoBinMaxName{} in
+\wptPyTwoBinMaxBin\GeV, $\wptPyTwoBinMax\pm\wptPyTwoBinMaxErr$. The gluon-move reconnection (P5) was predicted at
+$\wptPredPfive\pm\wptPredPfiveErr$ from round four (both charges), with an allowance of $\pm\wptPredFsrTol\%$ for the
+binning and the selection, so $\wptPredPfiveLo$ to $\wptPredPfiveHi$; it gives
+$\wptRtwoPfiveMid\pm\wptRtwoPfiveMidErr$ in 100--200\GeV{} (met) and $\wptRtwoPfiveHigh\pm\wptRtwoPfiveHighErr$ in
+200--450\GeV, $\wptPfiveVsPredHigh\sigma$ below the range (the errors of the shift and of the prediction combined).
+The split into the two parts locates it: the truth set moves by $\wptTruthPfiveHigh\pm\wptTruthPfiveHighErr$
+($\wptTruthPfiveHighPull\sigma$), the estimator part is $\wptEstPartPfiveHigh\pm\wptEstPartPfiveHighErr$, $\wptEstPfiveVsPredHigh\sigma$ below the
+predicted range, which was made for the estimator. The deviation, not significant in itself, is in which events are
+selected, and that part alone is not significant either; nothing below is built on it.
+\item \emph{The early resonance decays (P6) below 100\GeV{} and inclusively.} P6 shifts $\rhoz$ of R2 by
+$\wptRtwoPsixLow\pm\wptRtwoPsixLowErr$ ($\wptRtwoPsixLowPull\sigma$) in 0--100\GeV{} and by
+$\wptRtwoPsixAll\pm\wptRtwoPsixAllErr$ ($\wptRtwoPsixAllPull\sigma$) inclusively, and $\Re D$ by
+$\wptRtwoPsixReDLow\pm\wptRtwoPsixReDLowErr$ ($\wptRtwoPsixReDLowPull\sigma$) in 0--100\GeV; the reseed P1 lies
+$\wptRtwoPoneLow\pm\wptRtwoPoneLowErr$ and $\wptRtwoPoneAll\pm\wptRtwoPoneAllErr$ from P0 in $\rhoz$ there. P6 is the setting in which the decay products of the
+resonances take part in the colour reconnection (Pythia's online manual, \code{PartonLevel:earlyResDec}). Its shift is a
+measured model shift, not a null. Its selection part (the truth set) is
+$\wptTruthPsixLow\pm\wptTruthPsixLowErr$, $\wptTruthPsixMid\pm\wptTruthPsixMidErr$,
+$\wptTruthPsixHigh\pm\wptTruthPsixHighErr$ and $\wptTruthPsixAll\pm\wptTruthPsixAllErr$ in the four bins, and its
+estimator part (R2 minus the truth set) $\wptEstPartPsixLow\pm\wptEstPartPsixLowErr$ ($\wptEstPartPsixLowPull\sigma$),
+$\wptEstPartPsixMid\pm\wptEstPartPsixMidErr$, $\wptEstPartPsixHigh\pm\wptEstPartPsixHighErr$ and
+$\wptEstPartPsixAll\pm\wptEstPartPsixAllErr$. The hard-process $\rhoz$ of the selected candidates moves as well,
+by $\wptThpPsixAll\pm\wptThpPsixAllErr$ inclusively: P6 changes which events pass the dijet mass window as well as the
+estimators. The estimator part sits in 0--100\GeV, where only $\wptMatchedPctLow\%$ of the candidates are matched to
+both quarks. On the candidates whose two jets both lie within $\Delta R=0.4$ of the two hard-process quarks (a
+reference common to all samples; P6 keeps a matched fraction of $\wptMtFracPsixLow$), P6 shifts $\rhoz$ by $\wptMtPsixLow\pm\wptMtPsixLowErr$, of which the selection part is
+$\wptMtSelPsixLow\pm\wptMtSelPsixLowErr$ and the estimator part $\wptMtEstPsixLow\pm\wptMtEstPsixLowErr$. Correctly
+paired candidates thus respond as in P0, and P6 changes, depending on the decay angle, which candidates are correctly
+paired; on all candidates this reaches R2 through the wrongly paired ones. The shift of P6 below 100\GeV{} is a pairing
+effect. Above 100\GeV{} P6 changes the response of correct pairs by $\wptMtEstPsixMid\pm\wptMtEstPsixMidErr$ in
+100--200\GeV{} and $\wptMtEstPsixHigh\pm\wptMtEstPsixHighErr$ in 200--450\GeV. A shift on the matched candidates
+alone does not add with one on the others, so the shift on all candidates is not split into the two. Matching to each
+sample's own shower-record quarks is not a common reference (in Herwig they lie farther from the hard-process
+quarks) and is not used.
+\item \emph{Herwig.} The dipole shower (H1) shifts $\rhoz$ of R2 by $\wptRtwoHoneHigh\pm\wptRtwoHoneHighErr$
+($\wptRtwoHoneHighPull\sigma$) in 200--450\GeV. Below 100\GeV{} both Herwig showers move it strongly,
+$\wptRtwoHzeroLow\pm\wptRtwoHzeroLowErr$ (H0) and $\wptRtwoHoneLow\pm\wptRtwoHoneLowErr$ (H1), and the truth set moves
+there as well ($\wptTruthHzeroLow\pm\wptTruthHzeroLowErr$ and $\wptTruthHoneLow\pm\wptTruthHoneLowErr$): the showers
+select a different population of events, beyond what P0's response describes. On the matched candidates (fractions
+$\wptMtFracHzeroLow$ for H0 and $\wptMtFracHoneLow$ for H1 in 0--100\GeV) H0 shifts $\rhoz$ by
+$\wptMtHzeroLow\pm\wptMtHzeroLowErr$, with a selection part of $\wptMtSelHzeroLow\pm\wptMtSelHzeroLowErr$ and an
+estimator part of $\wptMtEstHzeroLow\pm\wptMtEstHzeroLowErr$, a pairing effect like that of P6; H1 shifts it by
+$\wptMtHoneLow\pm\wptMtHoneLowErr$, with an estimator part of $\wptMtEstHoneLow\pm\wptMtEstHoneLowErr$, so H1 also
+changes the response of correctly paired candidates. Above 100\GeV{} both Herwig showers change that response: the
+estimator parts on the matched candidates in 200--450\GeV{} are $\wptMtEstHzeroHigh\pm\wptMtEstHzeroHighErr$ (H0) and
+$\wptMtEstHoneHigh\pm\wptMtEstHoneHighErr$ (H1). Above 100\GeV{} the Herwig showers also change the selection: on all
+candidates the truth set moves under H0 by $\wptTruthHzeroHigh\pm\wptTruthHzeroHighErr$ in 200--450\GeV{} and under H1
+by $\wptTruthHoneMid\pm\wptTruthHoneMidErr$ in 100--200\GeV. The small shift of R2 under H0 in 200--450\GeV,
+$\wptRtwoHzeroHigh\pm\wptRtwoHzeroHighErr$, is therefore a cancellation of this selection part and an estimator part of
+$\wptEstPartHzeroHigh\pm\wptEstPartHzeroHighErr$, not evidence that H0 leaves R2 unchanged there.
+\end{itemize}
+
+\paragraph{Shifts of $\Re\rho_{+-}$ and $\Re D$.} Against P0 the largest Pythia shift of $\Re\rho_{+-}$ above 100\GeV{} is
+P5 in 100--200\GeV, $\wptRtwoPfiveReRhoPMMid\pm\wptRtwoPfiveReRhoPMMidErr$ ($\wptRtwoPfiveReRhoPMMidPull\sigma$;
+inclusively $\wptRtwoPfiveReRhoPMAll\pm\wptRtwoPfiveReRhoPMAllErr$, $\wptRtwoPfiveReRhoPMAllPull\sigma$), and in
+200--450\GeV{} every Pythia shift of $\Re D$ is negative, the largest P3 with
+$\wptRtwoPthreeReDHigh\pm\wptRtwoPthreeReDHighErr$ ($\wptPyHighMaxPullReD\sigma$). In 200--450\GeV{} the largest Pythia
+shift of $\Re\rho_{+-}$ is $\wptPyHighMaxPullReRhoPM\sigma$ (\wptPyHighMaxNameReRhoPM), and the reseed P1 lies
+$\wptRtwoPoneReRhoPMHigh\pm\wptRtwoPoneReRhoPMHighErr$ from P0 there. The
+Herwig showers move $\Re\rho_{+-}$ by $\wptRtwoHzeroReRhoPMMid\pm\wptRtwoHzeroReRhoPMMidErr$ (H0) and
+$\wptRtwoHoneReRhoPMMid\pm\wptRtwoHoneReRhoPMMidErr$ (H1) in 100--200\GeV, and H1 moves $\Re\rho_{+-}$ by
+$\wptRtwoHoneReRhoPMHigh\pm\wptRtwoHoneReRhoPMHighErr$ and $\Re D$ by $\wptRtwoHoneReDHigh\pm\wptRtwoHoneReDHighErr$ in
+200--450\GeV.
+
+\paragraph{Shower weights.} The weights of the final-state renormalisation scale move $\rhoz$ of R2 by
+$\wptRtwoFsrHalfMid\pm\wptRtwoFsrHalfMidErr$ ($\mu_R\times\frac12$) and $\wptRtwoFsrTwoMid\pm\wptRtwoFsrTwoMidErr$
+($\mu_R\times2$) in 100--200\GeV, and by $\wptRtwoFsrHalfHigh\pm\wptRtwoFsrHalfHighErr$ and
+$\wptRtwoFsrTwoHigh\pm\wptRtwoFsrTwoHighErr$ in 200--450\GeV. The predictions came from the round-four shifts
+at 180--250\GeV, $\wptPredFsrHalfLo$ to $\wptPredFsrHalfHi$ and $\wptPredFsrTwoLo$ to $\wptPredFsrTwoHi$, with a
+$\wptPredFsrTol\%$ allowance for the binning and the selection: $\wptPredFsrHalfLoTol$ to $\wptPredFsrHalfHiTol$ and
+$\wptPredFsrTwoLoTol$ to $\wptPredFsrTwoHiTol$. They are met in 100--200\GeV; in 200--450\GeV{} the two shifts lie
+$\wptFsrHalfOutHigh\sigma$ and $\wptFsrTwoOutHigh\sigma$ outside these ranges. The estimator part in 100--200\GeV{} is $\wptEstPartFsrHalfMid\pm\wptEstPartFsrHalfMidErr$
+($\wptEstPartFsrHalfMidPull\sigma$) and $\wptEstPartFsrTwoMid\pm\wptEstPartFsrTwoMidErr$
+($\wptEstPartFsrTwoMidPull\sigma$): the final-state scale changes the response of R2. The weights of the initial-state scale move the truth set
+($\wptTruthIsrHalfMid\pm\wptTruthIsrHalfMidErr$ for $\mu_R\times\frac12$ in 100--200\GeV). Two causes are possible: the
+weights change the mix of hard-process events within a bin (production), or they are correlated with the radiation that
+decides whether and how the dijet candidate is formed, an acceptance that depends on the decay angles. Which one acts is
+not known; the same weighted shift of the hard-process $\rhoz$ of all $W$ bosons of the bin, without the candidate
+selection, would tell them apart and was not computed. In the top frame, where the state is known, the same weights move the truth set as well (Section~\ref{sec:obs:calib}). Their estimator part is $\wptEstPartIsrHalfMid\pm\wptEstPartIsrHalfMidErr$ and
+$\wptEstPartIsrTwoMid\pm\wptEstPartIsrTwoMidErr$ in 100--200\GeV{} and $\wptEstPartIsrHalfHigh\pm\wptEstPartIsrHalfHighErr$
+and $\wptEstPartIsrTwoHigh\pm\wptEstPartIsrTwoHighErr$ in 200--450\GeV.
+
+\paragraph{R1 depends on the radiation.} The set R1 moves under the final-state weights with the opposite sign and
+several times the size of R2: $\wptRoneFsrHalfLow\pm\wptRoneFsrHalfLowErr$, $\wptRoneFsrHalfMid\pm\wptRoneFsrHalfMidErr$
+and $\wptRoneFsrHalfHigh\pm\wptRoneFsrHalfHighErr$ in the three bins for $\mu_R\times\frac12$, and
+$\wptRoneFsrTwoLow\pm\wptRoneFsrTwoLowErr$, $\wptRoneFsrTwoMid\pm\wptRoneFsrTwoMidErr$ and
+$\wptRoneFsrTwoHigh\pm\wptRoneFsrTwoHighErr$ for $\mu_R\times2$. It also moves under H0 ($\wptRoneHzeroMid\pm
+\wptRoneHzeroMidErr$ in 100--200\GeV, against $\wptRtwoHzeroMid\pm\wptRtwoHzeroMidErr$ for R2) and under P5
+($\wptRonePfiveMid\pm\wptRonePfiveMidErr$, against $\wptRtwoPfiveMid\pm\wptRtwoPfiveMidErr$). The cause, predicted before
+the check, is the use of the pair's mass and $\beta$ in the finite-boost form, which the radiation changes through the jet
+masses. A check on the same candidates with both jets made massless (their $\pt$, $\eta$ and $\phi$ kept) confirmed it.
+With massive jets the shift of R1 minus that of R2 in 200--450\GeV{} is $\wptMlRoneRtwoFsrHalfHigh\pm
+\wptMlRoneRtwoFsrHalfHighErr$ and $\wptMlRoneRtwoFsrTwoHigh\pm\wptMlRoneRtwoFsrTwoHighErr$ for the two final-state weights,
+$\wptMlRoneRtwoPfiveHigh\pm\wptMlRoneRtwoPfiveHighErr$ for P5 and $\wptMlRoneRtwoHzeroHigh\pm\wptMlRoneRtwoHzeroHighErr$
+for H0; with massless jets (R1m and R2m) it is at most $\wptMlOtherMax$ in every bin for all four, except H0 in
+0--100\GeV{} with $\wptMlRonemRtwomHzeroLow\pm\wptMlRonemRtwomHzeroLowErr$. The large shifts of R1 therefore come from the
+jet masses (errors from 100 replicas of the four-million-event samples). The check also showed that the jet masses move
+R2's own decay angles in 200--450\GeV{} under $\mu_R\times\frac12$: R2m minus R2 is $\wptMlRtwomRtwoFsrHalfHigh\pm
+\wptMlRtwomRtwoFsrHalfHighErr$ there. Massless jets do not make R2 less sensitive to the radiation, they change its
+sensitivity. R2 is therefore the
+resolved estimator set, and R1 is not used further.
+
+\paragraph{What this means.} In the resolved topology the dijet decay angles reach a precision per 100\fbinv{} of
+$\wptSigRtwoRhoZeroMid$ in $\rhoz$ in 100--200\GeV, but they use a small share of the information that the selected
+candidates carry (Section~\ref{sec:obs:info}). Above 100\GeV{} the discrete Pythia variations P2--P8 shift their $\rhoz$ by at most
+$\wptPyTwoBinMaxPull$ paired errors of four million events on all candidates, but the response of R2 is not stable
+there: on the correctly paired candidates P6 changes it by $\wptMtEstPsixMid\pm\wptMtEstPsixMidErr$
+($\wptMtEstPsixMidPull\sigma$) in 100--200\GeV, and the final-state scale weights change it by
+$\wptEstPartFsrHalfMid\pm\wptEstPartFsrHalfMidErr$ and $\wptEstPartFsrTwoMid\pm\wptEstPartFsrTwoMidErr$ there
+($\wptEstPartFsrHalfMidPull\sigma$ and $\wptEstPartFsrTwoMidPull\sigma$). The dipole Herwig shower shifts R2 by
+$\wptRtwoHoneHighPull$ standard deviations in 200--450\GeV, and below 100\GeV{} both Herwig showers and P6 shift it by
+several standard deviations, partly through the selection; the Herwig showers change the selection above 100\GeV{} as
+well, and under H0 in 200--450\GeV{} the selection and estimator parts nearly cancel. A resolved
+second step needs about $\wptNforTarget$ million events per sample for an error of $\wptTarget$ in 100--200\GeV. On
+candidates matched to both quarks, the shifts of P6 and H0 below 100\GeV{} are pairing effects, while the response of
+correctly paired candidates changes under H1 below 100\GeV{} and under both Herwig showers and P6 above it.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/wp3_resolved_shifts.pdf}
+\caption{Resolved topology: shift of $\rhoz$, $v-\mathrm{P0}$, of the dijet decay angles (R2) and of the truth set for
+every shower variation, in the three bins of the hard-process $\pt(W_\mathrm{had})$; the same four million events in
+every sample, errors from a bootstrap paired on the LHE events (Table~\ref{tab:res:shifts}). Generated by
+\texttt{make\_wp3.py}.}
+\label{fig:res:shifts}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/wp3_resolved_null.pdf}
+\caption{Resolved topology: the pulls of the reseed null P1 $-$ P0 of R1 and R2 over the four bins and the five even
+parameters, against a unit Gaussian with the same number of entries; errors are 68\% Poisson intervals. The pulls are
+strongly correlated (R1 and R2 are nearly the same estimators), so the histogram is not a sample of independent pulls;
+the band of the rms quoted in the text takes the correlation into account. Generated by \texttt{make\_wp3.py}.}
+\label{fig:res:null}
+\end{figure}
+\begin{table}[htbp]
+\centering
+\caption{Resolved topology: shifts of $\rhoz$, $v-\mathrm{P0}$, of the dijet decay angles (R2) and of the truth set,
+per bin of the hard-process $\pt(W_\mathrm{had})$, for every shower variation and the P0 shower weights; the same
+$\wptNlheM$ million events in every sample, paired bootstrap. Generated by \texttt{make\_wp3.py}.}
+\label{tab:res:shifts}
+\input{wp3_table_shifts.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Resolved topology: shifts $v-\mathrm{P0}$ of $\Re\rho_{+-}$ and $\Re D$ of the dijet decay angles (R2), per
+bin of the hard-process $\pt(W_\mathrm{had})$. Generated by \texttt{make\_wp3.py}.}
+\label{tab:res:azi}
+\input{wp3_table_azi.tex}
+\end{table}
+
 \subsection{Information against the parton level and the in-jet bound}
 \label{sec:obs:info}
+A precision alone does not say how much of the available information an estimator set uses, nor how much the selection
+has already discarded. This subsection compares the information of each estimator set with two references: the most
+that any estimator set can extract from the selected candidates in the fit of Section~\ref{sec:obs:rw}, and the
+information of all $W$ bosons of the bin at parton level, before any selection.
+
+\paragraph{Definitions.} For an estimator set $O$ and an even parameter $i$, the information per 100\fbinv{} is
+$I_O=1/\sigma_O^2$, with $\sigma_O$ the data term of Section~\ref{sec:obs:resolved} (one sample, the other parameters
+free). The fit reweights every selected event by $W_\xi(\Omega)/W_{\xi_\mathrm{gen}}(\Omega)$, with one generated state
+per bin (Section~\ref{sec:obs:rw}). In this family of models the likelihood of the selected sample depends on the events
+only through their true decay angles $\Omega$. Its Fisher information is therefore the covariance, over the selected
+candidates, of the score
+\begin{equation}
+s_i(\Omega)=\frac{\partial W_\xi(\Omega)/\partial\xi_i}{W_{\xi_\mathrm{gen}}(\Omega)},
+\end{equation}
+evaluated at the generated state with the even (quark-blind) density, and scaled to the number of candidates per
+100\fbinv. By the Cram\'er--Rao inequality this $I_\mathrm{bound}$ bounds the information of every estimator set fitted
+this way, so the efficiency $\varepsilon_O=I_O/I_\mathrm{bound}=(\sigma_\mathrm{bound}/\sigma_O)^2$ cannot exceed one;
+here $\sigma_\mathrm{bound}$ and $\sigma_O$ are the errors of one parameter with the others free. The parton-level
+information $I_\mathrm{parton}$ is the same covariance over all $W$ bosons of the bin, without selection, scaled to their
+number per 100\fbinv; $I_\mathrm{bound}/I_\mathrm{parton}$ is the share of the information that survives the selection.
+A lower, conditional bound uses the covariance within four cells of $\pt\times|\eta|$, with the cell populations fixed;
+its difference from $I_\mathrm{bound}$ is the information carried by where the candidates are.
+
+\paragraph{Validation.} The known truths are analytic (\code{tests/test\_information.py}):
+\begin{itemize}
+\item without selection, the covariance of the score on a sample of 200\,000 decays equals the Fisher information
+computed by quadrature within 3\%, for a laboratory-frame and a top-frame-like state, and agrees with a finite-difference
+curvature of the likelihood;
+\item for a toy acceptance of three cells of constant $|\cos\theta|<0.95$, 0.6 and 0.3, the sample estimates equal the
+analytic joint and conditional bounds within 2\%, and the joint bound is the larger.
+\end{itemize}
+Planted defects that fail these tests: the score of the fermion alone (in place of the quark-blind density), the score
+at the origin of the parametrisation or at the isotropic state in place of the generated state, the score not centred,
+one score component dropped, the cells pooled, and one cell repeated. In the runs, the hard-process harmonics, which see
+the true angles, reach $\varepsilon$ between $\wptHarmMin$ and $\wptHarmMax$ for every parameter and bin of both
+topologies, and no set exceeds one (largest $\wptEpsMaxAll$); a set above $1+2\sigma_\varepsilon$ would have refuted the
+bound. The conditional bound is below the joint one by at most $\wptCondMaxPct\%$ in information, so the position of the
+candidates in $\pt$ and $|\eta|$ carries almost no information. The azimuth-randomised control of
+Section~\ref{sec:obs:resolved} is the no-information control of these information estimates.
+
+\paragraph{Boosted topology.} Table~\ref{tab:info:boosted} gives $\varepsilon$ in 200--450\GeV{} for the boosted
+candidates of Section~\ref{sec:samples:sel} ($\wptInfoBoostedCand$ candidates of P0) and every estimator set of
+Section~\ref{sec:obs:model} that fits all five even parameters; the pair-moment and E2C sets fit fewer and appear only
+within a combined set. The nominal one-point set reaches
+$\varepsilon=\wptEpsNomRhoZero$, $\wptEpsNomReRhoPM$ and $\wptEpsNomReD$ for $\rhoz$, $\Re\rho_{+-}$ and $\Re D$, and the
+two combined sets $\wptEpsCombMin$--$\wptEpsCombMax$ for $\rhoz$: the estimators use a fraction of about
+$\wptEpsNomRhoZero$--$\wptEpsCombMax$ of the $\rhoz$ information of the selected candidates. No prediction of $\varepsilon$ was possible for the boosted sets.
+
+The selection keeps much less of the parton-level information than expected: $I_\mathrm{bound}/I_\mathrm{parton}$ is
+$\wptBoundPartonBoostedRhoZero$ for $\rhoz$ ($\wptBoundPartonBoostedReRhoPM$ for $\Re\rho_{+-}$,
+$\wptBoundPartonBoostedReD$ for $\Re D$), against $\wptPredBoundPartonLo$--$\wptPredBoundPartonHi$, a guess written before the run without a calculation. The
+surprise was decomposed on one event in $\wptDecStride$. The ratio, $\wptDecRatio\pm\wptDecRatioErr$
+for $\rhoz$, is the product of the fraction $f=\wptDecYield\pm\wptDecYieldErr$ of the $W$ bosons of the bin that are
+selected and the information ratio per selected event, $a=\wptDecPerEventRhoZero\pm\wptDecPerEventRhoZeroErr$. The
+fraction $f$ contains the lepton and $b$ requirements and the acceptance of the event as well as the in-jet requirement:
+at parton level the in-jet requirement alone (both quarks within $\Delta R=0.8$ of the $W$, the $b$ beyond) keeps a
+fraction $\wptConeEightBF$ (Table~\ref{tab:info:cones}). The split of $f$ into these parts was not computed. The
+selection efficiency as a function of $|\cos\theta|$ alone (twenty bins, the same events) predicts
+$a=\wptDecModelRhoZero\pm\wptDecModelRhoZeroErr$. The in-jet requirement removes the decays near $|\cos\theta|=1$, in
+which the softer quark leaves the jet, and these carry most of the $\rhoz$ information (its harmonic is $1-3\cos^2\theta$).
+The $|\cos\theta|$ acceptance accounts for the loss per event of $\rhoz$ information to $\wptDecDiffPctRhoZero\%$; the
+remainder, $\wptDecDiffRhoZero\pm\wptDecDiffRhoZeroErr$, is significant and comes from the dependence of the selection on
+the other variables ($\phi$, the $W$ momentum and rapidity). It is largest for $\Re D$, whose information lies in $\phi$
+($a=\wptDecPerEventReD$ against $\wptDecModelReD$), and it is named, not explained. The information of $\Re\rho_{+-}$ lies
+at $\cos\theta\approx0$, so its information per event even grows ($a=\wptDecPerEventReRhoPM$). As a direct check, the
+in-jet requirement imposed at parton level (both quarks within $\Delta R=0.8$ of the $W$, the $b$ beyond) has
+$a=\wptDecInJetA$ (against $\wptDecPerEventRhoZeroTwo$ for the real selection); with the selected fraction $f$ above
+it would give $f\,a=\wptDecInJetPred$, against $\wptDecRatio$: it is harsher than the real selection. That
+the jet keeps some decays with a quark just outside $\Delta R=0.8$ of the $W$ direction, and that the reconstructed
+momentum migrates, is an inference.
+
+Table~\ref{tab:info:cones} gives the same quantities at parton level, without any contamination of the jets, for wider
+cones and for the resolved pair (both quarks with $\pt>30\GeV$, $|\eta|<2.5$, $\Delta R(q,q')>0.4$). A cone of
+$\Delta R=1.5$ keeps $\wptConeGain$ times the information per event of $\Delta R=0.8$ for $\rhoz$. The resolved
+requirement does not recover the decays near $|\cos\theta|=1$ at these momenta, where the softer quark falls below
+30\GeV. Only the first row requires the $b$ of the same top outside the cone; at $\Delta R=0.8$ that requirement
+removes $\wptConeBInsidePct\%$ of the $W$ bosons whose two quarks are inside. For the wider cones the fraction with the
+$b$ inside, which makes the candidate a top candidate, was not computed. Requiring the $b$ outside can only lower $f$, so
+the $f$ of the rows of 1.2 and 1.5 are upper limits for a $W$ candidate; how it changes $a$ is not known. That a large-cone candidate keeps part of this gain after the shower is a
+hypothesis: the wider cone also collects the $b$ itself, initial-state radiation, the underlying event and the radiation
+of the $b$, which dilute the estimators. The
+test is $\varepsilon$ and $I_\mathrm{bound}/I_\mathrm{parton}$ of an estimator set on the wider region of showered
+events; it belongs to the next iteration (Appendix~\ref{app:ideas}).
+
+\paragraph{Resolved topology.} Table~\ref{tab:info:resolved} gives $\varepsilon$ of R1, R2 and the truth set per bin.
+For $\rhoz$, R2 reaches $\wptEpsRtwoLow$, $\wptEpsRtwoMid$, $\wptEpsRtwoHigh$ and $\wptEpsRtwoAll$ in the four bins; the
+prediction for R1 in 100--200\GeV{} was $\varepsilon\leq\wptPredEpsROneMid$, and R1 gives $\wptEpsRoneMid$. The selection
+keeps $I_\mathrm{bound}/I_\mathrm{parton}=\wptBoundPartonResLow$, $\wptBoundPartonResMid$ and $\wptBoundPartonResHigh$ of
+the $\rhoz$ information in the three bins. That the gap between R2 and the bound comes from the jets as proxies of the
+quarks (wrong pairs and the jet response) is an inference; the bound and R2 on the matched candidates alone would
+test it.
+
+\paragraph{What this means.} The boosted in-jet measurement in 200--450\GeV{} uses about $\wptBoundPartonBoostedPct\%$ of
+the $\rhoz$ information of all hadronic $W$ bosons of that range; the estimators use a fraction
+$\wptEpsNomRhoZero$--$\wptEpsCombMax$ of what the selection keeps. The larger loss is in the selection, and two of its
+parts differ in what can be done about them: the information per selected event ($a=\wptDecPerEventRhoZero$), which the
+angular acceptance of the jet sets and a wider cone could change, and the fraction of selected $W$ bosons
+($f=\wptDecYield$), which also contains the lepton and $b$ acceptance that a cone does not change. In the resolved topology the selection keeps a larger share,
+$\wptBoundPartonResLow$--$\wptBoundPartonResHigh$ of the $\rhoz$ information ($\wptBoundPartonResHigh$ against the boosted
+$\wptBoundPartonBoostedRhoZero$ in 200--450\GeV), and R2 uses a smaller one, $\wptEpsRtwoLow$--$\wptEpsRtwoHigh$ of it.
+At parton level the resolved-pair requirement also keeps more of the $\rhoz$ information than the in-jet requirement
+with the $b$ beyond ($f\,a=\wptConeResProd$ against $\wptConeEightBProd$, Table~\ref{tab:info:cones}); that this accounts for part of the
+larger share of the resolved selection is an inference.
+
 \begin{inprogress}
-For each estimator set, parameter, topology and bin: the information per event relative to the parton-level decay angles
-and relative to the in-jet bound. A hadronic $W$ whose two quarks must lie in one jet loses the part of the decay-angle
-range beyond an edge set by $m_W/(\pt R)$, which bounds every hadronic observable of the boosted topologies. Validation:
-the exactly polarized samples as known truths, and the no-information control (azimuth randomised). Work package WP3.
+The information per bin of $\mtt$, $W$ momentum and rapidity and for the boosted top, and the information on the odd
+parameters from the charge-flow estimators.
 \end{inprogress}
+
+\begin{table}[htbp]
+\centering
+\caption{Boosted topology, 200--450\GeV, P0: efficiency $\varepsilon=I_O/I_\mathrm{bound}$ of every estimator set
+that fits the five even parameters, per parameter; below, the errors per 100\fbinv{} at the bound and at the parton level, and their information ratio.
+Generated by \texttt{make\_wp3.py}.}
+\label{tab:info:boosted}
+\input{wp3_table_info_boosted.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Resolved topology, t1rP0: efficiency $\varepsilon$ of the dijet sets and the truth set, and the share
+$I_\mathrm{bound}/I_\mathrm{parton}$ of the parton-level information kept by the selection, per bin of the hard-process
+$\pt(W_\mathrm{had})$. Generated by \texttt{make\_wp3.py}.}
+\label{tab:info:resolved}
+\input{wp3_table_info_resolved.tex}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Parton-level requirements on the decay quarks of the hadronic $W$ in 200--450\GeV{} (boosted sample, a tenth of
+the events, LHE quarks only): the fraction $f$ of the $W$ bosons that pass, the information ratio per passing event $a$
+for three parameters, and the share $f\,a$ of the $\rhoz$ information. The first row is the in-jet requirement of the
+boosted selection. Generated by \texttt{make\_wp3.py}.}
+\label{tab:info:cones}
+\input{wp3_table_cones.tex}
+\end{table}
 
 \subsection{Calibration with the leptonic $W$}
 \label{sec:obs:calib}
+Before any selection, a hadronic $W^+$ (events with an $\ell^-$) and a leptonic $W^+$ (events with an $\ell^+$) have the
+same production matrix, bin by bin in the kinematics of the $W^+$, because the production does not depend on how either
+$W$ decays. The leptonic $W$, whose decay angles are measured with the charged lepton, can therefore calibrate the
+response of the hadronic one in situ. Each route corrects its own decay-angle acceptance with its response, but neither
+corrects the selection of the \emph{partner} $W$ except as the simulation models it, and the partner selection acts on
+the measured $W$ through the $t\bar t$ spin correlation and through kinematic correlations within a bin. The part of
+that action that differs between the two routes is the irreducible systematic uncertainty of the calibration. This
+subsection measures it at the hard process, estimates the precision of a calibration model fitted across bins, and
+tests whether the top frame, where the state is known, could serve instead.
+
+\paragraph{The irreducible difference at the hard process.} All $\wptNlheCalib$ LHE events of the resolved tier-1 sample
+are used (no generation cut). In bins of the $W^+$'s own momentum, rapidity and $\mtt$, with $|\eta(W^+)|<\wptCutWEta$,
+we compute
+\begin{itemize}
+\item $\rho_0$, from all events;
+\item $\rho_H$, the $W^+$ decaying hadronically ($\ell^-$ events), with the partner side passing its cuts: the $\ell^-$
+with $\pt>\wptCutLepPt\GeV$ and $|\eta|<\wptCutLepEta$ (one threshold for both lepton flavours), and the $\bar b$ with
+$\pt>\wptCutJetPt\GeV$ and $|\eta|<\wptCutJetEta$;
+\item $\rho_L$, the $W^+$ decaying leptonically ($\ell^+$ events), with the $\bar b$ as above and the partner $W^-$
+accepted in one of the two hadronic categories of the analysis: resolved (both quarks with $\pt>\wptCutJetPt\GeV$,
+$|\eta|<\wptCutJetEta$, $\Delta R(q,q')>\wptCutJetDR$) or merged (the $W^-$ with $\pt>\wptCutBoostedPt\GeV$,
+$|\eta|<\wptCutBoostedEta$, both quarks within $\Delta R=\wptCutBoostedDR$ of it and the $\bar b$ beyond). A partner in a
+boosted top, with its $b$ inside the cone, is not accepted, since that category does not exist yet.
+\end{itemize}
+The decay products of the measured $W^+$ are not cut: that is the job of its response. The differences are
+$\delta_H=\rho_H-\rho_0$, $\delta_L=\rho_L-\rho_0$ and the irreducible difference $\rho_H-\rho_L$; the same is done for
+the $W^-$ with the decay modes exchanged.
+
+The part of the difference due to the spin correlation is isolated by reweighting each event to the LO density of the
+decay chain (Eq.~\eqref{eq:rhoww}) with the correlation block of the $t\bar t$ spin state scaled by $\kappa$,
+$C_\kappa=\mathrm{diag}(1,0,0,0)+\kappa\,(C-\mathrm{diag}(1,0,0,0))$, where $C$ is the LO correlation of the event's
+initial state and kinematics (\code{bvana.ttspin.correlationLO}); the weight is the ratio of the densities at $\kappa$ and
+at $\kappa=1$. For $\kappa\in[0,1]$ this is a physical family, a mixture of the correlated and the uncorrelated $t\bar t$
+state at fixed production kinematics. The spin-correlation part is $\delta(\kappa=1)-\delta(\kappa=0)$, and the rest is
+kinematic. Each $\rho$ is computed with two estimators: (a) the mean of the dual functions (Eq.~\eqref{eq:dual}) of the
+true decay angles, which carries everything MadGraph does beyond the LO state (off-shell tops); (b) the mean of the LO
+state of the $W$ predicted from the event's $W$ directions and the partner's decay angles, which has no decay noise of
+the measured $W$ and is exact at LO. Estimator (b) gives the results below; (a) checks it. The errors are linearised
+(influence functions).
+
+\paragraph{Validation.}
+\begin{itemize}
+\item \emph{Weights.} Their mean is $\wptWeightMeanZero$ and $\wptWeightMeanHalf$ at $\kappa=0$ and $\frac12$ (one
+expected), with $N_\mathrm{eff}/N=\wptNeffZero$ and $\wptNeffHalf$.
+\item \emph{The correlation itself.} The correlation block $\Theta_{ab}$ of the joint state (Eq.~\eqref{eq:joint}),
+measured from the decay angles of the reweighted events, equals the weighted mean of the predicted block at every
+$\kappa$: $\chi^2=\wptCorrChiZero$, $\wptCorrChiHalf$ and $\wptCorrChiOne$ for $\wptCorrNdf$ entries at $\kappa=0$,
+$\frac12$ and 1 (p-values $\wptCorrPZero$, $\wptCorrPHalf$, $\wptCorrPOne$). At $\kappa=1$ this shows that MadGraph's
+decays follow the LO chain at this precision. On the first 100\,000 events, three planted defects fail it: the $W^+$ and
+$W^-$ angles exchanged in the weights, the laboratory triads in place of the top ones, and $\kappa$ applied as
+$\kappa^2$ (which passes the exact null below, so both tests are needed).
+\item \emph{Exact null.} In the top frame the diagonal of the $W^+$ state integrated over its direction depends neither
+on the spin state of its top nor on the production kinematics, so $\delta_H=\delta_L=0$ for $\rhoz$ and $\Delta$ in the
+inclusive and the $\mtt$ bins at every $\kappa$, provided nothing cuts on the $W$ direction. Without the $|\eta|$ cut,
+estimator (a) passes all $\wptNullMeasN$ entries (p-values $\wptNullMeasPMin$--$\wptNullMeasPMax$). For estimator (b) the
+null is tested on the state minus the LO helicity fractions at the event's own top and $W$ masses, because the partner
+cuts select production kinematics that correlate with these masses, on which $F_0$ depends: it is zero to
+$\wptPredFExact$ at $\kappa=0$, and its p-values at $\kappa=\frac12$ and 1 are $\wptPredFPMin$--$\wptPredFPMax$. With
+the $|\eta|$ cut the null fails as predicted ($\chi^2=\wptPredFFidChi$ for $\wptPredFFidNdf$, $W^-$, inclusive,
+$\kappa=\frac12$): the cut makes the acceptance non-uniform in the $W$ direction in the top frame, and the partner cuts
+polarise the top.
+\item \emph{Decay-mode independence.} Before any cut, $\rho_\mathrm{had}=\rho_\mathrm{lep}$ in every binning and for
+both charges (p-values $\wptModePMin$--$\wptModePMax$); estimators (a) and (b) agree (smallest p-value
+$\wptMeasPredPMin$).
+\item \emph{Library tests} (\code{tests/test\_calibration.py}): the exact null for $gg$ and $q\bar q$ states at every
+$\kappa$, the $\kappa$ family, the laboratory triad against \code{bvana.spin.helicityAnglesP4}, the linearised errors
+against event-by-event influence functions, and the partner cuts on nine hand-built events. Planted defects fail them,
+among them the partner's cut applied to the neutrino instead of the charged lepton and the $\Delta R(q,q')$ cut dropped.
+\end{itemize}
+
+\paragraph{Result.} Table~\ref{tab:calib:pt} gives $\delta_H$, $\delta_L$, the irreducible difference and its
+spin-correlation part of $\rhoz$ per bin of the $W$ momentum, in the laboratory frame. The partner cuts move each route
+by several times more than they move the difference, since the two routes move almost alike: below $\wptHighEdge\GeV$ the irreducible difference of
+$\rhoz$ is at most $\wptIrrBelowMax$ for either charge, and that of $\Re D$ at most $\wptIrrReDMax$, within the
+prediction of $10^{-3}$ to $10^{-2}$. Above $\wptHighEdge\GeV$ it is $\wptIrrPlusTop\pm\wptIrrPlusTopErr$ ($W^+$) and
+$\wptIrrMinusTop\pm\wptIrrMinusTopErr$ ($W^-$), with a spin-correlation part of $\wptSpinPlusTop\pm\wptSpinPlusTopErr$
+($\wptSpinPlusTopPull\sigma$) and $\wptSpinMinusTop\pm\wptSpinMinusTopErr$ ($\wptSpinMinusTopPull\sigma$), and a
+kinematic part (the difference at $\kappa=0$) of $\wptKinPlusTop\pm\wptKinPlusTopErr$ and
+$\wptKinMinusTop\pm\wptKinMinusTopErr$. The calibration of the highest-momentum bin therefore depends on the modelling
+of the $t\bar t$ spin correlation and of the production kinematics, by an
+amount that the partner selections of the two routes set. With a resolved-only partner on the leptonic route the
+difference is larger, and with a boosted-top partner accepted as well it is smaller. It does not vanish when the hadronic
+partner requirement is loosened to the $b$ cut alone, because the lepton cut on the partner of the hadronic route acts as
+well. A boosted-top category on the leptonic route is therefore what would reduce this difference.
+
+\begin{table}[htbp]
+\centering
+\caption{Calibration at the hard process (t1rP0 LHE, laboratory frame, estimator (b), $\kappa=1$): the changes of
+$\rhoz$ of the hadronic ($\delta_H$) and the leptonic ($\delta_L$) $W$ under the partner cuts, the irreducible difference
+$\rho_H-\rho_L$, its spin-correlation part and its kinematic part (the difference at $\kappa=0$; the two parts add
+up to the difference), per bin of the $W$ momentum. Generated by \texttt{make\_wp3.py}.}
+\label{tab:calib:pt}
+\input{wp3_table_calib_pt.tex}
+\end{table}
+
+\paragraph{The precision of a calibration model.} A calibration needs a model of how the hadronic measurement can
+differ from the leptonic one. We take
+\begin{equation}
+u_b-t_b=\delta c+M\,t_b+\epsilon_b,
+\end{equation}
+with $u_b$ the hadronic measurement of the five even parameters in bin $b$ (after its own response), $t_b$ the leptonic
+one, $\delta c$ a free offset, $M$ a $5\times5$ matrix common to all bins, and noise $\epsilon_b$ of covariance
+$C_{\mathrm{had},b}+C_{\mathrm{lep},b}$. The irreducible difference enters as a bias, not as noise. $M$ is identified only
+by the variation of the states across bins, so the bins are a grid of $\pt$ (edges $\wptGridPt$, $\infty$\GeV), $|y|$
+(edges $\wptGridY$) and $\mtt$ (edges $\wptGridMtt$, $\infty$\GeV), per charge: $\wptCalBins$ bins with events. The
+states $t_b$ are estimator (b) of the leptonic route; $C_{\mathrm{lep},b}$ is the data term of the leptonic measurement
+with the true neutrino, and $C_{\mathrm{had},b}$ the data term of R2 per bin. The neutrino reconstruction is left out, so
+this is the best case; its errors enter the calibration one for one. The quantities are computed at 100 and
+300\fbinv.
+
+The model assumes that the hadronic miscalibration depends on a bin only through its state $t_b$, with one $M$ for all
+bins of $\pt$, $|y|$ and $\mtt$. The shower shifts of R2 in Section~\ref{sec:obs:resolved} depend on the momentum, not
+only on the state: H1 moves R2 by $\wptRtwoHoneLow$, $\wptRtwoHoneMid$ and $\wptRtwoHoneHigh$ in the three bins. The part
+of such a shift that is not linear in $t_b$ across the bins is not absorbed by the model. How much of the R2 shower
+shifts it absorbs was not computed, since that needs the shifts on the bins of the grid; the closure below (in
+progress) tests the model with a momentum-dependent planted shift. Until then the numbers below are the precision of the
+model, not of the calibration. The model is fitted with R2, so it calibrates the resolved measurement only: the boosted
+estimators have their own response and shower shifts (Section~\ref{sec:obs:model}) and would need their own $M$.
+
+\emph{Validation} (\code{tests/test\_calibration.py}). Pseudo-experiments with a planted $M$ and $\delta c$ and noise of
+the stated covariance recover $M$ with pull widths of $1\pm0.05$ over 200 pseudo-experiments; they fail when the noise
+covariance is mis-scaled by $\sqrt n$ and when $\delta c$ is dropped from the model. With eight bins, the prediction of a
+bin from the fit of the others misses it by the expected spread over 400 pseudo-experiments (the test fails when the bin
+is kept in the fit), and a shift inside the model is absorbed whole (the test fails with the variance not squared and
+with the fit's weights dropped).
+
+\emph{Result} (Table~\ref{tab:calib:fit}).
+\begin{itemize}
+\item The errors of the elements of $M$ that act on $\Im\rho_{+-}$ and $\Im D$ are $\wptSigMImMin$--$\wptSigMImMax$,
+against $\wptSigMReMin$--$\wptSigMReMax$ for the others, as predicted: the states do not vary along the imaginary
+directions, which are near zero in the Standard Model. For the same reason these elements do not matter.
+\item The calibration error of a bin that is in the fit is not a property of the states: it is the bin's leverage times
+its noise variance, and the leverages sum to the number of parameters, $\wptCalQ$ over $\wptCalObs$ observations
+(measured $\wptCalLeverage$), so its ratio to the bin's error is about $\sqrt{\wptCalQ/\wptCalObs}=\wptCalInSample$ for
+any states. For a bin outside the fit, the use that a closure test makes of it, the calibration error
+(bin left out) has the median $\wptCalLooRhoZero$ for $\rhoz$ at 100\fbinv; its ratio to the bin's own error has the
+median $\wptCalRatioMedMin$--$\wptCalRatioMedMax$ and the maximum $\wptCalRatioMaxMin$--$\wptCalRatioMaxMax$ over the
+parameters, a ratio that also follows the binning. The number that does not is the error of the calibration at the mean
+state $\bar t$ ($\rhoz=\wptCalStateMean$): $\sigma(\delta c+M\bar t)=\wptCalMeanRhoZero$, $\wptCalMeanReRhoPM$ and
+$\wptCalMeanReD$ for $\rhoz$, $\Re\rho_{+-}$ and $\Re D$ at 100\fbinv{} ($\wptCalMeanThreeRhoZero$, $\wptCalMeanThreeReRhoPM$,
+$\wptCalMeanThreeReD$ at 300\fbinv), about the inclusive precision of R2 (Section~\ref{sec:obs:resolved}). It scales with
+the luminosity of the data; the template term of the simulation is not included. $\delta c$ alone is an extrapolation to
+$t=0$, outside the states, and is not quoted.
+\item The irreducible difference, planted as it is: the fit takes $\wptAbsRhoZero\pm\wptAbsRhoZeroErr$ ($\rhoz$) and
+$\wptAbsReD\pm\wptAbsReDErr$ ($\Re D$) of it into $\delta c+M\bar t$ (from $\wptAbsBinMinRhoZero$ to
+$\wptAbsBinMaxRhoZero$ for $\rhoz$ over the states of the bins). At 300\fbinv{} the $\rhoz$ value is $\wptAbsOverMeanThree$
+times $\sigma(\delta c+M\bar t)$: the raw difference must not be left in the calibration. With the simulation's
+difference applied, what remains is the spin-correlation part times the fractional mismodelling of the correlation, plus
+the kinematic part times the mismodelling of the production kinematics (the top momentum, the higher orders, the
+initial-state radiation). Only the former is quoted here; the latter would be bounded with the scale and PDF weights of
+the hard process, which were not applied. At a mismodelling of the correlation of 100\% the former is $\wptAbsSpinRhoZero\pm\wptAbsSpinRhoZeroErr$ ($\rhoz$) and $\wptAbsSpinReD\pm\wptAbsSpinReDErr$
+($\Re D$) at $\bar t$, below $\sigma(\delta c+M\bar t)$ at 300\fbinv{} for $\rhoz$ and about equal to it for $\Re D$.
+\item The largest residual of a bin after the fit ($\wptResMaxRhoZero$ for $\rhoz$) is at the level of the same maximum
+with the planted difference replaced by its Monte Carlo noise (median $\wptResNoiseRhoZero$, 95\% quantile
+$\wptResNoiseQRhoZero$): a maximum over noisy bins measures the noise, not a bias, and is not used.
+\item Without the bins of $\pt\geq300\GeV$ ($\wptCalBinsBelow$ bins) the absorbed part is $\wptAbsBelowRhoZero\pm
+\wptAbsBelowRhoZeroErr$ ($\rhoz$) and $\wptAbsBelowReD\pm\wptAbsBelowReDErr$ ($\Re D$): the highest-momentum row is not
+its cause, and dropping it is no remedy.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Precision of the calibration model $u_b-t_b=\delta c+M\,t_b$ fitted over $\wptCalBins$ bins (R2 for the
+hadronic route, true neutrino for the leptonic one), per even parameter: the median calibration error of a bin left out
+of the fit; the error at the mean state at 100 and 300\fbinv; the part of the irreducible difference, and of its
+spin-correlation part, that the fit absorbs at the mean state; the largest residual over the bins and, in brackets, the
+median of the same maximum for noise only. Generated by \texttt{make\_wp3.py}.}
+\label{tab:calib:fit}
+\input{wp3_table_calib_fit.tex}
+\end{table}
+
+\paragraph{The top frame as a consistency test.} In the top frame the state of the hadronic $W$ is known: $\rhoz=F_0$
+(Section~\ref{sec:formalism:map}). A measurement of the top-frame $\rhoz$ against $F_0$ could test the response in data,
+but not to better than a floor set by two effects that no simulation removes: the higher-order shift of $F_0$, about
+$-\wptPredHigherOrder$ ($F_0=0.687$ with the higher orders and the $b$ mass~\cite{Czarnecki:2010gb}, against $\stFzeroMassless$ at LO;
+Appendix~\ref{app:lit:whel}; the value written before the run, $-\wptPredHigherOrderCard$, used the LO at the top mass
+of that reference), which no shower supplies, and the spread of the showers' recoil
+maps in the top frame, up to $\wptPredRecoilTop$ for H1 (Section~\ref{sec:obs:model}). In quadrature the floor is
+$\wptTopFloor$. The test uses the resolved candidates of Section~\ref{sec:obs:resolved}: the top is the pair plus the
+$b$-tagged jet that gives the three-jet mass closest to $172.5\GeV$, and the estimators (T2) are the dijet decay angles of
+R2 in the top-frame helicity frame of that top. Only $\rhoz$ is fitted, the rest fixed at the generated state, with the
+quark-blind (symmetrised) density, which keeps the reweighting away from the boundary $\rho_{++}=0$
+(Section~\ref{sec:obs:rw}). The generated top-frame $\rhoz$, the mean over all LHE decays of the bin, is $\wptTopRgenLow$, $\wptTopRgenMid$,
+$\wptTopRgenHigh$ and $\wptTopRgenAll$ in the four bins (the LO $F_0$ at the nominal masses is $\stFzeroMassless$). The bins cut
+on the $W$ direction, which leaves the top-frame state at $F_0$ only for an unpolarised top (at LO the top is unpolarised
+when nothing cuts on the other top); $F_0$ depends on the top and $W$ masses of each event (the exact-null bullet above);
+and the generated value is the mean of a finite sample whose statistical error is not stored. Which of these makes the
+difference in 200--450\GeV{} is not known (inference). The shifts below are differences on the same events and are not
+affected by it.
+
+\emph{Validation.} The library tests check the three-jet mass choice against a brute-force loop, and fail for the boost
+by the pair instead of the top and for the $b$ jet chosen by the largest mass difference. A change of $+0.020$ in the
+top-frame $\rhoz$, planted in P1, is recovered as $\wptTopRecMin$--$\wptTopRecMax$ in every bin (pull rms
+$\wptTopPlantRms$, band $\wptTopPlantBandLo$--$\wptTopPlantBandHi$, with the pull defined as in
+Section~\ref{sec:obs:resolved}: its error is that of the planted minus the unplanted P1 on the same events, much smaller
+than the error of a shift); the plant with the events permuted fails (rms
+$\wptTopPermutedRms$). On a tenth of the events, the response built from the laboratory-frame angles while the
+estimators are in the top frame fails the recovery, as it must. The reseed null P1 $-$ P0 has an rms of
+$\wptTopNullRms$ over its $\wptTopNullN$ pulls (band $\wptTopNullBandLo$--$\wptTopNullBandHi$), the largest
+$\wptTopNullMax\sigma$. No no-information control was run for T2 (it would randomise $\cos\theta$ in the top frame); the
+plant with the events permuted, which breaks the link between the planted decays and the estimators, is the check that
+the recovery needs the information of the events.
+
+\emph{Result.} The precision of the top-frame $\rhoz$ per 100\fbinv{} is $\wptTopSigLow$, $\wptTopSigMid$,
+$\wptTopSigHigh$ and $\wptTopSigAll$ in the four bins (template term of the four-million-event sample $\wptTopTmplLow$,
+$\wptTopTmplMid$, $\wptTopTmplHigh$, $\wptTopTmplAll$). Table~\ref{tab:calib:top} gives the shifts. As in Section~\ref{sec:obs:resolved}, every shift is against P0. The
+Pythia variations P2--P8 stay within $\pm\wptTopPyMax$ above 100\GeV{} and inclusively, within $\wptTopPull\sigma$
+except \wptTopPyBeyond; P6 shifts it by $\wptTopPsixMid\pm\wptTopPsixMidErr$ in 100--200\GeV{} and
+$\wptTopPsixAll\pm\wptTopPsixAllErr$ inclusively, and the reseed P1 lies $\wptTopPoneAll\pm\wptTopPoneAllErr$ from P0
+inclusively. The Herwig showers move it by $\wptTopHzeroMid\pm\wptTopHzeroMidErr$,
+$\wptTopHzeroHigh\pm\wptTopHzeroHighErr$ and $\wptTopHzeroAll\pm\wptTopHzeroAllErr$ (H0; $\wptTopHzeroLow\pm
+\wptTopHzeroLowErr$ in 0--100\GeV) and by $\wptTopHoneMid\pm\wptTopHoneMidErr$, $\wptTopHoneHigh\pm\wptTopHoneHighErr$ and
+$\wptTopHoneAll\pm\wptTopHoneAllErr$ (H1) in 100--200, 200--450 and 0--450\GeV.
+
+The shower weights move the top-frame $\rhoz$ as well. The initial-state scale moves it by
+$\wptTopIsrHalfAll\pm\wptTopIsrHalfAllErr$ ($\mu_R\times\frac12$, $\wptTopIsrHalfAllPull\sigma$) and
+$\wptTopIsrTwoAll\pm\wptTopIsrTwoAllErr$ ($\mu_R\times2$) inclusively, about the size of the higher-order term of the floor ($\wptPredHigherOrder$);
+the final-state scale moves it by $\wptTopFsrTwoLow\pm\wptTopFsrTwoLowErr$ ($\mu_R\times2$) in 0--100\GeV. In the top
+frame the state of all $W$ bosons is $F_0$ whatever the production, so these shifts cannot be a change of the state.
+The split of Section~\ref{sec:obs:resolved} places the initial-state shift in the selection: inclusively the truth set
+(the hard-process harmonics fitted with P0's response) moves by $\wptTopTruthIsrHalfAll\pm\wptTopTruthIsrHalfAllErr$ and
+the estimator part is $\wptTopEstIsrHalfAll\pm\wptTopEstIsrHalfAllErr$, which comes from 0--100\GeV{}
+($\wptTopEstIsrHalfLow\pm\wptTopEstIsrHalfLowErr$; $\wptTopEstIsrHalfMid\pm\wptTopEstIsrHalfMidErr$ in 100--200\GeV).
+The hard-process $\rhoz$ of the selected candidates, without a response, moves by
+$\wptTopThpIsrHalfAll\pm\wptTopThpIsrHalfAllErr$: the weights change which decay angles are selected. Whether they do so
+through the mix of production kinematics, on which the acceptance in the decay angle depends, or through the radiation
+that forms the candidate is the open question of Section~\ref{sec:obs:resolved}; the top frame shows that above
+100\GeV{} it is a selection effect, of a size that matters for this test.
+
+\emph{What it means.} The sensitivity of the test is limited by the shower dependence of the response (the discrete
+variations and the initial-state scale), not by its floor:
+with P0's response, H1 moves the inclusive top-frame $\rhoz$ by $\wptTopHoneOverFloor$ times the floor. Without a
+constraint on the shower model, the comparison with the known $F_0$ cannot test the method below the size of these
+shifts. H1
+moves the top-frame estimator more than the laboratory-frame R2 \wptTopHoneMoreBins{} (for example
+$\wptTopHoneMid\pm\wptTopHoneMidErr$ against $\wptRtwoHoneMid\pm\wptRtwoHoneMidErr$ in 100--200\GeV), and less
+\wptTopHoneLessBins. The two are different parameters (one free parameter near $\wptTopRgenAll$, against five), so no
+ordering of the two frames is claimed. Whether
+the top-frame sensitivity enters through the $b$ jet and the top reconstruction was tested on the same candidates with
+two more sets of dijet angles in a top rest frame: T2t with the true top of the shower record, and T2bj with the top
+built from the pair and the jet nearest the true $b$ quark. The prediction, if the $b$ jet were the cause, was that H1
+moves T2t in 100--200\GeV{} by at most about $0.015$. It moves it by $\wptTbTrueHoneMid\pm\wptTbTrueHoneMidErr$,
+against $\wptTbRecHoneMid\pm\wptTbRecHoneMidErr$ for T2 (T2t $-$ T2 $=\wptTbTtMinusTHoneMid\pm\wptTbTtMinusTHoneMidErr$,
+errors from the replica differences): with the true top the shift is unchanged, and the prediction fails. With the jet
+nearest the true $b$ quark, however, H1 moves T2bj by $\wptTbBjetHoneMid\pm\wptTbBjetHoneMidErr$, smaller by
+$\wptTbTbjMinusTHoneMid\pm\wptTbTbjMinusTHoneMidErr$ ($\wptTbTbjMinusTHoneMidPull\sigma$), so T2t and T2bj do not
+agree. Under H0 it is T2t that departs from T2: T2t $-$ T2 is $\wptTbTtMinusTHzeroMid\pm\wptTbTtMinusTHzeroMidErr$ in
+100--200\GeV{} and $\wptTbTtMinusTHzeroAll\pm\wptTbTtMinusTHzeroAllErr$ inclusively, and T2bj $-$ T2 is
+$\wptTbTbjMinusTHzeroMid\pm\wptTbTbjMinusTHzeroMidErr$ in 100--200\GeV. The role of the $b$ jet and of the top
+reconstruction is therefore not settled. That T2bj takes a different jet as the $b$ jet in part of the Herwig events,
+and so a different top, is a possible cause (inference); the fraction of events in which T2 and T2bj choose different
+jets, per sample, would test it. The two new sets recover the injected $+0.020$ in
+$\rhoz$ as $\wptTbPlantMin$ to $\wptTbPlantMax$ in every bin (pull rms $\wptTbPlantRms$); their reseed null has a
+pull rms of $\wptTbNullRms$ (band $\wptTbNullBandLo$--$\wptTbNullBandHi$) and a largest pull of $\wptTbNullMax\sigma$.
+
+\begin{table}[htbp]
+\centering
+\caption{Top frame (resolved candidates, t1rP0): shifts $v-\mathrm{P0}$ of the top-frame $\rhoz$ of the dijet decay
+angles in the top rest frame (T2), per bin of the hard-process $\pt(W_\mathrm{had})$. Generated by \texttt{make\_wp3.py}.}
+\label{tab:calib:top}
+\input{wp3_table_top.tex}
+\end{table}
+
 \begin{inprogress}
-The model is stated before code: which response parameters float (rank 2 only for energy flow; a matrix, not ratios per
-parameter, since several parameters are near zero), and how many independent states across bins identify them. The
-method's irreducible systematic uncertainty is measured at truth level: the $W^+$ matrix after the full $\ell^-$
-selection against the $W^+$ matrix after the full $\ell^+$ selection, per bin. It is repeated with the $t\bar t$ spin
-correlation scaled between the Standard-Model state and the uncorrelated state by reweighting, and with a planted response
-defect that is not a scale. The second route is the hadronic $W^+$ against the leptonic $W^-$ of the same events, through
-the CP map (Section~\ref{sec:formalism:cp}). Work package WP3.
+The closure of the calibration at generator level: the leptonic $W$ with the true neutrino
+calibrates planted defects of the hadronic response that are not a scale (a mixing of $\rhoz$ into $\Re D$, a
+momentum-dependent scale), within the irreducible difference and the precision above. The second route, the hadronic $W^+$
+against the leptonic $W^-$ of the same events through the CP map (Section~\ref{sec:formalism:cp}). The top-frame $\Delta$
+as the in-situ calibration of the charge analysing power of the charge-flow estimators, with a response built without importance weights,
+since the top-frame state lies on the boundary $\rho_{++}=0$. The bound of the kinematic part of the irreducible
+difference with the scale and PDF weights of the hard process. The split of the initial-state-scale shifts between the
+production mix and the formation of the candidate (Section~\ref{sec:obs:resolved} and the top frame above).
 \end{inprogress}
 
 \subsection{Comparison with the traditional observables}
 \label{sec:obs:trad}
+The declustering sets (Section~\ref{sec:obs:model}) and the dijet decay angles of the resolved jets
+(Section~\ref{sec:obs:resolved}) are already compared with the energy-correlator sets on precision, on stability under
+the shower variations and on information (Section~\ref{sec:obs:info}).
 \begin{inprogress}
-Declustering, hadronic angles of resolved jets, soft-drop subjet observables and N-subjettiness (as a control) against the
-energy-correlator sets, on precision and on stability under the variations of Section~\ref{sec:obs:model}, per topology.
-The soft-drop mass carries no direct polarization information; it enters through the selection
-(Section~\ref{sec:meas:sel}). Work package WP3.
+What remains: the soft-drop subjet observables and N-subjettiness (as a control) against the energy-correlator sets, on
+the same three counts, and the boosted top. The soft-drop mass carries no direct polarization information; it enters
+through the selection (Section~\ref{sec:meas:sel}).
 \end{inprogress}

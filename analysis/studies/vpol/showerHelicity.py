@@ -47,6 +47,13 @@ def cosTheta(top, W, lep):
     return np.cos(spin.helicityAnglesP4(W, lep, top)[0])
 
 
+def levelOneCos(lhe, iL):
+    """cos theta of the charged lepton of the leptonic W at the hard process (level i), top frame, for the LHE rows iL;
+    the fermion (pdgId > 0) is the charged lepton of the W-, the neutrino of the W+."""
+    top1, W1, f1 = (lheTruth.p4(lhe, k)[:, iL] for k in ('tl', 'Wl', 'Wl_f'))
+    return cosTheta(top1, W1, np.where(lhe['Wl_id'][iL] < 0, f1, W1 - f1))
+
+
 def eventColumns(tt, lhe):
     iL, iT = lheTruth.join(lhe, tt)
     g = lambda k: tt[k][iT].astype(np.float64)
@@ -58,10 +65,8 @@ def eventColumns(tt, lhe):
     Wfirst = P('tl_d2')
     if not np.all(np.abs(g('tl_d2Id')) == 24):
         raise ValueError('tl_d2 is not the W')
-    top1, W1, f1 = (lheTruth.p4(lhe, k)[:, iL] for k in ('tl', 'Wl', 'Wl_f'))
-    # the fermion (pdgId > 0) is the charged lepton of the W-, the neutrino of the W+
+    top1, W1 = (lheTruth.p4(lhe, k)[:, iL] for k in ('tl', 'Wl'))
     wMinus = lhe['Wl_id'][iL] < 0
-    lep1 = np.where(wMinus, f1, W1 - f1)
     if not np.array_equal(wMinus, g('Wl_id') < 0):
         raise ValueError('LHE and shower records disagree on the W charge')
     # the lepton carried back with the first W copy (the planted-defect check of the shower's W recoil)
@@ -70,7 +75,7 @@ def eventColumns(tt, lhe):
     a, b = tr(Wfirst, top2), tr(W2, top2)
     dW = np.arccos(np.clip(np.sum(a * b, axis=0) / np.linalg.norm(a, axis=0) / np.linalg.norm(b, axis=0), -1, 1))
     Wh = lheTruth.p4(lhe, 'Wh')[:, iL]
-    return dict(c1=cosTheta(top1, W1, lep1), c2=cosTheta(top2, W2, lep2), cFirst=cFirst, mt=mass(top1), mW=mass(W1), mb=mass(top1 - W1),
+    return dict(c1=levelOneCos(lhe, iL), c2=cosTheta(top2, W2, lep2), cFirst=cFirst, mt=mass(top1), mW=mass(W1), mb=mass(top1 - W1),
                 mbX=mass(top2 - W2), ptWl=np.hypot(W1[1], W1[2]), ptWh=np.hypot(Wh[1], Wh[2]), dW=dW,
                 wMinus=wMinus, event=tt['event'][iT])
 

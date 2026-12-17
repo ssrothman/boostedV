@@ -1,0 +1,346 @@
+%=======================================================================================================================
+\section{The first-principles literature on the $W$ helicity and the spin of top-quark pairs}
+\label{app:lit}
+This appendix collects what the literature establishes about the spin of the $W$ boson in the top-quark decay, about
+the spin state of top-quark pairs, and about the treatment of the decays in the event generators used in this note,
+and it names the effects of this study that the literature explains. Every cited statement was opened at the location
+recorded in the shared claims index of this project, and its index key is given in a comment of the source file at
+the end of the sentence. Numbers taken from the literature are quoted with their reference and are not results of this
+note; the results of this note are referred to by section, with the generated numbers of those sections. Where no
+source was found, the text says so; the gaps are collected at the end.
+
+\paragraph{Notation.} $F_0$, $F_-$ and $F_+$ are the fractions of $W^+$ bosons of helicity $0$, $-1$ and $+1$ in the
+decay $t\to bW^+$, with the helicity taken along the $W$ momentum in the top rest frame; for the $W^-$ of $\bar t\to\bar
+bW^-$ the roles of $F_-$ and $F_+$ are exchanged. In the notation of Section~\ref{sec:formalism:rho}, $F_0=\rhoz$ in
+the top frame. The sources differ in their names: Ref.~\cite{Czarnecki:2010gb} writes $F_L$ for the longitudinal
+fraction $F_0$, while the measurements~\cite{CMS:2020ezf,ATLAS:2022rms} write $F_L$ and $F_R$ for the left-handed
+$F_-$ and the right-handed $F_+$. All values below are converted to $F_0$, $F_-$, $F_+$; only the names change.
+
+%-----------------------------------------------------------------------------------------------------------------------
+\subsection{The $W$ helicity fractions in $t\to bW$}
+\label{app:lit:whel}
+
+\paragraph{Leading order.} With a massless $b$ quark, the $V-A$ coupling and an on-shell $W$, the fractions follow from
+the decay map of Section~\ref{sec:formalism:map}: $F_0=m_t^2/(m_t^2+2m_W^2)$, $F_-=2m_W^2/(m_t^2+2m_W^2)$ and $F_+=0$,
+that is \stFzeroMassless{} and \stFminusMassless{} at the masses of our simulation. Ref.~\cite{Czarnecki:2010gb} gives
+$F_0:F_+:F_-\simeq0.7:0:0.3$ for $m_b=0$ and states that a $b$ pole mass of $4.8\GeV$ lowers $F_0$ and raises $F_-$ by
+about one per mil and populates $F_+$ by less than half a per mil. % claim: w-helicity-lo-massive-b
+Our LO value with the $b$ mass, $F_+=\stFplusMassivePole$ at $m_b=\stMbPole\GeV$ (Section~\ref{sec:formalism:map}),
+is of this size.
+
+\paragraph{QCD corrections.} At $\mathcal O(\alpha_s)$, with $m_t=175\GeV$, $\alpha_s(m_t)=0.107$ and $m_b=0$, the QCD
+corrections lower the normalised longitudinal rate $\Gamma_0/\Gamma$ by $1.06\%$ (relative), raise $\Gamma_-/\Gamma$ by
+$2.17\%$, and give $\Gamma_+/\Gamma=0.10\%$; the whole $\mathcal O(\alpha_s)$ contribution to $\Gamma_+$ comes from real
+gluon emission, since the one-loop vertex does not contribute to it~\cite{Fischer:2000kx}. % claim: w-helicity-nlo-qcd-shift
+At NNLO, for $m_b=0$, $m_W=80.401\GeV$, $m_t=172.8\GeV$ and $\alpha_s(m_t)=0.1073$, Ref.~\cite{Czarnecki:2010gb}
+splits the fractions into the LO value and the NLO and NNLO increments: $F_0=0.6978-0.0075-0.0023$,
+$F_+=0+0.00103+0.00023$, $F_-=0.3022+0.0065+0.0021$ (its Eq.~(15)). % claim: w-helicity-fractions-qcd-orders
+With the lower orders, the leading electroweak corrections and the $b$ mass the Standard-Model prediction is
+$F_0=0.687(5)$, $F_+=0.0017(1)$, $F_-=0.311(5)$, the uncertainty being dominated by $m_t$ for $F_0$ and
+$F_-$~\cite{Czarnecki:2010gb}. % claim: w-helicity-fractions-nnlo-sm
+The QCD corrections therefore move $F_0$ by about one hundredth and give most of $F_+$; the $b$ mass at LO gives a
+few $10^{-4}$.
+
+\paragraph{Electroweak and finite-width corrections.} For $m_t=175\GeV$ and $\Gamma_W=2.12\GeV$, the one-loop electroweak
+corrections ($G_F$ scheme) change the longitudinal rate by $+1.32\%$ and the finite $W$ width by $-1.38\%$, relative to the
+Born rate; for the helicity $-1$ rate the two are $+2.06\%$ and $-1.97\%$, for the total width $+1.54\%$ and $-1.55\%$.
+The two corrections nearly cancel. The finite top width and the cross-talk between production and decay are not
+included~\cite{Do:2002ky}. % claim: w-helicity-ew-fw-corrections
+Since these are corrections to rates, their effect on a fraction is the difference between the correction to its
+rate and that to the total width (our arithmetic, not a number of the reference).
+
+\paragraph{Measurement.} The combination of the ATLAS and CMS measurements at $\sqrt s=8\TeV$ gives
+$F_0=0.693\pm0.014$ and $F_-=0.315\pm0.011$, and from unitarity $F_+=-0.008\pm0.007$, in agreement with the
+Standard Model~\cite{CMS:2020ezf}. % claim: w-helicity-atlas-cms-8tev-combination
+Its uncertainty on $F_0$ is of the size of the whole QCD correction (the sum of the NLO and NNLO increments above,
+$0.0098$). Table~\ref{tab:lit:whel} collects these numbers.
+
+\begin{table}[htbp]
+\centering
+\caption{The $W$ helicity fractions of $t\to bW^+$ in the literature and at LO with the masses of this note. The
+literature rows are quoted from the references at the locations of the text; they are not results of this note. The
+first row uses $m_t=\stMt\GeV$ and $m_W=\stMw\GeV$, the next four $m_t=172.8\GeV$; ``SM'' is NNLO QCD with the $b$ mass
+and the electroweak corrections.}
+\label{tab:lit:whel}
+\begin{tabular}{llll}
+\toprule
+ & $F_0$ & $F_-$ & $F_+$ \\
+\midrule
+LO, $m_b=0$ (Section~\ref{sec:formalism:map}) & \stFzeroMassless & \stFminusMassless & 0 \\
+LO, $m_b=0$~\cite{Czarnecki:2010gb} & 0.6978 & 0.3022 & 0 \\ % claim: w-helicity-fractions-qcd-orders
+\quad NLO QCD increment~\cite{Czarnecki:2010gb} & $-0.0075$ & $+0.0065$ & $+0.00103$ \\ % claim: w-helicity-fractions-qcd-orders
+\quad NNLO QCD increment~\cite{Czarnecki:2010gb} & $-0.0023$ & $+0.0021$ & $+0.00023$ \\ % claim: w-helicity-fractions-qcd-orders
+SM~\cite{Czarnecki:2010gb} & 0.687(5) & 0.311(5) & 0.0017(1) \\ % claim: w-helicity-fractions-nnlo-sm
+ATLAS+CMS, $8\TeV$~\cite{CMS:2020ezf} & $0.693\pm0.014$ & $0.315\pm0.011$ & $-0.008\pm0.007$ \\ % claim: w-helicity-atlas-cms-8tev-combination
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The definition beyond LO.} Beyond LO the helicity rates are defined inclusively over the gluon radiation, with
+the helicity projected on the $W$ momentum in the top rest frame, and they are measured by the polar angle of the charged
+lepton in the $W$ rest frame relative to the $W$ direction~\cite{Czarnecki:2010gb,Fischer:2000kx}. % claim: w-helicity-definition-beyond-lo
+In events with a gluon from the decay, this $W$ momentum is the one after the emission. The top-frame $\rhoz$ of this note
+is the same quantity; at the hard process of our LO simulation there is no emission, and after the shower the $W$
+momentum is the one that the shower's recoil leaves (Section~\ref{sec:samples:truth}).
+
+\paragraph{Soft gluons do not move the fractions.} In the $\mathcal O(\alpha_s)$ rate of $t\to bWg$ the soft-gluon part
+factorises into the Born tensor, which carries the $W$ spin information, times a universal soft factor that is the same
+for every helicity; soft gluons therefore leave the fractions unchanged, and only hard emission, together with the
+finite virtual parts, moves them~\cite{Fischer:2000kx,Czarnecki:2010gb}. % claim: w-helicity-soft-gluon-born-factor
+It follows (our inference) that a parton shower, which dresses the LO decay with emissions in the soft and collinear
+approximation and corrects at most its hardest emission to a matrix element, has no physical mechanism to move the
+fractions by more than the real-emission part of the $\mathcal O(\alpha_s)$ correction. In the ATLAS measurement at
+$13\TeV$, the cosine of the lepton angle at the matrix-element level follows the LO form exactly, the four-momentum
+reshuffling of the parton shower distorts it at a few per mille, and ATLAS therefore reweights the generator truth to the
+NNLO fractions~\cite{ATLAS:2022rms}. % claim: atlas-shower-reshuffling-distorts-cos-theta-star
+The interpretation of the shower shifts of this study rests on these two facts (Section~\ref{app:lit:interp}).
+
+%-----------------------------------------------------------------------------------------------------------------------
+\subsection{The single $W$ of a polarised and spin-correlated top}
+\label{app:lit:singlew}
+
+\paragraph{A polarised top.} For a polarised top quark the spin-density matrix of the $W$, in the $W$ helicity basis of
+the top rest frame, is determined by eight form factors that are functions of the $Wtb$ couplings; three of them are
+fixed by the top width and the helicity fractions, which unpolarised tops measure~\cite{Aguilar-Saavedra:2010ljg}. % claim: wtb-polarised-top-eight-form-factors
+The other five require a polarised top. Ref.~\cite{Aguilar-Saavedra:2010ljg} expresses them through fractions along
+the transverse ($T$, in the plane of the $W$ momentum and the top spin) and the normal ($N$) directions, whose
+Standard-Model tree-level values are $F_-^T=0.1718$, $F_0^T=0.1487$, $F_+^T=0.6794$ and
+$F_-^N=F_+^N=0.4256$, $F_0^N=0.1487$; for an unpolarised top the transverse and normal distributions are
+symmetric. % claim: wtb-polarised-top-eight-form-factors
+A net $W$ polarisation along the normal direction arises only from complex phases of the $Wtb$ couplings; it is odd
+under naive time reversal~\cite{Aguilar-Saavedra:2010ljg}. % claim: wtb-normal-polarisation-cp
+The same reference gives the partial widths into the three $W$ helicities in closed form, to first order in $m_b/m_t$,
+for the general vertex with vector couplings $V_L$, $V_R$ and tensor couplings $g_L$, $g_R$. % claim: wtb-anomalous-helicity-widths
+This is the prediction used for the $C_{tW}$ response in Section~\ref{sec:bsm:first}.
+
+\paragraph{Beyond LO.} The angular distribution of the cascade decay $t(\uparrow)\to W^++X_b$, $W^+\to\ell^+\nu$, is
+described by eight structure functions, three independent of the top spin and five dependent on it. They are known at
+$\mathcal O(\alpha_s)$ with a finite $b$ mass, in the zero-width approximation of the $W$~\cite{Fischer:2001gp}, and at
+NNLO in QCD for an on-shell $W$~\cite{Chen:2026gqv}. % claim: polarised-top-decay-structure-functions-nlo-nnlo
+The QCD corrections populate helicity configurations that are not accessible at the Born
+level~\cite{Fischer:2001gp}. % claim: polarised-top-decay-structure-functions-nlo-nnlo
+The single-$W$ matrix of a polarised top is therefore known to NNLO in the decay; what is not known beyond LO is its
+combination with the production of the top pair, below.
+
+\paragraph{The top of a $t\bar t$ pair.} In Standard-Model $t\bar t$ production the polarisation of the tops is
+generated only by the parity-odd weak terms: the parity-odd polarisation observables receive no QCD or QED
+contributions, and the predicted polarisations are very small~\cite{Bernreuther:2015yna}. % claim: tt-sm-top-polarisation-p-odd-weak-only
+At LO the single $W$ of a $t\bar t$ event is then the $W$ of an unpolarised top, diagonal in the top frame with the
+fractions above (Section~\ref{sec:formalism:map}). In any other frame the motion of the parent mixes the helicities,
+and the matrix depends on the production kinematics. We found no source that computes the full Standard-Model single-$W$ matrix of the $W$ bosons of $t\bar t$
+events (a search of the literature on $W$ polarisation in top decays and on $t\bar t$ spin, the sources of this
+appendix; not a proof that none exists); in the top frame it reduces to the helicity fractions above, in every other frame
+it is not given. Our LO prediction
+(Section~\ref{sec:formalism:map}, checked against the simulation in Table~\ref{tab:truth:lab}) fills this gap at LO.
+
+\paragraph{After the decay: $tW$ and $WW$ entanglement.} Entanglement between the top and the $W^-$ of the antitop decay,
+and between the two $W$ bosons, has been proposed for dileptonic $t\bar t$ at parton level, with the true top and $W$
+momenta; it needs a restriction of the angle of the $W$ momentum in the rest frame of its parent, and is projected
+at $4.0\sigma$ for $W^+W^-$ near threshold with $139+250\fbinv$~\cite{Aguilar-Saavedra:2023hss}. % claim: post-decay-tw-ww-entanglement-proposal
+Near threshold at LO, the top and the $W^-$ are entangled for a fixed $W^-$ direction, equally for every direction;
+integrating the direction over a region reduces the entanglement, and over the full decay phase space the top and the
+$W^-$ are separable~\cite{Aguilar-Saavedra:2024hwd}. % claim: post-decay-tw-integration-over-w-direction
+The first statement is the property of the LO decay map used in this note: at fixed $W$ directions the map is
+invertible onto its image, so the $W$ pair is entangled exactly where the $t\bar t$ pair is
+(Section~\ref{sec:formalism:map}). Integrating over the $W$ directions mixes the images of different maps, which can
+remove the entanglement (our reading of the second statement).
+
+\paragraph{The $W$ pair beyond LO: a gap.} NNLO QCD corrections to $t\bar t$ production and decay have been computed in
+the narrow-width approximation for the top and the $W$, and used for spin correlations in the dilepton
+channel~\cite{Behring:2019iiv}; in these calculations the NNLO corrections to the decay use a massless $b$
+quark~\cite{Chen:2026gqv}. % claim: tt-production-decay-nnlo-dilepton-nwa
+Such calculations contain the $W$ decays, but we found no source that quotes the $W$ helicity fractions or the $W$
+density matrices of $t\bar t$ events with spin correlations beyond LO. The search covered the survey of this study and
+the INSPIRE records citing Ref.~\cite{Czarnecki:2010gb} whose titles contain pair, off-shell or polarisation terms
+(2026-12-16). The prediction of the joint $W$ matrix beyond LO is therefore open; the LO prediction of
+Section~\ref{sec:formalism:map} is the reference of this note.
+
+%-----------------------------------------------------------------------------------------------------------------------
+\subsection{The spin state of top-quark pairs}
+\label{app:lit:spin}
+
+\paragraph{Basis and convention.} The production density matrices of $t\bar t$ are decomposed into the polarisation
+vectors of the top and the antitop and a spin-correlation matrix $C$, expanded in the orthonormal basis
+$\{\hat k,\hat r,\hat n\}$: $\hat k$ the top direction in the $t\bar t$ rest frame, $\hat r$ in the scattering plane,
+$\hat n$ normal to it~\cite{Bernreuther:2015yna}. % claim: tt-spin-density-matrix-krn-basis
+The coefficients are defined by the distribution of the lepton directions in their parents' rest frames,
+$\sigma^{-1}d\sigma/d\cos\theta_+d\cos\theta_-=\tfrac14(1+B_1\cos\theta_++B_2\cos\theta_--C\cos\theta_+\cos\theta_-)$,
+and the coefficient of the opening angle is $D=-[C(n,n)+C(r,r)+C(k,k)]/3$~\cite{Bernreuther:2015yna}. % claim: tt-spin-correlation-nlow-13tev
+The fixed basis of this note (Section~\ref{sec:formalism:frame}) maps each $W$ state back onto this basis.
+
+\paragraph{Predictions at NLO.} At $\sqrt s=13\TeV$, at NLO in QCD with the weak and mixed QCD--weak corrections, scale
+$\mu=m_t$ and uncertainties from $\mu=m_t/2$ and $2m_t$, Ref.~\cite{Bernreuther:2015yna} predicts
+$C(n,n)=0.326\pm0.002$, $C(r,r)=0.071^{+0.008}_{-0.006}$, $C(k,k)=0.331\pm0.002$ and $C(r,k)+C(k,r)=-0.206\pm0.002$
+(its Table~7). % claim: tt-spin-correlation-nlow-13tev
+With the relation above these give $D=-0.243$ (our arithmetic), the NLO value quoted by CMS
+below. % claim: cms-dilepton-d-powheg-vs-mg5-madspin
+
+\paragraph{Observations.} Spin correlation in $t\bar t$ was first observed by ATLAS at $7\TeV$, from the azimuthal
+difference of the two charged leptons, with zero correlation excluded at $5.1$ standard
+deviations~\cite{ATLAS:2012ao}. % claim: tt-spin-correlation-first-observation
+Entanglement of the $t\bar t$ spins has been observed near the production threshold by ATLAS and
+CMS~\cite{ATLAS:2023fsd,CMS:2024pts}. % claim: tt-entanglement-observed-threshold
+In the lepton+jets channel CMS extracted all coefficients of the polarisation vectors and the correlation matrix,
+inclusively and in bins of $\mtt$ and of the top scattering angle, and observed entanglement at high $\mtt$ with more
+than five standard deviations~\cite{CMS:2024zkc}. % claim: tt-spin-matrix-ljets-high-mass-entanglement
+A matrix averaged over events in an event-dependent basis such as the helicity basis is a fictitious state; because
+the separable states form a convex set, its entanglement shows that some contributing state at a fixed point of phase
+space is entangled~\cite{Afik:2022kwm,Cheng:2024btk}. % claim: fictitious-state-event-dependent-basis
+The same holds for the binned $W$-pair matrices of this note (Section~\ref{sec:formalism:binned}).
+
+\paragraph{Generators against data and NLO.} In the CMS dilepton measurement at $13\TeV$ with $35.9\fbinv$ the
+coefficient $D$ is measured as $-0.237\pm0.011$; Powheg v2 with Pythia 8 predicts
+$-0.226^{+0.003}_{-0.004}$, MG5\_aMC@NLO with MadSpin decays and Pythia 8 predicts $-0.233^{+0.004}_{-0.006}$, and the NLO
+calculation $-0.243$ (statistical and scale uncertainties)~\cite[Table~3]{CMS:2019nrx}. % claim: cms-dilepton-d-powheg-vs-mg5-madspin
+CMS does not comment on the difference between the two generators. % claim: cms-dilepton-d-powheg-vs-mg5-madspin
+Its relation to the decay treatment of Powheg is discussed in Section~\ref{app:lit:interp}.
+
+%-----------------------------------------------------------------------------------------------------------------------
+\subsection{The decay treatments of the generators and their known limitations}
+\label{app:lit:gen}
+
+\paragraph{MadGraph and MadSpin.} MadGraph5\_aMC@NLO inherits its integration of tree-level cross sections and its
+unweighting of events from MadGraph5~\cite{Alwall:2014hca}. % claim: mg5amc-lo-unweighting-inherited
+Neither this publication nor the MadGraph5 publication it refers to for the unweighting (arXiv:1106.0522) describes
+a truncation of the event weights; the untruncated sample of Section~\ref{sec:truth:artifact} shows that the
+truncation does not cause the artifact found there. We found no description in the literature of the deviation of the
+MadGraph decay chain from its own matrix element (Section~\ref{sec:truth:artifact}). MadSpin decays the resonances of
+Les Houches events by hit and miss on the ratio of the decayed to the undecayed matrix element, using tree-level
+amplitudes only: spin correlations are NLO-accurate for production events with an extra hard emission and LO-accurate
+otherwise, and the maximum weight of the hit and miss is estimated numerically~\cite{Artoisenet:2012st}. % claim: madspin-tree-level-decays-numerical-bound
+The MadSpin2 authors state that the method is not fully NLO-accurate: its decay matrix elements are LO and it neglects
+loop effects between production and decay~\cite{Argyropoulos:2026qnd}. % claim: madspin-tree-level-decays-numerical-bound
+When events are reweighted to another parameter point, MadSpin by default does not recompute this ratio, which biases
+the decays wherever the ratio differs from the reference point; with helicity-summed reweighting only the sum over the
+helicity configurations is correct~\cite{Belvedere:2024nzh}. % claim: madspin-reweighting-bias
+The operator weights of this note are computed on events whose decays are part of the matrix element
+(Section~\ref{sec:samples:hp}), which avoids this bias. The model is SMEFTsim with the topU3l flavour option and the $\{m_W,m_Z,G_F\}$ input
+scheme, which its authors recommend for processes with $W$ bosons~\cite{Brivio:2020onw}. % claim: smeftsim-topu3l-mwscheme
+
+\paragraph{Powheg \texttt{hvq}.} The \texttt{hvq} program generates heavy-quark pairs at NLO; for $t\bar t$ it includes
+spin correlations in the top decays~\cite{Frixione:2007nw}, with a method similar to that of Frixione, Laenen,
+Motylinski and Webber (FLMW), matrix elements obtained with MadEvent, and the finite widths of the top and the
+$W$~\cite{Frixione:2007nu}. % claim: powheg-hvq-spin-correlated-decays
+In the FLMW method the decay products are generated by hit and miss on the decayed matrix element, against an upper
+bound given by the undecayed matrix element times a constant that does not depend on the production process; the bound
+for the top decay is derived for the resonant diagrams and holds strictly only on the top mass shell, and for vector
+bosons the authors find it respected off shell within typically thirty widths of the pole~\cite{Frixione:2007zp}. % claim: flmw-decay-bound-on-shell
+MadSpin replaces the analytic constant by a numerical estimate~\cite{Artoisenet:2012st}. % claim: madspin-tree-level-decays-numerical-bound
+Applied to events matched at NLO, the method gives angular correlations of NLO accuracy for hard real emissions and of
+LO accuracy in the soft and collinear regions, where real-emission events are projected onto Born-like ones; radiation
+from the decay products is not included~\cite{Frixione:2007zp}. % claim: flmw-accuracy-and-no-decay-radiation
+What \texttt{hvq} does where its fixed bound is exceeded is a finding of this study (Section~\ref{app:lit:interp},
+Appendix~\ref{app:issues:powheg}).
+
+\paragraph{Herwig.} In Herwig~7 the top is decayed by the three-body matrix element and the decay system is showered.
+The angular-ordered shower assigns the recoil of an emission so that its component perpendicular to the $W$ direction
+in the top rest frame is taken by the $b$ quark and the component along the $W$ by the $W$, and it applies a hard and a
+soft matrix-element correction. The dipole shower keeps the top momentum, absorbs the recoil of a splitting by a Lorentz
+transformation of all decay products other than the emitter, generates the first emission with a POWHEG-type
+correction by default, and afterwards boosts the decay products of the $W$ to conserve
+momentum~\cite{Cormier:2018tog}. % claim: herwig-top-decay-shower-recoil
+In that description the dipole shower handles only on-shell coloured particles, and the top width is set to zero in the
+hard process~\cite{Cormier:2018tog}. % claim: herwig-dipole-on-shell-coloured-only
+In our dipole sample the $b$ quark had to be listed on shell for the shower to run (Appendix~\ref{app:issues:herwig},
+item HW8); how the dipole shower of the version we use treats an off-shell top is not documented in the publications
+we read.
+Herwig~7.3, the series of the version used here (\prodHerwigVersion), changes the angular-ordered shower, including its recoil scheme: the
+dot-product-preserving scheme is the default for initial- and final-state radiation~\cite{Bewick:2023tfi}. % claim: herwig73-dot-product-recoil-default
+We found no later publication that describes the decay kinematics of the dipole shower. ATLAS finds that leading-order
+Herwig samples with the dipole and the angular-ordered shower differ by up to 6\% in the lepton opening angle near
+threshold; the dipole sample lies with Pythia, and ATLAS attributes the difference between Pythia and
+Herwig mainly to the ordering of the shower, without a further mechanism~\cite{ATLAS:2023fsd}. % claim: atlas-entanglement-herwig-dipole
+
+\paragraph{Pythia.} Pythia corrects the first gluon emission in resonance decays $a\to bc$ to the first-order matrix
+element of $a\to bcg$~\cite{Bierlich:2022pfr}; the matrix elements for $t\to bW^+$ come from the extension of the shower
+to process-dependent mass, spin and parity effects by Norrbin and Sjöstrand~\cite{Norrbin:2000uu}. % claim: pythia-resonance-decay-mec-and-top-recoil
+In $t\to bW$ the $b$ uses the $W$ as recoiler, a unique choice; after a gluon emission, the gluon end of the colour
+dipole recoils against the $b$ by default, because the alternative, the $W$, can give unphysical radiation
+patterns~\cite{Bierlich:2022pfr}. % claim: pythia-resonance-decay-mec-and-top-recoil
+The recoil options of the samples P0, P2 and P3 (Section~\ref{sec:samples:showers}) were introduced after that
+description; they are documented in the online manual of the program, which is not cite-checked here.
+
+%-----------------------------------------------------------------------------------------------------------------------
+\subsection{Interpretation of the effects seen in this study}
+\label{app:lit:interp}
+Each paragraph pairs a statement of the literature with a measurement of this note.
+
+\paragraph{The shower shifts of the decay angle are a property of the kinematic map.} Soft gluons leave the helicity
+fractions unchanged, and only hard emission, with the virtual corrections, moves them, by about $-0.0075$ in $F_0$ at
+NLO~\cite{Fischer:2000kx,Czarnecki:2010gb} (Section~\ref{app:lit:whel}). % claim: w-helicity-soft-gluon-born-factor
+After the shower, the top-frame $\rhoz$ of the leptonic $W$ in the dipole Herwig sample H1 differs from that of the hard
+process by $\srHelHone\pm\srHelHoneErr$ (Section~\ref{sec:obs:model}), as much as the NLO and NNLO corrections
+together. It is not that correction. The provisional read of Section~\ref{sec:obs:model} finds that each Herwig shower
+keeps the decay angles of the leptonic $W$ of the hard process exactly in one frame, the top frame for the
+angular-ordered and the laboratory helicity frame for the dipole shower. The change in the other frame is then fixed by the momenta of the top and the $W$ before and after the shower: it is
+a change of frame induced by the recoil of the emissions, not a correlation of the emissions with the decay angles
+(Appendix~\ref{app:issues:herwig}, item HW13; why its size differs from the prediction of the earlier samples is open,
+item HW12). The
+published recoil prescription of the angular-ordered shower agrees with the frame we find preserved: it changes the
+$W$ momentum only along the $W$ direction in the top rest frame, which leaves the top-frame angles unchanged; the
+dipole shower transforms the whole decay system and then boosts the decay products of the
+$W$~\cite{Cormier:2018tog}. % claim: herwig-top-decay-shower-recoil
+That the dipole shower keeps the laboratory-frame angles is a measurement of this note, not a statement of the
+reference. Pythia keeps neither frame exactly (Section~\ref{sec:obs:model}); its recoil options of the samples P0, P2
+and P3 are not described in the publications read here (Section~\ref{app:lit:gen}). ATLAS also finds that the
+four-momentum reshuffling of the shower changes the lepton decay angle, by a few per mille in its simulation, and
+removes the change by reweighting the generator truth~\cite{ATLAS:2022rms}. % claim: atlas-shower-reshuffling-distorts-cos-theta-star
+An after-shower truth is therefore not a higher-order prediction of the $W$ state, and the estimator shifts of
+Section~\ref{sec:obs:model}, which are referred to the hard-process state, are the quantities to use.
+
+\paragraph{The Powheg own-decay dilution of the spin correlation.} The FLMW bound behind the decays of \texttt{hvq} is
+derived on the top mass shell~\cite{Frixione:2007zp}, % claim: flmw-decay-bound-on-shell
+and the method does not include radiation from the decay products~\cite{Frixione:2007zp}. % claim: flmw-accuracy-and-no-decay-radiation
+This study finds that \texttt{hvq} accepts configurations above its fixed bound with probability one, so that their
+decay angles come from the flat proposal; this explains its wrong-helicity population above LO
+(Appendix~\ref{app:issues:powheg}, item PH1). Most of the clipped weight is a population with a gluon radiated in the
+top decay, which the method excludes by construction (item PH2). On Powheg's production, the CMS binary's own decays
+make the spin correlation weaker than MadSpin decays do, by $\pwdDvsMSEightAll$ in $D$, but the clip is not the cause:
+the difference grows when the bound is lifted, through the far off-shell tops of \texttt{hvq}'s line shape, and with
+both tops on shell it remains, independent of the bound, in which productions end up on shell
+(Appendix~\ref{app:gen:powheg}; items PH2 and PH3). In the CMS dilepton measurement Powheg likewise predicts a weaker
+correlation than MG5\_aMC@NLO with MadSpin~\cite[Table~3]{CMS:2019nrx}. % claim: cms-dilepton-d-powheg-vs-mg5-madspin
+That \texttt{hvq}'s own decays explain the CMS difference is an inference: the ordering agrees, but the
+CMS samples differ also in their production and matching. The test is the CMS comparison with the Powheg production
+decayed by MadSpin.
+
+\paragraph{Electroweak $t\bar t$ polarises the tops in the CP-odd null.} A net normal polarisation of the $W$ needs
+complex phases of the $Wtb$ couplings~\cite{Aguilar-Saavedra:2010ljg}, % claim: wtb-normal-polarisation-cp
+and for an unpolarised top the transverse and normal distributions are
+symmetric~\cite{Aguilar-Saavedra:2010ljg}. % claim: wtb-polarised-top-eight-form-factors
+A linear term of $\Im C_{tW}$ in the single-$W$ matrix therefore needs polarised tops. In QCD production the tops are
+unpolarised; the parity-odd weak contributions are the only Standard-Model source of their polarisation
+(Bernreuther et al.~\cite{Bernreuther:2015yna}). % claim: tt-sm-top-polarisation-p-odd-weak-only
+The $q\bar q$ events of our SMEFT sample contain the tree-level electroweak process $q\bar q\to t\bar t$, whose $Z$
+couplings violate parity; its tops are polarised, and the linear term of $\Im C_{tW}$ in $q\bar q$ events is not zero
+(Appendix~\ref{app:issues:vibegraph}, items VG2 and VG4; Section~\ref{sec:bsm:cp}). The literature explains
+why the term exists; its size is measured in this study and must be subtracted from the null expectation.
+
+\paragraph{The slope in $\Re C_{tW}$.} The closed-form helicity widths of Ref.~\cite{Aguilar-Saavedra:2010ljg} give
+the linear response of $F_0$ to the tensor coupling $g_R$ that $O_{tW}$ induces. % claim: wtb-anomalous-helicity-widths
+The reweighted simulation reproduces it: the slope of the top-frame $\rhoz$ of the $W^+$ in $\Re C_{tW}$ is
+$\eftCtWSlopePlus$ against $\eftCtWSlopePredEvPlus$ from these widths averaged over the masses of the events
+($\eftCtWSlopePullEvPlus\sigma$), and the $W^-$ agrees equally ($\eftCtWSlopePullEvMinus\sigma$;
+Section~\ref{sec:bsm:first}). The parts of the response even in the coefficient do not agree with the same prediction
+(Section~\ref{sec:bsm:first}); the literature read here does not explain them.
+
+\paragraph{Energy correlators see the ranks 0 and 2 only.} For a spin-1 source coupled through a vector current, the
+energy correlators contain only the even (rank-0 and rank-2) tensor structures of the spin-density matrix; the odd
+(rank-1) structures appear only in correlators of a conserved charge that differs between the quark and the antiquark,
+in proportion to the difference of their charges. With finite hadron masses a rank-1 component of the energy
+correlators appears, suppressed by $\Lambda_\mathrm{QCD}^2/Q^2$~\cite{Riembau:2025isw,Riembau:2024tom}. % claim: ec-spin1-even-ranks-charge-odd
+This is the split of Section~\ref{sec:formalism:flows}: the energy flow of the hadronic $W$ measures its five
+rank-2 parameters, and the three rank-1 parameters need the charge flow.
+
+%-----------------------------------------------------------------------------------------------------------------------
+\paragraph{Gaps.} The following were searched for and not found; each is stated in the text where it arises.
+\begin{enumerate}
+\item The Standard-Model single-$W$ density matrix of the $W$ bosons of $t\bar t$ events outside the top frame; filled at
+LO by Section~\ref{sec:formalism:map}.
+\item The $W$ helicity fractions and $W$ density matrices of $t\bar t$ events with spin correlations beyond LO.
+\item A description of the weight truncation of the MadGraph unweighting, and of the deviation of the MadGraph decay
+chain from its matrix element (Section~\ref{sec:truth:artifact}).
+\item The decay kinematics of the Herwig dipole shower for off-shell tops, beyond the description of
+Ref.~\cite{Cormier:2018tog}.
+\item A publication of the Pythia recoil options of the samples P0, P2 and P3.
+\end{enumerate}

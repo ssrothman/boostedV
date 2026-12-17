@@ -81,6 +81,18 @@ class Extraction(unittest.TestCase):
             d = (rw[0] - rw[2]) - (r[0] - r[2])
             self.assertGreater(abs(d), 5 * np.sqrt(cov[0, 0] + cov[2, 2] - 2 * cov[0, 2]) if abs(r[0] - r[2]) > 0.05 else -1)
 
+    def test_replicas_equal_extract_and_their_spread_its_error(self):
+        rng = np.random.default_rng(11)
+        th, ph = sample(randomRho(rng), 0.8, 50000, rng)
+        W = rng.poisson(1.0, (400, len(th))).astype(float)
+        reps = spin.extractReplicas(th, ph, 0.8, W)
+        for i in (0, 7):
+            np.testing.assert_allclose(reps[i], spin.extract(th, ph, 0.8, W[i])[0], atol=1e-12)
+        # the bootstrap spread reproduces the analytic error (400 replicas: about 3.5% precision on a standard deviation)
+        _, cov = spin.extract(th, ph, 0.8)
+        ratio = reps.std(axis=0, ddof=1)[1:] / np.sqrt(np.diag(cov))[1:]
+        np.testing.assert_allclose(ratio, 1.0, atol=0.15)
+
     def test_antifermion_with_swapped_helicity_gives_the_same_rho(self):
         rng = np.random.default_rng(3)
         th, ph = sample(randomRho(rng), 0.8, 20000, rng)

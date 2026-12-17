@@ -10,9 +10,8 @@ import numpy as np
 
 # record input and weights (re-exported for the scripts)
 from records import LUMI, RECORDS, chargeMask, fetch, load, loadSample, meta, release  # noqa: F401
-from vpolconst import CHARGES  # noqa: F401  (sign of V_id, LaTeX label, macro suffix, colour)
+from vpolconst import CHARGES, PT_BINS, ptBinLabel  # noqa: F401  (CHARGES: sign of V_id, LaTeX label, macro suffix, colour)
 
-PT_BINS = [200, 300, 450, 700, 1000]
 # channel: (LaTeX label, matplotlib label, samples, Petroff-10 colour)
 CHANNELS = {
     'TTsemi': (r'$t\bar t$ ($\ell$+jets)', r'$t\bar t$ ($\ell$+jets)', ['TTsemi'], '#832db6'),
@@ -33,10 +32,6 @@ def loadChannel(channel, kind):
 def available(kind='jets'):
     return [c for c in CHANNELS if all(os.path.exists(os.path.join(RECORDS, '%s_%s.npz' % (s, kind)))
                                        for s in CHANNELS[c][2])]
-
-
-def ptBinLabel(lo, hi):
-    return '%d--%d' % (lo, hi) if np.isfinite(hi) else '$>%d$' % lo
 
 
 def tagSelection(ch, d):
