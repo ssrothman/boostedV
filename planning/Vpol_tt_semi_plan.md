@@ -577,7 +577,8 @@ State on 2026-12-09: EOS user space 1.94 of 2.00 TB (1.46 TB of it in the unrela
 | WP0, WP2 | AN condor jobs, < 100 CPU-h | none new |
 | WP3 records of new estimators (re-shower with the CMS recoil default) | to be measured in a pilot job | to be measured; group area (decision 3) |
 | WP6 reweighting | to be measured in a pilot job | weights only (small) |
-| QCD multijet MC (small) | to be measured in a pilot job | group area |
+| QCD multijet MC (small) | pilot (2026-12-17, cluster 86859122, 1 file of `QCD_PT-470to600_Mu`): 17 838 events, 1241 s CPU (70 ms/event, 3.5x the card's 20 ms [I]; the local known answer on the same sample took 28 ms with constituents, so the worker is slower [I]), 886 MB RSS; 6.86% written (known answer 6.7%). All 21 samples (0.63M events): about 12 CPU-h | 4.9 kB per written event: under 1 GB in the group area |
+| WP4 unskimmed tt̄ NANO (user decision 2026-12-17, 20 files) | 884k events, about 17 CPU-h at the QCD pilot's worker speed (20.5 ms/event on the login node) | 1.07 kB per input event: about 1 GB, group area |
 | Full simulation beyond the pilot | not decided | not decided |
 No submission beyond AN condor jobs before the pilot numbers are reported and this table is filled.
 
