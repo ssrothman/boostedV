@@ -8,50 +8,20 @@ once it is answered and record the answer in `Vpol_tt_semi_JOURNAL.md`.
 - [Decisions made](#decisions-made)
 
 ## Open
-4. **Scale-out of the full simulation** (user 2026-12-05: "run the pilot and then we can discuss"). The pilot (2% of the
-   files) is complete and analysed (AN Section "Full-simulation pilot"; detector-level categories). Proposal and
-   numbers: in the round-4 report. Meanwhile: no further full-simulation production.
-8. **QCD multijet background.** The pilot has no QCD sample: in a 400-event test of QCD PT-470to600 MuEnriched, 1 event
-   passed the skim (lepton or generator lepton, and an AK8 jet above 180 GeV), too few to estimate the contribution after
-   the full selection (isolated tight lepton, b tag, W-mass window). Options: (a) a small QCD MuEnriched/EMEnriched
-   production (pT-binned, the skim keeps ~0.25%) in the scale-out; (b) a data-driven estimate from the non-isolated
-   lepton sideband (the standard for l+jets); (c) both, (a) to validate (b). Meanwhile: not included; the AN says so.
+4. **Scale-out of the full simulation** (user 2026-12-05: "run the pilot and then we can discuss"; 2026-12-17:
+   "Decide nothing now, pending a detailed proposal after the prelim results"). The lead brings a sized proposal
+   (CPU-hours, storage) after WP4's card A/B results. Meanwhile: only the approved WP4 productions (20 unskimmed tt̄
+   files, one file per QCD sample).
 9. **Cross section of TTtoLNu2Q_Bin-Mtt-700to1000** (`analysis/xsec.yaml`: 73.25 pb, user-given 2026-12-03, NLO from
    powheg). The stitching (`make_fullsim.stitchSamples`) measures the inclusive (NNLO+NNLL, l+jets) in-window yield to be
    k = 0.534 of the slice's prediction, i.e. 39.1 pb; 73.25 pb x 0.439 (the l+jets branching fraction) = 32.2 pb would
-   give k = 1.21, a typical NNLO/NLO factor. Is 73.25 pb the all-decay cross section of the slice? Meanwhile: the slice is
-   normalised to the inclusive in-window yield, so the analysis does not depend on the value; the AN cross-section table
-   still lists 73.25 pb.
-
-11. **FSR dependence without the mass window** (round-4 results review, item 5). Combined over the charges, FSR μR×2
-   moves ρ00 by +0.0045 ± 0.0018 (2.5 MC σ) without the window. Test: a sample of the same LHE events showered with the
-   varied scale, rather than reweighted (a new generator production). Meanwhile: the AN quotes the number as suggested,
-   not established.
-12. **Foundation systematics: two open choices** (user 2026-12-08: "Don't settle here. Record the options in the note";
-    "Show for a few values"). The AN's Table `tab:foundation` (`make_foundation.py`) gives every option and the total for
-    each combination:
-    - factorisation test: (A) TTsemi_W0 (truncated, ρ00 in frame F ~3σ below the untruncated sample) pooled with
-      TTsemi_W0_notrunc, 0.0091; (B) TTsemi_W0_notrunc alone, 0.0145 (200-replica MC errors);
-    - assumed data–simulation difference of the laboratory ρ00 for the production-model term: 0.02, 0.05, 0.10.
-    Totals 0.0107 (A, 0.02) to 0.0236 (B, 0.10), i.e. 2.2–4.9σ of the statistics at 310 fb⁻¹ (bias coefficient 0.18
-    from the independent-halves test, spin-1 term included; 2026-12-08).
-13. **Pythia recoil default of the generator-level nominal** (fresh reader, item 22). Our nominal Pythia 8.317 uses
-    `TimeShower:recoilStrategyRF = 0`. CMSSW 14_0 ships Pythia 8.309, whose default `recoilToColoured = on` is option 1, and
-    the CMS settings don't override it. So the 2024 full simulation probably uses option 1. Switching our nominal to option 1
-    shifts ρ00 by +0.016 ± 0.004 (1.6σ per 100 fb⁻¹; AN Appendix "Shower recoil"). Open: confirm the GEN release of the
-    Summer24 samples (McM), and decide whether to re-shower the generator-level nominal with option 1.
-
-- (2026-12-09) **Generation route for the hard-process W results.** The decay-chain samples of MadEvent depart
-  from their own matrix element in the W decay angle (ρ₀₀ off by +0.4% inclusive, −0.6% on the hadronic side with
-  the W pT requirement; apparent ρ₊₊ < 0 at 7σ); truncation, helicity recycling and the b mass are excluded.
-  MadSpin-decayed events lean physical (1.3σ from physical, 3σ from the decay chain, 1.4M decays). Options:
-  (a) keep the decay-chain samples and take every truth from the events themselves, with the artifact stated as a
-  limitation (assumed until answered); (b) generate about 6M MadSpin-decayed events (LHE only, about 1 GB on
-  NFS, which is at 193 of 200 GB) to settle the artifact and the open mode of the witness, and use them for the
-  hard-process results; (c) study MadEvent further (its compiled matrix element against the standalone one).
-- (2026-12-09) **Diagnostic samples of this round** (`TTsemi_incl_notrunc0..4`, `_nohr`, `_mb0`, `_ms0..3`: about
-  2 GB of tars in `vpolgen/condor/lhe/` and records in `scratch_claude/`): delete after the question above is
-  answered? Nothing is deleted without your word.
+   give k = 1.21, a typical NNLO/NLO factor. Is 73.25 pb the all-decay cross section of the slice? (user 2026-12-17:
+   "Just leave it as open for now".) Meanwhile: the slice is normalised to the inclusive in-window yield, so the
+   analysis does not depend on the value; the AN cross-section table still lists 73.25 pb.
+14. **Fiducial witness at detector level** (WP5; `planning/wp4.md` card A). 1/ε weights are unavailable (every
+   category has an ε = 0 region), so a bin without a demonstrated product filter (power ≥ 80%, no rejection) allows
+   either a witness on the accepted region (a fiducial claim) or no entanglement statement. User 2026-12-17: "No
+   decision yet"; WP4 delivers the power per bin first.
 
 ## Decisions made
 The user's decisions on iteration five (2026-12-09) are in the plan (`planning/Vpol_tt_semi_plan.md`, *Decisions*);
@@ -442,3 +412,30 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   polsim, precision, reco_categories, recoil, resolved, sideband, spinres, stages, syst, truthdef, xaxis (`.py`).
   Reason: dropped round-4 sections; nothing in the AN uses their outputs; recoverable from git at
   db83b0c, their last commit. Their result files in `vpolresults/` stay.
+- **2026-12-17, user: answers to the lead's list of open decisions** (numbers as in the lead's list):
+  1. full-simulation scale-out: no decision; a detailed proposal after the preliminary WP4 results (question 4);
+  2. QCD multijet: both, the MC production validating the data-driven estimate from the non-isolated lepton sideband
+     (question 8 closed); its size after the pilot yields;
+  3. fiducial witness: no decision yet (question 14);
+  4. Herwig in the systematics: H0 and H1 as two shower alternatives to P0, each shift against the hard-process
+     truth on the same LHE events; the generation ladder is not run; HW19 stays open and is stated;
+  5. the reseed difference in Re D (P1 − P0, −3.1σ): replicate at half size (about 100 CPU-hours);
+  6. the 12M second step of the boosted shower production: held until there is a clear need;
+  7. the larger hard-process control (MG8, about 16M SM events): a pilot to measure the cost;
+  8. generation route of the hard-process W results (2026-12-09 item): already superseded by the switch to vibegraph
+     for everything (2026-12-11 decisions above); the MadEvent artifact remains a stated limitation of the round-4
+     decay-chain samples only;
+  9. resolved sample size: held until the pilot results of the resolved study;
+  10. question 9: left open;
+  11–12. the draft to the Herwig authors and the POG questions: the user decides what to say externally;
+  13. the claims index: committed and pushed (b6664a0);
+  14. superseded result files: no preference (kept);
+  15. clean-up: the MadEvent diagnostics were already deleted on 2026-12-11; the remaining `TTsemi_incl_ms0..3`
+     archives are part of the MadSpin sample, and the Herwig `S/full` records are the inputs of
+     `result_herwigdipole_v4.json` (HW19 open), so nothing is deleted now.
+  Closed by the lead with the user's agreement: question 11 (FSR without the window: in the next-step ideas, possibly
+  answered by tier-1's showered variations), question 12 (its table was deleted with the round-4 sections, b139cae),
+  question 13 (the nominal Pythia recoil: decided 2026-12-11, "Lets change the default to be recoil-to-top": the
+  nominal stays `recoilStrategyRF = 0`, the CMS setting is a variation; plan WP3c; this supersedes the 2026-12-11
+  "Nominal shower" entry above). The redundant QCD pilot tag `20261217_vpolttsemi-wp4qcd` was deleted from EOS at
+  the user's word (8 MB; its work directory with the timing logs is kept).

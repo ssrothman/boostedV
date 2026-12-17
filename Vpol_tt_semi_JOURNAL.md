@@ -15,6 +15,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-11 Powheg hvq own decays: cause of the disagreement with LO](#2026-12-11-powheg-hvq-own-decays-cause-of-the-disagreement-with-lo)
 - [2026-12-12 Shower production: LHE chain reviewed, pilots of the 4M generation submitted](#2026-12-12-shower-production-lhe-chain-reviewed-pilots-of-the-4m-generation-submitted)
 - [2026-12-16 Correction: the C_tW slope prediction](#2026-12-16-correction-the-c_tw-slope-prediction)
+- [2026-12-17 AN layout, figure rule, user decisions on the open list](#2026-12-17-an-layout-figure-rule-user-decisions-on-the-open-list)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -1556,3 +1557,16 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   from G_F; +0.06078 at 0.0857); the measured slopes, +0.06062 ± 0.00020 and +0.06065 ± 0.00018, are 0.9σ below
   it. Rounding g_R moves the derivative by 2×10⁻⁵ only. Source: `make_smeft.py` (`result_smeft.json`); review
   `notes/Vpol_tt_semi_AN/reviews/agent-review-5-substance.md`, item 4.
+
+## 2026-12-17 AN layout, figure rule, user decisions on the open list
+- AN layout (user): only `Vpol_tt_semi_AN.tex` at the top of `notes/Vpol_tt_semi_AN/`; `sections/`, `bib/`,
+  `generated/`, `scripts/`, `data/`, `reviews/`, `figures/` (03ad0e1, 746baab). Figures (user rule): only those the AN
+  includes are tracked (`anPaths.figure` routes the rest to the ignored `plots/`; `check_docs` enforces it, 537f33b);
+  the 56 figures of dropped round-4 sections are no longer made (db83b0c) and the 33 scripts that fed nothing were
+  deleted (b139cae). Every step: clean build 117 pages, PDF size unchanged, no number changed (`numdiff`).
+- WP4 productions submitted: `20261217_vpolttsemi-wp4noskim` (20 jobs) and `20261217_vpolttsemi-wp4qcdall` (21 QCD
+  samples). The QCD pilot (cluster 86859122): 6.86% of 17 838 events written (known answer 6.7%), 70 ms CPU per event
+  (3.5x the card's 20 ms [I]; the same sample took 28 ms on the login node, so the worker is slower [I]), 4.9 kB per
+  written event; its tag was then deleted at the user's word (the new tag repeats it).
+- The user's answers to the open-decision list: `Vpol_tt_semi_QUESTIONS.md`, Decisions made, 2026-12-17. To start: the
+  half-size replication of the reseed Re D difference and the MG8 control pilot.
