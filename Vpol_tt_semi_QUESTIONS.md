@@ -420,3 +420,6 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   new records (a candidate built about the W direction) are sized in a pilot and asked before production. (b) WP4 on
   the full-simulation pilot as the plan defines it, analysis condor up to 20 core-h without asking; the QCD multijet
   production (decision 6) is sized in a pilot and asked before it runs.
+- **2026-12-16, user: "Yes WP4 can skim"** (asked: may WP4 process an unskimmed TTtoLNu2Q NANO for the resolved
+  category, 2 MiniAOD files, about 2 CPU-h, about 2 GB in the group area). Approved; this is not a decision on the
+  full-simulation scale-out (item 4).
