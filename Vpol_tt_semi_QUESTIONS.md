@@ -430,3 +430,9 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   a real λ = 3 parameter 71% of the time and understate σ. Keep t = 1, and state the false-keep rate where a
   precision with a weakly constrained parameter (1 < λ < 3) is quoted. Reversible: one constant in `bvana/polar.py`
   and a rerun of the callers.
+- **2026-12-17, user, on WP4's productions:** "1. Go ahead and bring the branch into the main checkout 2. Go ahead on
+  20 files 3. Yes go ahead". Applied: (1) the branch `study/vpol-step5` is brought into the main checkout so that the
+  production configs (reached through eecdev's `SRothman/configs` symlink) exist there, and the two productions are
+  submitted from it; (2) the unskimmed TTtoLNu2Q NANO runs on 20 MiniAOD files (about 5 CPU-h, 0.9 GB in the group
+  area), replacing the 2-file approval; (3) the offline electron ID scale factors use EGM's 2026-12-07 release
+  (OPEN_QUESTIONS Analysis decisions 6).
