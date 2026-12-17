@@ -28,7 +28,7 @@ Inputs: analysis: vpolcommon.RECORDS/<sample>_{jets,variants,tt,lhe}.npz of the 
 numbers_lumi.tex; report: result_precision.json (anResults.readResult: env VPOL_RESULTS, else anResults.RESULTS).
 Outputs: analysis: result_precision.json (anResults.writeResult; contents in compute()); report:
 precision_table_single.tex, precision_table_joint.tex, precision_table_bins.tex, numbers_precision.tex and the figures
-precision_joint_<plus|minus> in anPaths.FIGURES.
+precision_joint_<plus|minus> at anPaths.figure.
 """
 import argparse
 import os
@@ -207,7 +207,7 @@ def jointFigure(conn, cor, cor310, ch, run3):
     ax.set_ylabel(r'connected correlation $\Theta_{ab}-\Theta_{a0}\Theta_{0b}$')
     cmsplot.label(ax)
     cmsplot.legend(ax)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'precision_joint_' + ch))
+    cmsplot.save(fig, anPaths.figure('precision_joint_' + ch))
 
 
 def jointTemplateTerm(G, Nn, reps, Theta, cov, sData):

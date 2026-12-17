@@ -295,7 +295,7 @@ def report(R):
     ax.set_ylabel(r'$\rho_{00}$ in the $t\bar t$ rest frame')
     cmsplot.label(ax)
     cmsplot.legend(ax)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'polsim_purity_pt'))
+    cmsplot.save(fig, anPaths.figure('polsim_purity_pt'))
     # ---------------------------------------------------------------------------------------------------------- 2
     numbers['psMatchFrac'] = '%.1f' % (100 * R['nMatched'] / R['nLHE'])
     for D in R['dist']:

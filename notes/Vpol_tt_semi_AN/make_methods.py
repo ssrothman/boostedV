@@ -576,7 +576,7 @@ def plotResiduals(resid, suffix):
             if j == 0:
                 cmsplot.label(ax)
             ax.legend(loc='upper right', fontsize=13)
-        cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'methods_residuals' + ('_abs' if absolute else '') + suffix))
+        cmsplot.save(fig, anPaths.figure('methods_residuals' + ('_abs' if absolute else '') + suffix))
     fig, axes = plt.subplots(2, 3, figsize=(24, 14), sharex=True)
     axes = axes.ravel()
     axes[5].axis('off')
@@ -595,7 +595,7 @@ def plotResiduals(resid, suffix):
         if a == 0:
             cmsplot.label(ax)
     axes[5].legend(*axes[0].get_legend_handles_labels(), loc='center', fontsize=28, frameon=False)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'methods_pulls' + suffix))
+    cmsplot.save(fig, anPaths.figure('methods_pulls' + suffix))
 
 
 def main():

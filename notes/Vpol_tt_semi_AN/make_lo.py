@@ -32,8 +32,7 @@ def main():
             fontsize=14)
     cmsplot.label(ax)
     cmsplot.legend(ax)
-    os.makedirs(anPaths.FIGURES, exist_ok=True)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'estimators_lo_gamma'))
+    cmsplot.save(fig, anPaths.figure('estimators_lo_gamma'))
     for gam in (2.5, 5.0):
         i = list(gammas).index(gam)
         tag = {2.5: 'TwoHalf', 5.0: 'Five'}[gam]

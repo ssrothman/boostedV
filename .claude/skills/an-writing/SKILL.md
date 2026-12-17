@@ -12,9 +12,13 @@ main file and `<figures>` its figures directory (CLAUDE.md, *Project roles*).
 
 ## Layout
 - `<main>.tex`: preamble (unit and symbol macros, `\code`), the abstract with its status block, the body; sections and appendices in their own files via `\input`.
-- Figures go to `<figures>` (`anPaths.FIGURES`; the AN includes them as `figures/<name>.pdf`). Their PDFs are tracked,
-  so every checkout builds the AN; commit a regenerated figure with the script and numbers that made it
-  (`anPaths` fixes `SOURCE_DATE_EPOCH`, so a figure only differs when its content does). Figures whose inputs are gone (ZX_careful steps 3-4) exist only in `plots/` and in git history
+- Figures: a make script saves every figure at `anPaths.figure(<name>)`. A figure the AN includes
+  (`\includegraphics{figures/<name>.pdf}`) lands in `<figures>` (`anPaths.FIGURES`), whose PDFs are tracked so every
+  checkout builds the AN; every other figure (work in progress, sections not yet written, backup material such as
+  extra bins, kept for slides) lands in the git-ignored `plots/Vpol_tt_semi_AN/figures` (`anPaths.PLOTS`). A figure
+  with no use is not produced at all. Including a new figure: add the `\includegraphics`, rerun its script, commit
+  the PDF with the script and numbers that made it (`check_docs` fails when the tracked PDFs and the included ones
+  differ; `anPaths` fixes `SOURCE_DATE_EPOCH`, so a PDF only differs when its content does). Figures whose inputs are gone (ZX_careful steps 3-4) exist only in `plots/` and in git history
   before 2026-12-01: never delete them.
 - `references.bib`: biblatex + biber, numeric-comp; entries through `general-kit:bibliography`.
 - Numbers: the module is `anNumbers.py` in `<AN>` (the technical-note template plus `readNumbers` and `power10`);

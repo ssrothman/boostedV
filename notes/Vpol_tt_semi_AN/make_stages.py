@@ -288,7 +288,7 @@ def truthAngles(numbers):
         numbers['stTruthN' + ch] = '%d' % k.sum()
     c2, nd = map(sum, zip(*tot))
     numbers['stHigherProbComb'] = '%.2f' % chi2dist.sf(c2, nd)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'stages_truth_angles'))
+    cmsplot.save(fig, anPaths.figure('stages_truth_angles'))
 
 
 def scatter(stages, numbers):
@@ -322,7 +322,7 @@ def scatter(stages, numbers):
         fig.colorbar(im, cax=fig.add_axes([0.9, 0.3, 0.015, 0.4]), label='Probability density')
         axes[0, 0].legend(loc='upper left', fontsize=20)
         cmsplot.figureLabel(fig, axes[0])
-        cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'stages_scatter_' + est))
+        cmsplot.save(fig, anPaths.figure('stages_scatter_' + est))
 
 
 def distributions(stages, ext, numbers):
@@ -351,7 +351,7 @@ def distributions(stages, ext, numbers):
         rax.set_ylim(0, 2)
         rax.set_xlabel(lab)
         rax.set_ylabel('Ratio to hadron')
-        cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'stages_dist_' + est))
+        cmsplot.save(fig, anPaths.figure('stages_dist_' + est))
         # (b) FSR scale variations at hadron level (event weights), ratio to nominal
         k = np.isfinite(ext[est])
         fig, ax, rax = cmsplot.figure(figsize=(10, 9))
@@ -370,7 +370,7 @@ def distributions(stages, ext, numbers):
         rax.set_ylim(0.9, 1.1)
         rax.set_xlabel(lab + ' (hadron level)')
         rax.set_ylabel('Var. / nominal')
-        cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'stages_fsr_' + est))
+        cmsplot.save(fig, anPaths.figure('stages_fsr_' + est))
         # (c) reweighted to a purely longitudinal W (all other parameters 0) and a transverse one (rho_00 = 0 with the
         # production Delta, all other parameters 0); reference: the production rho of the charge
         out = {}
@@ -406,7 +406,7 @@ def distributions(stages, ext, numbers):
         rax.set_ylim(*cmsplot.ratioLimits([(rr, ee)]))
         rax.set_xlabel(lab + ' (hadron level)')
         rax.set_ylabel('Long. / transv.')
-        cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'stages_pol_' + est))
+        cmsplot.save(fig, anPaths.figure('stages_pol_' + est))
 
 
 def p2Cut(ext, numbers):

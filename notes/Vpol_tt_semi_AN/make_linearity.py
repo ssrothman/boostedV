@@ -106,8 +106,7 @@ def main():
     fig.subplots_adjust(wspace=0.35, hspace=0.3)
     cmsplot.figureLabel(fig, list(axs[0]))
     cmsplot.figureLegend(fig, axs[0, 0], 3, 0.04)
-    os.makedirs(anPaths.FIGURES, exist_ok=True)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'linearity_profiles'))
+    cmsplot.save(fig, anPaths.figure('linearity_profiles'))
 
     lins = [res[c]['lin'] for _, c, _ in EST]
     anNumbers.writeNumbers('numbers_linearity.tex', {

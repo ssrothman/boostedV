@@ -136,7 +136,7 @@ def main():
     ax.set_ylim(0, None)
     cmsplot.label(ax)
     cmsplot.legend(ax)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'containment_fraction'))
+    cmsplot.save(fig, anPaths.figure('containment_fraction'))
     for name, sel in (('All', np.ones(len(w), bool)), ('Window', win)):
         numbers['contUncFrac' + name] = '%.0f' % (100 * frac(sel, unc, w)[0])
         lo = frac(sel & (d['V_pt'] < 250), unc, w)[0]
@@ -165,7 +165,7 @@ def main():
     ax.set_ylabel('Fraction / bin')
     cmsplot.label(ax)
     cmsplot.legend(ax)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'containment_costheta'))
+    cmsplot.save(fig, anPaths.figure('containment_costheta'))
     # precision and the bias from a mismodelled uncontained rate, per charge, with and without the mass window
     rng = np.random.default_rng(3)
     for sgn, ch in ((1, 'plus'), (-1, 'minus')):

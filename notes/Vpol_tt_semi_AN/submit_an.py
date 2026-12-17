@@ -18,7 +18,7 @@ and the figures in condor/an/<script>_<submission time>/out.tar; when the script
 (anResults) are also copied to anResults.EOSDIR (not with --no-publish, which also refuses to stage any record and
 writes nothing on EOS), with VPOL_CODE_VERSION (the git commit, +dirty if a shipped file differs from it) and VPOL_JOB
 (the job directory name) in their meta. Unpack with
-    tar -xf out.tar -C <tmp>; cp <tmp>/*.tex <this directory>; cp <tmp>/figures/* <anPaths.FIGURES>
+    tar -xf out.tar -C <tmp>; cp <tmp>/*.tex <this directory>; each <tmp>/figures/<name>.* to anPaths.figure(<name>)
     cp <tmp>/result_* <anResults.RESULTS>       (the results the report steps read)
 (only the script's outputs are in the archive, so no source is overwritten).
 With --lazy only the _meta.json files are copied at the start and the job sets VPOL_EOS to EOS_RECORD_DIRS: the loaders

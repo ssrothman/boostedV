@@ -474,7 +474,7 @@ def shiftFigure(R):
     ax.text(0.02, 0.04, 'boosted tier 1, 4M events per sample', transform=ax.transAxes, fontsize=16)
     cmsplot.label(ax)
     cmsplot.legend(ax)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'showerread_shifts'))
+    cmsplot.save(fig, anPaths.figure('showerread_shifts'))
 
 
 def report(R):

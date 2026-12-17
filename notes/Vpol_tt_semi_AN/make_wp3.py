@@ -24,7 +24,7 @@ result_wp3_topb.json (C3, the top from the true b and the true top; all of A and
 The predictions of the method cards, written before the runs, are constants below (PRED), with their source.
 Outputs: analysis: result_wp3note.json (anResults.writeResult; meta.samples = the inputs with size and sha256);
 report: numbers_wp3.tex and the tables wp3_table_{sigma,shifts,azi,info_boosted,info_resolved,cones,calib_pt,
-calib_fit,top}.tex; the figures wp3_resolved_shifts and wp3_resolved_null (PDF, PNG) in anPaths.FIGURES.
+calib_fit,top}.tex; the figures wp3_resolved_shifts and wp3_resolved_null (PDF, PNG) at anPaths.figure.
 """
 import argparse
 import hashlib
@@ -693,7 +693,7 @@ def figures(R):
     fig.subplots_adjust(hspace=0.08, bottom=0.12)
     cmsplot.figureLabel(fig, [axes[0]])
     cmsplot.figureLegend(fig, axes[0], ncol=2, y=0.06)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'wp3_resolved_shifts'))
+    cmsplot.save(fig, anPaths.figure('wp3_resolved_shifts'))
     # reseed null: P1 - P0 pulls of R1 and R2 (all bins and parameters)
     pulls = reseedPulls(rows, (R1, R2))
     edges = np.linspace(-4, 4, 17)
@@ -713,7 +713,7 @@ def figures(R):
     ax.text(0.03, 0.72, 'resolved tier 1, 4M events', transform=ax.transAxes, fontsize=16, va='top')
     cmsplot.label(ax)
     cmsplot.legend(ax)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'wp3_resolved_null'))
+    cmsplot.save(fig, anPaths.figure('wp3_resolved_null'))
 
 
 def report(R):

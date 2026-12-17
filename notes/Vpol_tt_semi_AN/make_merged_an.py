@@ -71,7 +71,7 @@ def main():
     ax.set_ylim(0, 1)
     cmsplot.label(ax)
     cmsplot.legend(ax)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'merged_fraction'))
+    cmsplot.save(fig, anPaths.figure('merged_fraction'))
     numbers['mergedFracAll'] = '%.0f' % (100 * mergedEv[inAcc].mean())
     numbers['mergedFracResolved'] = '%.0f' % (100 * resolvedEv[inAcc].mean())
     for charge, sgn in (('plus', 1), ('minus', -1)):

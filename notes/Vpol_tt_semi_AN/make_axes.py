@@ -96,7 +96,6 @@ def main():
     anNumbers.writeTable('axes_table_kin.tex', 'llcc', 'Estimator & Quantity & Median & Spread \\\\', kin, __file__)
 
     # signed direction residuals and momentum ratios (the distributions behind axes_table_kin)
-    os.makedirs(anPaths.FIGURES, exist_ok=True)
     fig, axs = plt.subplots(1, 3, figsize=(24, 8))
     fig.subplots_adjust(wspace=0.3)
     scale = d['V_pt'] / d['V_mass']
@@ -120,7 +119,7 @@ def main():
         cmsplot.legend(a)
     numbers['axesMaxMeanResid'] = '%.4f' % max(meanResid)
     cmsplot.figureLabel(fig, list(axs))
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'axes_residuals'))
+    cmsplot.save(fig, anPaths.figure('axes_residuals'))
 
     for ax in ('jet', 'sd'):
         fig, a = plt.subplots()
@@ -132,7 +131,7 @@ def main():
         a.set_xlabel(r'$P_2(\cos\theta^*)$ (true)')
         a.set_ylabel(r'$\hat P_2$ (%s axis, all particles)' % dict(AXES)[ax])
         cmsplot.label(a)
-        cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'axes_p2_%s' % ax))
+        cmsplot.save(fig, anPaths.figure('axes_p2_%s' % ax))
 
     # correlation vs V pT, jet axis, all particles
     edges = vc.PT_BINS + [np.inf]
@@ -153,7 +152,7 @@ def main():
     a.set_ylim(0, 1.25)
     cmsplot.label(a)
     cmsplot.legend(a)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'axes_corr_pt'))
+    cmsplot.save(fig, anPaths.figure('axes_corr_pt'))
     anNumbers.writeNumbers('numbers_axes.tex', numbers, __file__)
 
 

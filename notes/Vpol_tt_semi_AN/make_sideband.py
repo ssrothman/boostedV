@@ -108,8 +108,7 @@ def main():
     axs[0].text(0.03, 0.03, r'leading jet, $%d<p_{T}<%d$ GeV' % PT, transform=axs[0].transAxes, fontsize=16)
     cmsplot.figureLabel(fig, list(axs))
     cmsplot.legend(axs[0])
-    os.makedirs(anPaths.FIGURES, exist_ok=True)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'sideband_means'))
+    cmsplot.save(fig, anPaths.figure('sideband_means'))
     anNumbers.writeNumbers('numbers_sideband.tex', numbers, __file__)
 
 

@@ -8,6 +8,8 @@ Environment: system python3, from anywhere. Checks:
 - every "CLAUDE.md, *Section*" reference names a heading of CLAUDE.md;
 - every generated .tex of the current AN names a generator that exists, and every make_*.py there has a docstring with
   an "Environment" statement;
+- the figure PDFs tracked in <AN>/figures are exactly those the AN includes (\includegraphics{figures/<name>}): a
+  tracked figure the AN does not include belongs in the git-ignored plots/, an included one must be tracked;
 - every script of SCRIPT_DIRS that git knows (tracked or staged) is named in its README; untracked work in progress
   is checked once it is staged.
 Generated .tex files that nothing \\input's are listed as a note, not as a finding.
@@ -113,6 +115,17 @@ def scriptFindings(files):
     return bad
 
 
+def figureFindings(an, files):
+    pat = re.compile(r'\\includegraphics\s*(?:\[[^\]]*\])?\s*\{figures/([^}]+?)(?:\.pdf)?\}')
+    used = set()
+    for f in glob.glob(os.path.join(REPO, an, '*.tex')):
+        used.update(pat.findall(open(f).read()))
+    prefix = '\n/%s/figures/' % an
+    trackedFigs = set(re.findall(re.escape(prefix) + r'([^/\n]+)\.pdf(?=\n)', files))
+    return (['%s/figures/%s.pdf is tracked but not included by the AN' % (an, n) for n in sorted(trackedFigs - used)] +
+            ['%s includes figures/%s.pdf, which is not tracked' % (an, n) for n in sorted(used - trackedFigs)])
+
+
 def currentAN(claude):
     m = re.search(r'\| document \(directory, main file\) \| `([^`]+)`', claude)
     return m.group(1).rstrip('/') if m else None
@@ -138,6 +151,7 @@ def main():
     else:
         b, notes = anFindings(an)
         bad += b
+        bad += figureFindings(an, files)
     bad += scriptFindings(files)
     if notes:
         print('note: %d generated .tex files are not \\input anywhere: %s' % (len(notes), ' '.join(notes)))

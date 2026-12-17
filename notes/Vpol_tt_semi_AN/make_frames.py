@@ -107,8 +107,7 @@ def main():
         ax.text(0.04, 0.05, r'$%d<p_{T}^{W}<%d$ GeV' % PT, transform=ax.transAxes, fontsize=16)
         cmsplot.label(ax)
         cmsplot.legend(ax)
-    os.makedirs(anPaths.FIGURES, exist_ok=True)
-    cmsplot.save(fig, os.path.join(anPaths.FIGURES, 'frames_eta'))
+    cmsplot.save(fig, anPaths.figure('frames_eta'))
 
     # (2) eta-sign flips of the frame for W jets
     nom = vc.load(CH, 'jets')
