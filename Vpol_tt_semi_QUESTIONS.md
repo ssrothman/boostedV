@@ -439,3 +439,11 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   nominal stays `recoilStrategyRF = 0`, the CMS setting is a variation; plan WP3c; this supersedes the 2026-12-11
   "Nominal shower" entry above). The redundant QCD pilot tag `20261217_vpolttsemi-wp4qcd` was deleted from EOS at
   the user's word (8 MB; its work directory with the timing logs is kept).
+- **2026-12-17, user: MG8 control** (pilot and reviews closed, 031406d): the 16M production "Not now"; if it is
+  produced later, stored as piloted (LHE files plus records with the weights, about 42 GB). On electroweak tt̄ the user
+  asked "Shouldn't we use templates from our newest (incl EW effects) samples? Surely including EW production is
+  better." Lead's answer: yes. The reference for MG8 becomes the current vibegraph samples against zero (does the
+  top-frame prediction close on the generator we use?), not the round-4 QCD-only templates. Electroweak tt̄ is then
+  physics, its polarised tops a known part of the expected offset (about −0.00023), not a correction. The templates'
+  error, and the 2.0σ ceiling it set, drop out: pooled with tier 1, 16M would give an error of 0.00037 on the
+  vibegraph offset (today +0.0014 ± 0.0008). MG8 is to be rewritten in that form in the plan and the AN.
