@@ -457,3 +457,8 @@ Reversible decisions taken without asking (user-level CLAUDE.md, *Principles*), 
   4)". Round-5 MC: the vibegraph samples of the shower production and their showers and records, and the CMS-official
   MiniAOD in our NANO productions. An audit of every round-5 script, result and AN statement against this rule is
   running (lead, 2026-12-17); violations are fixed by rerunning on round-5 samples, within budget or asked.
+- **2026-12-17, user: vibegraph audit.** The audit of the vibegraph samples found no defect that biases ρ00 or Re D
+  at the target; VG15 (boosted hadronic-W Δ −3.4σ from LO) and MG8 stay open. User: "Go ahead and run the cheap
+  checks. I don't think we need to worry about a 0.001-level effect on a parameter we don't expect to be very
+  sensitive to anyway." So no independent boosted sample for VG15 or MG8; the cheap checks (colour flow qqSS/qqSO,
+  binned single-W at 4M, electroweak-only sample; about 2.5 CPU-h) run.
