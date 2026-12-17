@@ -207,7 +207,7 @@ def report(R):
     put('AzFlatPull', '%.1f', abs(v['AzFlat'] / v['AzFlatErr']))
     put('AzPiSharePct', '%.0f', v['AzPiSharePct'])
     put('AzPiRowsPct', '%.1f', v['AzPiRowsPct'])
-    anNumbers.writeNumbers(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'numbers_herwigdipole.tex'), N,
+    anNumbers.writeNumbers('numbers_herwigdipole.tex', N,
                            __file__)
 
 

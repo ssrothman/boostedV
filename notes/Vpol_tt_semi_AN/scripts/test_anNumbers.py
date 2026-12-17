@@ -1,4 +1,5 @@
-"""Tests of anNumbers (python3 -m unittest test_anNumbers from notes/Vpol_tt_semi_AN; TEX_TEST=1 also compiles with pdflatex)."""
+"""Tests of anNumbers (python3 -m unittest test_anNumbers from notes/Vpol_tt_semi_AN/scripts; TEX_TEST=1 also compiles
+with pdflatex)."""
 import os
 import shutil
 import subprocess

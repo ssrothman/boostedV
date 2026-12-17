@@ -99,7 +99,7 @@ def report(R, S):
         for g, r in zip(N[k].split(' \\pm '), rec.split(' \\pm ')):
             if abs(float(g) - float(r)) > 10 ** -len(r.split('.')[1]) * 1.0001:
                 raise SystemExit('known-answer check failed: %s generated %s, recorded %s' % (k, N[k], rec))
-    anNumbers.writeNumbers(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'numbers_artifactdiag.tex'), N,
+    anNumbers.writeNumbers('numbers_artifactdiag.tex', N,
                            __file__)
     for k in sorted(N):
         print(k, N[k])

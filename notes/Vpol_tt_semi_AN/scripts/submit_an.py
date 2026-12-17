@@ -1,7 +1,8 @@
 """Runs an AN script (make_*.py) as an LPC HTCondor job in the coffea container, for scripts too long for the login node.
 
-Environment: system python3 on an LPC interactive node (xrdcp and xrdfs from the LCG view when not on the PATH). Usage:
-    python3 submit_an.py <make_script.py> --samples S1 [S2 ...] [--args ...] [--memory MB]
+Environment: system python3 on an LPC interactive node (xrdcp and xrdfs from the LCG view when not on the PATH). Usage
+(from the AN directory or its scripts/):
+    python3 [scripts/]submit_an.py <make_script.py> --samples S1 [S2 ...] [--args ...] [--memory MB]
     [--reco TAG ...] [--kinds jets variants ...] [--lazy] [--no-publish] [--skip-quick REASON] [--dryrun]
 A script is submitted only after a local known-answer run with the current code (python3 quick.py <make_script.py>,
 which writes the stamp checked here); the arguments of that run are printed next to the submitted ones, and
@@ -12,13 +13,14 @@ vpolconst.EOS_RECORD_DIRS that has them (the user area, then the group area of t
 also the detector-level records RECO/<tag>/<sample>/nano_*.npz (as reco/<tag>/..., VPOL_RECO in the job). NFS records
 are staged to the user area (STAGE) with xrdcp, skipped when EOS has a file of the same size that is not older; an .npz
 on EOS is never replaced (a local one of another size is an error). The job receives the code (quickstamp.SHIPPED),
-copies the listed records from EOS with the grid proxy, runs the script with VPOL_RECORDS and AN_FIGURES pointing into
-the job directory, and returns the *.tex, diag_*.npz and result_* files the script wrote (newer than the job start)
+copies the listed records from EOS with the grid proxy, runs the script in the AN's scripts/ with VPOL_RECORDS and
+AN_FIGURES pointing into the job directory, and returns the generated .tex (generated/), diag_*.npz and result_* files
+the script wrote (newer than the job start)
 and the figures in condor/an/<script>_<submission time>/out.tar; when the script exits 0, its result_* files
 (anResults) are also copied to anResults.EOSDIR (not with --no-publish, which also refuses to stage any record and
 writes nothing on EOS), with VPOL_CODE_VERSION (the git commit, +dirty if a shipped file differs from it) and VPOL_JOB
 (the job directory name) in their meta. Unpack with
-    tar -xf out.tar -C <tmp>; cp <tmp>/*.tex <this directory>; each <tmp>/figures/<name>.* to anPaths.figure(<name>)
+    tar -xf out.tar -C <tmp>; cp <tmp>/*.tex <AN>/generated/; each <tmp>/figures/<name>.* to anPaths.figure(<name>)
     cp <tmp>/result_* <anResults.RESULTS>       (the results the report steps read)
 (only the script's outputs are in the archive, so no source is overwritten).
 With --lazy only the _meta.json files are copied at the start and the job sets VPOL_EOS to EOS_RECORD_DIRS: the loaders
@@ -38,7 +40,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
+REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, 'analysis'))
 sys.path.insert(0, os.path.join(REPO, 'analysis', 'studies', 'vpol'))
@@ -66,14 +68,15 @@ done < "$list"
 if [ -n "$LAZY" ]; then export VPOL_EOS=%s; fi
 export VPOL_RECORDS=$PWD/records AN_FIGURES=$PWD/figures VPOL_RECO=$PWD/records/reco
 export PYTHONPATH=%s
+top=$PWD
 cd %s
 touch .start
 # out.tar is written even when the script fails: without it condor holds the job instead of ending it with the error.
 status=0
 python3 "$@" || status=$?
-find . -maxdepth 1 \( -name '*.tex' -o -name 'diag_*.npz' -o -name 'result_*.json' -o -name 'result_*.npz' \) \
-    -newer .start -exec cp {} ../../out/ \;
-cd ../..
+find . ../generated -maxdepth 1 \( -name '*.tex' -o -name 'diag_*.npz' -o -name 'result_*.json' \
+    -o -name 'result_*.npz' \) -newer .start -exec cp {} $top/out/ \;
+cd $top
 cp -r figures out/
 tar -cf out.tar -C out .
 if [ $status = 0 ] && [ -z "$NOPUBLISH" ]; then
@@ -82,7 +85,7 @@ if [ $status = 0 ] && [ -z "$NOPUBLISH" ]; then
     done
 fi
 exit $status
-''' % (','.join(EOS_RECORD_DIRS), ':'.join('$PWD/' + p for p in quickstamp.PYTHONPATH), quickstamp.AN,
+''' % (','.join(EOS_RECORD_DIRS), ':'.join('$PWD/' + p for p in quickstamp.PYTHONPATH), quickstamp.SCRIPTS,
        anResults.EOS, anResults.EOSDIR)
 
 

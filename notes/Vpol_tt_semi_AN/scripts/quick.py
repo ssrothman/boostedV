@@ -3,14 +3,14 @@ submit_an.py would (a scratch copy of what the job receives, in the repository l
 PYTHONPATH), so that no generated file of the AN is overwritten, and stamps the code state (quickstamp) so that
 submit_an.py accepts the script.
 
-Environment: system python3 on an LPC interactive node (apptainer). Usage:
-    python3 quick.py make_X.py [--limit SECONDS] [--no-container] [--args <script arguments>]
+Environment: system python3 on an LPC interactive node (apptainer). Usage (from the AN directory or its scripts/):
+    python3 [scripts/]quick.py make_X.py [--limit SECONDS] [--no-container] [--args <script arguments>]
 The script runs with VPOL_QUICK=1 (scripts and loaders may use it to read a subsample), VPOL_RECORDS and VPOL_RECO as
 they are set (default: the NFS records), AN_FIGURES in the scratch directory and VPOL_RESULTS in its copy of the AN
-directory; --no-container uses the calling interpreter instead of the image. A script run with --compute (the analysis
+directory, in the copy's scripts/; --no-container uses the calling interpreter instead of the image. A script run with --compute (the analysis
 step of a script with two steps) is followed by its report step (the script without arguments) on the result just
 written, through reportguard.py: a report step that loads a record module or opens a record file fails the run.
-Outputs: the .tex, diag_*.npz and result_* files the script wrote, listed with their scratch paths, to be read against
+Outputs: the generated .tex (generated/), diag_*.npz and result_* files the script wrote, listed with their scratch paths, to be read against
 the prediction of the method card; a stamp in quickstamp.STAMPS, with the arguments of the run, when the script exits 0
 within the limit and no source changed during the run. A script that cannot finish within the limit is not ready for a
 quick run: give it a subsample mode or reduced arguments, or submit with `submit_an.py --skip-quick "<reason>"`.
@@ -50,6 +50,7 @@ def main():
             os.makedirs(os.path.dirname(os.path.join(work, f)), exist_ok=True)
             shutil.copy2(os.path.join(repo, f), os.path.join(work, f))
     an = os.path.join(work, quickstamp.AN)
+    scripts = os.path.join(work, quickstamp.SCRIPTS)
     env = dict(os.environ, VPOL_QUICK='1', AN_FIGURES=os.path.join(work, 'figures'),
                VPOL_RECORDS=os.environ.get('VPOL_RECORDS', RECORDS), VPOL_RECO=os.environ.get('VPOL_RECO', RECO),
                VPOL_RESULTS=an, VPOL_CODE_VERSION=quickstamp.codeVersion(),
@@ -59,14 +60,15 @@ def main():
                                                    'python3']
     start = time.time()
     try:
-        status = subprocess.run(cmd + [name] + a.args, cwd=an, env=env, timeout=a.limit).returncode
+        status = subprocess.run(cmd + [name] + a.args, cwd=scripts, env=env, timeout=a.limit).returncode
         if status == 0 and '--compute' in a.args:
-            status = subprocess.run(cmd + ['reportguard.py', name], cwd=an, env=env, timeout=a.limit).returncode
+            status = subprocess.run(cmd + ['reportguard.py', name], cwd=scripts, env=env, timeout=a.limit).returncode
     except subprocess.TimeoutExpired:
         raise SystemExit('quick run exceeded %d s: no stamp written (%s)' % (a.limit, work))
     seconds = time.time() - start
-    outputs = sorted(f for x in ('*.tex', 'diag_*.npz', 'result_*.json', 'result_*.npz')
-                     for f in glob.glob(os.path.join(an, x)) if os.path.getmtime(f) >= start - 1)
+    patterns = [os.path.join(an, 'generated', '*.tex')] + [os.path.join(d, x) for d in (an, scripts)
+                                                           for x in ('diag_*.npz', 'result_*.json', 'result_*.npz')]
+    outputs = sorted(f for x in patterns for f in glob.glob(x) if os.path.getmtime(f) >= start - 1)
     print('exit %d after %.0f s; outputs:' % (status, seconds))
     for f in outputs:
         print('  ' + f)

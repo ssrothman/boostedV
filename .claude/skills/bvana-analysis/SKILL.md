@@ -10,7 +10,8 @@ each module's / script's docstring (`--help`). This skill is the operating proce
 writing a new script.
 
 ## Library
-Logic lives in `analysis/bvana/` once; scripts (here and in `notes/<AN>/`) parse arguments, call it and write outputs.
+Logic lives in `analysis/bvana/` once; scripts (here and in `notes/<AN>/scripts/`) parse arguments, call it and
+write outputs.
 Search it before writing a function (`grep -n '^def ' analysis/bvana/<module>.py`; each module's docstring states its
 conventions):
 | Need | Module |
@@ -37,7 +38,7 @@ method card (*reuse*) before it is written.
   resubmission of the same jobs, `collect --allow-missing`, editing `xsec.yaml` values, deleting anything under
   `analysis/work/` or `plots/`.
 - **Generator-level study and AN jobs** (`studies/vpol/gen/submit_lhe.py`, `submit_templates.py`,
-  `studies/vpol/submit_ttreco.py`, `notes/<AN>/submit_an.py`):
+  `studies/vpol/submit_ttreco.py`, `notes/<AN>/scripts/submit_an.py`):
   - without asking: `submit_an.py` jobs; submissions and merges of samples in a plan the user approved; one
     resubmission of a failed or hung chunk; `condor_qedit` of requests and priorities; `condor_rm` of hung, duplicate
     or superseded jobs; merging a sample that misses at most 2.5% of its chunks (1 in 40), reported afterwards with
@@ -101,5 +102,5 @@ scratch, or use the CMSSW python with `handler=uproot.source.xrootd.XRootDSource
 - Mutation checks only when a specific test is in doubt: `general-kit:mutation-testing` (`mutate.py` on a scratch copy).
 
 ## Review
-`general-kit:review-dialogue`; review file `reviews/<YYYYMMDD>-<topic>.md`, or `<AN>/agent-review-<N>-<topic>.md` for
-AN work packages.
+`general-kit:review-dialogue`; review file `reviews/<YYYYMMDD>-<topic>.md`, or
+`<AN>/reviews/agent-review-<N>-<topic>.md` for AN work packages.

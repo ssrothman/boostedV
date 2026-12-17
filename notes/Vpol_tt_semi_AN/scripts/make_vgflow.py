@@ -105,7 +105,7 @@ def report(R):
         N[P + 'GgMoved'] = '%.2f' % (100 * (n * np.abs(d)).sum() / n.sum())
     N['vgfNeffLow'] = '%.1f' % NEFF_LOW
     knownAnswer(N)
-    anNumbers.writeNumbers(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'numbers_vgflow.tex'), N,
+    anNumbers.writeNumbers('numbers_vgflow.tex', N,
                            __file__)
     for k in sorted(N):
         print(k, N[k])

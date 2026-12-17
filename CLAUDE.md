@@ -38,8 +38,8 @@ under it, and nothing else in this file.
 | DAS cache for scripts | `planning/das_cache.json` |
 | documentation check | `python3 tools/check_docs.py` |
 
-Code pointers to the same: `notes/Vpol_tt_semi_AN/anPaths.py` (`FIGURES`, `PLOTS`), the figures comment and exception in the
-root `.gitignore`. Earlier studies (frozen): Vpol (`Vpol.md`, `notes/Vpol_AN/`), ZX_careful
+Code pointers to the same: `notes/Vpol_tt_semi_AN/scripts/anPaths.py` (`FIGURES`, `PLOTS`; the AN's layout:
+`GENERATED`, `DATA`), the figures comment and exception in the root `.gitignore`. Earlier studies (frozen): Vpol (`Vpol.md`, `notes/Vpol_AN/`), ZX_careful
 (`ZX_careful.md`, `notes/ZX_careful_AN/`, settled configuration `analysis/configs/ZX_careful_step7.yaml`).
 
 ## Environments

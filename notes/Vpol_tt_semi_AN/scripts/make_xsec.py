@@ -10,10 +10,10 @@ import os
 import yaml
 
 import anNumbers
+import anPaths
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-MANIFEST = os.path.join(HERE, '..', '..', 'simulation', 'production', 'samples_Vpol_tt_semi_pilot.yaml')
-XSEC = os.path.join(HERE, '..', '..', 'analysis', 'xsec.yaml')
+MANIFEST = os.path.join(anPaths.REPO, 'simulation', 'production', 'samples_Vpol_tt_semi_pilot.yaml')
+XSEC = os.path.join(anPaths.REPO, 'analysis', 'xsec.yaml')
 XSEC_KEY = {'TTtoLNu2Q': 'TTtoLNu2Q_powheg', 'TTto2L2Nu': 'TTto2L2Nu_powheg', 'TTto4Q': 'TTto4Q_powheg',
             'TTtoLNu2Q_Mtt-700to1000': 'TTtoLNu2Q_Bin-Mtt-700to1000_powheg', 'TWminustoLNu2Q': 'TWminustoLNu2Q_powheg',
             'TbarWplustoLNu2Q': 'TbarWplustoLNu2Q_powheg', 'TWminusto2L2Nu': 'TWminusto2L2Nu_powheg',

@@ -9,7 +9,7 @@ energy-correlator tables and histograms, a columnar analysis of it, generator-le
 |---|---|
 | `simulation/` | CMSSW packages (submodules `EECs`, `EECDataFormats`, `JetSetup`, `EventSelection`), cmsRun configs (`configs/`), batch production (`production/`), `generate.py` (regenerates the ZX_careful configs and manifests), `NANO.md`, `JOURNAL.md` |
 | `analysis/` | the columnar analysis `bvana` (`README.md`), studies (`studies/vpol/`: the W-polarization generator production and records), plotting scripts, `xsec.yaml`, `SENSITIVITY_JOURNAL.md` |
-| `notes/` | analysis notes, each with the `make_*.py` scripts that generate its tables, numbers and figures |
+| `notes/` | analysis notes; the current one keeps its hand-written `.tex` at the top, the `make_*.py` scripts that generate its tables, numbers and figures in `scripts/`, their `.tex` outputs in `generated/`, hand-written inputs in `data/` and its reviews in `reviews/` (earlier notes keep everything at the top) |
 | `literature/` | literature data of the `general-kit:research` skill: corpus, verified per-paper notes, reports, syntheses |
 | `simon-cmsplot/` | submodule: the `cmsplot` plotting package |
 | `tools/` | `check_docs.py` (documentation check, pre-commit) |

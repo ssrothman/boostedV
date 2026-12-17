@@ -25,7 +25,7 @@ import records as rec
 import resolvedSummary
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'notes', 'Vpol_tt_semi_AN'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'notes', 'Vpol_tt_semi_AN', 'scripts'))
 TRUTH = 'truth set: hard-process harmonics'
 PARS = ('rho_00', 'Re_rho_pm', 'Re_D')
 

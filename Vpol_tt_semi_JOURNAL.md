@@ -84,7 +84,7 @@ full covariances; merged-top regime; several extraction approaches. User answers
   cross sections missing (question 5). Added TTtoLNu2Q/TTto4Q cross sections to analysis/xsec.yaml.
 
 ## 2026-12-03 Review round 3
-User review `notes/Vpol_tt_semi_AN/human-review-3.md`. Decisions: two-agent review flow (substance `reviewer` + reader
+User review `notes/Vpol_tt_semi_AN/reviews/human-review-3.md`. Decisions: two-agent review flow (substance `reviewer` + reader
 `an-reader`, committed a096f87); finish the pilot (no larger production), DY 400–600 merged without the 3 failed jobs;
 AN restructured (method before/with the observables). brilcalc installed (brilws 3.9.4, ~/.local): 2022 34.8, 2023 28.3,
 2024 109.9 fb⁻¹ (normtag_PHYSICS, golden JSONs pinned in notes/.../make_lumi.py).
@@ -200,7 +200,7 @@ Substance review (`reviewer`, commits 9ee53f0..bc79e29) and reader review (`an-r
   `planning/Vpol_tt_semi_merged_reco_plan.md` (for the user).
 
 ## 2026-12-05 Review round 4
-User review `notes/Vpol_tt_semi_AN/human-review-4.md`; plan `planning/Vpol_tt_semi_round4_plan.md`. Decisions (user,
+User review `notes/Vpol_tt_semi_AN/reviews/human-review-4.md`; plan `planning/Vpol_tt_semi_round4_plan.md`. Decisions (user,
 2026-12-05): frequentist (FC-style, physical region) and Bayesian intervals; three exclusive categories (resolved,
 boosted W, boosted top) with priority and boundaries optimised for sensitivity; 4M events per generator sample;
 m_tt slice stitched with the inclusive sample; large generator records on EOS (`/store/user/srothman/vpolrecords`,
@@ -1555,4 +1555,4 @@ design check `reviews/powheg_decay_cause_design.md` (5 items closed). Batch: 9.4
   (`slopeAtZero`), an unlike comparison. The predicted derivative at 0 is +0.06080 (g_R unrounded, √2 v²/Λ² with v
   from G_F; +0.06078 at 0.0857); the measured slopes, +0.06062 ± 0.00020 and +0.06065 ± 0.00018, are 0.9σ below
   it. Rounding g_R moves the derivative by 2×10⁻⁵ only. Source: `make_smeft.py` (`result_smeft.json`); review
-  `notes/Vpol_tt_semi_AN/agent-review-5-substance.md`, item 4.
+  `notes/Vpol_tt_semi_AN/reviews/agent-review-5-substance.md`, item 4.

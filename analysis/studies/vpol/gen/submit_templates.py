@@ -83,7 +83,7 @@ if [ -n "$DEST" ]; then xrdcp -f -s g$g.tar "$DEST/g$g.tar"; rm g$g.tar; touch g
 ''' % OFFSET
 EOS = 'root://cmseos.fnal.gov/'
 EOS_TEMPLATES = '/store/user/srothman/vpoltemplates'     # group archives of --eos productions
-EOS_RECORDS = '/store/user/srothman/vpolrecords'         # merged records (read by notes/<AN>/submit_an.py)
+EOS_RECORDS = '/store/user/srothman/vpolrecords'         # merged records (read by notes/<AN>/scripts/submit_an.py)
 MERGE_JOB = '''#!/bin/bash
 # args: name   (merges the group archives on EOS into records on EOS)
 set -e

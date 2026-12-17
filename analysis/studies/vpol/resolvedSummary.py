@@ -23,7 +23,7 @@ import numpy as np
 import pairBenchmark as pb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'notes', 'Vpol_tt_semi_AN'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'notes', 'Vpol_tt_semi_AN', 'scripts'))
 TRUTH = 'truth set: hard-process harmonics'
 
 

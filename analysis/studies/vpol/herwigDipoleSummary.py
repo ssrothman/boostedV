@@ -55,7 +55,7 @@ import numpy as np
 import recoilMaps as rm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'notes', 'Vpol_tt_semi_AN'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'notes', 'Vpol_tt_semi_AN', 'scripts'))
 SHOWER = 'root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261212_vpolshower'
 NOM = 'one-point, jet axis (nominal)'
 HP, SH = 'truth set: hard-process harmonics', 'truth set: shower harmonics'

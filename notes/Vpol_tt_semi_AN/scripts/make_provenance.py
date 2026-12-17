@@ -1,6 +1,6 @@
 """Numbers the note quotes from the journals and plans because their outputs are gone and no kept record regenerates
 them (the evidence rule of the note: such a number is never typed bare). One entry per number in the hand-written
-provenance_<appendix>.yaml files of this directory; this script turns them into macros that carry a visible marker
+provenance_<appendix>.yaml files of the AN's data/ (anPaths.DATA); this script turns them into macros that carry a visible marker
 (\\quoted, a double dagger, defined in the preamble) and into the one table that lists them all
 (tab:issues:provenance, in the generator-issues appendix).
 
@@ -11,7 +11,7 @@ e.g. 'scratch outputs deleted 2026-12-15').
 
 Usage: python3 make_provenance.py   (report only: reads the YAML files; seconds)
 Environment: any python3 with PyYAML (mambaforge dev, the coffea container).
-Outputs: numbers_provenance.tex (\\prv<name>), prov_table.tex (longtable with its caption and the label
+Outputs (generated/): numbers_provenance.tex (\\prv<name>), prov_table.tex (longtable with its caption and the label
 tab:issues:provenance: macro, quantity, value, source, reason; footnotesize, to be \\input outside a float).
 """
 import glob
@@ -21,8 +21,8 @@ import re
 import yaml
 
 import anNumbers
+import anPaths
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 KEYS = ('name', 'value', 'what', 'source', 'why')
 CAPTION = ('Numbers quoted from the records of the study, printed with a double dagger where the text uses them. '
            'Source: file, line and date of the entry; J is \\code{Vpol\\_tt\\_semi\\_JOURNAL.md}, plain file names are '
@@ -36,7 +36,7 @@ CAPTION = ('Numbers quoted from the records of the study, printed with a double 
 def entries():
     """All entries of provenance_*.yaml, checked: every key present, names letters only and unique."""
     out, seen = [], {}
-    for path in sorted(glob.glob(os.path.join(HERE, 'provenance_*.yaml'))):
+    for path in sorted(glob.glob(os.path.join(anPaths.DATA, 'provenance_*.yaml'))):
         with open(path) as f:
             items = yaml.safe_load(f) or []
         for e in items:
@@ -64,7 +64,7 @@ def texText(s):
 def main():
     E = entries()
     # braced, so that a value ending in an exponent takes the dagger without a double superscript
-    anNumbers.writeNumbers(os.path.join(HERE, 'numbers_provenance.tex'),
+    anNumbers.writeNumbers('numbers_provenance.tex',
                            {'prv' + e['name']: '\\quoted{{%s}}' % e['value'] for e in E}, __file__)
     rows = ['\\code{\\textbackslash prv\\allowbreak %s} & %s & $%s$ & %s & %s \\\\' % (
                 e['name'], texText(e['what']), re.sub(r'([,;])\\ ', r'\1$ $', e['value']), texText(e['source']), texText(e['why']))
@@ -78,7 +78,7 @@ def main():
             '\\toprule', head, '\\midrule', '\\endfirsthead',
             '\\toprule', head, '\\midrule', '\\endhead', '\\bottomrule', '\\endfoot'] + rows + \
         ['\\end{longtable}', '\\endgroup']
-    with open(os.path.join(HERE, 'prov_table.tex'), 'w') as f:
+    with open(os.path.join(anPaths.GENERATED, 'prov_table.tex'), 'w') as f:
         f.write('\n'.join(body) + '\n')
     print('%d quoted numbers from %d files' % (len(E), len({e['file'] for e in E})))
 

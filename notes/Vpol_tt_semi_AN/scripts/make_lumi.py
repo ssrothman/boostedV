@@ -1,6 +1,6 @@
 """Integrated luminosity of the certified Run 3 data, 2022-2026 (Appendix "Luminosity").
 
-Environment: system python3. Input: lumi_brilcalc.txt in this directory, the output of (BRIL recipe, cms-datasets skill)
+Environment: system python3. Input: lumi_brilcalc.txt in the AN's data/ (anPaths.DATA), the output of (BRIL recipe, cms-datasets skill)
     export PATH=$HOME/.local/bin:/cvmfs/cms-bril.cern.ch/brilconda310/bin:$PATH     # brilws 3.9.4
     brilcalc lumi -c web -u /fb --normtag /cvmfs/cms-bril.cern.ch/cms-lumi-pog/Normtags/normtag_PHYSICS.json -i <json>
 for the golden JSON files of JSONS, each block headed '== <json>' followed by brilcalc's summary table; 2025 and 2026
@@ -9,7 +9,10 @@ normtag_PHYSICS has no runs of those years.
 Outputs: numbers_lumi.tex (recorded luminosity per year, fb^-1, '--' for a year whose summary is missing; the total over
 the years with a summary, lumiYears naming them, and lumiScale = sqrt(total / 100 fb^-1)).
 """
+import os
+
 import anNumbers
+import anPaths
 
 JSONS = {'TwentyTwo': 'Collisions22/2026-05-28/Cert_Collisions2022_355100_362760_Golden.json',
          'TwentyThree': 'Collisions23/2026-05-28/Cert_Collisions2023_366442_370790_Golden.json',
@@ -20,7 +23,7 @@ JSONS = {'TwentyTwo': 'Collisions22/2026-05-28/Cert_Collisions2022_355100_362760
 
 def main():
     blocks, cur = {}, None
-    for line in open('lumi_brilcalc.txt'):
+    for line in open(os.path.join(anPaths.DATA, 'lumi_brilcalc.txt')):
         if line.startswith('== '):
             cur = line[3:].strip()
             blocks[cur] = []

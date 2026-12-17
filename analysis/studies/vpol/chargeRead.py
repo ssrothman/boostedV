@@ -390,7 +390,7 @@ def combine(files, name):
         R[sec] = {'rows': rows, 'bins': res['_bins'], 'events': res.get('_events'), 'pseudo': res.get('_pseudo'),
                   'pulls': summary(res, a)}
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'notes',
-                                    'Vpol_tt_semi_AN'))
+                                    'Vpol_tt_semi_AN', 'scripts'))
     import anResults
     print(anResults.writeResult(name, R))
 

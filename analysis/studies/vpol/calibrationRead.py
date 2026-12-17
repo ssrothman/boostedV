@@ -363,7 +363,7 @@ def compare(a):
 
 
 def result(a):
-    sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'notes', 'Vpol_tt_semi_AN'))
+    sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'notes', 'Vpol_tt_semi_AN', 'scripts'))
     import anResults
     R = {'meta': {'script': os.path.basename(__file__), 'inputs': a.inputs, 'parts': {}}}
     for part in a.parts:

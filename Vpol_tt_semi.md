@@ -38,7 +38,7 @@ Set by the user in `notes/Vpol_AN/human-review-2.md` and the answers of 2026-12-
 ## Conventions
 - Production configs `simulation/configs/Vpol_tt_semi_<step>.yaml`, manifests
   `simulation/production/samples_Vpol_tt_semi_<step>.yaml`; studies under `analysis/studies/vpol/`; AN scripts
-  `notes/Vpol_tt_semi_AN/make_*.py`.
+  `notes/Vpol_tt_semi_AN/scripts/make_*.py`.
 - Each W in its lab helicity frame: z along the W in the lab, x in the plane of z and the beam, toward the beam on the
   W side (as in Vpol). Angles are those of the decay fermion: u for W⁺→ud̄, d for W⁻→dū, ν for W⁺→ℓ⁺ν, ℓ⁻ for
   W⁻→ℓ⁻ν̄ (AN, Formalism).

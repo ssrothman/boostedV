@@ -6,11 +6,11 @@ change of the generated numbers is listed before it is explained and reported.
 Environment: system python3. Usage:
     python3 tools/numdiff.py OLD NEW [--rel TOL] [--only PATTERN ...]
 OLD and NEW are directories, or REV:DIR for the directory DIR (relative to the repository) at the git revision REV,
-e.g. `python3 tools/numdiff.py HEAD:notes/Vpol_tt_semi_AN /tmp/regen` (only files present in NEW are compared unless
---all). Output, one line each: CHANGED <file> <macro or row/column>: old -> new (relative change of the first number),
-ADDED, REMOVED (macros, files, table rows); --rel hides changes in which only numbers move, each by less than TOL
-relative (a digit in a label, as in \\sin2\\phi, counts as a number; other changes are always shown). Exit 1 when a
-line was printed, 0 otherwise.
+e.g. `python3 tools/numdiff.py HEAD:notes/Vpol_tt_semi_AN/generated /tmp/regen` (only files present in NEW are
+compared unless --all). Output, one line each: CHANGED <file> <macro or row/column>: old -> new (relative change of
+the first number), ADDED, REMOVED (macros, files, table rows); --rel hides changes in which only numbers move, each by
+less than TOL relative (a digit in a label, as in \\sin2\\phi, counts as a number; other changes are always shown). Exit
+1 when a line was printed, 0 otherwise.
 """
 import argparse
 import fnmatch

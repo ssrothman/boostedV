@@ -12,17 +12,19 @@ import re
 import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
-AN = os.path.relpath(HERE, REPO)
+REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
+AN = os.path.relpath(os.path.dirname(HERE), REPO)      # the AN directory
+SCRIPTS = os.path.relpath(HERE, REPO)                   # its scripts/, where a job runs a script
+GENERATED = os.path.join(os.path.dirname(HERE), 'generated')
+DATA = os.path.join(os.path.dirname(HERE), 'data')
 STAMPS = '/uscms_data/d3/srothman/vpolgen/condor/an/.quick'
 # repository paths a job receives (the AN directory last)
 SHIPPED = ('analysis/bvana', 'analysis/condor.py', 'analysis/xsec.yaml', 'analysis/studies/vpol',
            'analysis/tests/test_polar.py', 'simulation/production/samples_Vpol_tt_semi_pilot.yaml',
            'simon-cmsplot/src/cmsplot', AN)
-EXCLUDE = ('__pycache__', '.latex-build')       # directory names never shipped
+EXCLUDE = ('__pycache__', '.latex-build', 'reviews')       # directory names never shipped
 EXCLUDE_EXT = ('.pdf', '.pyc')
-PYTHONPATH = ('analysis', 'analysis/studies/vpol', 'analysis/tests', 'simon-cmsplot/src', AN)
-DATA_EXT = ('.txt', '.yaml', '.json')           # hand-written inputs of the AN directory
+PYTHONPATH = ('analysis', 'analysis/studies/vpol', 'analysis/tests', 'simon-cmsplot/src', SCRIPTS)
 
 
 def shippedFiles(path):
@@ -46,9 +48,9 @@ def generator(path):
 
 def sources(script):
     """Files whose content decides what `script` computes (relative to REPO): the script and the make_*.py it imports
-    (transitively, by import statements or anResults.lazyImport); the other modules and the hand-written data files of
-    this directory; the generated .tex files that these name and a script other than `script` writes (upstream
-    numbers); everything else in SHIPPED."""
+    (transitively, by import statements or anResults.lazyImport); the other modules of scripts/ and the hand-written
+    data files of data/; the generated .tex files of generated/ that these name and a script other than `script`
+    writes (upstream numbers); everything else in SHIPPED."""
     todo, scripts = [os.path.basename(script)], set()
     while todo:
         s = todo.pop()
@@ -60,12 +62,13 @@ def sources(script):
         found = re.findall(r'^\s*(?:import|from)\s+(make_\w+)', text, re.M) + \
             re.findall(r'lazyImport\(\s*[\'"](make_\w+)[\'"]', text)
         todo += [m + '.py' for m in found if os.path.exists(os.path.join(HERE, m + '.py'))]
-    names = sorted(os.listdir(HERE))
-    modules = scripts | {f for f in names if f.endswith('.py') and not f.startswith(('make_', 'test_'))}
+    modules = scripts | {f for f in os.listdir(HERE) if f.endswith('.py') and not f.startswith(('make_', 'test_'))}
     text = ''.join(open(os.path.join(HERE, m)).read() for m in sorted(modules))
-    upstream = {f for f in names if f.endswith('.tex') and f in text
-                and generator(os.path.join(HERE, f)) not in (os.path.basename(script), None)}
-    out = [os.path.join(AN, f) for f in modules | upstream | {f for f in names if f.endswith(DATA_EXT)}]
+    upstream = {f for f in os.listdir(GENERATED) if f.endswith('.tex') and f in text
+                and generator(os.path.join(GENERATED, f)) not in (os.path.basename(script), None)}
+    out = [os.path.join(SCRIPTS, f) for f in modules] + [os.path.relpath(os.path.join(GENERATED, f), REPO)
+                                                         for f in upstream]
+    out += [os.path.relpath(os.path.join(DATA, f), REPO) for f in os.listdir(DATA)]
     for path in SHIPPED[:-1]:
         out += shippedFiles(path)
     return sorted(set(out))
