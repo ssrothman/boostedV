@@ -11,7 +11,10 @@ qqS_sm (the SM point), qqSM_res (the SM point without generation cut), qqE1 and 
 states only); so are the planted defects of the LHE checks (pilot_lhe.md, "Checks so far"): <E>_np0 (no EFT diagrams),
 <E>_half (the coefficient at 0.5) for E1-E3, and boosted_cutdecays_np0 (cut_decays T, no EFT diagrams). boostedSM is the
 SM control of issue MG8 (planning/mg8_control.md): the boosted cards with SM diagrams only and no reweight card (an NP=0
-grid would write every EFT weight as 1).
+grid would write every EFT weight as 1); boostedEW is the same with electroweak qq~ -> tt~ alone (QCD=0, qq~ initial
+states), the bounding sample of the electroweak share (vibegraph_checks.md section 7). Trap: with the same run card
+(dynamical_scale_choice -1) its scale is sqrt(s_hat), but the SM samples' is (mT_t + mT_tbar)/2, so its PDFs differ;
+compare it with the SM samples only after a PDF reweighting to their scale.
 
 Environment: system python3. Usage:
     python3 vg_cards.py <outdir> [--production SAMPLE] [--vibegraph CLONE] [--banner BANNER]
@@ -55,7 +58,9 @@ VARIANTS = {'qqS_qcd': ('qqS', {'orders': 'QED=0 NP=0 SMHLOOP=0'}),     # V1's k
             'qqSM_res': ('qqS', {'point': {'cQj11': 0.0}, 'htjmin': 0.0}),
             'qqE1': ('E1', {'initial': INITIAL['qqS']}), 'qqE3': ('E3', {'initial': INITIAL['qqS']}),
             'boosted_cutdecays_np0': ('boosted', {'np0': True, 'cut_decays': True}),
-            'boostedSM': ('boosted', {'np0': True, 'noreweight': True})}
+            'boostedSM': ('boosted', {'np0': True, 'noreweight': True}),
+            'boostedEW': ('boosted', {'np0': True, 'noreweight': True, 'initial': INITIAL['qqS'],
+                                      'orders': 'QCD=0 NP=0 SMHLOOP=0 NPprop=0'})}
 VARIANTS.update({'%s_np0' % e: (e, {'np0': True}) for e in ('E1', 'E2', 'E3')})
 VARIANTS.update({'%s_half' % e: (e, {'point': {c: 0.5 * v for c, v in PRODUCTION[e][1].items()}})
                  for e in ('E1', 'E2', 'E3')})

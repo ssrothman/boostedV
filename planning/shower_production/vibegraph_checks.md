@@ -9,10 +9,14 @@ settle it. `S` = `/uscms_data/d3/srothman/vpolgen/scratch_claude/vg_checks`. "Ol
 sample of 2026-12-10 (`vpolgen/vg/prod/condor/TTsemi_vg/vg_<seed>.npz`, seeds 1001–1047).
 
 ## Verdict
-- **Decay angles: not re-measured, by the user's decision.** The planned 3M-event inclusive check was dropped
-  (reason: vibegraph's ±0.0008 on the wrong-helicity population already excludes an artifact of MadEvent's size,
-  −0.0027). What stands is the journal's 940k result (right-handed fraction +0.0004 ± 0.0008, ρ₀₀ within 0.9σ of LO
-  at the event masses). vibegraph is therefore verified at the ±0.0008 level only, not at MadSpin's ±0.0002.
+- **Decay angles: verified at 4M to ±0.00023, MadSpin's level** (recorded 2026-12-17, §7). The dedicated 3M-event
+  inclusive check was dropped by the user (the 940k ±0.0008 already excluded an artifact of MadEvent's size,
+  −0.0027); the tier-1 production measured it instead. The resolved sample (4 012 281 events, no filter, both W,
+  top frame) gives the wrong-helicity population ρ_wrong − LO = −0.00003 ± 0.00023 (measured 0.00026, LO with the b
+  mass 0.00029; `prod_lhe/read4m/out/vgResolvedP_singleW.txt`, row `both rho_wrong`); the boosted sample
+  −0.00028 ± 0.00023 (−1.2σ; `vgBoostedP_singleW.txt`, a null under the filter). This supersedes the 940k result
+  (right-handed fraction +0.0004 ± 0.0008). It does not resolve the b-mass term itself: the resolved value is 1.1σ
+  from a massless-b LO (0).
 - **PDF, scale and α_s weights: correct.** On 2000 events, all 211 weights (8 scale points, 4 dynamical-scale
   choices, NNPDF3.1 NNLO 103 members, NNPDF4.0 53, PDF4LHC21 43) agree with an independent LHAPDF computation to
   5×10⁻⁸ (the 8 printed digits; x taken from `<pdfrwt>` as vibegraph does, otherwise one weight differs by 3×10⁻⁶,
@@ -57,7 +61,9 @@ sample of 2026-12-10 (`vpolgen/vg/prod/condor/TTsemi_vg/vg_<seed>.npz`, seeds 10
     model to 4×10⁻⁸ per event. With the full model it would cost about 4 000.
   - **Trap** [M]: a grid without the EFT diagrams (`NP=0`) writes every EFT weight as exactly 1, and its audit passes.
   - vibegraph cannot reweight an existing LHE file [D].
-  - Bytes: 1.8 kB per event without weights (0.41 kB gzipped), 14.0 kB (2.4) with 86 + 211 [M]. N_eff/N = 0.99.
+  - Bytes: 1.8 kB per event without weights (0.41 kB gzipped), 14.0 kB (2.4) with 86 + 211 [M]. N_eff/N = 0.99 on
+    the inclusive grid (§3.5); on the `htjmin` grid the boosted tier 1 has 0.948 over its 995 chunks (copy groups;
+    `planning/mg8_control.md`, *Results*, normalisation), not 0.99.
 - **Fit to be the single generator?** For the weights, yes: PDF/scale weights are MadGraph-identical, the EFT
   weights are MadGraph-identical per event and the CP-odd test is clean once the electroweak physics is included.
   For the cost:
@@ -65,8 +71,8 @@ sample of 2026-12-10 (`vpolgen/vg/prod/condor/TTsemi_vg/vg_<seed>.npz`, seeds 10
   - the resolved inclusive nominal is cheap in-run;
   - the boosted nominal with 86 weights costs about as much as MadGraph + MadSpin with standalone weights, or up to
     twice that in-run.
-  What remains unverified: the decay angles at MadSpin's precision (±0.0002; vibegraph has ±0.0008), the binned W⁺
-  numbers flagged in the journal (2026-12-10), cross terms of the EFT polynomial beyond the stored pairs, the
+  Verified since (2026-12-17, §7): the decay angles at MadSpin's precision (±0.00023 at 4M) and the binned W⁺ numbers
+  flagged in the journal (2026-12-10; not reproduced at 4M). What remains unverified: cross terms of the EFT polynomial beyond the stored pairs, the
   showering of vibegraph files at production scale (only 1000 Pythia and 200 Herwig events so far, `design_inputs.md`
   §4.2), and the Herwig normalisation (σ must come from outside).
 
@@ -205,6 +211,12 @@ prediction [M: `S/runs/new_report.txt`, `S/runs/ewcompare.txt`, `S/runs/ggcompar
   fluctuations. The new-minus-old χ² of ctGIm (32.7, p 0.008) is the old excess itself. The new ctWIm excess is
   carried by Re ρ₊₋ of the W⁺ (pull −3.3; old sample +1.4). A real effect would grow with the events: an excess of
   34.2 − 16 = 18 on 407k events predicts about 16 + 54 on the pooled 1.23M; observed 23.9.
+  - *At 4M (recorded 2026-12-17)*: not reproduced. The 4M stopping rule tests the same row with the corrected nulls
+    (`cpoddNull.py --rule`; the original 16-parameter statistic was replaced, `pilot_lhe.md` "CP-odd null"; the
+    inclusive sample's corrected T null of this row was 25.0/10, p 0.005): C_tWIm, gg, top frame, T null resolved
+    9.2/10 (p 0.52), boosted 15.8/10 (p 0.10); CP null 6.8/8 and 8.9/8
+    (`prod_lhe/read4m/out/vgResolvedP_rule.txt`, `vgBoostedP_rule.txt`). The resolved sample is the inclusive
+    sample's phase space with 8.5 times its gg events (3.45M against 407k).
 - **Look-elsewhere**: each sample set gives 8 χ² values (2 coefficients × 2 initial states × 2 frames, the frames
   correlated); one p of 0.005 among them is not unusual (inference, not computed).
 - **Weights at the event level** [M: `S/cpodd/mgsa/qq300.npz`, `answers_hard/q6/smeft_lhe_rw.py` with the
@@ -473,3 +485,284 @@ Kept (NFS scratch `S`, 250 MB): the compact records (`S/runs/*_lhe.npz`), the mo
 grids (`S/grids/`), the bench logs and the three systematics LHE files (`S/cost/bench_out/bench/syst_*.lhe.gz`,
 5 MB together), and the small local test files (`S/cost/local_*`). Large intermediate LHE files were deleted. The
 repository gained `analysis/studies/vpol/cpoddNull.py` and its line in `analysis/README.md`.
+
+## 7. Round-5 checks of the tier-1 vibegraph samples (2026-12-17)
+Sub-agent vg-checks; three cheap open checks of the vibegraph audit, approved by the user on 2026-12-17 (batch budget
+3 CPU-h in total). No independent boosted sample for VG15 or MG8 (user, 2026-12-17). Scratch:
+`R = /uscms_data/d3/srothman/vpolgen/scratch_claude/vg_checks/r5checks` (NFS; nothing on EOS). Round-5 MC only.
+The method cards (7.1) were written before any job ran; results in 7.2.
+
+### 7.1 Method cards
+
+**Check 1. Colour flow in the shower (VG9, VG11): qqSS_P0 against qqSO_P0.**
+- *Definition.* The two showered records of the qq̄-only sample at C_Qj(1,1) = 1 (46 chunks, 403 499 LHE events
+  each; `pilot_shower.md`, "Tier 1, the colour-singlet pair"): the same LHE events and P0 card, O with every event in the
+  colour-octet flow, S with every event in the colour-singlet flow. Read as every step-1 pair
+  (`step1_read.md` §1.1): `pairBenchmark.py qqSO_P0 --variations qqSS_P0 --nboot 200` (common events, nominal
+  selection `baseSelection`, response of qqSO's own hard-process angles, the 22 estimator sets and the truth sets). Quoted:
+  the shift S − O of ρ₀₀ and Re D, nominal set (one-point, jet axis), with its replica error, in the step-1 table
+  form; the other sets as information. This is the full flip of the flow. The analysis mixes S with probability p
+  (⟨p⟩ = 0.398), so a mis-assigned flow fraction Δp moves the analysis by Δp × (S − O) [I: linear in the mixture].
+- *Prediction.* Unknown in sign and size; calibrated by the plant. Expected small [I]: the hadronic W is its own colour
+  singlet; the flow changes only the dipoles of the b quarks and the beam remnants, so it enters the W jet through
+  radiation and colour reconnection near the jet. Error from the smoke test (3 of 46 chunks, 3 928 jets: σ 0.033 in
+  ρ₀₀ and Re D): about 0.009 for both on the full pair (≈ 60k jets). A shift beyond 3σ is reported as a finding.
+- *Validation.* In the same job, `--plant 0.03 --plant-params rho_00 Re_D --plant-modes hp permuted` on qqSS
+  (`plantWeights`; scored by `pairBenchmark.plantControl` with `S/tools/plantread.py` of step 1): `hp` must recover
+  +0.030 in the planted parameter and 0 elsewhere (rms of the pulls inside the null band, largest-pull p > 0.01);
+  `permuted` (the angles of other rows, injected truth 0) is the planted defect and must fail. Smoke test (local,
+  nboot 10): `hp` rms 1.16, `permuted` rms 26.5, as required. The pullControl of S − O is reported as for the step-1
+  variations.
+- *Reuse.* `pairBenchmark.py` as is, run by `submit_study.py`; `S/tools/collect_pb.py` and `plantread.py` of step 1.
+  No new code.
+- *Cost.* 1 job, about 0.3 CPU-h (step 1's estimate 0.2 without the plants), 4 GB; outputs under `R/qq`.
+
+**Check 2. VG13: the binned single-W check at 4M.**
+- *Definition.* The check of the 940k sample (journal 2026-12-10: `wwState.py`, single-W parameters of the W⁺ and
+  W⁻, top frame, against LO, in bins of m_tt) on the tier-1 LHE records: resolved (`vgResolvedP`, 161 chunks,
+  4 012 281 events, no filter) and boosted (`vgBoostedP`, 995 chunks, filter pT(W_had) > 180 GeV). Per bin
+  (m_tt < 400, 400–500, 500–800, > 800 GeV, > 800 GeV with |cos Θ| < 0.4, and all) the eight `polar.THETA`
+  parameters of each W from `joint.dualFunctions` in the top frame (`ttspin.frameTriads('top')`), weighted by the
+  record weight (copy groups are collapsed in these records, weight ∝ multiplicity), against LO with the b mass
+  (`singleW.frameSums` on the events of the bin; the same estimator as `wwState.py`'s `theta[1:, 0]`; the 940k read
+  was unweighted on uncollapsed records). Errors: per-event weighted covariance (`singleW.pooled`), with the scatter
+  over chunks beside it. Boosted: only the nulls under the filter (`pilot_lhe.md`, single-W under the filter): the
+  8 parameters of the hadronic W, split into hadronic W⁺ and W⁻ events. New scratch script `R/tools/vg13_binned.py`.
+- *Prediction.* The three 940k values: W⁺ Im ρ₊₋ (e3) at m_tt > 800: −0.0161 ± 0.0054; W⁺ Re ρ₊₋ (e2) at
+  m_tt < 400: +0.0079 ± 0.0032; W⁺ Re S at m_tt < 400: +0.0049 ± 0.0020; LO 0 for all. Resolved 4M errors from chunk
+  0 scaled by √161: about 0.0027 (e3, > 800) and 0.0015 (e2, < 400). If the 940k values were a fluctuation, the 4M
+  values are 0 within errors and the χ² of the 16 parameters per bin follows χ²(16); if they were a generator effect
+  of the same size, e3 comes out near −6σ and e2 near +5σ. Not decided before: a 4M value at 2–3σ is a surprise, not
+  "consistent". The old sample (NNPDF2.3 LO) and tier 1 (NNPDF3.1 NNLO) share the binary 762c7ed.
+- *Validation.* Planted defect (`--plant -0.016`): the weights of the events with m_tt > 800 GeV times
+  1 + ε (x − ⟨x⟩), x the W⁺ Im ρ₊₋ estimator, ε = −0.016 / Var(x): a known shift of −0.016 in that one number. Local
+  test on resolved chunk 0: recovered −0.0160 in the bin, 0 at m_tt < 400. At 4M the planted run must show e3 > 800
+  at about −6σ and leave the other bins unchanged.
+- *Reuse.* `singleW.frameSums`, `singleW.pooled`, `singleW.scatterCov`, `singleW.chi2`, `wwState.events`,
+  `wwState.mass`; `submit_study.py` (script sent with `--input`), records read over xrootd.
+- *Cost.* Local 4.2 s per resolved chunk: 4 jobs (resolved, boosted, each with and without the plant), about
+  0.3 CPU-h together; outputs under `R/vg13` (MB).
+
+**Check 3. Electroweak-only bounding sample (MG8, VG2).**
+- *Definition.* A vibegraph sample of qq̄ → γ*/Z → tt̄ alone: the tier-1 boosted cards (`vg_cards.py --production
+  boosted`) with production orders `QCD=0 NP=0 SMHLOOP=0 NPprop=0`, the decays `NP=0`, the qq̄ initial states only (gg
+  has no diagram at this order), no reweight card (`vg_cards.py --production boostedEW`, new variant); its own grid
+  (`submit_vg.py --integrate`); `submit_vg.py --production --ptmin 180 --no-reweight`, tag `vgEWb`, seed0 810000
+  (unused: tier 1 110000, resolved 210000, E1 310000, E3 510000, SM control 610000), about 150k passing events on NFS
+  `R/ew`. Measured from the generator itself (scratch `R/tools/ew_sample.py`, the functions of
+  `make_top.py` exactly as `mg8_pilot/scripts/ew_exact.py` uses them):
+  - F_EW: the inclusive top-frame fractions of the hadronic W⁺ (`spin.extract` of `make_top.topFrameCos`, weights w);
+  - the EW share: f_b = σ_EW,b / σ_t1P0,b per bin of `make_top` (hadronic W, charge × pT(W) 200–300–450–700 GeV,
+    |η| < 2.4), with σ_b = σ × (Σ_b w / Σ w), σ the sample's cross section after the filter
+    (Σ w / Σ records_in, `lheChain` counts) and t1P0's 11.860 pb; and f_incl for the hadronic W⁺;
+  - δ_EW = A + B as in `ew_exact.py`: A = Σ ω_b f_b (D_EW,b − D_b) / Σ ω_b, D_EW,b the EW sample's truth − prediction
+    at t1P0's fractions, ω_b and D_b of t1P0 (`result_top.json`); B = −Σ ω_b [pred_b(Fmc) − pred_b(F_QCD)] / Σ ω_b,
+    F_QCD = (Fmc − f_incl F_EW) / (1 − f_incl), pred_b on `t1ref100`.
+- *Prediction* (`mg8_pilot/ew_exact.json`, MadGraph standalones on the 200 205 smBoosted qq̄ events): F0(EW)
+  0.5566 ± 0.0065; f_incl 0.00130 (W⁺; per bin 0.00124, 0.00190, 0.00316 for W⁺ and 0.00123, 0.00193, 0.00309 for
+  W⁻), so σ_EW after the filter ≈ 0.0013 × 11.86 pb ≈ 15 fb [I: W⁻ share as W⁺]; D_EW,b −0.21 to −0.31;
+  δ_EW = −0.000227 ± 0.000010. Two independent routes to the same quantity (exact |M_EW|²/|M_SM|² on SM events against
+  EW-only generation); agreement within the combined errors is expected, a 2–3σ difference is a surprise.
+- *Validation.* (a) Cards: `diff` against `prod_lhe/cards/boosted` shows only the process lines and the missing
+  reweight card. (b) Swapped sample: the same script with `t1ref100` (SM, QCD + EW) in place of the EW records must
+  fail: F0 ≈ 0.696, f ≈ 1. (c) Planted defect: the EW events reweighted by 1 + ε P₂(cos θ) in the top frame with ε
+  for ΔF0 = −0.03 (about 4σ) must fail the F0 comparison and move δ_EW through B. (d) Generation: σ of each chunk
+  against the integration, pass fraction, no `<rwgt>` EFT weights.
+- *Reuse.* `vg_cards.py` (one variant), `submit_vg.py` as is (`--integrate`, `--production --no-reweight`,
+  `--merge --production` to an NFS outdir), `make_top.truthWs`, `predictLab`, `topFrameCos`, `anglesIn`, `spin.extract`.
+- *Cost.* Integration: one 4-core job, minutes (≤ 0.3 CPU-h). Generation: about 185k generated events at
+  25 ms per passing event (mg8 pilot, SM diagrams; the EW grid's efficiency is read from its integration before
+  sizing) ≈ 1.0 CPU-h in 4 jobs. Analysis local, minutes. Storage about 0.4 GB on NFS.
+
+**Budget**: about 0.3 + 0.3 + 1.3 = 1.9 CPU-h of the 3.
+
+### 7.2 Results
+
+**Check 1: qqSS − qqSO** (`R/condor/qqp`, `R/condor/qqr`; tables `R/qq/collect_pair.txt` and `R/qq/plantread.txt`
+from step 1's `collect_pb.py` and `plantread.py`; JSON `R/qq/pair/pb_qqSS.json`, `R/qq/plant/plant_qqSS.json`).
+All 403 499 LHE events are common to both samples (none dropped). The nominal selection keeps 62 141 W jets of qqSO
+and 58 873 of qqSS (`R/qq/pair/stdout.txt`): the singlet flow keeps 5.3% fewer, ε_S/ε_O = 0.947, on the same LHE
+events, far outside a fluctuation (the hadronic W's own selection, not its ρ, sees the colour flow).
+The plant ran as its own job with `--nboot 100` (`R/jobs/jobs_qq.txt`), not in the pair job with 200 as the card
+planned; the recovered values do not depend on it.
+
+| Estimator set | qqSS − qqSO, ρ₀₀ | qqSS − qqSO, Re D | E − hard-process truth set, ρ₀₀ |
+|---|---|---|---|
+| one-point, jet axis (nominal) | +0.0153 ± 0.0129 | −0.0014 ± 0.0097 | +0.0205 ± 0.0087 |
+| one-point, finite-boost form | −0.0096 ± 0.0130 | −0.0073 ± 0.0096 | −0.0044 ± 0.0091 |
+| one-point, charged only | +0.0056 ± 0.0142 | −0.0183 ± 0.0171 | +0.0107 ± 0.0109 |
+| two subjets as axes | +0.0246 ± 0.0124 | −0.0079 ± 0.0104 | +0.0297 ± 0.0095 |
+| declustering, pair frame | +0.0121 ± 0.0128 | −0.0049 ± 0.0100 | +0.0172 ± 0.0091 |
+| declustering, soft-drop constituents | +0.0139 ± 0.0126 | −0.0035 ± 0.0097 | +0.0190 ± 0.0086 |
+| E2C n = 1 spectrum + alignment | +0.0224 ± 0.0126 | — | +0.0275 ± 0.0102 |
+| one-point nominal + E2C n = 1 spectrum | +0.0137 ± 0.0125 | −0.0018 ± 0.0096 | +0.0188 ± 0.0085 |
+| truth set: hard-process harmonics | −0.0051 ± 0.0106 | −0.0030 ± 0.0081 | |
+| truth set: shower harmonics | −0.0038 ± 0.0107 | −0.0065 ± 0.0085 | |
+| T_hp (selected rows, raw) | −0.0017 ± 0.0039 | −0.0016 ± 0.0055 | |
+
+- **Against the prediction.** No shift beyond 3σ, so no finding: ρ₀₀ +0.0153 ± 0.0129 (+1.2σ), Re D −0.0014 ± 0.0097
+  (−0.1σ), nominal set. The pull rule of the step-1 nulls (`pullControl`, 90 values) gives rms 0.91 (null band
+  0.59–1.48), largest |pull| 2.2 (p 0.51). The predicted error was met for Re D (0.0097 against about 0.009) and
+  missed for ρ₀₀ (0.0129 against about 0.009): the smoke test's 10 replicas under-estimated it. With 200 replicas
+  the same 3-chunk read gives 0.0462 (reviewer's rerun, `vpolgen/scratch_claude/review_vgchecks/smoke200.out`),
+  which scales to √(3 928/58 873) × 0.0462 = 0.0119 for the full pair, against 0.0129 measured.
+- **Surprise, open.** The estimator shift less the hard-process truth set (the part that is not a change of the
+  selected events' production ρ) is +0.0205 ± 0.0087 (+2.4σ) for ρ₀₀ in the nominal set; +1.9 to +3.1σ in the
+  declustering, two-subjet and E2C n = 1 sets (largest: two subjets, +0.0297 ± 0.0095), but −0.5σ in the finite-boost
+  form and +1.0σ charged only. These sets are correlated: one effect, not independent pulls. A 2.4σ value is not
+  called consistent. Testing it needs a larger qqSS/qqSO pair (both showered with the same seeds); not proposed here,
+  left open.
+- **Validation passes.** The injected +0.030 is recovered: ρ₀₀ +0.0298 ± 0.0002, Re D +0.0296 ± 0.0002 (nominal set;
+  pulls against the injected truth rms 0.98 and 1.28, inside the null bands, largest-pull p 0.38 and 0.013). The
+  planted defect (`permuted`) fails: rms 95 and 93, recovered −0.0000 and −0.0002.
+- **What it means.**
+  - *VG9*: the tier-1 analysis does not use vibegraph's flow for the contact operators: the pair assigns the singlet
+    flow with the exact p. Had vibegraph's flow been used (singlet written in about 0.3% of the events, against
+    ⟨p⟩ = 0.3977 ± 0.0006 at C_Qj(1,1) = 1, `pilot_shower.md` "Tier 1, the colour-singlet pair"), that qq̄ sample
+    would be biased (vibegraph's flow − the correct mixture) by −0.0058 ± 0.0049 in ρ₀₀ and +0.0005 ± 0.0037 in Re D.
+    These are ρ(p) of the efficiency-weighted mixture, ρ(p) − ρ_O = p ε_S (S − O) / (p ε_S + (1 − p) ε_O), at
+    p = 0.003 against 0.3977: a factor 0.382 of S − O; the slope at p = 0.4 is 0.99 (S − O), so the mixture is close to
+    linear [I: the mixture of the two showered samples stands for the mixed sample]. The yield of qq̄ W jets would be
+    2.1% higher (p ε_S + (1 − p) ε_O at the two p).
+  - *VG11*: 0.16% of the gg events have a flow different from MadGraph's rule. If a gg flow change moves the
+    estimators no more than the full qq̄ singlet/octet flip [I: untested; the gg flows are both octet-like], the bias is
+    below 0.0016 × 0.054 ≈ 1×10⁻⁴ in ρ₀₀ (0.054 the 3σ bound of |S − O|).
+
+**Check 2: VG13 at 4M** (`R/condor/vg13p`, `R/condor/vg13r`; reports `R/vg13/{res,resPlant,boo,booPlant}.json`,
+`R/vg13/boo_summary.txt`). Value − LO ± per-event error (the scatter over chunks agrees within 10%):
+
+| W⁺ parameter, bin | 940k (2026-12-10) | resolved 4M | boosted 4M, hadronic W⁺ |
+|---|---|---|---|
+| Im ρ₊₋ (e3), m_tt > 800 GeV | −0.0161 ± 0.0054 (−3.0σ) | −0.0009 ± 0.0027 (−0.3σ) | −0.0006 ± 0.0019 (−0.3σ) |
+| Re ρ₊₋ (e2), m_tt < 400 GeV | +0.0079 ± 0.0032 (+2.5σ) | +0.0013 ± 0.0015 (+0.9σ) | no events |
+| Re S, m_tt < 400 GeV | +0.0049 ± 0.0020 (+2.4σ) | −0.0003 ± 0.0010 (−0.3σ) | no events |
+
+- **The 940k deviations do not recur.** Had they been a generator effect of their size, e3 would be at −6σ
+  (resolved) and −8σ (boosted); it is at −0.3σ in both. The 940k e3 lies 2.5σ from the resolved 4M value
+  (difference of independent samples).
+- The decay-chain pair of the AN (W⁻, m_tt < 400 GeV, Re ρ₊₋ and Re S) is not seen in vibegraph at 4M either:
+  +0.0020 ± 0.0015 and −0.0009 ± 0.0010.
+- **All numbers, resolved** (16 parameters × 4 m_tt bins): rms of the 64 pulls 1.00; 4 beyond 2σ (2.9 expected), 1
+  beyond 2.5σ (0.8 expected). χ² per bin against LO 12.4, 21.8, 12.6, 15.1 /16 (m_tt < 400, 400–500, 500–800,
+  > 800 GeV), all events 7.3/16, m_tt > 800 GeV with |cos Θ| < 0.4 13.6/16.
+- **Surprise, open:** W⁻ Im ρ₊₋ at m_tt > 800 GeV, resolved, −0.0067 ± 0.0027 (−2.5σ; both W⁻ roles). The boosted
+  hadronic W⁻ in the same bin, a null under the filter, gives +0.0023 ± 0.0018 (+1.3σ): not reproduced for the
+  hadronic W⁻; the leptonic W⁻ cannot be tested in the boosted sample. One value beyond 2.5σ among 64 is what chance
+  gives (0.8 expected); not followed further.
+- **Boosted, nulls under the filter** (hadronic W 8 parameters per charge, leptonic ρ₀₀ and Δ; no events at
+  m_tt < 400 GeV): 60 numbers in three m_tt bins, rms 1.16, 5 beyond 2σ (2.7 expected), largest 2.7σ (leptonic W⁺ Δ,
+  m_tt > 800 GeV). All events: χ² 34.3/20 (p 0.024, diagonal), carried by the hadronic W⁺ Δ, −0.0026 ± 0.0007
+  (−3.7σ), negative in every bin. That is the Δ of VG15 (the stopping rule's item 5, −3.4σ), already open and not
+  followed up by the user's decision; it is not a VG13 deviation.
+- **Validation passes.** The planted −0.016 in W⁺ Im ρ₊₋ at m_tt > 800 GeV is recovered as −0.0160 (resolved:
+  −0.0169 ± 0.0027, −6.3σ, χ² of the bin 55.1/16; boosted hadronic W⁺: −0.0166 ± 0.0019, −9.0σ); the bins below
+  800 GeV move by 0.0000.
+- **Same events as the AN's regeneration** [I, to be checked after r5-migrate's full run]: `t1rP0_lhe` is the merge
+  of the `vgResolvedP` chunks read here, and `make_states.py` with `wwState.py` on t1rP0 (agent r5-migrate,
+  multiplicity-weighted) computes the same estimators. Its `\stVGBin*` macros should then equal the resolved column
+  within rounding of the error convention. The macros generated now come from r5-migrate's known-answer subsample, not
+  from t1rP0, and do not yet allow the comparison.
+
+**Check 3: electroweak-only bounding sample** (variant `boostedEW` of `gen/vg_cards.py`: QCD=0 NP=0, qq̄ initial
+states, the boosted cards otherwise identical; 4 chunks × 22 000 events, seeds 810000–810003, `--no-reweight`;
+records `R/ew/records/vgEWb_lhe.npz`, 73 985 events after the filter).
+- **Outputs.**
+  - Analysis: `R/tools/ew_sample.py` writes `R/ew/out/ew_scaleSM.json`, at the SM scale, quoted here. At the sample's
+    own scale it writes `ew.json`. The plants are `ew_scaleSM_plantF0.json` and `ew_plantF0.json`; the swapped
+    sample is `swap_t1ref100.json`.
+  - The standalones' route: `mg8_pilot/scripts/ew_exact.py`, rerun with per-bin errors as `R/ew/out/ew_exact_shared.json`.
+    Its δ, A and B equal `mg8_pilot/ew_exact.json` to 10⁻¹⁴.
+  - Both scripts compute A, B and their errors with `analysis/studies/vpol/ewOffset.decompose`
+    (`tests/test_ewOffset.py`).
+  - Route comparison: `R/ew/out/compare_routes.txt`. The other numbers: `R/ew/out/aux_numbers.json` (`R/tools/ew_aux.py`).
+- **Scale (the definition the two routes must share).**
+  - vibegraph's `dynamical_scale_choice = -1` gives μ = √ŝ for the s-channel EW process, but
+    (m_T,t + m_T,t̄)/2 for the SM samples. On qq̄ events AQCDUP equals α_s(μ) of NNPDF3.1 for √ŝ in 100% of vgEWb's
+    events and for (m_T,t + m_T,t̄)/2 in 99.9% of t1ref100's (`R/ew/out/scale_def.txt`, the reviewer's `scale_def.py`).
+  - ew_exact's p = |M_EW|²/|M_SM|² is evaluated on SM events, i.e. at the SM scale. α_s does not enter |M_EW|², but
+    the PDFs at μ_F do.
+  - The EW sample is therefore reweighted to the SM scale event by event with the PDF ratio f₁f₂(μ_SM)/f₁f₂(√ŝ)
+    (`R/tools/ew_scale_rw.py`, records `R/ew/records_scaleSM/`). That ratio is exact at LO.
+  - Known answer: the same code at μ_F = 2√ŝ equals the generator's own `rw_1003/rw_1013` in every event to
+    9×10⁻⁸. Planted beam swap: it fails, by 0.13 (`R/ew/out/scale_rw.json`, `scale_rw_plant.json`).
+  - σ rises by 3.36% (median √ŝ/μ_SM 2.11).
+- **Generation.**
+  - Grid σ_EW = 17.667 ± 0.035 fb (`htjmin` grid). The four chunks' sampled σ is 17.753 ± 0.060 fb, +0.49% above the
+    grid (chunk pulls +1.80, +0.43, +0.37, +0.18).
+  - Generation efficiency 8.51×10⁻⁴; the grid predicted 8.47×10⁻⁴.
+  - After the filter: σ_EW = 14.905 ± 0.063 fb at √ŝ and 15.405 ± 0.065 fb at the SM scale; N_eff/N 0.992.
+- **Sample size against the card.** The card planned about 150k passing events at 25 ms per passing event. The EW
+  generation cost 67 ms per passing event (4 973 s of job CPU for 73 985 events), so the four chunks that fitted
+  the budget give 74k events and errors √2 larger than planned.
+
+| Quantity (SM scale) | Generator (EW-only sample) | Standalones (`ew_exact`) | Pull |
+|---|---|---|---|
+| F0 of the EW tops (hadronic W⁺, top frame, filtered) | 0.5595 ± 0.0074 | 0.5566 ± 0.0065 | +0.3 |
+| (F₊, F₋) | (0.0018 ± 0.0032, 0.4387 ± 0.0054) | (0.0033 ± 0.0028, 0.4401 ± 0.0048) | |
+| EW share f, hadronic W⁺ inclusive | 0.001298 ± 0.000007 | 0.001301 ± 0.000005 | −0.4 |
+| f, W⁺ 200–300, 300–450, 450–700 GeV | 0.00121, 0.00189, 0.00300 (± 0.00001, 0.00003, 0.00009) | 0.00124, 0.00190, 0.00316 (± 0.00001, 0.00002, 0.00007) | **−3.0**, −0.4, −1.4 |
+| f, W⁻ bins | 0.00127, 0.00196, 0.00317 (± 0.00001, 0.00003, 0.00009) | 0.00123, 0.00193, 0.00309 (± 0.00001, 0.00002, 0.00007) | **+2.9**, +1.0, +0.7 |
+| D_EW, W⁺ bins | −0.252 ± 0.011, −0.285 ± 0.021, −0.307 ± 0.047 | −0.260 ± 0.009, −0.264 ± 0.019, −0.314 ± 0.045 | +0.5, −0.8, +0.1 |
+| D_EW, W⁻ bins | −0.194 ± 0.011, −0.221 ± 0.020, −0.246 ± 0.044 | −0.230 ± 0.009, −0.241 ± 0.019, −0.214 ± 0.042 | **+2.6**, +0.7, −0.5 |
+| A (EW events at t1P0's fractions) | −0.000324 ± 0.000009 | −0.000346 ± 0.000008 | +1.8 |
+| B (shift of the fractions) | +0.000116 ± 0.000006 | +0.000119 ± 0.000006 | −0.3 |
+| **δ_EW = A + B** | **−0.000207 ± 0.000011** | **−0.000227 ± 0.000010** | **+1.3** |
+
+Errors of both columns now have the same definition (`ewOffset.decompose`): A carries D_EW,b and f_b, and B carries
+F_EW and f. The standalones' f_b error is that of ⟨p⟩_b and of t1P0's qq̄ share. The generator's f_b error is that of
+Σw_b plus 0.2% for the two grids. The EW share of all filtered tt̄ is 0.130% (15.405 fb / 11.860 pb).
+
+- **F0 of the EW tops: confirmed** at +0.3σ.
+- **δ_EW: −0.000207 ± 0.000011 from the generator, against −0.000227 ± 0.000010 (+1.3σ).** The difference,
+  +0.000020 ± 0.000015, is 0.02 of the decisive 0.00094.
+  - This route comparison is δ_EW's only check that can fail; it resolves differences above about 0.000045 (3σ),
+    20% of δ_EW.
+- **The inclusive EW share agrees once the scale is the same.**
+  - f_incl: ratio 0.997, −0.4σ.
+  - σ_EW,filt: 15.405 ± 0.065 fb against 15.514 ± 0.057 fb predicted by the qq̄-only SM sample `vgQQSsm`
+    (σ_filt 2.0036 ± 0.0045 pb × ⟨p⟩ 0.007743 ± 0.000017, with the 0.2% grid error): −0.7%, −1.3σ.
+  - At the sample's own scale, √ŝ, the same comparison is −3.9% (−7.2σ). That was the "3.5–4% share deficit" of the
+    first version of this section. Its stated cause (a deficit in the standalones' p; candidate: the electroweak
+    couplings) was wrong. It was the scale: the earlier α_s check (AQCDUP = α_s(SCALUP)) did not test that SCALUP has the
+    same definition in both samples.
+- **Surprise, open: the per-bin shares at 200–300 GeV differ in opposite directions for the two charges.**
+  - W⁺: −2.6%, −3.0σ. W⁻: +2.6%, +2.9σ. χ² of the six f_b is 20.6/6 (p 0.002), while the inclusive share agrees.
+  - In the same bin the W⁻ D_EW is +2.6σ (χ² of the six D_EW 8.4/6).
+  - An opposite-sign charge pattern with an inclusive agreement is what a charge- or parity-odd difference between
+    the two routes would give [I]. Candidates: the t/t̄ (forward–backward) asymmetry of γ*/Z exchange, or the
+    transfer of ⟨p⟩_b from the qq̄-only sample to t1P0's qq̄ events.
+  - Localising test, not run: vibegraph's and the standalone's |M_EW|² at the same phase-space points, per charge of
+    the hadronic W.
+  - What it moves: A, and through it δ_EW, within the +1.3σ above.
+- **Validation.**
+  - *Cards:* the run, param and systematics cards and the couplings are identical to `prod_lhe/cards/boosted`. The
+    process card differs and there is no reweight card. The model directory differs in `__init__.py`,
+    `object_library.py` and `write_param_card.py`: prod_lhe's copy is a python-3 port; couplings, parameters and
+    vertices are identical.
+  - *Swapped sample: a normalisation closure, passed.* t1ref100 is a subset of tier 1, so its F0 equals Fmc by
+    construction (0.6957; that part cannot fail). Its share, 1.0007 ± 0.0016, tests σ = Σw / records_in (copy groups,
+    records_in) against t1P0's 11.860 pb. It cannot see a definitional difference between the routes such as the scale.
+  - *Planted F0 shift.* The fail threshold, set now (the card stated none), is |pull| ≥ 3 against the prediction. The
+    card's −0.03 is recovered as −0.0300 (F0 0.5295, pull −2.7 at the SM scale): a −2.7σ sensitivity, below the
+    threshold. The −0.06 plant on the pilot chunk alone gave −4.0σ. At the full sample's error, the comparison fails
+    for shifts of about −0.033 and larger.
+  - δ_EW does not move under the plant: −0.0002069 against −0.0002071, with A and B moving by −0.000025 and +0.000025.
+    [I: a top-frame reweighting changes the EW events' lab truth by what `predictLab` predicts from the changed F_EW, so
+    A and B cancel to the extent the prediction describes the EW events; δ_EW then depends only on f_b and on D_EW at
+    fixed F.] One plant; not tested further.
+- **VG15 (hadronic W⁺ Δ, −3.4σ under the filter), from the generator instead of LO.**
+  - The EW part of the filtered hadronic W⁺'s Δ = ρ₊₊ − ρ₋₋ is f × (Δ_EW − Δ_t1P0) = 0.001298 × (−0.4369 + 0.3047)
+    = −1.7×10⁻⁴ (`aux_numbers.json`, `vg15_EW_Delta`).
+  - That is 7% of the −0.0026 ± 0.0007 measured on the boosted tier 1: electroweak tt̄ does not explain VG15.
+
+**CPU used** (condor logs; the budget was 3 CPU-h):
+
+| Item | Jobs | CPU |
+|---|---|---|
+| Check 1: qq pair read, plant read | 2 | 0.29 h |
+| Check 2: resolved, resolved plant, boosted, boosted plant | 4 | 0.49 h |
+| Check 3: EW grid, 4 generation chunks | 5 | 1.42 h |
+| Total batch | 11 | **2.20 h** |
+| Local (login node: smoke tests, 2000-event EW test, ew_sample runs) | | about 0.1 h |
+
+A fifth EW chunk was submitted and removed while idle, to stay inside the budget.

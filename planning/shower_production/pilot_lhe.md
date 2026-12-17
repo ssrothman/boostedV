@@ -152,6 +152,13 @@ Outputs: `S/read4m/out/` (`gen/submit_read.py`), `S/read4m/cross4m.json`, `S/rea
     0.9994 ± 0.0027 (1; −0.2).
   - ρ₀₀ (both W): boosted 0.69752 ± 0.00047 against LO 0.69743 (+0.2); resolved 0.69729 ± 0.00048 against 0.69745
     (−0.3).
+  - Wrong-helicity population of both W, top frame (recorded 2026-12-17; the decay-angle check of
+    `vibegraph_checks.md`, which the 940k sample gave as +0.0004 ± 0.0008): ρ_wrong − LO resolved −0.00003 ± 0.00023
+    (measured 0.00026, LO with the b mass 0.00029; −0.1σ, 1.1σ from a massless-b LO), boosted −0.00028 ± 0.00023
+    (−1.2σ) (`S/read4m/out/vgResolvedP_singleW.txt`, `vgBoostedP_singleW.txt`, row `both rho_wrong`).
+  - Binned single-W check of the 940k sample (journal 2026-12-10, AN VG13; recorded 2026-12-17, `vibegraph_checks.md`
+    §7.2): not reproduced. W⁺ Im ρ₊₋ at m_tt > 800 GeV −0.0009 ± 0.0027 resolved, −0.0006 ± 0.0019 boosted (940k:
+    −0.0161 ± 0.0054); m_tt < 400 GeV Re ρ₊₋ +0.0013 ± 0.0015, Re S −0.0003 ± 0.0010 (940k: +0.0079, +0.0049).
   - C_tW slope of ρ₀₀, against +0.0608:
     - boosted 0.06080 ± 0.00009 (hadronic), 0.06070 ± 0.00009 (leptonic) (0.0, −1.2);
     - resolved 0.06074, 0.06098 ± 0.00011 (−0.6, +1.6).
@@ -400,6 +407,10 @@ and `<frame>_CP`). It reproduces the numbers below on the pilot (`S/cpnull/vgBoo
   - In the corrected nulls it is the inclusive T null of C_tWIm top, 25.0/10 (p 0.005; Re ρ₊₋ of the W⁺ −3.0σ), and
     its CP null 19.1/8.
   - Pooled with the old, resolved and boosted samples: T null 13.1/10 (p 0.22), CP null 13.3/8 (p 0.10).
+  - **At 4M (recorded 2026-12-17): not reproduced.** C_tWIm, gg, top frame: resolved T null 9.2/10 (p 0.52), CP null
+    6.8/8; boosted T null 15.8/10 (p 0.10), CP null 8.9/8 (`S/read4m/out/vgResolvedP_rule.txt`,
+    `vgBoostedP_rule.txt`). The unfiltered resolved sample covers the inclusive sample's phase space with 8.5 times its
+    gg events; a real effect of the inclusive excess (25.0 − 10 on 407k gg events) would give about 10 + 130 there.
   - The old sample (2× the gg events, same phase space) gives 10.5/10. A real effect of the inclusive size would
     give about 40 there.
   - **Open (not a null; decided by rule item 6).** In the same row, the CP-odd T-odd part with the filter (Im S of

@@ -21,6 +21,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-17 WP4 after the results review: conditional product test, witness plant (wp4b)](#2026-12-17-wp4-after-the-results-review-conditional-product-test-witness-plant-wp4b)
 - [2026-12-17 Questions file and plans pruned (tidy)](#2026-12-17-questions-file-and-plans-pruned-tidy)
 - [2026-12-17 Wider-cone W candidates: information and shower sensitivity (wide-cone)](#2026-12-17-wider-cone-w-candidates-information-and-shower-sensitivity-wide-cone)
+- [2026-12-17 vibegraph checks: colour-flow pair, VG13 at 4M, electroweak-only sample (vg-checks)](#2026-12-17-vibegraph-checks-colour-flow-pair-vg13-at-4m-electroweak-only-sample-vg-checks)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -1690,3 +1691,41 @@ card `planning/wp4.md`; results `result_wp4_product_v2`, `cardA_v2`, `migrations
   with its stated test in the card: the `sd>20` selection part above the window's (a scan of the lower cut), the
   `matched` rows (E3d moments on them, P0 against H1), and the window's estimator part with its uncontained rows
   reweighted.
+
+## 2026-12-17 vibegraph checks: colour-flow pair, VG13 at 4M, electroweak-only sample (vg-checks)
+Three checks of the tier-1 vibegraph samples; method cards and results in
+`planning/shower_production/vibegraph_checks.md` §7. Scratch `R` = `vpolgen/scratch_claude/vg_checks/r5checks/`.
+- **Colour flow in the shower (VG9, VG11).** qqSS_P0 − qqSO_P0 read with `pairBenchmark.py` (403 499 common events;
+  62 141 W jets in qqSO, 58 873 in qqSS: the singlet flow keeps 5.3% fewer). Nominal set: ρ₀₀ +0.0153 ± 0.0129, Re D −0.0014 ± 0.0097. No finding; the null pulls have rms 0.91.
+  The plant passes (+0.030 recovered), and the permuted plant fails.
+  - Surprise, open: E − hard-process truth ρ₀₀ +0.0205 ± 0.0087 (+2.4σ), nominal set; +1.9 to +3.1σ in the
+    correlated constituent-axis sets.
+  - VG9: vibegraph's flow (singlet in about 0.3% of events against ⟨p⟩ 0.398) would bias that qq̄ sample by
+    −0.0058 ± 0.0049 in ρ₀₀ (efficiency-weighted mixture) and raise its W-jet yield by 2.1%.
+  - VG11: the bias is below about 1×10⁻⁴ [I: a gg flow change assumed no larger than the full qq̄ flip].
+- **VG13 at 4M: the 940k deviations do not recur.**
+  - W⁺ Im ρ₊₋ at m_tt > 800 GeV: −0.0009 ± 0.0027 resolved, −0.0006 ± 0.0019 boosted (940k: −0.0161 ± 0.0054).
+  - m_tt < 400 GeV: Re ρ₊₋ +0.0013 ± 0.0015, Re S −0.0003 ± 0.0010.
+  - Resolved, 64 binned numbers: rms 1.00. One new 2.5σ value (W⁻ Im ρ₊₋, > 800 GeV), not seen in the boosted
+    hadronic W⁻ (+1.3σ).
+  - The planted −0.016 is recovered at −6.3σ (resolved) and −9.0σ (boosted).
+  - The boosted all-events χ² 34.3/20 is the hadronic W⁺ Δ of VG15.
+- **Electroweak-only sample** (`boostedEW` variant of `vg_cards.py`, 88 000 generated, 73 985 after the filter,
+  NFS only).
+  - Trap: vibegraph's dynamical scale is √ŝ for the EW-only process but (m_T,t + m_T,t̄)/2 for the SM samples. The
+    EW sample is compared after an exact per-event PDF reweighting to the SM scale (σ +3.4%; known answer against
+    the generator's own μ_F = 2 weight to 10⁻⁷).
+  - Correction after review (`reviews/20261217-vibegraph-cheap-checks.md` item 1): the "3.5–4% share deficit in the
+    standalones' p, candidate the electroweak couplings" of the first version was this scale difference.
+  - F0 of the EW tops 0.5595 ± 0.0074 against 0.5566 ± 0.0065 (+0.3σ).
+  - δ_EW from the generator −0.000207 ± 0.000011 against −0.000227 ± 0.000010 (+1.3σ); EW share of the filtered tt̄
+    0.130%; inclusive W⁺ share 0.997 of the standalones' (−0.4σ).
+  - Surprise, open: at 200–300 GeV the shares differ in opposite directions for the two charges (W⁺ −3.0σ, W⁻ +2.9σ;
+    χ² of the six bins 20.6/6), and W⁻ D_EW is at +2.6σ there.
+  - A and B now come from one function, `analysis/studies/vpol/ewOffset.decompose` (tested), used by both
+    `ew_sample.py` and `ew_exact.py`.
+  - The EW contribution to the VG15 Δ is −1.7×10⁻⁴, 7% of the −0.0026: it does not explain VG15.
+- Also recorded: the 4M decay-angle result and the gg excess not reproduced at 4M (`vibegraph_checks.md`,
+  `pilot_lhe.md`).
+- CPU 2.20 h batch (budget 3), about 0.1 h local.
+
