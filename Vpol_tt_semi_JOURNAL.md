@@ -23,6 +23,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-17 Wider-cone W candidates: information and shower sensitivity (wide-cone)](#2026-12-17-wider-cone-w-candidates-information-and-shower-sensitivity-wide-cone)
 - [2026-12-17 vibegraph checks: colour-flow pair, VG13 at 4M, electroweak-only sample (vg-checks)](#2026-12-17-vibegraph-checks-colour-flow-pair-vg13-at-4m-electroweak-only-sample-vg-checks)
 - [2026-12-17 WP4 round 2: the 2026-12-17 productions, the open surprises, wide-cone backgrounds (wp4b)](#2026-12-17-wp4-round-2-the-2026-12-17-productions-the-open-surprises-wide-cone-backgrounds-wp4b)
+- [2026-12-17 Reseed Re D surprise: D2 at half size (red-repl)](#2026-12-17-reseed-re-d-surprise-d2-at-half-size-red-repl)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -1769,3 +1770,68 @@ below). Results in `vpolgen/scratch_claude/wp4b/r2/res4`–`res7` (`wp4Results.p
   fall-through, influence term and its centring, pair-mass azimuth and index, partner lepton, |η| and axis,
   permutation count and pairing).
 - Batch: 0.29 core-h (records 0.21, LHE 0.08). Local runs on the login node: about 2 h in all (each under 30 min).
+
+## 2026-12-17 Reseed Re D surprise: D2 at half size (red-repl)
+- **Where things are.**
+  - Card, run record and result: `planning/shower_production/step1_read.md` §4.
+  - Design check `reviews/20261217-d2-half-design.md` (7 items, closed); substance review
+    `reviews/20261217-d2-half-results.md` (open).
+  - Scratch `S2 = vpolgen/scratch_claude/d2/`.
+  - Inputs are round-5 only: the tier-1 vgBoostedP chunks 500–994, t1P0, t1P1 and the new samples.
+- **Production.** d2P0 (P0's card) and d2P1 (P1's card) on chunks 500–994 (seed offset 700000, scanned free of
+  collisions).
+  - Both are complete: 495 chunks and 1 989 463 events each, 0 generator failures.
+  - Merged into `vpolrecords/d2P{0,1}_*`; tars in `20261217_vpolshower-d2/`, uploaded without the shower files
+    (`submit_shower.py --no-shower-file`).
+  - Known-answer run: the production seed reproduces t1 event for event, every record column equal; the new seed
+    gives 0 of 300 identical.
+- **Generator crashes.** 9 transient `vpolgen` signals (8 × 139, 1 × 132) on 7 nodes, in P0′ and P1′ alike. Each
+  passed on its rerun.
+  - Chunk 933 crashed twice. The user decided "Release once more"; the third attempt passed.
+  - Local reruns with the production seed (518: 1 338 800; 933: 1 380 300) pass, and the rerun of 518 is
+    bit-identical to its local run. So there is no seed-deterministic bug; worker-side cause [I].
+  - Reproduction: `submit_shower.py P0 --lhe <vgBoostedP_933.lhe.gz> --name c933 --partons --records
+    --chunk-events 4100 --seed-offset 700000 --bin prod_shower/build3 --local <dir>`.
+  - Slow node cmswn2250 (15 jobs at 76 min against a median of 10.5): those jobs were rerun elsewhere.
+- **Result** (Re D, nominal set):
+  - d_h = P1 − P0 = −0.0145 ± 0.0044 on the half;
+  - x1 = P1′ − P0′ = −0.0036 ± 0.0047;
+  - x2 = P1′ − P1 = +0.0056 ± 0.0046;
+  - x3 = P0′ − P0 = −0.0053 ± 0.0044;
+  - ŝ = −(x2 + x3) = −0.0003 ± 0.0047.
+
+  Q1 (A against Δ = 0) is open: Δχ² −1.4, Δ in [−0.0130, +0.0057] at 2σ. Given Δ = 0, Q2 favours a split between
+  the old samples over B (P1 alone) by 73 and over C (P0 alone) by 105. The step-1 −3.1σ is not one sample's
+  fluctuation. Whether P0's weight block shifts Re D by about −0.010 remains open; |Δ| ≲ 0.013 at 2σ.
+- **Validations.** Independence and the injected Re D − 0.010 pass, with `plantControl`'s rule applied and its
+  planted defect failing.
+  - The nulls of the new samples (Re D excluded) fail after the replica correlations are accounted for:
+    - x1 on rms (1.67) and largest pull (two-subjet ρ₀₀ −3.65σ);
+    - x2 on rms only (1.58);
+    - x3 on its largest pull only (P0's E2C n = 2 charged ρ₀₀, +4.1σ).
+  - Other deviations: Im ρ₊₋ (P1′ high in the nominal set, P0′ low in the truth sets, up to 3.4σ in x1); the nominal
+    ρ₀₀ −2.1σ in x1 and −2.0σ in x2 (P1′ low).
+  - `nullByChunk` calibrates only the nominal set's per-chunk σ, to 10–15% (rms 0.82–1.21). The non-nominal sets,
+    where most failing pulls lie, are not calibrated.
+  - Its groups share the totals' shift: mean group pull +0.30 to +0.35 for Im ρ₊₋, no outlier group. That excludes a
+    heavy tail, and it does not separate chance from a coherent shift of a sample.
+  - Open surprise, the second after step 1. Candidates, none tested (the lead's decision):
+    - chance: a further reseed P0″/P1″, about 110 CPU-h;
+    - σ underestimated in the non-nominal sets: `nullByChunk` with a set option, about 1 CPU-h;
+    - node-dependent generator output: about 10 chunks rerun with their production seeds and compared bit by bit,
+      about 0.5 CPU-h.
+  - Q1 and Q2 use the nominal Re D, whose σ scale is ≲ 1.3. There Q2 holds (11 over B, 14 over C), and it holds up to
+    1.4. At 1.5–1.7, the scale of the failing nulls, Q2 would be open.
+- **Also found.** E2C n = 2 charged ρ₀₀: P0 is the outlier (x3 +0.048 ± 0.012, x2 −0.002 ± 0.013). That is C's
+  pattern, though above the predicted +0.016 to +0.033 (+1.8σ).
+- **Cost.**
+  - Batch about 111 h (budget about 100, card estimate 110): production 104.7 h from the jobs' `TIMING` lines, plus
+    merges and reads 6 h.
+  - The production `condor.log` files miss about a third of the terminations; an earlier 58.3 CPU-h from them is
+    withdrawn.
+  - EOS 29.1 GB (budget 37).
+  - D1's Re D conversion in step1_read.md now uses t1P0's own FSR weights (wide-cone `shifts_fsr.json`: about
+    0.003–0.004). It is strongly selection-dependent: −0.0217 on `window` against −0.0029 on `window or AK4<1.2`.
+    It replaces the round-4 response.
+  - `submit_shower.py --no-shower-file` now creates its success marker only after every upload has succeeded (it
+    did before the upload; D2 not affected, 495/495 tars on EOS).

@@ -47,7 +47,9 @@ Results 2026-12-16, revised after the substance review `reviews/20261216-step1-r
   - No FSR cap is reported in either card.
   - The ISR cap rate differs: 345 against 386 per 1000 events, 13σ.
   - No paired emission observable of the W or b shower moves beyond 3σ. The bound is 0.13–0.18 of an FSR μ_R × ½
-    shift, [I] about 0.005 in Re D if the Vpol tt̄ response holds.
+    shift, [I] about 0.003–0.004 in Re D with the tier-1 FSR response on the wide-cone `window` selection, which is
+    strongly selection-dependent (§3, D1 result; edited 2026-12-17 under the round-5-MC rule, replacing a conversion
+    with the frozen Vpol study's response).
   - W_n +2.1σ and b_n −1.9σ are 2σ surprises, in opposite directions.
 
   A is not excluded.
@@ -621,8 +623,10 @@ herwigDipole` (3.5M events, local, same code; `S/results/tmpl/`):
     configuration. v − P1 (same configuration, σ from the replica differences, `S/tools/vsP1.py`,
     `S/results/pb/vsP1.txt`) is the alternative reference.
   - **D1 (§3) bounds A but does not settle it.** No paired emission observable of the W or b shower moves beyond
-    3σ; the bound is 0.13–0.18 of an FSR × ½ shift, which is [I] about 0.005 in Re D if this sample responds like the
-    Vpol tt̄ sample. The ISR cap rate does differ. W_n (+2.1σ) and b_n (−1.9σ) are 2σ surprises in opposite
+    3σ; the bound is 0.13–0.18 of an FSR × ½ shift, which is [I] about 0.003–0.004 in Re D with the tier-1 FSR
+    response of t1P0's own weights on the wide-cone `window` selection, a strongly selection-dependent response (§3,
+    D1 result; edited 2026-12-17 under the round-5-MC rule, replacing a conversion with the frozen Vpol study's
+    response). The ISR cap rate does differ. W_n (+2.1σ) and b_n (−1.9σ) are 2σ surprises in opposite
     directions. The resolving test (D2) is still the user's decision.
 - **The σ calibration.** `pullControl`'s rms of 1.37 is driven by the Re D cluster. Recomputed with `nullOfPulls`
   (the review's `pullsplit.py`): 1.10 without the Re D pulls (78 pulls, band 0.56–1.54) and 0.97 without Re D and
@@ -772,11 +776,20 @@ events N per sample (nominal and variation the same size, paired) for σ = 0.002
     and not investigated: W_n +2.1σ and b_n −1.9σ. Each is under 0.08 of an FSR × ½ shift.
   - **What it means for the Re D surprise.**
     - Any change of the W → qq̄ or b shower that acts like an FSR scale change is bounded at 3σ by 0.13–0.18 of the
-      × ½ shift. In the frozen Vpol study, tt̄ ℓ+jets and the nominal estimator, the FSR × 2 shift of Re D is 0.027
-      (`notes/Vpol_AN/estimators_table_even.tex`). [I] If this sample responds alike, a scale-like change would move
-      Re D by at most about 0.18 × 0.027 ≈ 0.005, half the −0.010. Two assumptions are untested: the same response
-      in this sample (the records carry no PS weights, so Re D's response cannot be measured from them), and a
-      scale-like change.
+      × ½ shift. *Edited 2026-12-17 under the round-5-MC rule; the earlier conversion used the frozen Vpol study's
+      response (round-4 samples) and is withdrawn.* The tier-1 response is t1P0's own FSR weights, read by the
+      wide-cone study (`planning/wide_cone.md`, results reviewed in `reviews/20261217-wide-cone-results.md`) with
+      the one-point jet-axis estimators (E3d) on its `window` selection, 847 353 jets. That selection is B₀ of this
+      read without the truth `matched` requirement: close to the nominal set here, not identical. In `/uscms_data/d3/srothman/vpolgen/scratch_claude/widecone/condor/widecone_shifts/out/shifts_fsr.json`:
+      - Re D moves by −0.0217 ± 0.0020 for `fsrdefhi` (μ_R × ½);
+      - Re D moves by +0.0152 ± 0.0010 for `fsrdeflo` (μ_R × 2).
+
+      [I] A scale-like change would therefore move Re D by at most about 0.13–0.18 × 0.0217 ≈ 0.003–0.004, a third
+      of the −0.010. That assumes a scale-like change, and the `window` response for the nominal set. The response
+      depends strongly on the selection: the same file has −0.0029 ± 0.0018 for `fsrdefhi` on `window or AK4<1.2`,
+      with 20% more jets (1 014 094), a factor of 7 smaller. Most of the response therefore comes from jets near the
+      selection edge, and the conversion to the nominal set could be off by a large factor. Measuring `fsrdefhi` on
+      the nominal set itself (`pairBenchmark --weights` with a loader that provides `ps_<name>`) would settle it.
     - A change at fixed multiplicity and energy flow (in angle only), or in the ISR, is not bounded as tightly: ISR
       to about 0.45 of a × ½ shift. The ISR capping does differ between the cards, as the counts above show.
     - So D1 does not exclude A. It finds no FSR cap and no shift in the W or b shower beyond about 0.18 of a scale
@@ -794,3 +807,375 @@ events N per sample (nominal and variation the same size, paired) for σ = 0.002
   estimator shift, 20–40 core-h [E]) would tell how much of each shift is the map.
 - **qq colour-singlet pair** (qqSS_P0 against qqSO_P0): not read; §4.4 and `pilot_shower.md` ask for nothing at
   shower level.
+
+## 4. D2 at half size: the replication of P0 and P1
+Sub-agent red-repl, user decision 2026-12-17 (item 5). Method card written before any production job; the reads of
+existing records in it (P1 − P0 per half) ran first, because the predictions depend on them. Tools and outputs:
+`S2 = /uscms_data/d3/srothman/vpolgen/scratch_claude/d2/`. Design check: `reviews/20261217-d2-half-design.md` (1 major,
+5 minor, 1 nit; all closed: the decision rule became the two questions Q1 and Q2).
+
+### 4.1 Method card
+**Inputs (round-5 MC only, user rule 2026-12-17).** Every sample and number this card uses comes from the vibegraph
+tier-1 boosted production:
+- the LHE chunks `vgBoostedP_<C>`;
+- their showers and records t1P0 and t1P1;
+- the new d2P0 and d2P1, showered from the same chunks;
+- d, d_h and σ, from step 1's and R0's reads of those records.
+
+No round-4 private sample enters a read, a prediction or a reference. The power toy is synthetic, and the mock test
+of `d2read.py` used step 1's tier-1 JSONs.
+
+**Question.** P1 − P0, Re D, nominal set: −0.0103 ± 0.0033 (−3.1σ; 2.6). P1 is P0's physics without the weight block.
+The three explanations:
+- (A) the weight block offsets the nominal by Δ;
+- (B) P1 fluctuated low;
+- (C) P0 fluctuated high.
+
+**Definition.**
+- *Samples.* P0′ is P0's card (`cards/nominal.cmnd` + `cards/P0.cmnd`, with `--partons` as t1P0); P1′ is P1's card
+  (`nominal.cmnd` + `P1.cmnd`). Both are made with `submit_shower.py --records --chunk-events 4100`, the production
+  binaries `prod_shower/build3` (2026-12-12) and the code of this worktree. The jobs are as t1P0/t1P1: one per chunk,
+  no `--parts`.
+- *Names and storage.* `d2P0` and `d2P1`. Tars go to `/store/group/lpcpfnano/srothman/boostedV/20261217_vpolshower-d2/
+  d2P{0,1}`, merged records to `vpolrecords/d2P{0,1}_*`; none of these names exists. The merge is σ = 11.860333781338408
+  pb, the LHE pass's. Without `--no-shower-file`, a new option of `submit_shower.py`, the particle-level files would
+  also go to EOS (27 GB); with it they are written, used for the records and dropped, except for the pilot chunks.
+- *Events.* One half of the boosted LHE chunks (`vgBoostedP_<C>`), all events of each chunk:
+  - chunks 500–994: 1 989 463 events;
+  - or chunks 0–499: 2 008 956 events.
+
+  *Rule:* the half whose P1 − P0 Re D (nominal set, `pairBenchmark.py t1P0 --controls t1P1 --lhe-chunks`, 200
+  replicas) has the larger |value|, d_h; both halves are quoted. Reason: A's test (P1′ − P0′, new samples only) does
+  not depend on the choice, and B's and C's predictions scale with d_h. The rough per-group estimate (2.6's
+  `nullByChunk`, inverse-variance mean of groups 0–49 and 50–99) is −0.0052 ± 0.0043 for chunks 0–499 and −0.0135 ±
+  0.0043 for chunks 500–994.
+- *Seeds.* `--seed-offset 700000`: job seed 1000 (crc32(card) mod 900) + 700000 + 100 C, so P0′ 1 287 000 + 100 C and
+  P1′ 757 000 + 100 C. No `--seed-replica`: one Pythia stream per job, as in t1. Why the seeds are new:
+  - `S2/tools/seedscan.py` reads all 13 113 submit files that ran `vpolgen` (`prod_shower/condor/*/submit_*.jdl`) and
+    lists every (card, LHE file, seed) triple. A collision means the same card on the same chunk with the same seed,
+    including the restart seeds seed + 7919 k, k ≤ 5. P0 and P1 on `vgBoostedP` have used offsets 0, 50 and 60 only.
+    With 700000 there are 0 collisions over chunks 0–994. The planted defect, offset 0, gives 990 collisions on chunks
+    500–994, one per card and chunk.
+  - Known-answer run, below: on the same chunk, the new seed gives 0 of 300 events identical to production.
+- *Reads* (`pairBenchmark.py`, 200 replicas, `--lhe-chunks` the chosen half, `submit_study.py`). Every run uses
+  bootstrap seed 23 and nIds = 3 998 419, so all replicas share their counts per LHE event and any two shifts can be
+  subtracted, with σ from the replica differences (as `vsP1.py`):
+  - R0, done before the production: t1P0 nominal, control t1P1, one run per half (`pbh_lo`, `pbh_hi`);
+  - R1: t1P0 nominal, control d2P0;
+  - R2: t1P0 nominal, control d2P1, plus `--plant -0.010 --plant-params Re_D --plant-modes hp` (validation 4);
+  - R3: t1P1 nominal, control d2P1;
+  - R4: t1P1 nominal, control d2P0;
+  - R5, before the production: t1P1 nominal, control t1P0, on the chosen half.
+
+  R0–R2 read all four samples with P0's response, R3–R5 with P1's (a cross-check of the response). Each run covers
+  every estimator set, truth set and truth row of `pairBenchmark.sets` and `truthSets`.
+- *Quantities* (in units of Re D; nominal set "one-point, jet axis" first, then every set that fits Re D):
+  - d_h = P1 − P0 on the half (R0);
+  - x1 = P1′ − P0′ = s(d2P1) − s(d2P0): new samples only;
+  - x2 = P1′ − P1 = s(d2P1) − s(t1P1);
+  - x3 = P0′ − P0 = s(d2P0).
+
+  Here s is the shift against the nominal of R0–R2, and the same quantities come from R3–R5 with P1's response. The
+  identity x1 = x2 − x3 + d_h holds exactly (the shifts are differences of linear fits with one response).
+- *Model.* Write the shower noise of each sample's Re D on the half as e0, e1, e0′, e1′. They are independent, each
+  with σ₁ ≈ 0.0033 = 0.0047/√2; the LHE part is common and cancels. Then:
+  - d_h = Δ + e1 − e0;
+  - x1 = Δ + e1′ − e0′;
+  - x2 = e1′ − e1;
+  - x3 = e0′ − e0.
+
+  The data answer two orthogonal questions (cov(x1, x2 + x3) = 0):
+  - (Q1) Δ, the offset of the weight block. Its estimate is x1, from the new samples alone: N(Δ, σ_x²), σ_x = σ(x1)
+    from the replicas, ≈ 0.0047. It is unaffected by the selection of d_h.
+  - (Q2) Where the old fluctuation sits. The estimate is ŝ = −(x2 + x3) of s = e0 + e1, the sum of the old samples'
+    noise. Given the old samples, only the new noise is random, so ŝ ~ N(s, 2σ₁²). The σ used is σ_x, since
+    2σ₁² = var(x1); the replica σ of x2 + x3 (4σ₁²) also resamples the old showers, which are fixed here. The
+    individual old deviations ê1 = −x2 and ê0 = −x3 (each ± σ_x/√2) are reported with it.
+- Also reported:
+  - the same for ρ₀₀ of E2C n = 2 charged and all, the other surprise of 2.6;
+  - every other set that fits Re D.
+
+  The pooled (d_h + x1)/2 is not an estimate of Δ: d_h was selected twice, as the largest pull in 2.6 and as the
+  larger half.
+- Code: `S2/tools/d2read.py`, which reads the JSONs of R0–R5.
+
+**Prediction.** σ_x ≈ 0.0047 at half size: √2 × the 4M paired σ of 0.0033. Let d = −0.0103 be the 4M value and
+d_h the value on the chosen half.
+
+| Hypothesis | Q1: Δ (x1) | Q2: s = e0 + e1 (ŝ) | x2 | x3 |
+|---|---|---|---|---|
+| A (Δ = d) | d = −0.0103 | split: N(0, 2σ₁²) a priori | −(d_h − d)/2 | +(d_h − d)/2 |
+| B (Δ = 0; P1 low by d_h, P0 not off) | 0 | d_h | −d_h | 0 |
+| C (Δ = 0; P0 high by −d_h, P1 not off) | 0 | −d_h | 0 | d_h |
+| chance (Δ = 0; both off) | 0 | split: N(0, 2σ₁²) | −d_h/2 | d_h/2 |
+
+The x2 and x3 columns give the expectations given d_h (the split taken at its mean).
+- Given d_h, every other set and parameter j of x2 and x3 has expectation ∓d_h,j/2 under a split, and the full
+  ∓d_h,j under B or C. So the E2C n = 2 ρ₀₀ surprise (+3.2σ in 2.6) is expected to come back in x2 or x3 at half to
+  all of its pull. It is not 0.
+- [I] Δ = d is the selected value. Re D was the largest pull among about 90 in 2.6, so the true Δ under A is likely
+  smaller in size (the winner's curse). D1 bounds a scale-like effect at 0.13–0.18 of an FSR × ½ shift, [I] about
+  0.003–0.004 in Re D with t1P0's own FSR weights on a selection close to the nominal one, a strongly
+  selection-dependent conversion (§3, D1 result, edited 2026-12-17 under the round-5-MC rule).
+
+**Decision rule** (fixed before the production; likelihood ratio 7.4 = Δχ² 4, "strongly" at Δχ² 9):
+- *Q1.* Δχ²₁ = [x1² − (x1 − d)²]/σ_x². A is favoured over Δ = 0 if Δχ²₁ ≥ 4 (x1 ≤ −0.0094), and Δ = 0 over A if
+  Δχ²₁ ≤ −4 (x1 ≥ −0.0009). Otherwise Q1 is open. x1 is quoted with its 2σ interval on Δ.
+- *Q2.* Three likelihoods of ŝ:
+  - B: N(d_h, σ_x²);
+  - C: N(−d_h, σ_x²);
+  - split: N(0, 2σ_x²), with the a-priori spread of s added.
+
+  The one whose likelihood exceeds both others by 7.4 is favoured; otherwise Q2 is open.
+- *Combined.* A is named when Q1 favours A. B, C or chance is named only when Q1 favours Δ = 0 and Q2 favours B, C
+  or the split respectively: Q2's predictions s = ±d_h assume Δ = 0. When Q1 is open, Q2 is reported as "given
+  Δ = 0", not as a verdict.
+- *Failure of the model.* |x1 − d| and |x1| both above 3σ_x, or ŝ more than 3σ_x from every Q2 prediction (3√2σ_x
+  from the split). Either is a surprise and is investigated, not reported as a verdict.
+- *Power* (toy, 2 × 10⁵ trials, σ_x = 0.0047, d_h = −0.0135; `S2/tools/power.py`, `S2/power.txt`):
+  - Q1 favours A in 57% of trials if Δ = d, in 18% if Δ = d/2, and in 2% if Δ = 0. It favours Δ = 0 in 57% if
+    Δ = 0, and is open in 40% at Δ = d or 0, 64% at d/2.
+  - Q2 favours B in 60% if B is true (never C, 1% split, 38% open), and C symmetrically. With a split, it favours the
+    split in 36%, is open in 57%, and wrongly favours B or C in 3.4% each.
+  - An x1 near 0 excludes |Δ| ≳ 0.009 at 2σ, against a step-2 target σ of 0.0025.
+- *Action on each outcome* (proposals; the decisions are the user's):
+  - Q1 favours A: the tier-1 Pythia shifts are quoted against P1 (same configuration), and step 2 produces its nominal
+    and variations in one configuration, the weights from a separate sample.
+  - Q1 favours Δ = 0: v − P0 stays the reference, and the surprise is closed as a fluctuation of the sample Q2 names.
+  - Q1 open, the most likely outcome under A: the step-1 practice continues (v − P0 and v − P1 both quoted, §3).
+    Step 2 produces its nominal and variations in one configuration anyway, which makes Δ moot for step 2. The bound
+    on |Δ| from x1 is recorded.
+
+**R0, read before the production (`S2/results/pbh_{lo,hi}/`; 200 replicas, no event lost).** P1 − P0 on each half:
+
+| Set | Parameter | Chunks 0–499 | Chunks 500–994 | 4M (2.6) |
+|---|---|---|---|---|
+| one-point, jet axis (nominal) | Re D | −0.0060 ± 0.0043 | **−0.0145 ± 0.0044** | −0.0103 ± 0.0033 |
+| two subjets as axes | Re D | −0.0016 ± 0.0044 | −0.0139 ± 0.0048 | −0.0077 |
+| declustering, pair frame | Re D | −0.0023 ± 0.0043 | −0.0132 ± 0.0045 | −0.0077 |
+| truth set: hard-process harmonics | Re D | −0.0023 ± 0.0030 | −0.0040 ± 0.0031 | −0.0032 |
+| E2C n = 2 charged, spectrum | ρ₀₀ | +0.0180 ± 0.0110 | +0.0329 ± 0.0123 | +0.0252 |
+
+- The inverse-variance mean of the two halves is −0.0102, as at 4M.
+- `pullControl` over all 90 pulls: chunks 0–499 rms 0.95, largest 1.93 (p 0.73); chunks 500–994 rms 1.61, largest
+  3.35 (p 0.026). The Re D cluster sits in the second half.
+- **Chosen half: chunks 500–994** (1 989 463 events), by the rule. d_h = −0.0145 ± 0.0044, so σ_x ≈ 0.0044 rather
+  than 0.0047.
+- The predictions of the table become:
+  - A: x1 = −0.0103, ŝ ~ split (x2 +0.0021, x3 −0.0021 at the mean);
+  - B: ŝ = −0.0145 (x2 = +0.0145);
+  - C: ŝ = +0.0145 (x3 = −0.0145);
+  - chance: x1 = 0, ŝ ~ split.
+
+**Validation.**
+1. *Same code and binaries as the production* (known-answer run, local, chunk 500, the first 300 events of each card;
+   `S2/ka/`, `S2/tools/kacompare.py`). With the production seed, every event is identical to the t1P0 or t1P1 file:
+   all Part_/Fwd_/Truth_ arrays in 300 of 300 events, and every column of every record kind (ak4, jets, pairs, top3,
+   tt, variants, wide) equal to the production tar's rows. So the records of d2 are those t1 would have written. The
+   planted defect, the new seed: 0 of 300 identical, and every record column differs. It is the check that fails when
+   a seed is reused.
+2. *Seeds new*: `seedscan.py` above (fails on offset 0).
+3. *Independence in the read.* σ(x1), σ(x2), σ(x3) each lie within 0.8–1.25 × σ(P1 − P0) of R0 on the half. A reused
+   sample would give σ ≈ 0. Planted defect: `d2read.py` with t1P1 given as P1′ must report σ(x2) = 0 and refuse.
+4. *Injected shift.* d2P1 reweighted to Re D − 0.010 by its hard-process angles (R2's plant) moves x1 and x2 by
+   −0.0100 ± 0.0005 in the nominal set. `plantControl` over every set that fits Re D passes its rule (as 2.7). The
+   planted defect, reading the unplanted d2P1 as if planted, must fail that check.
+5. *Nulls of the new samples* (same card, new seed), over every set, truth set and free parameter except Re D, the
+   parameter under test (`nullOfPulls` on the subset, as `pullsplit.py` in 2.6). The pulls are of x3 (P0′ − P0, R1),
+   x2 (P1′ − P1, R3) and x1. The rule is 2.6's: rms within the 95% band, largest |pull| with p > 0.01. These are
+   unconditional nulls: the bootstrap σ includes the old showers' noise. The E2C n = 2 ρ₀₀ rows may carry up to all
+   of their old pull (Prediction), so a failure driven by them alone is reported as such.
+6. *Pilot content* (one job per card on chunk 500 that keeps its particle-level file, one per card on chunk 501 with
+   `--no-shower-file`):
+   - `validate_shower.py ids` with 0 mismatches;
+   - the Meta seed equal to the formula;
+   - events and tt rows equal to the chunk's LHE count (as the t1 job of the chunk);
+   - `kacompare.py` against t1P0/t1P1 chunk 500 with 0 identical events;
+   - chunk 501: the tar on EOS, no .root on EOS, the empty marker returned.
+
+**Reuse.** `submit_shower.py`, with one new option (`--no-shower-file`: a minimal diff of the upload loop, the
+records path untouched); `pairBenchmark.py` (sets, `pullControl`, `plantControl`, `nullOfPulls`, `--plant`,
+`--lhe-chunks`); `submit_study.py`; `showerval.identicalEvents`; `records.shiftWithError`. New scratch tools, not
+library: `seedscan.py`, `kacompare.py`, `d2read.py`, which reads the JSONs: replica differences, Q1 and Q2, and the
+checks of validations 3–5, with `pairBenchmark.nullOfPulls` reused.
+
+**Cost.**
+- Generation and records (production timings of the same chunks, `TIMING` lines of the t1 jobs):
+  - chunks 500–994: P0′ 65.6 + 6.6 = 72 CPU-h, P1′ 20.6 + 6.9 = 28;
+  - chunks 0–499: 74 + 26.
+  - So about 100 CPU-h, 990 (or 1000) jobs of 3–10 min.
+- Merges: 2 × about 0.35 CPU-h.
+- Reads: R0 2 × 1.2 core-h, R1–R5 5 × 1.2 to 1.5, so about 10 core-h.
+- EOS: tars 7.6 + 7.1 GB, merged records about 7.5 + 6.9 GB, pilot files 0.1 GB; about 29 GB in all. With the shower
+  files it would be about 56 GB, beyond the approved 37 GB.
+- NFS: logs and read outputs under 1 GB.
+
+### 4.2 Run record
+- **Known-answer run** (validation 1, 2026-12-17, `S2/ka/`, `S2/ka/kacompare_old.txt`). Chunk 500, 300 events per
+  card:
+  - production seed: 300 of 300 events identical, every record column equal, no one-sided column;
+  - new seed: 0 of 300 identical.
+- **R0** (§4.1): 2 jobs, 36 and 54 min, peak 5.8 GB of the 10 GB requested. **R5** submitted with the pilots.
+- **Pilots** (4 jobs, all exit 0; `S2/pilot/`, `kacompare_P{0,1}.txt`, `ids_P{0,1}_500.json`):
+
+  | Card, chunk | Seed (formula) | Events = LHE | `validate_shower.py ids` | Identical to t1 | EOS | Generator + records (s) |
+  |---|---|---|---|---|---|---|
+  | P0′ 500 | 1 337 000 (=) | 3993 | 0 mismatch, 0 missing | 0 of 3993 | .root + tar | 510 + 58 (t1P0: 432 + 46) |
+  | P0′ 501, `--no-shower-file` | | 4003 | | | tar only, marker returned | 456 + 53 (569 + 57) |
+  | P1′ 500 | 807 000 (=) | 3993 | 0 mismatch, 0 missing | 0 of 3993 | .root + tar | 171 + 42 (176 + 50) |
+  | P1′ 501, `--no-shower-file` | | 4003 | | | tar only, marker returned | 111 + 52 (133 + 35) |
+
+  - Every record kind has the production's columns: no one-sided column in any of the 7 kinds.
+  - tt rows equal the events, and the lheId ranges are those of the chunk.
+- **The rest** (chunks 502–994, 493 jobs per card, `--no-shower-file`): submitted 2026-12-17 after the pilots;
+  `eosquota -g lpcpfnano` 96.55% used, 12 TB free; proxy 47 h.
+  - **Code snapshot.** The rest's `code.tgz` differs from the pilots' in `bvana/samples.py` and `bvana/ttreco.py`
+    only: other work in the worktree edited them in between. Neither is imported by the records chain
+    (`slim_records`, `eventRecords`, `make_variants`, `vpolio`, `lheTruth`, and `bvana` `polar`, `spin`, `frames`,
+    `kinematics`; `bvana/__init__.py` is empty). So the records are those of the known-answer code.
+- **Generator crashes.** 9 jobs had `vpolgen` exit with a signal several minutes into the chunk: 8 with 139
+  (segfault) and one with 132. Seven were P0′ (chunks 518, 534, 590, 626, 629, and 933 twice) and two P1′ (553, 790).
+  They ran on 7 distinct nodes (hold reasons in the `condor.log` files). Condor held them because the marker was
+  missing.
+  - The crashes are not deterministic in the seed. Chunks 518 (seed 1 338 800) and 933 (1 380 300) were rerun
+    locally with the production seed and passed (`S2/crash/run518`, `run933`). The condor rerun of 518 is
+    bit-identical to the local run in every column of every record kind (`S2/crash/compare_518.txt`; complex NaN
+    compared as equal, which `kacompare.py` now does too).
+  - t1P0 had none in 995 jobs. A worker-side cause is the working assumption [I].
+  - Each crashed job was released once (`S2/resubmits.txt`) and passed, except 933, which crashed again on a second
+    node. The user decided on 2026-12-17: "Release once more", conditional on a local rerun passing, with a merge
+    without 933 if the third attempt failed. The local rerun passed, and the third attempt, with cmswn2250 and
+    cmswn2201 excluded, succeeded.
+- **Slow node.** The 15 jobs of chunks 926–944 sat on cmswn2250 for 76 min (median 10.5). The lead had them held and
+  released once with that node excluded.
+- **Complete.** Both samples have 495 of 495 chunks and 1 989 463 events each, with 0 generator failures (sums of the
+  `vpolgen: wrote` lines of the jobs' `.out`). The tars on EOS are 7.64 GB (d2P0) and 7.04 GB (d2P1).
+- **Merges** (`prod_shower/condor/merge_d2P{0,1}/`): 495 groups and 1 989 463 events each, kinds ak4, jets, lhe,
+  pairs, top3, tt, variants, wide. They are in `vpolrecords/d2P{0,1}_*`, 14.41 GB together.
+- **Reads** (`S2/condor/d2reads/`, `S2/results/R{1..4}/`; R5 in `S2/results/R5/`). All exit 0, 35–65 min, peak
+  6.2 GB. Every d2 read pairs all 1 989 463 events of the half: the LHE map is permuted, 0 rows are dropped, and
+  the 2 008 956 nominal-only events are those of chunks 0–499. R5 is the mirror of R0 on the half: P0 − P1 =
+  +0.0145 ± 0.0044.
+
+### 4.3 Result
+Read with `S2/tools/d2read.py` (`S2/results/d2read.txt`, `d2read.json`). Re D, nominal set, chunks 500–994, σ from
+the replica differences:
+
+| Quantity | Value | Prediction A / B / C / chance |
+|---|---|---|
+| d_h = P1 − P0 | −0.0145 ± 0.0044 | (selected) |
+| x1 = P1′ − P0′ | **−0.0036 ± 0.0047** | −0.0103 / 0 / 0 / 0 |
+| x2 = P1′ − P1 | +0.0056 ± 0.0046 | +0.0021 / +0.0145 / 0 / +0.0073 |
+| x3 = P0′ − P0 | −0.0053 ± 0.0044 | −0.0021 / 0 / −0.0145 / −0.0073 |
+| ŝ = −(x2 + x3) | **−0.0003 ± 0.0047** | split / −0.0145 / +0.0145 / split |
+
+- P1's response (R3–R5) gives the same values to 0.0001.
+- **Q1 is open.** Δχ²₁ = −1.4. Δ = −0.0036, with 2σ interval [−0.0130, +0.0057]. x1 lies 1.4σ from d and 0.8σ from 0.
+- **Q2, given Δ = 0: the split.** ln L is 5.02 for the split, 0.73 for B and 0.36 for C. The likelihood ratio is 73
+  over B and 105 over C (2 Δln L = 8.6 and 9.3), above the threshold of 7.4, and at or near "strongly" (9).
+  - The old samples' deviations are ê1 = −x2 = −0.0056 and ê0 = −x3 = +0.0053, each ± 0.0033: they are about equal
+    and opposite.
+  - Under A the prediction for ŝ is also the split, so Q2 does not separate A from chance.
+- **Combined (the card's rule).** Q1 is open, so no hypothesis is named. B and C are disfavoured as the sole cause,
+  given Δ = 0: the −0.0145 on this half is not one sample's fluctuation. Whether P0's weight block shifts Re D (A,
+  Δ ≈ −0.010) or the two old samples fluctuated in opposite directions (chance) remains open. x1 bounds |Δ| at about
+  0.013 (2σ).
+- **No model failure.** |x1| = 0.8σ and |x1 − d| = 1.4σ. ŝ is 0.05σ from the split.
+- **Other sets.** Every set that fits Re D has x1 between −0.0014 and −0.0064, and ŝ between −0.0014 and +0.0048
+  (Q2 split or open). The truth sets move by at most −0.0029 in x1.
+- **E2C n = 2 ρ₀₀ (the other surprise of 2.6).** The card predicted that it would return in x2 or x3 at half to all
+  of d_h, i.e. |x| of +0.016 to +0.033 on this half.
+  - Charged: x3 = +0.0480 ± 0.0117 and x2 = −0.0024 ± 0.0130, against d_h = +0.0329 ± 0.0123. That is C's pattern
+    for this parameter: P0 is the outlier, ê0 = −0.048 (4.1σ). x3 lies above the predicted range, by 1.8σ from C's
+    +0.0329 with the conditional σ (σ(x3)/√2 = 0.0083): P0′ also sits +0.015 above P1 (x3 − d_h). Within the
+    prediction's pattern, not within its range.
+  - All: x3 = +0.0186 ± 0.0102, x2 = −0.0085 ± 0.0093, which is in between.
+
+**Validations.**
+- 3 (independence): σ ratios 1.06, 1.05, 1.00; pass.
+- 4 (injected Re D − 0.010 on d2P1): recovered −0.01000 ± 0.00003, and `plantControl` passes its rule (rms in the
+  95% band, largest pull p > 0.01): 50 pulls, rms 1.16 (band 0.55–1.53), largest 1.91 (p 0.61). `d2read.py` applies
+  that rule and fails when `plantControl` is missing. The planted defect (`--plant-as d2P1`, the unplanted sample read
+  as planted) fails both the nominal check and `plantControl`, exit 1 (`S2/results/d2read_defect4.txt`).
+- 5 (nulls of the new samples, Re D excluded, 78 pulls each; `S2/results/d2pulls.txt`, `S2/tools/d2pulls.py`; rule:
+  rms in the 95% band and largest pull p > 0.01): **FAIL** for all three, on different criteria.
+  - x1 fails both: rms 1.67 (band 0.56–1.54), largest 3.65 (p 0.007).
+  - x3 fails on its largest pull only: rms 1.53 (band 0.56–1.54), largest 4.19 (p 0.001), the E2C n = 2 charged
+    ρ₀₀. Without the E2C n = 2 sets: rms 1.41, largest 3.14 (p 0.04).
+  - x2 fails on its rms only: 1.58 (band 0.56–1.53), largest 3.20 (p 0.04).
+  - For comparison, d_h on the same half passes: rms 1.38, largest 2.91 (p 0.10).
+  - The band is drawn from the replica correlation (62 estimator pulls are 6.6 effective ones), so the failures stand
+    after the correlations are accounted for.
+  - Where the excess is (rms by parameter):
+    - in x1 and x2, Im ρ₊₋, at 2.4 and 2.3;
+    - in x3, ρ₀₀, Im ρ₊₋ and Im D alike: 1.71, 1.71 and 1.85.
+  - The largest single deviations by sample:
+    - Nominal Im ρ₊₋: x1 +2.4σ and x2 +2.5σ, with d_h −1.4σ and x3 −1.4σ. P1′ is the high sample.
+    - Truth-set Im ρ₊₋: x1 +3.2 to +3.4σ, x3 −2.5 to −3.1σ, x2 +1.9 to +2.1σ. P0′ is low and P1′ high.
+    - Nominal ρ₀₀, the study's main parameter: x1 −2.1σ and x2 −2.0σ, with d_h and x3 at +0.6σ. P1′ is low.
+    - Two-subjet ρ₀₀: x1 −3.65σ (x2 −2.2σ, x3 +1.9σ).
+    - E2C n = 2 charged ρ₀₀: x3 +4.1σ (P0, above).
+  - **Investigation, per-chunk calibration.** `nullByChunk.py` was run for each pair on the half, in 50 groups of 10
+    chunks (`S2/results/null_x{1,2,3}/`; jobs `S2/jobs/nulls.txt`). It fits only the nominal set. The per-group rms
+    of the pulls, against an expectation of 1 ± 0.10:
+
+    | Pair | ρ₀₀ | Re ρ₊₋ | Im ρ₊₋ | Re D | Im D | P2 naive |
+    |---|---|---|---|---|---|---|
+    | x1 | 1.13 | 0.82 | 1.19 | 1.01 | 0.96 | 1.12 |
+    | x2 | 1.09 | 0.89 | 1.01 | 1.11 | 0.94 | 1.21 |
+    | x3 | 1.12 | 1.07 | 1.08 | 1.13 | 1.07 | 1.02 |
+
+    The old pair on the same half gives 0.84–1.07 (step 1's `null_P1.json`, groups 50–99). The pairing check passes
+    in all three, and N_eff/N is 0.975. This calibrates the nominal set's per-chunk σ to about 10–15%. It does not
+    calibrate the other sets, where most failing pulls lie. The truth sets alone fail as a group: x1 has 16 pulls with
+    rms 1.81 against a band of 0.38–1.66, and x3 has 1.93 (reviewer's `review_d2/bysets.py`).
+  - **The per-group data show a shift that every group shares, not outlier groups** (`S2/tools/groupshift.py`,
+    `S2/results/groupshift.txt`):
+
+    | Null | Total pull | Inverse-variance mean of the 50 groups | Mean group pull | Largest group \|z\| |
+    |---|---|---|---|---|
+    | x2, nominal Im ρ₊₋ | +2.63σ | +2.48σ | +0.35 | 2.60 |
+    | x1, nominal Im ρ₊₋ | +2.70σ | +1.79σ | +0.30 | 2.30 |
+    | x2, nominal ρ₀₀ | −1.96σ | −1.96σ | −0.23 | 2.85 |
+
+    - A heavy tail of the per-event or per-chunk noise would put the totals in one or two outlier groups. There are
+      none (largest group |z| 2.3–2.85 among 50), so a heavy tail does not explain the totals.
+    - A Gaussian fluctuation of a total, spread over G = 50 groups, gives the same picture: a mean group pull of
+      z/√G = 0.37 for z = 2.63. So the per-group data do not separate chance from a coherent shift of a sample.
+    - Nor does the per-group rms see such a total: it rises only to √(1 + z²/G), 1.09 for z = 3.
+  - **This is an open surprise.** It is the second time that a reseed comparison of these samples shows several
+    2.5–4σ totals while the nominal set's per-chunk calibration passes (step 1: Re D and E2C n = 2). The candidates,
+    with the test that would settle each (none run; each is the lead's decision):
+    - *Chance.* x1, x2 and x3 share samples, so the failures reduce to about three sample deviations: P1′ (nominal
+      Im ρ₊₋ and ρ₀₀), P0′ (truth-set Im ρ₊₋) and P0 (E2C n = 2). Settled only by a further independent reseed of the
+      same cards (P0″, P1″; about 110 CPU-h at half size, as D2). Under chance those deviations do not return in P0″ − P0′
+      and P1″ − P1′.
+    - *σ underestimated in the non-nominal sets.* `nullByChunk`'s per-group null on those sets (it needs a set
+      option, a small library change; [I] about 1 CPU-h, from the 0.2 of the nominal set). A per-group rms near the failing 1.5–1.7 would confirm it;
+      rms near 1 together with the shared shift excludes it.
+    - *Generator output that depends on the node.* 9 crashes in 990 jobs did not repeat with the same seed, against 0
+      in t1P0's 995 jobs with the same binaries. Node independence was checked bit by bit on one chunk only (518).
+      The test: rerun about 10 chunks of P1′ with their production seeds on other nodes, including chunks first
+      run on the crash nodes, and compare their records bit by bit (about 0.5 CPU-h). Any difference confirms it.
+- **Robustness of the result.** Q1 and Q2 use only the nominal Re D, whose σ is calibrated per chunk: per-group rms
+  1.01 (x1), 1.11 (x2) and 1.13 (x3), each ± 0.10, so its σ scale is ≲ 1.3 at 2σ. Q2's likelihood ratios with σ
+  scaled (`S2/tools/q2scale.py`, `S2/results/q2scale.txt`):
+  - at 1.3, 11.0 over B and 13.7 over C (split);
+  - at 1.40, 7.5 and 9.1 (at the threshold);
+  - at 1.5, 5.6 and 6.5, and at 1.67, 3.7 and 4.3 (open).
+
+  So Q2 prefers the split for σ scales up to 1.4, which covers the calibrated range. At the scale the failing nulls
+  would imply (1.5–1.7), Q2 would be open. Q1 stays open at any scale ≥ 1.
+- **Cost.**
+  - Batch about 111 h, at the card's estimate of 110 and about 10% above the approved budget of about 100 CPU-h:
+    - production 104.7 h, from the `TIMING` lines of the 990 completed jobs (wall time; single-core jobs):
+      - d2P0: generator 69.6 h and records 8.9 h;
+      - d2P1: generator 18.9 h and records 7.3 h;
+    - merges 0.6, reads R0 1.4, R5 0.7, R1–R4 2.9, nulls 0.2 (CPU from complete `condor.log` files).
+
+    The 9 crashed runs and the 15 jobs stopped on cmswn2250 are not included. The production `condor.log` files are
+    incomplete: d2P0 has 486 submits and 325 terminations, d2P1 495 and 288, against 495 completed jobs each. An
+    earlier figure of 58.3 CPU-h summed those logs and undercounted by about a third.
+  - EOS: 29.1 GB in `/store/group/lpcpfnano/srothman/boostedV`: tars 7.64 + 7.04 GB, merged records 14.41 GB, two
+    pilot shower files 0.054 GB (`d2P0_500_0.root` 32.7 MB, `d2P1_500_0.root` 21.3 MB).
+  - Local runs: 518, 933 and the known-answer run, each 4–15 min.

@@ -8,7 +8,7 @@ Environment: system python3 on an LPC interactive node (submission; jobs run in 
 Usage:
     python3 submit_shower.py <card> --lhe <chunk_C.lhe.gz ...> --name NAME [--parts K] [--stamp] [--ptmin GEV]
         [--partons] [--raw] [--full-log] [--records] [--nevents N] [--chunk-events N] [--seed-offset S]
-        [--seed-replica R] [--memory MB] [--bin DIR] [--dest EOSDIR | --out NFSDIR] [--dry-run]
+        [--seed-replica R] [--memory MB] [--bin DIR] [--dest EOSDIR [--no-shower-file] | --out NFSDIR] [--dry-run]
     python3 submit_shower.py <card> ... --local DIR          # runs the first job in DIR, here (known-answer runs)
     python3 submit_shower.py <card> --name NAME --merge records[_<source>] --dest EOSDIR --sigma PB
         [--merge-chunks C ...] [--merge-as SAMPLE] [--records-eos EOSDIR] [--memory MB]
@@ -28,7 +28,7 @@ Herwig without --stamp needs --sigma (the job also stops without a cross section
 --records <name>_<C>_<p>_records.tar (and with --sources, for the format validation, records of the same events
 from the Raw tree, raw@STEP re-quantised to STEP in eta and phi, or indep from the independent packing of
 validate_shower.py: <name>_<C>_<p>_records_<source>.tar; with --guard (Herwig, EOS only) the HepMC file
-<name>_<C>_<p>_events.hepmc.gz and its hepmcTruth.py truth <name>_<C>_<p>_hepmcTruth.npz), in EOS dir --dest (xrootd, needs a grid proxy) or NFS dir --out; logs in
+<name>_<C>_<p>_events.hepmc.gz and its hepmcTruth.py truth <name>_<C>_<p>_hepmcTruth.npz), in EOS dir --dest (xrootd, needs a grid proxy; with --no-shower-file the tars only) or NFS dir --out; logs in
 /uscms_data/d3/srothman/vpolgen/scratch_claude/prod_shower/condor/<name>/ (DIR/condor/<name>/ with --logs DIR).
 Seeds: 1000 (crc32(card) % 900) + --seed-offset + 100 C + p: distinct within a card, different between two cards on
 the same chunk (P0 and P1 differ), and a resubmitted job repeats its events; two cards can share a seed on different
@@ -64,7 +64,7 @@ CHUNK_EVENTS = 10000      # default of --chunk-events
 
 JOB = r'''#!/bin/bash
 # args: card chunk part parts seed nevents file
-# environment: NAME, MAXSEC, STAMP, PTMIN, SIGMA, FLAGS, RECORDS, SOURCES, GUARD, DEST, FULLLOG
+# environment: NAME, MAXSEC, STAMP, PTMIN, SIGMA, FLAGS, RECORDS, SOURCES, GUARD, DEST, FULLLOG, NOSHOWER
 set -e
 source /cvmfs/sft.cern.ch/lcg/views/LCG_109/x86_64-el9-gcc13-opt/setup.sh
 tar -xzf code.tgz
@@ -162,7 +162,11 @@ if [ -n "$RECORDS" ]; then
   done
 fi
 if [ -n "$DEST" ]; then
-  for f in $name.root ${RECORDS:+${name}_records.tar} $extra $extraG; do xrdcp -f -s $f "$DEST/$f"; rm $f; touch $f; done
+  mv $name.root upload.root    # condor returns $name.root as the marker: it must not exist before the end
+  [ -n "$NOSHOWER" ] || xrdcp -f -s upload.root "$DEST/$name.root"
+  rm upload.root
+  for f in ${RECORDS:+${name}_records.tar} $extra $extraG; do xrdcp -f -s $f "$DEST/$f"; rm $f; touch $f; done
+  touch $name.root    # the marker, only once every upload has succeeded
 fi
 '''
 
@@ -301,6 +305,8 @@ def environment(a, dest):
         env['GUARD'] = '1'
     if a.full_log:
         env['FULLLOG'] = '1'
+    if a.no_shower_file:
+        env['NOSHOWER'] = '1'
     if dest:
         env['DEST'] = dest
     return env
@@ -516,6 +522,9 @@ def main():
     ap.add_argument('--full-log', action='store_true', help='the whole generator log in the job output (Pythia::stat '
                     'with its warning counts; Herwig: also its run logs), not its last 3 lines')
     ap.add_argument('--records', action='store_true')
+    ap.add_argument('--no-shower-file', action='store_true', help='with --records and --dest: only the records tars go '
+                    'to EOS, not the particle-level file (a job that did not restart, one segment, can regenerate it from its '
+                    'seed with the same binaries and LHE file)')
     ap.add_argument('--guard', action='store_true', help='Herwig: HepMC to a file, read also by hepmcTruth.py')
     ap.add_argument('--sources', nargs='+', help='with --records and --raw: records also from raw, raw@STEP, indep')
     ap.add_argument('--bin', default=HERE)
@@ -546,6 +555,8 @@ def main():
         return merge(a)
     if not (a.dest or a.out):
         raise SystemExit('give --dest or --out')
+    if a.no_shower_file and not (a.records and a.dest):
+        raise SystemExit('--no-shower-file needs --records and --dest')
     submit(a)
 
 
