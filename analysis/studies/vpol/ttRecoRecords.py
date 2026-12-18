@@ -51,15 +51,18 @@ def p4(pt, eta, phi, m):
 
 def leptonic(ev, mu, prefix, rows):
     """Lepton, neutrino, W four-vectors of channel prefix ('' reco, 'Gen' generator) and the fermion helicity angles."""
-    pick = lambda name, k: np.where(mu, first(ev['%sWmunu%s_%s' % (prefix, name, k)]),
-                                    first(ev['%sWenu%s_%s' % (prefix, name, k)]))
-    tag = 'gen_' if prefix else ''
+    leptonicChannels(ev, np.where(mu, 0, 1), [prefix + 'Wmunu', prefix + 'Wenu'], 'gen_' if prefix else '', rows)
+
+
+def leptonicChannels(ev, ch, colls, tag, rows):
+    """leptonic() with the collections colls[ch] per event (ch: index into colls)."""
+    col = lambda f: first(ev[f]) if f in ev.fields else np.full(len(ch), np.nan)   # a channel absent from the file
+    pick = lambda name, k: np.choose(ch, [col('%s%s_%s' % (c, name, k)) for c in colls])
     lep = {k: pick('Leptons', k) for k in ('pt', 'eta', 'phi')}
-    charge = np.where(mu, first(ev['%sWmunuLeptons_pdgId' % prefix]), first(ev['%sWenuLeptons_pdgId' % prefix]))
-    charge = -np.sign(charge)                         # pdgId > 0 is the negative lepton
+    charge = -np.sign(pick('Leptons', 'pdgId'))       # pdgId > 0 is the negative lepton
     nu = {k: pick('Neutrino', k) for k in ('pt', 'eta', 'phi')}
-    L = p4(lep['pt'], lep['eta'], lep['phi'], np.zeros(len(mu)))
-    N = p4(nu['pt'], nu['eta'], nu['phi'], np.zeros(len(mu)))
+    L = p4(lep['pt'], lep['eta'], lep['phi'], np.zeros(len(ch)))
+    N = p4(nu['pt'], nu['eta'], nu['phi'], np.zeros(len(ch)))
     W = L + N
     ok = np.isfinite(W[0]) & (W[0] > 0)
     f = np.where(charge > 0, N, L)
@@ -76,10 +79,16 @@ def leptonic(ev, mu, prefix, rows):
     rows[tag + 'Wl_phiStar'] = np.where(ok, ph, np.nan)
 
 
-def process(ev, bveto=False):
-    mu = ak.to_numpy(ev.Selection_Wmunu)
-    el = ak.to_numpy(ev.Selection_Wenu) & ~mu
-    veto = ak.where(ak.from_numpy(mu), ev.RecoJet_vetoWmunu, ev.RecoJet_vetoWenu)
+def process(ev, bveto=False, ch=None, colls=None, veto=None, constituents=True):
+    """Round-4 rows of the leading good AK8 jet. Defaults: the isolated channels (ch 0 muon, 1 electron, -1 none) with
+    the NANO's lepton-overlap flags; otherwise ch indexes colls (the reco lepton collections) and veto (per jet) is the
+    lepton overlap. Without constituents the E1C and three-subjet rows are not made."""
+    if ch is None:
+        mu = ak.to_numpy(ev.Selection_Wmunu)
+        el = ak.to_numpy(ev.Selection_Wenu) & ~mu
+        ch, colls = np.where(mu, 0, np.where(el, 1, -1)), ['Wmunu', 'Wenu']
+        veto = ak.where(ak.from_numpy(mu), ev.RecoJet_vetoWmunu, ev.RecoJet_vetoWenu)
+    mu, el = ch == 0, ch > 0
     good = (ev.RecoJet_pt > 200) & (abs(ev.RecoJet_eta) < 2.4) & ((ev.RecoJet_jetId & 2) > 0) & ~veto
     a4 = (ev.AK4Jet_pt > 30) & (abs(ev.AK4Jet_eta) < 2.5) & ((ev.AK4Jet_jetId & 2) > 0)
     if bveto:
@@ -91,7 +100,7 @@ def process(ev, bveto=False):
         good = good & ~ak.any(near & (pairs['1'].b > BWP), axis=2)
     idx = ak.to_numpy(ak.fill_none(ak.firsts(ak.local_index(ev.RecoJet_pt)[good]), -1)).astype(int)
     sel = (mu | el) & (idx >= 0)
-    ev, idx, mu = ev[sel], idx[sel], mu[sel]
+    ev, idx, mu, ch = ev[sel], idx[sel], mu[sel], ch[sel]
     n = len(ev)
     at = lambda a, i: ak.to_numpy(ak.fill_none(ak.firsts(a[ak.local_index(a) == ak.from_numpy(i)]), np.nan)).astype(float)
     rows = {'event': ak.to_numpy(ev.event), 'channelMu': mu, 'genWeight': ak.to_numpy(ev.genWeight).astype(float),
@@ -100,8 +109,8 @@ def process(ev, bveto=False):
         rows['jet_' + k] = at(ev['RecoJet_' + k], idx)
     for k, b in TAGGERS.items():
         rows['jet_' + k] = at(ev['RecoJet_' + b], idx)
-    leptonic(ev, mu, '', rows)
-    leptonic(ev, mu, 'Gen', rows)
+    leptonicChannels(ev, ch, colls, '', rows)
+    leptonic(ev, np.isin(ch, [c for c, x in enumerate(colls) if 'munu' in x]), 'Gen', rows)
     # AK4 b tagging outside / inside the AK8 jet
     a4 = (ev.AK4Jet_pt > 30) & (abs(ev.AK4Jet_eta) < 2.5) & ((ev.AK4Jet_jetId & 2) > 0)
     d4 = vpolio.deltaR(ev.AK4Jet_eta, ev.AK4Jet_phi, ak.from_numpy(rows['jet_eta']), ak.from_numpy(rows['jet_phi']))
@@ -157,6 +166,9 @@ def process(ev, bveto=False):
     E = np.sqrt(px ** 2 + py ** 2 + pz ** 2 + tp[3] ** 2)
     m2 = ak.sum(E, axis=1) ** 2 - ak.sum(px, axis=1) ** 2 - ak.sum(py, axis=1) ** 2 - ak.sum(pz, axis=1) ** 2
     rows['gen_mtt'] = np.where(ak.to_numpy(ak.sum(top, axis=1)) == 2, np.sqrt(np.clip(ak.to_numpy(m2), 0, None)), np.nan)
+    if not constituents:
+        resolvedRows(ev, rows, a4, d1, d2, n)
+        return rows
     # E1C estimators of the AK8 jet
     cons = recoRecords.flatConstituents(ev, 'RecoJetConstituents', idx)
     axes = {'jet': (rows['jet_pt'], rows['jet_eta'], rows['jet_phi']),

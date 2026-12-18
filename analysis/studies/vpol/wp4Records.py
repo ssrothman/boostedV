@@ -1,6 +1,6 @@
 """Per-event records of the Vpol_tt_semi WP4 cards (planning/wp4.md, Records) from one NANO file of the production.
 
-Rows: every event passing Selection_Wmunu or Selection_Wenu (muon first), with no jet requirement. Columns:
+Rows: every event passing one of the CHANNELS selections (in that order), with no jet requirement. Columns:
 - run, lumi, event, channelMu; weights genWeight, puWeight(Up, Down), muSF_<variation> (WmunuMuonSF; 1 in the electron
   channel), PSWeight (n, 4), LHEScaleWeight (n, 9); SelectionMET pt, phi;
 - the lepton and the leptonic W, reconstructed and generator level, with their lab helicity angles
@@ -8,7 +8,11 @@ Rows: every event passing Selection_Wmunu or Selection_Wenu (muon first), with n
 - ak4_*: the first NAK4 AK4 jets in NANO order (pT > 20 GeV, |eta| < 2.5, tight ID; nan-padded): p4, UParT B, CvB, CvL scores,
   hadron flavour, Delta R to the two hadronic-W quarks and the two b quarks (ttRecoRecords.resolvedRows);
 - ak8_*: the first two AK8 RecoJets in NANO order (|eta| < 2.4, tight ID, not vetoed by the selected lepton; any pT): p4 and the
-  taggers of ttRecoRecords.TAGGERS;
+  taggers of ttRecoRecords.TAGGERS; ak8all_*: the first four AK8 RecoJets with no requirement (p4, msoftdrop) and the
+  flags ak8all_id (tight ID) and ak8all_overlap (the lepton overlap below); gak8all_*: the first four generator AK8 jets;
+- channel: the first of CHANNELS passed (Wmunu, Wenu, WmunuNonIso, WenuNonIso); the lepton and leptonic W from that
+  channel's collections; the AK8 lepton overlap from the NANO flag (isolated) or Delta R < 0.8 (non-isolated); muon SFs
+  for the isolated muon only; without constituents the r4_ block lacks the E1C and three-subjet columns;
 - r4_*: every column of ttRecoRecords.process (round 4: the leading AK8 jet above 200 GeV, its E1C estimators and
   three-subjet rows), nan where that candidate does not exist (r4_has);
 - truth (level ii): GenHadV (V_*, the fermion q1_ and antifermion q2_ p4), the first-copy hard-process tops (top_*,
@@ -26,8 +30,11 @@ import numpy as np
 import uproot
 
 import ttRecoRecords as r4
+import vpolio
 
 NAK4 = 10
+NALL = 4
+CHANNELS = ['Wmunu', 'Wenu', 'WmunuNonIso', 'WenuNonIso']   # priority order; 2, 3: this study's non-isolated leptons
 NLHE = 12
 AK4_PT = 20.0
 STEP = 20000
@@ -51,25 +58,49 @@ def scatter(rows, prefix, sub, at, n):
         rows[prefix + k] = out
 
 
+def channels(ev):
+    """Per event the first of CHANNELS whose selection it passes (-1: none); channels absent from the file never pass."""
+    ch = np.full(len(ev), -1)
+    for i, c in reversed(list(enumerate(CHANNELS))):
+        if 'Selection_' + c in ev.fields:
+            ch = np.where(num(ev['Selection_' + c], bool), i, ch)
+    return ch
+
+
+def leptonOverlap(ev, ch, lepEta, lepPhi):
+    """Per AK8 jet: the NANO flag of the isolated channel, Delta R(jet, lepton) < 0.8 for the non-isolated ones."""
+    dR = vpolio.deltaR(ev.RecoJet_eta, ev.RecoJet_phi, ak.from_numpy(lepEta), ak.from_numpy(lepPhi))
+    isoMu, isoEl = ak.from_numpy(ch == 0), ak.from_numpy(ch == 1)
+    return ak.where(isoMu, ev.RecoJet_vetoWmunu, ak.where(isoEl, ev.RecoJet_vetoWenu, dR < 0.8))
+
+
 def process(ev):
-    mu = num(ev.Selection_Wmunu, bool)
-    el = num(ev.Selection_Wenu, bool) & ~mu
-    ev, mu = ev[mu | el], mu[mu | el]
+    ch = channels(ev)
+    ev, ch = ev[ch >= 0], ch[ch >= 0]
+    mu = ch == 0
     n = len(ev)
     rows = {'run': num(ev.run, np.uint32), 'lumi': num(ev.luminosityBlock, np.uint32), 'event': num(ev.event, np.uint64),
-            'channelMu': mu, 'genWeight': num(ev.genWeight), 'puWeight': num(ev.Pileup_weight),
-            'puWeightUp': num(ev.Pileup_weightUp), 'puWeightDown': num(ev.Pileup_weightDown),
-            'PSWeight': padded(ev.PSWeight, 4), 'LHEScaleWeight': padded(ev.LHEScaleWeight, 9),
+            'channel': ch.astype(np.int8), 'channelMu': mu, 'genWeight': num(ev.genWeight),
+            'puWeight': num(ev.Pileup_weight), 'puWeightUp': num(ev.Pileup_weightUp),
+            'puWeightDown': num(ev.Pileup_weightDown), 'PSWeight': padded(ev.PSWeight, 4),
+            'LHEScaleWeight': padded(ev.LHEScaleWeight, 9) if 'LHEScaleWeight' in ev.fields else np.full((n, 9), np.nan, np.float32),
             'met_pt': num(ev.SelectionMET_pt), 'met_phi': num(ev.SelectionMET_phi)}
     for k in [f for f in ev.fields if f.startswith('WmunuMuonSF_')]:
         rows['muSF_' + k[len('WmunuMuonSF_'):]] = np.where(mu, num(ev[k]), 1.0)
-    r4.leptonic(ev, mu, '', rows)
-    r4.leptonic(ev, mu, 'Gen', rows)
-    veto = ak.where(ak.from_numpy(mu), ev.RecoJet_vetoWmunu, ev.RecoJet_vetoWenu)
+    r4.leptonicChannels(ev, ch, CHANNELS, '', rows)
+    r4.leptonic(ev, ch % 2 == 0, 'Gen', rows)
+    veto = leptonOverlap(ev, ch, rows['lep_eta'], rows['lep_phi'])
     good = (abs(ev.RecoJet_eta) < 2.4) & ((ev.RecoJet_jetId & 2) > 0) & ~veto
     for k, b in [('pt', 'pt'), ('eta', 'eta'), ('phi', 'phi')] + list(r4.TAGGERS.items()):
         v = padded(ev['RecoJet_' + b][good], 2)
         rows['ak8_' + k] = v
+    # the first NALL AK8 jets before any requirement, the requirements as flags (card E3)
+    for k in ('pt', 'eta', 'phi', 'msoftdrop', 'mass'):
+        rows['ak8all_' + k] = padded(ev['RecoJet_' + k], NALL)
+    rows['ak8all_id'] = padded((ev.RecoJet_jetId & 2) > 0, NALL, np.int8)
+    rows['ak8all_overlap'] = padded(veto, NALL, np.int8)
+    for k in ('pt', 'eta', 'phi', 'mass'):
+        rows['gak8all_' + k] = padded(ev['GenJet_' + k], NALL)
     # hadronic-W truth (GenHadV; fermion = the quark with pdgId > 0)
     vf = {k: num(ev['GenHadV_' + k]) for k in ('found', 'pdgId', 'pt', 'eta', 'phi', 'mass', 'q1_pdgId', 'q1_pt',
                                                 'q1_eta', 'q1_phi', 'q2_pdgId', 'q2_pt', 'q2_eta', 'q2_phi')}
@@ -102,8 +133,11 @@ def process(ev):
     for k in ('pt', 'eta', 'phi', 'mass'):
         rows['gak8_' + k] = padded(ev['GenJet_' + k], 2)
     for k in ('pdgId', 'status', 'pt', 'eta', 'phi', 'mass'):
-        rows['lhe_' + k] = padded(ev['LHEPart_' + k], NLHE, np.int16 if k in ('pdgId', 'status') else np.float32)
-    sub = r4.process(ev)
+        dt = np.int16 if k in ('pdgId', 'status') else np.float32
+        rows['lhe_' + k] = padded(ev['LHEPart_' + k], NLHE, dt) if 'LHEPart_' + k in ev.fields else \
+            np.full((n, NLHE), 0 if dt == np.int16 else np.nan, dt)
+    sub = r4.process(ev, ch=ch, colls=CHANNELS, veto=veto,
+                     constituents=any(f.startswith('RecoJetConstituents_') for f in ev.fields))
     at = np.searchsorted(rows['event'], sub['event'], sorter=np.argsort(rows['event']))
     at = np.argsort(rows['event'])[at]
     assert np.array_equal(rows['event'][at], sub['event'])

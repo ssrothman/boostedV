@@ -2,7 +2,8 @@
 generated tt l+jets event (the LHE pass of wp4Lhe.py, reduced by truthColumns), their join and their weights.
 
 - recordFiles, loadRecords: the records of a sample (S/records*/<tag>/<sample>/nano_<j>.npz or <sample>.tar), with the
-  NANO file index j ('file') and sumw (the sum of genEventSumw of the files);
+  NANO file index j ('file') and sumw (the sum of genEventSumw of the files); the round-2 records (R2/<tag>/<sample>.tar,
+  card E1) for NOSKIM and the QCD samples always, for the pilot samples with r2=True;
 - truthColumns: per LHE event, the level-(i) quantities of the cards: genWeight, the lepton flavour of the leptonic W
   (11, 13, 15), the hadronic-W charge, p_T, y, eta, phi of both W, m(tt), the true neutrino p_z, the W directions in
   their tops' rest frames (q, lab-aligned components) and both W's decay angles in the lab and top frames
@@ -35,17 +36,30 @@ TRUTH = '/uscms_data/d3/srothman/vpolgen/scratch_claude/wp4b/truth_v2'
 LHE = 'root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261217_wp4lhepass/'
 TT, SLICE, SLICE_RANGE = 'TTtoLNu2Q', 'TTtoLNu2Q_Mtt-700to1000', (700.0, 1000.0)
 TAG = {SLICE: '20261204_vpolttsemi-pilot3', 'TWminustoLNu2Q': '20261204_vpolttsemi-pilot3'}
-NFILES = {TT: 24, SLICE: 19}
+NOSKIM = 'TTtoLNu2Q_noskim'      # the unskimmed TTtoLNu2Q production (card E): its own records, LHE pass and truth
+NFILES = {TT: 24, SLICE: 19, NOSKIM: 20}
+# record roots and tags of round 2 (card E1): new columns, the new productions
+R2 = '/uscms_data/d3/srothman/vpolgen/scratch_claude/wp4b/r2/records_v2'
+R2_TAG = {NOSKIM: '20261217_vpolttsemi-wp4noskim', TT: '20261202_vpolttsemi-pilot2', SLICE: '20261204_vpolttsemi-pilot3',
+          'QCD': '20261217_vpolttsemi-wp4qcdall'}
+LHE_SOURCE = {NOSKIM: ('root://cmseos.fnal.gov//store/group/lpcpfnano/srothman/boostedV/20261217_wp4lhepass_noskim/',
+                       TT)}
 XSEC_KEY = {TT: 'TTtoLNu2Q_powheg', SLICE: 'TTtoLNu2Q_Bin-Mtt-700to1000_powheg'}
 
 
-def recordFiles(sample):
-    """{j: loader} of the record files of a sample; loader() returns an open NpzFile."""
-    tag = TAG.get(sample, '20261202_vpolttsemi-pilot2')
-    files = glob.glob(os.path.join(S, 'records', tag, sample, 'nano_*.npz'))
+def recordFiles(sample, r2=False):
+    """{j: loader} of the record files of a sample; loader() returns an open NpzFile. r2: the round-2 records (R2;
+    NOSKIM and the QCD samples only there)."""
+    if r2 or sample == NOSKIM or sample.startswith('QCD'):
+        name = TT if sample == NOSKIM else sample
+        tars = [os.path.join(R2, R2_TAG['QCD' if sample.startswith('QCD') else sample], name + '.tar')]
+        files = []
+    else:
+        tag = TAG.get(sample, '20261202_vpolttsemi-pilot2')
+        files = glob.glob(os.path.join(S, 'records', tag, sample, 'nano_*.npz'))
+        tars = glob.glob(os.path.join(S, 'records*', tag, sample + '.tar'))
     if files:
         return {int(f.rsplit('_', 1)[1][:-4]): (lambda f=f: np.load(f)) for f in files}
-    tars = glob.glob(os.path.join(S, 'records*', tag, sample + '.tar'))
     if len(tars) != 1:
         raise FileNotFoundError('%s: %d record tars' % (sample, len(tars)))
     with tarfile.open(tars[0]) as t:
@@ -57,11 +71,11 @@ def recordFiles(sample):
     return {int(os.path.basename(m).split('_')[1][:-4]): (lambda m=m: load(m)) for m in names}
 
 
-def loadRecords(sample, keep=None, rows=None):
+def loadRecords(sample, keep=None, rows=None, r2=False):
     """Concatenated records of a sample (keep: predicate on column names; rows: a function of the open file returning
     the mask of the rows to keep), with 'file' (the NANO index j) and 'sumw'."""
     parts, sumw = [], 0.0
-    for j, load in sorted(recordFiles(sample).items()):
+    for j, load in sorted(recordFiles(sample, r2).items()):
         z = load()
         m = slice(None) if rows is None else rows(z)
         cols = {k: z[k][m] for k in z.files if k != 'fileSumw' and (keep is None or keep(k))}
@@ -92,7 +106,8 @@ def truthColumns(L):
 
 def lheRecord(sample, j):
     import fsspec
-    with fsspec.open('%s%s/lhe_%d.npz' % (LHE, sample, j), 'rb') as f:
+    root, name = LHE_SOURCE.get(sample, (LHE, sample))
+    with fsspec.open('%s%s/lhe_%d.npz' % (root, name, j), 'rb') as f:
         return dict(np.load(io.BytesIO(f.read())))
 
 

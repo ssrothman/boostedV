@@ -33,11 +33,39 @@ refuses an existing file. Signal: e/mu tt l+jets at the LHE; truth: level (i) fr
         bootstrap as the planted defect.
     python3 wp4Results.py prodcollect <dir>
         The job tars of <dir> with prep.json: set-level uniformity and route per test (wp4_product_v2).
+    python3 wp4Results.py switches [pilot|noskim]
+        Card E3: the W category's requirements (ttreco.wRequirements) removed one at a time at reco and generator level
+        on the same events: a1, a2 (held cells and weights) and the per-charge hadronic Delta(c) at 300-450 GeV, paired
+        jackknife deltas and reco - generator; checks: nominal against the cached categories, the N-1 identity with
+        its planted double drop, a planted azimuthal requirement, bootstrap against jackknife (wp4_switches_<sample>).
+    python3 wp4Results.py closurefine
+        Card E3: the R_AK8 m(tt) closure with the true columns also split below 700 GeV (wp4_closurefine).
+    python3 wp4Results.py noskim
+        Card E2 on the unskimmed TTtoLNu2Q (records without constituents: T'): efficiency and selection shifts of R
+        without the AK8 requirement, the null of R_AK8 against the pilot's (chi2 + KS, pulls; planted neighbouring p_T
+        bin), the permutation test per bin and charge (WP4_NPERM permutations, default 2000; per bin
+        WP4_NPERM_BIN=<bin>:<n>,...), R against R_AK8
+        (paired), the b assignment, R's migrations; .npz with R's lab efficiency maps (wp4_noskim).
+    python3 wp4Results.py nullcal
+        Card E2's null at the noskim size: 11 disjoint parts of the pilot's inclusive TTtoLNu2Q, R_AK8 of each against
+        the rest (wp4_nullcal).
+    python3 wp4Results.py nullcompare | tprime
+        Card E2: the noskim null against nullcal's parts (wp4_nullcompare); card E1: T' against T on the pilot
+        (wp4_tprime).
+    python3 wp4Results.py qcd
+        Card E4: QCD MC (20261217_vpolttsemi-wp4qcdall, GenXSecAnalyzer cross sections) per category, lepton flavour
+        and charge in the isolated and non-isolated regions; the transfer factor on the common lepton phase space with
+        its closure and the flavour-swap plant; the production size per category (wp4_qcd).
+    python3 wp4Results.py widebkg
+        Card E5: background yields and composition of the W category for the nominal window, the relaxed and removed
+        window (wide-cone (a)) and the AK8 + AK4 pair (wide-cone (b)), with the nominal against wp4_yields
+        (wp4_widebkg).
     python3 wp4Results.py plots
         Efficiency maps from result_wp4_cardA.npz to plots/wp4/effmaps_{lab,top} (.pdf/.png).
 
 Environment: mambaforge dev, PYTHONPATH=analysis:analysis/studies/vpol:notes/Vpol_tt_semi_AN/scripts (plots also
-simon-cmsplot/src); the coffea container for prodtest. Inputs: wp4Data (records, truth cache), all local.
+simon-cmsplot/src); the coffea container for prodtest. Inputs: wp4Data (records, truth cache), all local; the
+widths of switches, noskim and qcd from the committed result_wp4_widths.
 """
 import argparse
 import hashlib
@@ -117,12 +145,17 @@ CAT_COLUMNS = {'run', 'lumi', 'event', 'genWeight', 'puWeight', 'muSF_nominal', 
                                            'r4_dRb', 'r4_matched'}
 
 
-def categorise(d, sigmaW):
+def categorise(d, sigmaW, subjets=True):
     """Per-row cache columns of records d: recoQuantities of the nominal categories, the R1b category ('cat1b') with
-    its W-pair truth flag, the truth flags of the chosen objects ('bLepOK', 'bHadOK', 'correct': card conventions)."""
+    its W-pair truth flag, the truth flags of the chosen objects ('bLepOK', 'bHadOK', 'correct': card conventions).
+    subjets=False: T' for records without constituents (T's 'correct' then nan)."""
     from bvana import ttreco
-    q = ttreco.recoQuantities(d, ttreco.categories(d, SIGMA_R, sigmaBoosted=sigmaW))
-    q1 = ttreco.recoQuantities(d, ttreco.categories(d, SIGMA_R, nb=1, sigmaBoosted=sigmaW))
+    if not subjets:
+        # records without constituents: T' has no three-subjet W, its p_T is not reconstructed
+        d = dict(d, **{k: np.full(len(d['event']), np.nan) for k in ('r4_top3_btag_pt', 'r4_top3_btag_mass')
+                       if k not in d})
+    q = ttreco.recoQuantities(d, ttreco.categories(d, SIGMA_R, sigmaBoosted=sigmaW, subjets=subjets))
+    q1 = ttreco.recoQuantities(d, ttreco.categories(d, SIGMA_R, nb=1, sigmaBoosted=sigmaW, subjets=subjets))
     r = np.arange(len(q['cat']))
     at = lambda k, col: np.where(col >= 0, np.asarray(d[k], float)[r, np.maximum(col, 0)], np.nan)
     pair = lambda x: ((at('ak4_dRq1', x['j1']) < 0.4) & (at('ak4_dRq2', x['j2']) < 0.4)) | \
@@ -130,7 +163,8 @@ def categorise(d, sigmaW):
     with np.errstate(invalid='ignore'):
         q['bLepOK'] = at('ak4_dRbLep', q['bLep']) < 0.4
         q['bHadOK'] = at('ak4_dRbHad', q['bHad']) < 0.4
-        q['correct'] = np.where(q['cat'] == 1, d['r4_top3_btag_correct'] > 0,
+        top3 = d['r4_top3_btag_correct'] > 0 if subjets else np.zeros(len(r), bool)
+        q['correct'] = np.where(q['cat'] == 1, top3,
                                 np.where(q['cat'] == 2, d['r4_contained'].astype(bool) & (d['r4_dRb'] > 0.8),
                                          (q['cat'] == 3) & pair(q)))
         q['cat1b'], q['correct1b'] = q1['cat'], (q1['cat'] == 3) & pair(q1)
@@ -412,41 +446,57 @@ def migrations(args):
         if cname == 'R1b_AK8':
             continue
         m = m & emu & np.isfinite(c['chi2'])
-        res = {}
-        for var, edges in migrationSet(cname).items():
-            nb = len(edges) - 1
-            tv = {'pt': T['Wh_pt'], 'absy': np.abs(T['Wh_y']), 'mtt': T['mtt']}[var]
-            rv = {'pt': c['Wh_pt'], 'absy': np.abs(c['Wh_y']), 'mtt': c['mtt']}[var]
-            tb, rb = binIndex(tv, edges), binIndex(rv, edges)
-            M, pur, stab = ttreco.migration(tb[m], rb[m], nb, T['w'][m])
-            r = dict(edges=edges, M=M, purity=pur, stability=stab,
-                     trueUnder=float(T['w'][m & (tb < 0)].sum()), trueOver=float(T['w'][m & (tb >= nb)].sum()))
-            # the parts of the impurity: correct candidates only; candidates whose truth is inside the binned range
-            r['purityCorrect'], r['stabilityCorrect'] = ttreco.migration(tb[m & c['correct']], rb[m & c['correct']], nb,
-                                                                         T['w'][m & c['correct']])[1:]
-            inR = m & (tb >= 0) & (tb < nb)
-            r['purityTrueInRange'] = ttreco.migration(tb[inR], rb[inR], nb, T['w'][inR])[1]
-            # closure: half A's response (under/overflow as extra true columns) predicts half B's reco yields
-            A, B = m & half, m & ~half
-            for tag, wt in (('nominal', T['w']), ('mttSlope', T['w'] * np.exp(-0.001 * (T['mtt'] - 500)))):
-                cl = ttreco.migrationClosure(tb[A], rb[A], T['w'][A], tb[B], rb[B], wt[B], nb, nb)
-                cl['chi2Transposed'] = ttreco.migrationClosure(tb[A], rb[A], T['w'][A], tb[B], rb[B], wt[B], nb, nb,
-                                                               transpose=True)['chi2']
-                r['closure_' + tag] = cl
-            if var == 'mtt':
-                # the response varies within the wide true bins: finer true columns above 700 GeV
-                fine = np.concatenate([edges[edges < 700], [700.0, 850.0, 1000.0, 1e9]])
-                ft = binIndex(tv, fine)
-                for tag, wt in (('nominal', T['w']), ('mttSlope', T['w'] * np.exp(-0.001 * (T['mtt'] - 500)))):
-                    cl = ttreco.migrationClosure(ft[A], rb[A], T['w'][A], ft[B], rb[B], wt[B], len(fine) - 1, nb)
-                    r['closureFineTrue_' + tag] = dict(cl, trueEdges=fine)
-            res[var] = r
+        res = migrationResult(T, c, m, cname, half)
         out['categories'][cname] = res
         print(cname, {v: (np.round(x['purity'], 2).tolist(), np.round(x['stability'], 2).tolist(),
                           {k: round(x[k]['chi2'], 1) for k in x if k.startswith('closure')},
                           round(x['closure_nominal']['chi2Transposed'], 1))
                       for v, x in res.items()})
     write('migrations_v2', out)
+
+
+def migrationResult(T, c, m, cname, half, fineBelow=False):
+    """Card D for the candidates m of category cname: purity, stability, closure (half -> ~half), per variable; T the
+    truth of the rows (with 'w'), c the cache rows. fineBelow: the m(tt) closure also with true columns split below
+    700 GeV (card E3)."""
+    from bvana import ttreco
+    res = {}
+    for var, edges in migrationSet(cname).items():
+        nb = len(edges) - 1
+        tv = {'pt': T['Wh_pt'], 'absy': np.abs(T['Wh_y']), 'mtt': T['mtt']}[var]
+        rv = {'pt': c['Wh_pt'], 'absy': np.abs(c['Wh_y']), 'mtt': c['mtt']}[var]
+        tb, rb = binIndex(tv, edges), binIndex(rv, edges)
+        M, pur, stab = ttreco.migration(tb[m], rb[m], nb, T['w'][m])
+        r = dict(edges=edges, M=M, purity=pur, stability=stab,
+                 trueUnder=float(T['w'][m & (tb < 0)].sum()), trueOver=float(T['w'][m & (tb >= nb)].sum()))
+        # the parts of the impurity: correct candidates only; candidates whose truth is inside the binned range
+        r['purityCorrect'], r['stabilityCorrect'] = ttreco.migration(tb[m & c['correct']], rb[m & c['correct']], nb,
+                                                                     T['w'][m & c['correct']])[1:]
+        inR = m & (tb >= 0) & (tb < nb)
+        r['purityTrueInRange'] = ttreco.migration(tb[inR], rb[inR], nb, T['w'][inR])[1]
+        # closure: half A's response (under/overflow as extra true columns) predicts half B's reco yields
+        A, B = m & half, m & ~half
+        for tag, wt in (('nominal', T['w']), ('mttSlope', T['w'] * np.exp(-0.001 * (T['mtt'] - 500)))):
+            cl = ttreco.migrationClosure(tb[A], rb[A], T['w'][A], tb[B], rb[B], wt[B], nb, nb)
+            cl['chi2Transposed'] = ttreco.migrationClosure(tb[A], rb[A], T['w'][A], tb[B], rb[B], wt[B], nb, nb,
+                                                           transpose=True)['chi2']
+            r['closure_' + tag] = cl
+        if var == 'mtt':
+            # the response varies within the wide true bins: finer true columns above 700 GeV
+            fine = np.concatenate([edges[edges < 700], [700.0, 850.0, 1000.0, 1e9]])
+            ft = binIndex(tv, fine)
+            for tag, wt in (('nominal', T['w']), ('mttSlope', T['w'] * np.exp(-0.001 * (T['mtt'] - 500)))):
+                cl = ttreco.migrationClosure(ft[A], rb[A], T['w'][A], ft[B], rb[B], wt[B], len(fine) - 1, nb)
+                r['closureFineTrue_' + tag] = dict(cl, trueEdges=fine)
+            if fineBelow:
+                fine2 = np.unique(np.concatenate([edges[edges < 400], [400.0, 450.0, 500.0, 600.0, 700.0, 850.0,
+                                                                        1000.0, 1e9]]))
+                ft = binIndex(tv, fine2)
+                for tag, wt in (('nominal', T['w']), ('mttSlope', T['w'] * np.exp(-0.001 * (T['mtt'] - 500)))):
+                    cl = ttreco.migrationClosure(ft[A], rb[A], T['w'][A], ft[B], rb[B], wt[B], len(fine2) - 1, nb)
+                    r['closureFineTrueAll_' + tag] = dict(cl, trueEdges=fine2)
+        res[var] = r
+    return res
 
 
 PROD = '/uscms_data/d3/srothman/vpolgen/scratch_claude/wp4b/prod4'
@@ -880,6 +930,747 @@ def diagnostics(args):
     write('diagnostics', out)
 
 
+SWITCH_COLUMNS = ('file', 'run', 'lumi', 'event', 'lep_eta', 'lep_phi', 'gen_lep_eta', 'gen_lep_phi', 'bHad_pt',
+                  'bHad_eta', 'bHad_phi', 'bLep_pt', 'bLep_eta', 'bLep_phi', 'ak4_pt', 'ak4_eta', 'ak4_phi', 'ak4_b')
+
+
+def wFlags(d, level, ptFloor):
+    """ttreco.wRequirements flags of record rows d at 'reco' (ak8all_ jets, tagged AK4 jets as in categories) or 'gen'
+    (gak8all_ jets with the ungroomed mass, the generator lepton, the top-decay b quarks above 30 GeV, |eta| < 2.5)."""
+    from bvana import ttreco
+    if level == 'reco':
+        jets = dict(pt=d['ak8all_pt'], eta=d['ak8all_eta'], phi=d['ak8all_phi'], mass=d['ak8all_msoftdrop'],
+                    id=d['ak8all_id'] > 0, overlap=d['ak8all_overlap'] > 0)
+        e, p_ = np.asarray(d['ak4_eta'], float), np.asarray(d['ak4_phi'], float)
+        with np.errstate(invalid='ignore'):
+            clean = np.hypot(e - d['lep_eta'][:, None], (p_ - d['lep_phi'][:, None] + np.pi) % (2 * np.pi) - np.pi) > 0.4
+            tag = (np.asarray(d['ak4_pt'], float) > 30) & clean & (np.asarray(d['ak4_b'], float) > ttreco.BWP)
+        return ttreco.wRequirements(jets, (d['lep_eta'], d['lep_phi']), (e, p_, tag), ptFloor)
+    jets = dict(pt=d['gak8all_pt'], eta=d['gak8all_eta'], phi=d['gak8all_phi'], mass=d['gak8all_mass'],
+                id=np.ones(d['gak8all_pt'].shape, bool), overlap=None)
+    be = np.stack([d['bHad_eta'], d['bLep_eta']], 1)
+    bp = np.stack([d['bHad_phi'], d['bLep_phi']], 1)
+    with np.errstate(invalid='ignore'):
+        ok = (np.stack([d['bHad_pt'], d['bLep_pt']], 1) > 30) & (np.abs(be) < 2.5)
+    return ttreco.wRequirements(jets, (d['gen_lep_eta'], d['gen_lep_phi']), (be, bp, ok), ptFloor)
+
+
+def heldAmplitudes(r, ref):
+    """(a1, a2) of azimuthEfficiency output r averaged over the cells with ref's inverse-variance weights and on the
+    cells valid in both (azimuthTests.amplitudes' sign convention)."""
+    import azimuthTests as az
+    nC = len(az.C_EDGES) - 1
+    cSign = np.where(np.arange(r['coef'].shape[0]) % nC < nC // 2, -1.0, 1.0)
+    rel = r['relativeCells'][:, [0, 2]] * np.stack([cSign, np.ones_like(cSign)], 1)
+    wv = 1 / ref['relativeCellsSigma'][:, [0, 2]] ** 2
+    good = np.all(np.isfinite(rel), 1) & np.all(np.isfinite(wv), 1) & np.isfinite(ref['relativeCells'][:, 0])
+    return np.sum(wv[good] * rel[good], 0) / wv[good].sum(0)
+
+
+def switches(args):
+    """Card E3: the W category's requirements removed one at a time, at reco and generator level on the same events."""
+    import azimuthTests as az
+    import recoilMaps as rm
+    from bvana import samples, spin, ttreco
+    sample = args.extra[0] if args.extra else 'pilot'
+    keep = lambda k: k in SWITCH_COLUMNS or k.startswith('ak8all_') or k.startswith('gak8all_')
+    if sample == 'pilot':
+        t, info = wp4Data.ttTruth(XSEC_TT)
+        R = {s: wp4Data.loadRecords(s, keep, r2=True) for s in (wp4Data.TT, wp4Data.SLICE)}
+        rows = wp4Data.joinTT(t, R)
+        d = {k: np.concatenate([R[s][k] for s in (wp4Data.TT, wp4Data.SLICE)]) for k in R[wp4Data.TT] if k != 'sumw'}
+        row, floor = np.concatenate(rows), 180.0
+        # the cached categories of round 1 (same rows): the known answer for the nominal W
+        C = {s: loadCats(s) for s in (wp4Data.TT, wp4Data.SLICE)}
+        catW = np.zeros(len(t['w']), bool)
+        for s, rr in zip((wp4Data.TT, wp4Data.SLICE), wp4Data.joinTT(t, C)):
+            catW[rr[C[s]['cat'] == 2]] = True
+    else:
+        T = wp4Data.loadTruth(wp4Data.NOSKIM)
+        t = dict(T, w=T['genWeight'].astype(float))
+        info = dict(n=len(t['w']))
+        d = wp4Data.loadRecords(wp4Data.NOSKIM, keep)
+        d.pop('sumw')
+        row, floor, catW = samples.joinRows({k: t[k] for k in ('file', 'run', 'lumi', 'event')}, d), 0.0, None
+    sig = np.isin(t['lepFlav'], (11, 13))
+    n = len(t['w'])
+    group = (t['event'] % 20).astype(int)
+    out = dict(meta=provenance(sample=sample, stitch=info, ptFloor=floor), reco={}, gen={}, checks={})
+    flags = {lv: wFlags(d, lv, floor) for lv in ('reco', 'gen')}
+    removable = {'reco': ttreco.W_REMOVABLE, 'gen': tuple(r for r in ttreco.W_REMOVABLE if r != 'id')}
+    variants = {}
+    for lv in ('reco', 'gen'):
+        for r in ('nominal',) + removable[lv]:
+            sel = np.zeros(n, bool)
+            sel[row] = ttreco.wSelect(flags[lv], () if r == 'nominal' else (r,))[0]
+            variants[lv, r] = sel & sig
+    # known answers: the nominal against the cached categories; the N-1 identity of every on-candidate removal
+    nomRows, cand = ttreco.wSelect(flags['reco'])
+    if catW is not None:
+        out['checks']['nominalVsCategories'] = dict(onlyFlags=int((variants['reco', 'nominal'] & ~(catW & sig)).sum()),
+                                                    onlyCategories=int((catW & sig & ~variants['reco', 'nominal']).sum()),
+                                                    nominal=int(variants['reco', 'nominal'].sum()))
+    at = lambda f: np.where(cand >= 0, f[np.arange(len(cand)), np.maximum(cand, 0)], False)
+    ident = {}
+    for r in ttreco.W_ON_CANDIDATE:
+        others = [x for x in ttreco.W_ON_CANDIDATE if x != r]
+        expect = (cand >= 0) & ~at(flags['reco'][r]) & np.all([at(flags['reco'][x]) for x in others], 0)
+        added = ttreco.wSelect(flags['reco'], (r,))[0] & ~nomRows
+        planted = ttreco.wSelect(flags['reco'], (r, others[0]))[0] & ~nomRows
+        ident[r] = dict(identity=bool(np.array_equal(added, expect)), added=int(added.sum()),
+                        plantedDoubleDrop=bool(np.array_equal(planted, expect)))
+    out['checks']['nMinus1'] = ident
+    # quantities: a1, a2 (held nominal weights) in the 80 cells; hadronic lab Delta(c) per charge at 300-450 GeV
+    m = sig & (t['Wh_pt'] >= 200) & (t['Wh_pt'] < 450) & (np.abs(t['Wh_eta']) < 2.4)
+    cells, nC = az.cellsOf(t['Wh_pt'][m], np.abs(t['Wh_eta'][m]), t['h_lab_c'][m], az.ETA_EDGES)
+    phiM = t['h_lab_phi'][m]
+    gm = group[m]
+    ref = {lv: rm.azimuthEfficiency(cells, phiM, variants[lv, 'nominal'][m], nC) for lv in ('reco', 'gen')}
+    hi = sig & (t['Wh_pt'] >= 300) & (t['Wh_pt'] < 450) & (np.abs(t['Wh_y']) < 2.4)
+    th, ph = angles(t, 'h', 'lab', hi)
+
+    def stats(sel, keepM, keepHi, lv):
+        a = heldAmplitudes(rm.azimuthEfficiency(cells[keepM], phiM[keepM], sel[m][keepM], nC), ref[lv])
+        dc = []
+        for q in CHARGES:
+            cq = chargeMask(t, q)[hi] & keepHi
+            dc.append(ttreco.momentShift(th[cq], ph[cq], sel[hi][cq], t['w'][hi][cq])[1])
+        return np.concatenate([a, dc])
+
+    names = ['a1', 'a2', 'dc_lepMinus', 'dc_lepPlus']
+    for lv in ('reco', 'gen'):
+        for r in ('nominal',) + removable[lv]:
+            def f(k, r=r, lv=lv):
+                km, kh = k[m], k[hi]
+                v = stats(variants[lv, r], km, kh, lv)
+                return v if r == 'nominal' else np.concatenate([v, v - stats(variants[lv, 'nominal'], km, kh, lv)])
+            full, sig_ = ttreco.jackknife(f, group)
+            e = {nm: dict(value=float(full[i]), sigma=float(sig_[i])) for i, nm in enumerate(names)}
+            if r != 'nominal':
+                e['delta'] = {nm: dict(value=float(full[4 + i]), sigma=float(sig_[4 + i])) for i, nm in enumerate(names)}
+            e['n'] = int(variants[lv, r][m].sum())
+            if r != 'nominal':
+                e['added'] = int((variants[lv, r] & ~variants[lv, 'nominal'])[m].sum())
+                e['removed'] = int((~variants[lv, r] & variants[lv, 'nominal'])[m].sum())
+            out[lv][r] = e
+            print(lv, r, {k: (round(v['value'], 4), round(v['sigma'], 4)) for k, v in e.get('delta', e).items() if k in names},
+                  flush=True)
+    # reco - twin of each selection itself (not of its delta), paired
+    for r in ('nominal',) + removable['gen']:
+        full, sig_ = ttreco.jackknife(lambda k, r=r: stats(variants['reco', r], k[m], k[hi], 'reco') -
+                                      stats(variants['gen', r], k[m], k[hi], 'gen'), group)
+        out.setdefault('levelDiff', {})[r] = {nm: dict(value=float(full[i]), sigma=float(sig_[i]))
+                                              for i, nm in enumerate(names)}
+    # reco - gen, paired, per removal and for the nominal selections
+    for r in ('nominal',) + removable['gen']:
+        def f(k, r=r):
+            km, kh = k[m], k[hi]
+            dr = stats(variants['reco', r], km, kh, 'reco') - (0 if r == 'nominal' else stats(variants['reco', 'nominal'], km, kh, 'reco'))
+            dg = stats(variants['gen', r], km, kh, 'gen') - (0 if r == 'nominal' else stats(variants['gen', 'nominal'], km, kh, 'gen'))
+            return dr - dg
+        full, sig_ = ttreco.jackknife(f, group)
+        out.setdefault('recoMinusGen', {})[r] = {nm: dict(value=float(full[i]), sigma=float(sig_[i]))
+                                                  for i, nm in enumerate(names)}
+    # planted requirement on the nominal reco W (the fit's response), and its sign-blind defect
+    rng = np.random.default_rng(20261217)
+    u = rng.uniform(size=n)
+    s_ = np.sign(t['h_lab_c'])
+    nomR = rm.azimuthEfficiency(cells, phiM, variants['reco', 'nominal'][m], nC)
+    cSign = np.where(np.arange(nomR['coef'].shape[0]) % (len(az.C_EDGES) - 1) < (len(az.C_EDGES) - 1) // 2, -1.0, 1.0)
+    b = 0.1
+    a1c, a2c = nomR['relativeCells'][:, 0] * cSign, nomR['relativeCells'][:, 2]
+    predCells = (a1c + b + a2c * b / 2) / (1 + a1c * b / 2)
+    wv = 1 / nomR['relativeCellsSigma'][:, 0] ** 2
+    good = np.isfinite(predCells) & np.isfinite(wv)
+    pred = float(np.sum(wv[good] * predCells[good]) / wv[good].sum())
+    for tag, term in (('planted', s_ * np.cos(t['h_lab_phi'])), ('plantedNoSign', np.cos(t['h_lab_phi']))):
+        keepP = variants['reco', 'nominal'] & (u < 0.9 * (1 + b * term) / 1.1)
+
+        def f(k):
+            km = k[m]
+            return heldAmplitudes(rm.azimuthEfficiency(cells[km], phiM[km], keepP[m][km], nC), ref['reco'])[0] - \
+                heldAmplitudes(rm.azimuthEfficiency(cells[km], phiM[km], variants['reco', 'nominal'][m][km], nC), ref['reco'])[0]
+        full, sig_ = ttreco.jackknife(f, group)
+        out['checks'][tag] = dict(delta=float(full), sigma=float(sig_),
+                                  predicted=(pred - heldAmplitudes(nomR, ref['reco'])[0]) if tag == 'planted' else 0.0)
+    # the jackknife error of one delta against 100 bootstrap replicas (events resampled with replacement)
+    selN, selW = variants['reco', 'nominal'][m], variants['reco', 'window'][m]
+    dA1 = lambda i: (heldAmplitudes(rm.azimuthEfficiency(cells[i], phiM[i], selW[i], nC), ref['reco'])[0] -
+                     heldAmplitudes(rm.azimuthEfficiency(cells[i], phiM[i], selN[i], nC), ref['reco'])[0])
+    boot = [dA1(rng.integers(0, len(selN), len(selN))) for _ in range(100)]
+    out['checks']['bootstrapWindowA1'] = dict(jackknifeSigma=out['reco']['window']['delta']['a1']['sigma'],
+                                              bootstrapSigma=float(np.std(boot, ddof=1)), replicas=100)
+    print(out['checks'])
+    write('switches_%s' % sample, out)
+
+
+def closurefine(args):
+    """Card E3: the R_AK8 m(tt) closure with the true columns also split below 700 GeV (wp4_closurefine)."""
+    t, info, c = ttWithCats()
+    T = {k: v[c['row']] for k, v in t.items()}
+    m = catMasks(c)['R_AK8'] & np.isin(T['lepFlav'], (11, 13)) & np.isfinite(c['chi2'])
+    r = migrationResult(T, c, m, 'R_AK8', c['event'] % 2 == 0, fineBelow=True)['mtt']
+    keep = {k: v for k, v in r.items() if k.startswith('closure')}
+    print({k: (round(v['chi2'], 1), v['ndf']) for k, v in keep.items()})
+    write('closurefine', dict(meta=provenance(stitch=info), closures=keep))
+
+
+def widths():
+    import json
+    import anResults
+    with open(os.path.join(anResults.RESULTS, 'result_wp4_widths.json')) as f:   # the committed widths (round 1)
+        r = json.load(f)
+    return r.get('result', r)['sigmaW']
+
+
+def shiftsWithCov(t, sel, group, bname, cut, extra=None):
+    """{(charge, side, frame): (Delta (9,), its influence covariance (9, 9))} of the events of truth bin cut (a
+    20-group jackknife covariance inflates an 8-dimensional chi2 by about 19/10)."""
+    from bvana import ttreco
+    out = {}
+    for q in CHARGES:
+        m = inBin(t, cut) & chargeMask(t, q) & (True if extra is None else extra)
+        for w in ('h', 'l'):
+            for frame in ('lab', 'top'):
+                th, ph = angles(t, w, frame, m)
+                s, wt = sel[m], t['w'][m]
+                out[q, w, frame] = ttreco.momentShift(th, ph, s, wt, cov=True)
+    return out
+
+
+def pairChi2(a, b):
+    """(chi2 p-value, pulls, correlation) of the 8 non-constant Delta_a of two independent samples."""
+    from scipy import stats as st
+    diff, cov = (a[0] - b[0])[1:], (a[1] + b[1])[1:, 1:]
+    chi2 = float(diff @ np.linalg.solve(cov, diff))
+    sd = np.sqrt(np.diag(cov))
+    return float(st.chi2.sf(chi2, 8)), diff / sd, cov / np.outer(sd, sd)
+
+
+def nullcal(args):
+    """Card E2's null calibrated at the noskim sample's size: the pilot's inclusive TTtoLNu2Q split into 11 disjoint
+    parts (event number mod 11, about the noskim's 884k events each), R_AK8 of each part against the rest; with
+    WP4_PERMCAL=<bin>,<bin> also the permutation test of each part in those bins (WP4_NPERM, default 500)
+    (wp4_nullcal)."""
+    from scipy import stats as st
+    from bvana import samples
+    sigmaW = widths()
+    d = wp4Data.loadRecords(wp4Data.TT, lambda k: k in CAT_COLUMNS)
+    q = categorise(d, sigmaW, subjets=False)
+    T = wp4Data.loadTruth(wp4Data.TT)
+    t = dict(T, w=T['genWeight'].astype(float))
+    rows = samples.joinRows({k: t[k] for k in ('file', 'run', 'lumi', 'event')}, d)
+    sel = np.zeros(len(t['w']), bool)
+    sel[rows] = (q['cat'] == 3) & d['r4_has']
+    sel &= np.isin(t['lepFlav'], (11, 13))
+    part = (t['event'] % 11).astype(int)
+    out = dict(meta=provenance(sample='TTtoLNu2Q inclusive, 11 parts'), p={})
+    for bname, cut in bins('R'):
+        ps = []
+        for k in range(11):
+            a = shiftsWithCov(t, sel, None, bname, cut, extra=part == k)
+            b = shiftsWithCov(t, sel, None, bname, cut, extra=part != k)
+            ps.extend(pairChi2(a[key], b[key])[0] for key in a)
+        out['p'][bname] = ps
+        print(bname, 'KS', round(st.kstest(ps, 'uniform').pvalue, 4), 'below 0.01:', int(np.sum(np.array(ps) < 0.01)),
+              'of', len(ps), 'min', min(ps), flush=True)
+    allp = np.concatenate(list(out['p'].values()))
+    out['pooled'] = dict(n=len(allp), ksP=float(st.kstest(allp, 'uniform').pvalue), nBelow001=int(np.sum(allp < 0.01)),
+                         nBelow1e3=int(np.sum(allp < 1e-3)))
+    print(out['pooled'], flush=True)
+    if os.environ.get('WP4_PERMCAL'):
+        # the permutation test on the same parts, in the bins where the asymptotic test is anti-conservative
+        sub = lambda m: dict(t={k: v[m] for k, v in t.items() if np.ndim(v) == 1 and len(v) == len(m)}, R_AK8=sel[m])
+        names = os.environ['WP4_PERMCAL'].split(',')
+        out['permutation'] = {}
+        for k in range(11):
+            r = permutationNull(sub(part == k), sub(part != k), [b for b in bins('R') if b[0] in names],
+                                int(os.environ.get('WP4_NPERM', 500)))
+            for b, v in r.items():
+                out['permutation'].setdefault(b, []).append(v['pSum'])
+        print('permutation p of the sum per part', out['permutation'])
+    write('nullcal', out)
+
+
+def permutationNull(N, P, binList, nPerm0):
+    """Card E2: noskim R_AK8 against pilot R_AK8 per truth bin and lepton charge by ttreco.shiftPermutationTest
+    (the four angle sets h/l x lab/top), labels exchanged within the bin; per bin the sum of the eight chi2 against its
+    permutation distribution (the two charges permuted independently)."""
+    from bvana import spin, ttreco
+    rng = np.random.default_rng(20261218)
+    res = {}
+    perBin = dict(x.split(':') for x in os.environ.get('WP4_NPERM_BIN', '').split(',') if x)
+    for bname, cut in binList:
+        nPerm = int(perBin.get(bname, nPerm0))
+        obsSum, permSum, keys = 0.0, 0.0, {}
+        for q in CHARGES:
+            mN, mP = inBin(N['t'], cut) & chargeMask(N['t'], q), inBin(P['t'], cut) & chargeMask(P['t'], q)
+            Y = np.stack([np.concatenate([spin.testFunctions(*angles(N['t'], w, f, mN)),
+                                          spin.testFunctions(*angles(P['t'], w, f, mP))], axis=1).astype(np.float32)
+                          for w in ('h', 'l') for f in ('lab', 'top')])
+            sel = np.concatenate([N['R_AK8'][mN], P['R_AK8'][mP]])
+            wt = np.concatenate([N['t']['w'][mN], P['t']['w'][mP]])
+            label = np.arange(len(sel)) < int(mN.sum())
+            obs, perm = ttreco.shiftPermutationTest(Y, sel, wt, label, nPerm, rng)
+            for i, k in enumerate(('h_lab', 'h_top', 'l_lab', 'l_top')):
+                keys['%s/%s' % (q, k)] = dict(chi2=float(obs[i]), p=float((1 + np.sum(perm[:, i] >= obs[i])) / (1 + nPerm)))
+            obsSum, permSum = obsSum + obs.sum(), permSum + perm.sum(1)
+        k = int(np.sum(permSum >= obsSum))
+        res[bname] = dict(keys=keys, chi2Sum=float(obsSum), pSum=float((1 + k) / (1 + nPerm)), nPerm=nPerm,
+                          pSumMcError=float(np.sqrt(max(k, 1) * (1 - k / nPerm)) / (1 + nPerm)))
+        print(bname, 'permutation p of the sum %.4f' % res[bname]['pSum'],
+              {k: round(v['p'], 3) for k, v in keys.items()}, flush=True)
+    return res
+
+
+def nullcompare(args):
+    """Card E2: the noskim null against the calibration of wp4_nullcal (same VPOL_RESULTS): per bin the smallest p and
+    the Fisher sum of the 8 keys against the same statistics of each calibration part; the noskim p transformed by the
+    calibration's empirical CDF per bin, KS (wp4_nullcompare)."""
+    import json
+    import anResults
+    from scipy import stats as st
+    rd = lambda name: (lambda r: r.get('result', r))(json.load(open(os.path.join(
+        os.environ.get('VPOL_RESULTS', anResults.RESULTS), 'result_wp4_%s.json' % name))))
+    n, c = rd('noskim'), rd('nullcal')
+    names = list(n['eff'])
+    p = np.array(n['null']['nominal']['chi2p']).reshape(len(names), 8)
+    out = dict(meta=provenance(), bins={})
+    u = []
+    for i, b in enumerate(names):
+        cal = np.array(c['p'][b]).reshape(11, 8)
+        fisher = lambda x: float(-np.sum(np.log(x)))
+        out['bins'][b] = dict(minP=float(p[i].min()), rankMin=int(1 + np.sum(cal.min(1) <= p[i].min())),
+                              fisher=fisher(p[i]), rankFisher=int(1 + np.sum([fisher(x) >= fisher(p[i]) for x in cal])),
+                              parts=11)
+        u.extend(np.mean(cal.ravel()[None, :] <= p[i][:, None], 1))
+    u = np.array(u).reshape(len(names), 8)
+    out['ksCalibrated'] = float(st.kstest(u.ravel(), 'uniform').pvalue)
+    out['ksCalibratedWithout300'] = float(st.kstest(np.delete(u, names.index('pt300-450'), 0).ravel(), 'uniform').pvalue)
+    out['ksRawWithout300'] = float(st.kstest(np.delete(p, names.index('pt300-450'), 0).ravel(), 'uniform').pvalue)
+    print(json.dumps(out, indent=1))
+    write('nullcompare', out)
+
+
+def tprime(args):
+    """Card E1: T' (no three-subjet mass) against T on the pilot TTtoLNu2Q (records with constituents): W(T') = W(T),
+    T' contains T, R(T') within R(T), and T' minus T against R_AK8 (wp4_tprime)."""
+    keep = lambda k: k in CAT_COLUMNS
+    d = wp4Data.loadRecords(wp4Data.TT, keep)
+    sigmaW = widths()
+    a, b = categorise(d, sigmaW, subjets=True), categorise(d, sigmaW, subjets=False)
+    res = dict(rows=len(d['event']), W_equal=bool(np.array_equal(a['cat'] == 2, b['cat'] == 2)),
+               Tprime_contains_T=bool(np.all(b['cat'][a['cat'] == 1] == 1)),
+               RTprime_within_RT=bool(np.all(a['cat'][b['cat'] == 3] == 3)),
+               TprimeMinusT=int(np.sum((b['cat'] == 1) & (a['cat'] != 1))),
+               RAK8=int(np.sum((a['cat'] == 3) & d['r4_has'])),
+               TprimeMinusTfromR=int(np.sum((b['cat'] == 1) & (a['cat'] == 3))))
+    res['fractionOfRAK8'] = res['TprimeMinusT'] / res['RAK8']
+    print(res)
+    write('tprime', dict(meta=provenance(sample=wp4Data.TT), result=res))
+
+
+def noskim(args):
+    """Card E2: R without the AK8 requirement on the unskimmed TTtoLNu2Q; the null against the pilot's R_AK8."""
+    from scipy import stats as st
+    from bvana import samples
+    sigmaW = widths()
+    keep = lambda k: k in CAT_COLUMNS
+    sets = {}
+    for name, sample in (('noskim', wp4Data.NOSKIM), ('pilot', wp4Data.TT)):
+        d = wp4Data.loadRecords(sample, keep)
+        q = categorise(d, sigmaW, subjets=False)
+        T = wp4Data.loadTruth(sample)
+        t = dict(T, w=T['genWeight'].astype(float))
+        rows = samples.joinRows({k: t[k] for k in ('file', 'run', 'lumi', 'event')}, d)
+        sig = np.isin(t['lepFlav'], (11, 13))
+        n = len(t['w'])
+        cat, has, corr = np.zeros(n, np.int8), np.zeros(n, bool), np.zeros(n, bool)
+        cat[rows], has[rows], corr[rows] = q['cat'], d['r4_has'], q['correct']
+        sets[name] = dict(t=t, R=(cat == 3) & sig, R_AK8=(cat == 3) & has & sig, correct=corr, rows=rows, q=q, d=d,
+                          nRecords=len(d['event']), nTruth=n, joined=int(len(rows)))
+        print(name, 'records', len(d['event']), 'truth', n, flush=True)
+    N, P = sets['noskim'], sets['pilot']
+    out = dict(meta=provenance(samples=dict(noskim=wp4Data.NOSKIM, pilot='TTtoLNu2Q inclusive (no stitch)')),
+               eff={}, shifts={}, null={}, nested={}, bAssign={}, joined={k: dict(records=v['nRecords'], joined=v['joined'])
+                                                                       for k, v in sets.items()})
+    arrays = {}
+    gN, gP = (N['t']['event'] % 20).astype(int), (P['t']['event'] % 20).astype(int)
+    binsR = bins('R')
+    sh = {}
+    for bname, cut in binsR:
+        sh['N_R', bname] = shiftsWithCov(N['t'], N['R'], gN, bname, cut)
+        sh['N_AK8', bname] = shiftsWithCov(N['t'], N['R_AK8'], gN, bname, cut)
+        sh['P_AK8', bname] = shiftsWithCov(P['t'], P['R_AK8'], gP, bname, cut)
+        m = inBin(N['t'], cut)
+        out['eff'][bname] = dict(R=float(N['R'][m].sum() / m.sum()), R_AK8=float(N['R_AK8'][m].sum() / m.sum()),
+                                 nR=int(N['R'][m].sum()), nR_AK8=int(N['R_AK8'][m].sum()),
+                                 pilotR_AK8=float(P['R_AK8'][inBin(P['t'], cut)].sum() / inBin(P['t'], cut).sum()))
+        for key, (d_, c_) in sh['N_R', bname].items():
+            out['shifts']['%s/%s/%s_%s' % (bname, key[0], key[1], key[2])] = dict(delta=d_.tolist(),
+                                                                                   sigma=np.sqrt(np.diag(c_)).tolist())
+        mm = m & N['R']
+        e2 = [np.linspace(-1, 1, 21), np.linspace(-np.pi, np.pi, 13)]
+        for w in ('h', 'l'):
+            c_, p_ = N['t']['%s_lab_c' % w], N['t']['%s_lab_phi' % w]
+            arrays['map_R_%s_%s_all' % (bname, w)] = np.histogram2d(c_[m], p_[m], e2, weights=N['t']['w'][m])[0]
+            arrays['map_R_%s_%s_sel' % (bname, w)] = np.histogram2d(c_[mm], p_[mm], e2, weights=N['t']['w'][mm])[0]
+
+    def nullSet(pairs):
+        chi2p, pulls, covs = [], [], []
+        for a, b in pairs:
+            for key in sh[a]:
+                p_, z_, c_ = pairChi2(sh[a][key], sh[b][key])
+                chi2p.append(p_)
+                pulls.extend(z_.tolist())
+                covs.append(c_)
+        pulls = np.array(pulls)
+        rng = np.random.default_rng(5)
+        sim = np.concatenate([rng.multivariate_normal(np.zeros(8), c, size=4000) for c in covs], axis=1)
+        rms = np.sqrt(np.mean(sim ** 2, 1))
+        return dict(n=len(chi2p), ksP=float(st.kstest(chi2p, 'uniform').pvalue), nBelow001=int(np.sum(np.array(chi2p) < 0.01)),
+                    pullRms=float(np.sqrt(np.mean(pulls ** 2))), nullRms95=np.percentile(rms, [2.5, 97.5]).tolist(),
+                    maxAbsPull=float(np.abs(pulls).max()),
+                    pMaxAbs=float(np.mean(np.abs(sim).max(1) >= np.abs(pulls).max())), chi2p=chi2p)
+    names = [b for b, _ in binsR]
+    out['null']['nominal'] = nullSet([(('N_AK8', b), ('P_AK8', b)) for b in names])
+    ptNames = [b for b in names if '_absy' not in b and b != 'pt0-450']
+    out['null']['plantedNeighbour'] = nullSet([(('N_AK8', a), ('P_AK8', b)) for a, b in zip(ptNames, ptNames[1:] + ptNames[:1])])
+    print({k: {x: y for x, y in v.items() if x != 'chi2p'} for k, v in out['null'].items()}, flush=True)
+    # pt0-450 (about 4k selected events) is left to the asymptotic test, valid at that size
+    out['null']['permutation'] = permutationNull(N, P, [(b, c) for b, c in binsR if b != 'pt0-450'],
+                                                 int(os.environ.get('WP4_NPERM', 2000)))
+    # R against its R_AK8 subset within the noskim sample (nested: paired jackknife)
+    from bvana import ttreco
+    for bname, cut in binsR:
+        for q in CHARGES:
+            m = inBin(N['t'], cut) & chargeMask(N['t'], q)
+            th, ph = angles(N['t'], 'h', 'lab', m)
+            sR, sA, wt = N['R'][m], N['R_AK8'][m], N['t']['w'][m]
+            d_, e_ = ttreco.jackknife(lambda k: ttreco.momentShift(th[k], ph[k], sA[k], wt[k]) -
+                                      ttreco.momentShift(th[k], ph[k], sR[k], wt[k]), gN[m])
+            out['nested']['%s/%s/h_lab' % (bname, q)] = dict(delta=d_.tolist(), sigma=e_.tolist())
+    # card B: the R b assignment and correct candidates (e/mu R candidates with a finite chi2)
+    for name, S in sets.items():
+        q, rows = S['q'], S['rows']
+        lf = S['t']['lepFlav'][rows]
+        for cname, mk in (('R', q['cat'] == 3), ('R_AK8', (q['cat'] == 3) & S['d']['r4_has'])):
+            mm = mk & np.isin(lf, (11, 13)) & np.isfinite(q['chi2'])
+            out['bAssign']['%s/%s' % (name, cname)] = dict(n=int(mm.sum()), correct=float(q['correct'][mm].mean()),
+                                                         bLepOK=float(np.mean(q['bLepOK'][mm])),
+                                                         bHadOK=float(np.mean(q['bHadOK'][mm])),
+                                                         bothB=float(np.mean(q['bLepOK'][mm] & q['bHadOK'][mm])))
+    print(out['bAssign'])
+    # card D: R's migrations on the noskim sample
+    q, rows = N['q'], N['rows']
+    T = {k: v[rows] for k, v in N['t'].items()}
+    c = dict(q, event=N['d']['event'])
+    m = (q['cat'] == 3) & np.isin(T['lepFlav'], (11, 13)) & np.isfinite(q['chi2'])
+    out['migrations'] = migrationResult(T, c, m, 'R', c['event'] % 2 == 0, fineBelow=True)
+    write('noskim', out, arrays)
+
+
+QCD_XSEC_SUMMARIES = ['/uscms_data/d3/srothman/vpolgen/scratch_claude/wp4/xsec/summary.txt',
+                      '/uscms_data/d3/srothman/vpolgen/scratch_claude/wp4/xsec/summary_bc.txt']
+QCD_FILTER = {'Mu': 'MuEnriched', 'EM': 'EMEnriched', 'bcToE': 'bcToE'}
+NONISO_PT = {'mu': 55.0, 'e': 120.0}       # the non-isolated channels' lepton thresholds (card C)
+
+
+def qcdXsec():
+    """{(filter, pT bin): sigma x filter efficiency in pb} from the GenXSecAnalyzer summaries (card C)."""
+    out = {}
+    for path in QCD_XSEC_SUMMARIES:
+        for line in open(path):
+            if 'final cross section' in line:
+                f, b = line.split()[:2]
+                out[f, b] = float(line.split('final cross section =')[1].split()[0])
+    return out
+
+
+def qcdSamples(keep):
+    """(sample, records, weight per 100 fb^-1, lepton flavour 'mu'/'e', own-channel mask) of every QCD sample of
+    20261217_vpolttsemi-wp4qcdall: muon channels from MuEnriched, electron channels from EMEnriched and bcToE (card C)."""
+    xs = qcdXsec()
+    work = '/uscms_data/d3/srothman/boostedV/simulation/production/work/20261217_vpolttsemi-wp4qcdall'
+    for sample in sorted(os.listdir(work)):
+        if not sample.startswith('QCD_'):
+            continue
+        b, f = sample[len('QCD_PT-'):].rsplit('_', 1)
+        d = wp4Data.loadRecords(sample, lambda k: keep(k) or k in ('channel', 'genWeight', 'puWeight', 'muSF_nominal'))
+        w = d['genWeight'] * d['puWeight'] * d['muSF_nominal'] * xs[QCD_FILTER[f], b] * 1e3 * wp4Data.LUMI / d['sumw']
+        flav = np.where(np.isin(d['channel'], (0, 2)), 'mu', 'e')
+        yield sample, d, w, flav, (flav == 'mu') == (f == 'Mu')
+
+
+WIDE_COLUMNS = {'run', 'lumi', 'event', 'genWeight', 'puWeight', 'muSF_nominal', 'lep_eta', 'lep_phi', 'r4_has',
+                'r4_contained', 'r4_dRb', 'q1_eta', 'q1_phi', 'q2_eta', 'q2_phi', 'bHad_eta', 'bHad_phi'} | \
+    {'ak4_' + k for k in ('pt', 'eta', 'phi', 'mass', 'b', 'dRq1', 'dRq2', 'dRbHad', 'dRbLep')} | \
+    {'r4_jet_' + k for k in ('pt', 'eta', 'phi', 'msoftdrop', 'sdPt', 'sdEta', 'sdPhi')}
+WIDE_SELECTIONS = ('nominal', 'sd20', 'noWindow', 'pairR1.2', 'pairR1.5', 'plantedWindow60')
+WIDE_CLASSES = ('Wcontained', 'Wpair', 'partialW', 'topJet', 'otherJet')
+
+
+def wideSelections(d):
+    """Card E5: per record row the W-category masks of WIDE_SELECTIONS on the categories' candidate (r4_jet), the
+    candidate's truth class (WIDE_CLASSES, index; tt only) and the candidate's p_T."""
+    from bvana import ttreco
+    n = len(d['event'])
+    col = lambda k: np.asarray(d[k], float)
+    pt, eta, phi, msd = (col('r4_jet_' + k) for k in ('pt', 'eta', 'phi', 'msoftdrop'))
+    has = np.asarray(d['r4_has'], bool)
+    e4, p4 = col('ak4_eta'), col('ak4_phi')
+    dphi = lambda a, b: (a - b + np.pi) % (2 * np.pi) - np.pi
+    with np.errstate(invalid='ignore'):
+        clean = np.hypot(e4 - col('lep_eta')[:, None], dphi(p4, col('lep_phi')[:, None])) > 0.4
+        tag = (col('ak4_pt') > 30) & clean & (col('ak4_b') > ttreco.BWP)
+        f = ttreco.wRequirements(dict(pt=pt[:, None], eta=eta[:, None], phi=phi[:, None], mass=msd[:, None],
+                                      id=np.ones((n, 1), bool), overlap=np.zeros((n, 1), bool)),
+                                 (d['lep_eta'], d['lep_phi']), (e4, p4, tag))
+        base = has & f['noBIn'][:, 0] & f['bOut'][:, 0]
+        win = (msd > 65) & (msd < 105)
+        notT = ~((pt > 400) & (msd > 140) & (msd < 220))
+        sel = dict(nominal=base & win, sd20=base & (msd > 20) & notT, noWindow=base & notT,
+                   plantedWindow60=base & (msd > 60) & (msd < 105))
+        sd = tuple(col('r4_jet_' + k) for k in ('sdPt', 'sdEta', 'sdPhi')) + (msd,)
+        ak4 = tuple(col('ak4_' + k) for k in ('pt', 'eta', 'phi', 'mass', 'b'))
+        partner = {}
+        for R in (1.2, 1.5):
+            idx, mpair = ttreco.wPartner((eta, phi), sd, ak4, (col('lep_eta'), col('lep_phi')), R)
+            pairOK = (idx >= 0) & (mpair > 65) & (mpair < 105)
+            sel['pairR%g' % R] = base & (win | pairOK)
+            partner[R] = np.where(base & ~win & pairOK, idx, -1)
+        dq = [np.hypot(eta - col(q + '_eta'), dphi(phi, col(q + '_phi'))) < 0.8 for q in ('q1', 'q2')]
+        # the committed classes: contained = the records' flag (GenHadV match), b = any top-decay b within 0.8
+        bIn = col('r4_dRb') < 0.8
+        cont = np.asarray(d['r4_contained'], bool)
+        cls = np.where(bIn, 3, np.where(cont, 0, np.where(dq[0] | dq[1], 2, 4)))
+        r = np.arange(n)
+        cl = {}
+        for R, idx in partner.items():
+            k = np.maximum(idx, 0)
+            a4 = lambda c: col('ak4_' + c)[r, k]
+            inPair = (idx >= 0) & ~bIn & ~(a4('dRbHad') < 0.4) & ~(a4('dRbLep') < 0.4) & \
+                ((dq[0] & (a4('dRq2') < 0.4)) | (dq[1] & (a4('dRq1') < 0.4)))
+            cl['pairR%g' % R] = np.where(inPair, 1, cls)
+    return sel, cls, cl, pt, (dq[0] & dq[1])
+
+
+def widebkg(args):
+    """Card E5: background yields and composition of the W category for the nominal window, (a) m_SD > 20 GeV and no
+    window, (b) the AK8 + AK4 pair (wp4_widebkg)."""
+    import json
+    import anResults
+    import make_fullsim as fs
+    import yaml
+    xs = yaml.safe_load(open(fs.XSEC))
+    key = {s_: k for s_, k, _ in fs.SAMPLES}
+    ptBins = {'all': (200, np.inf), 'pt200-300': (200, 300), 'pt300-450': (300, 450)}
+    table = {s_: {b: {} for b in ptBins} for s_ in WIDE_SELECTIONS}
+    checks = {}
+
+    def add(sel, ptc, label, w, cls=None, clsBy=None):
+        for s_ in WIDE_SELECTIONS:
+            for b, (lo, hi) in ptBins.items():
+                m = sel[s_] & (ptc >= lo) & (ptc < hi)
+                if cls is None:
+                    table[s_][b][label] = dict(yield100=float(w[m].sum()), n=int(m.sum()))
+                    continue
+                c = clsBy.get(s_, cls)
+                for i, name in enumerate(WIDE_CLASSES):
+                    mm = m & (c == i)
+                    table[s_][b]['%s_%s' % (label, name)] = dict(yield100=float(w[mm].sum()), n=int(mm.sum()))
+    # tt l+jets: the stitched truth weights of wp4_yields; e/mu at the LHE by candidate class, tau+jets apart
+    t, info = wp4Data.ttTruth(XSEC_TT)
+    R = {s_: wp4Data.loadRecords(s_, lambda k: k in WIDE_COLUMNS) for s_ in (wp4Data.TT, wp4Data.SLICE)}
+    rows = np.concatenate(wp4Data.joinTT(t, R))
+    d = {k: np.concatenate([R[s_][k] for s_ in (wp4Data.TT, wp4Data.SLICE)]) for k in R[wp4Data.TT] if k != 'sumw'}
+    del R
+    sel, cls, cl, ptc, cont = wideSelections(d)
+    w = t['w'][rows] * d['puWeight'] * d['muSF_nominal']
+    emu = np.isin(t['lepFlav'][rows], (11, 13))
+    hasC = np.asarray(d['r4_has'], bool)
+    checks['containedFlag'] = dict(rows=int(hasC.sum()),
+                                   disagree=int(np.sum(hasC & (cont != np.asarray(d['r4_contained'], bool)))))
+    add({k: v & emu for k, v in sel.items()}, ptc, 'tt_emu', w, cls, cl)
+    add({k: v & ~emu for k, v in sel.items()}, ptc, 'tt_tau', w)
+    # the committed yields' W classes from the categories' 'correct' (contained, b outside 0.8)
+    corr = np.asarray(d['r4_contained'], bool) & (np.asarray(d['r4_dRb'], float) > 0.8)
+    checks['classVsSignal'] = dict(class0=int((sel['nominal'] & emu & (cls == 0)).sum()),
+                                   signal=int((sel['nominal'] & emu & corr).sum()))
+    checks['nominalVsYields'] = {'signal': int((sel['nominal'] & emu & corr).sum()),
+                                 'tt_emu_other': int((sel['nominal'] & emu & ~corr).sum()),
+                                 'plantedWindow60_signal': int((sel['plantedWindow60'] & emu & corr).sum())}
+    del d
+    for sample in SAMPLES[2:]:
+        d = wp4Data.loadRecords(sample, lambda k: k in WIDE_COLUMNS)
+        sel, cls, cl, ptc, _ = wideSelections(d)
+        w = wp4Data.recordWeights(d, xs[key[sample]]['xsec'])
+        add(sel, ptc, sample, w)
+        checks['nominalVsYields'][sample] = int(sel['nominal'].sum())
+        checks['nominalVsYields']['plantedWindow60_' + sample] = int(sel['plantedWindow60'].sum())
+        print(sample, int(sel['nominal'].sum()), int(sel['noWindow'].sum()), flush=True)
+        del d
+    for sample, d, w, flav, own in qcdSamples(lambda k: k in WIDE_COLUMNS):
+        iso = own & (d['channel'] < 2)
+        sel, cls, cl, ptc, _ = wideSelections(d)
+        add({k: v & iso for k, v in sel.items()}, ptc, sample, w)
+    with open(os.path.join(anResults.RESULTS, 'result_wp4_yields.json')) as fh:
+        y = json.load(fh)
+    y = y.get('result', y)['table']['W']
+    want = {k: v['n'] for k, v in y.items() if k not in ('total', 'tt_tau_correct', 'tt_tau_other')}
+    got = checks['nominalVsYields']
+    checks['nominalIdentical'] = all(got.get(k) == v for k, v in want.items())
+    checks['plantedIdentical'] = all(got.get('plantedWindow60_' + k) == v for k, v in want.items()
+                                     if k != 'tt_emu_other')
+    checks['committed'] = want
+    # summaries: totals, purity (W contained; plus W in the pair for (b)), shares of the groups
+    groups = {'tt_Wcontained': ['tt_emu_Wcontained'], 'tt_Wpair': ['tt_emu_Wpair'],
+              'tt_partialW': ['tt_emu_partialW'], 'tt_topJet': ['tt_emu_topJet'], 'tt_otherJet': ['tt_emu_otherJet'],
+              'tt_tau': ['tt_tau'], 'tt_dilepton_alljets': ['TTto2L2Nu', 'TTto4Q'],
+              'singleTop': [x for x in SAMPLES if x.startswith(('TW', 'TbarW', 'TBbar', 'TbarB'))],
+              'VV': ['WWtoLNu2Q', 'WZtoLNu2Q', 'WZto2L2Q'], 'Wjets': [x for x in SAMPLES if x.startswith('WtoLNu')],
+              'DY': [x for x in SAMPLES if x.startswith('DY')], 'QCD': None}
+    summary = {}
+    for s_ in WIDE_SELECTIONS:
+        summary[s_] = {}
+        for b in ptBins:
+            T_ = table[s_][b]
+            tot = sum(v['yield100'] for v in T_.values())
+            g = {}
+            for gname, members in groups.items():
+                keys = [k for k in T_ if k.startswith('QCD_')] if members is None else members
+                g[gname] = dict(yield100=sum(T_[k]['yield100'] for k in keys if k in T_),
+                                n=sum(T_[k]['n'] for k in keys if k in T_))
+            for v in g.values():
+                v['share'] = v['yield100'] / tot if tot else float('nan')
+            summary[s_][b] = dict(total=tot, groups=g,
+                                  purity=(g['tt_Wcontained']['yield100'] + g['tt_Wpair']['yield100']) / tot)
+        a = summary[s_]['all']
+        print(s_, 'total %.0f purity %.3f' % (a['total'], a['purity']),
+              {k: round(v['share'], 3) for k, v in a['groups'].items()}, flush=True)
+    print(checks)
+    write('widebkg', dict(meta=provenance(stitch=info, weights='as wp4_yields; QCD as wp4_qcd', lumi_fb=wp4Data.LUMI),
+                          table=table, summary=summary, checks=checks))
+
+
+def qcd(args):
+    """Card E4: QCD MC per category, lepton flavour and charge in the isolated and non-isolated regions; the transfer
+    factor on the common lepton phase space with its closure and flavour-swap plant; the production size (wp4_qcd)."""
+    import json
+    import anResults
+    from scipy import stats as st
+    sigmaW = widths()
+    keep = lambda k: k in CAT_COLUMNS or k in ('channel',)
+    rows = []
+    for sample, d, w, flav, own in qcdSamples(keep):
+        q = categorise(d, sigmaW, subjets=False)
+        e, p_ = np.asarray(d['ak4_eta'], float), np.asarray(d['ak4_phi'], float)
+        with np.errstate(invalid='ignore'):
+            clean = np.hypot(e - d['lep_eta'][:, None], (p_ - d['lep_phi'][:, None] + np.pi) % (2 * np.pi) - np.pi) > 0.4
+            n4 = np.sum((np.asarray(d['ak4_pt'], float) > 30) & clean, 1)
+        rows.append(dict(sample=np.full(int(own.sum()), sample), w=w[own], channel=d['channel'][own], flav=flav[own], lepPt=d['lep_pt'][own],
+                         charge=d['lep_charge'][own], cat=q['cat'][own], has=d['r4_has'][own],
+                         presel=(d['r4_has'] | (n4 >= 4))[own]))
+        print(sample, len(d['event']), 'rows', int(own.sum()), 'own channel', flush=True)
+    D = {k: np.concatenate([r[k] for r in rows]) for k in rows[0]}
+    iso = D['channel'] < 2
+    above = D['lepPt'] > np.where(D['flav'] == 'mu', NONISO_PT['mu'], NONISO_PT['e'])
+    cats = {'T': D['cat'] == 1, 'W': D['cat'] == 2, 'R': D['cat'] == 3, 'R_AK8': (D['cat'] == 3) & D['has'],
+            'presel': D['presel']}
+    with open(os.path.join(anResults.RESULTS, 'result_wp4_yields.json')) as fh:
+        ytab = json.load(fh)
+    ytab = ytab.get('result', ytab)['table']
+    ul = lambda n: float(st.chi2.ppf(0.95, 2 * (n + 1)) / 2)     # 95% CL Poisson upper limit on the count
+
+    def summ(m, fl):
+        w = D['w'][m]
+        n = int(m.sum())
+        # without events: the mean weight of the flavour's isolated rows (the scale of a zero count)
+        return dict(n=n, yield100=float(w.sum()), sigma100=float(np.sqrt(np.sum(w ** 2))), neff=kish(w),
+                    meanW=float(w.mean()) if n else float(D['w'][iso & (D['flav'] == fl)].mean()))
+    out = dict(meta=provenance(samples=sorted(set(D['sample'])), xsec=QCD_XSEC_SUMMARIES, lumi_fb=wp4Data.LUMI,
+                               commonLeptonPt=NONISO_PT), table={}, tf={}, closure={}, sizing={}, perSample={})
+    # simulated counts per pT-hat sample above the common lepton thresholds: does the iso/non-iso ratio vary with pT-hat?
+    for sample in sorted(set(D['sample'])):
+        ms = (D['sample'] == sample) & above
+        out['perSample'][sample] = {c: dict(iso=int((cm & ms & iso).sum()), noniso=int((cm & ms & ~iso).sum()),
+                                            isoW=float(D['w'][cm & ms & iso].sum()),
+                                            nonisoW=float(D['w'][cm & ms & ~iso].sum()),
+                                            meanW=float(D['w'][ms].mean()) if ms.any() else float('nan'))
+                                    for c, cm in cats.items()}
+        print(sample, out['perSample'][sample])
+    # closure with the TF per p-hat sample (MC only: p-hat is not observable): expected isolated events per category
+    out['closurePerSample'] = {}
+    for cname in ('T', 'W', 'R', 'R_AK8'):
+        for fl, pre in (('mu', 'Mu'), ('e', ('EM', 'bcToE'))):
+            exp, obs, parts = 0.0, 0, {}
+            for sample, v in out['perSample'].items():
+                if not sample.endswith(pre if isinstance(pre, str) else pre):
+                    continue
+                pr = v['presel']
+                tf = pr['isoW'] / pr['nonisoW'] if pr['nonisoW'] > 0 else 0.0
+                e = tf * v[cname]['nonisoW'] / v[cname]['meanW'] if v[cname]['nonisoW'] > 0 else 0.0
+                exp, obs = exp + e, obs + v[cname]['iso']
+                if v[cname]['noniso'] or v[cname]['iso']:
+                    parts[sample] = dict(tf=tf, expectedEvents=e, observed=v[cname]['iso'])
+            from scipy import stats as st_
+            out['closurePerSample']['%s/%s' % (cname, fl)] = dict(
+                expectedEvents=exp, observed=obs, parts=parts,
+                pLow=float(st_.poisson.cdf(obs, exp)) if exp > 0 else float('nan'),
+                pHigh=float(st_.poisson.sf(obs - 1, exp)) if exp > 0 else float('nan'))
+    print({k: (round(v['expectedEvents'], 2), v['observed'], round(v['pLow'], 3)) for k, v in out['closurePerSample'].items()})
+    for cname, cm in cats.items():
+        for fl in ('mu', 'e'):
+            for q in ('all', 'minus', 'plus'):
+                base = cm & (D['flav'] == fl) & ((q == 'all') | (D['charge'] == (-1 if q == 'minus' else 1)))
+                out['table']['%s/%s/%s' % (cname, fl, q)] = dict(iso=summ(base & iso, fl),
+                                                                 isoAbove=summ(base & iso & above, fl),
+                                                                 isoBelow=summ(base & iso & ~above, fl),
+                                                                 noniso=summ(base & ~iso, fl))
+    # transfer factor at the preselection on the common lepton phase space, closure per category, flavour swap
+    for fl in ('mu', 'e'):
+        m = cats['presel'] & (D['flav'] == fl) & above
+        a, b = summ(m & iso, fl), summ(m & ~iso, fl)
+        tf = a['yield100'] / b['yield100'] if b['yield100'] > 0 else float('nan')
+        rel = np.hypot(a['sigma100'] / a['yield100'], b['sigma100'] / b['yield100']) if b['yield100'] > 0 else float('nan')
+        out['tf'][fl] = dict(tf=float(tf), relSigma=float(rel), isoN=a['n'], nonisoN=b['n'])
+    for cname in ('T', 'W', 'R', 'R_AK8'):
+        for fl, other in (('mu', 'e'), ('e', 'mu')):
+            m = cats[cname] & (D['flav'] == fl) & above
+            di, no = summ(m & iso, fl), summ(m & ~iso, fl)
+            res = dict(direct=di['yield100'], directSigma=di['sigma100'], directN=di['n'],
+                       directUL=ul(di['n']) * di['meanW'], nonisoN=no['n'])
+            for tag, src in (('predicted', fl), ('plantedSwap', other)):
+                tf, rel = out['tf'][src]['tf'], out['tf'][src]['relSigma']
+                pred = tf * no['yield100']
+                sig = np.sqrt((tf * no['sigma100']) ** 2 + (pred * rel) ** 2 + di['sigma100'] ** 2)
+                # weighted yields with sum-of-w^2 errors; Gaussian only for a few events per side (flagged)
+                res[tag] = dict(yield100=float(pred), sigma100=float(tf * no['sigma100']),
+                                z=float((di['yield100'] - pred) / sig) if sig > 0 else float('nan'),
+                                fewEvents=bool(min(di['n'], no['n']) < 5))
+            out['closure']['%s/%s' % (cname, fl)] = res
+    # sizing: per category the QCD yield known to 30% (n_eff 11.1) or bounded below 1% of the category at 95% CL
+    for cname in ('T', 'W', 'R_AK8'):
+        tot = ytab[cname]['total']['yield100']
+        for fl in ('mu', 'e'):
+            s_ = out['table']['%s/%s/all' % (cname, fl)]['iso']
+            neff, y = max(s_['neff'], 0.0), s_['yield100']
+            f30 = 11.1 / neff if neff > 0 else float('inf')
+            # the bound: with no event, the upper limit scales as 1/scale; with events, the central value + 1.645 sigma
+            # must fall below 1%, impossible when the central value is already above it
+            if s_['n'] == 0:
+                fUL = ul(0) * s_['meanW'] / (0.01 * tot)
+            elif y < 0.01 * tot:
+                fUL = (1.645 * y / (0.01 * tot - y)) ** 2 / neff
+            else:
+                fUL = float('inf')
+            out['sizing']['%s/%s' % (cname, fl)] = dict(category100=tot, qcdIso100=y, fraction=y / tot, n=s_['n'],
+                                                        neff=neff, scaleFor30pct=f30, scaleForBoundBelow1pct=fUL,
+                                                        scale=min(f30, fUL))
+    print(json.dumps({k: out[k] for k in ('tf', 'closure', 'sizing')}, indent=1)[:4000])
+    write('qcd', out)
+
+
 def plots(args):
     import matplotlib.colors as mcolors
     import matplotlib.pyplot as plt
@@ -908,7 +1699,9 @@ def plots(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('what', choices=['regression', 'cats', 'yields', 'cardA', 'cardB', 'migrations', 'diagnostics',
-                                     'prodprep', 'prodtest', 'prodsize', 'prodcollect', 'plots'])
+                                     'prodprep', 'prodtest', 'prodsize', 'prodcollect', 'switches', 'closurefine', 'noskim',
+                                     'nullcal', 'nullcompare', 'tprime', 'qcd', 'widebkg',
+                                     'plots'])
     ap.add_argument('extra', nargs='*')
     args = ap.parse_args()
     globals()[args.what](args)

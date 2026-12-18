@@ -3,11 +3,13 @@
 
 Environment: system python3 on an LPC interactive node; the jobs run in the coffea container (analysis/condor.py
 IMAGE) and read the files over xrootd with the grid proxy. Usage:
-    python3 submit_ttreco.py <tag> <sample> [...] [--out DIR] [--bveto] [--script wp4Records.py] [--dry-run]
-Inputs: /store/user/srothman/boostedV/<tag>/<sample>/nano_*.root (listed with xrdfs). Output: DIR/<tag>/<sample>.tar
+    python3 submit_ttreco.py <tag> <sample> [...] [--out DIR] [--bveto] [--script wp4Records.py] [--merged] [--dry-run]
+Inputs: /store/user/srothman/boostedV/<tag>/<sample>/nano_*.root (listed with xrdfs), or with --merged the nanoFiles
+of the production's merged sample.json (simulation/production/work/<tag>/<sample>/merged/). Output: DIR/<tag>/<sample>.tar
 with one npz per file (DIR default /uscms_data/d3/srothman/vpolgen/reco); unpack with tar -xf into DIR/<tag>/<sample>/.
 """
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -20,6 +22,8 @@ from condor import IMAGE  # noqa: E402
 from utilities.condor import condorSubmit, proxyPath  # noqa: E402
 
 EOS = 'root://cmseos.fnal.gov/'
+# the production work directories are not in git: the main checkout's
+WORK = '/uscms_data/d3/srothman/boostedV/simulation/production/work'
 JOB = '''#!/bin/bash
 # args: sample opt script files...
 set -e
@@ -41,6 +45,7 @@ def main():
     ap.add_argument('--memory', type=int, default=6000, help='request_memory in MB')
     ap.add_argument('--bveto', action='store_true', help='candidate: leading AK8 jet without a b tag (outputs <tag>_bveto)')
     ap.add_argument('--script', default='ttRecoRecords.py', choices=['ttRecoRecords.py', 'wp4Records.py'])
+    ap.add_argument('--merged', action='store_true', help='files from the merged sample.json (any output area)')
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
     if a.script != 'ttRecoRecords.py' and a.out == ap.get_default('out'):
@@ -58,9 +63,16 @@ def main():
         f.write(JOB)
     proxy = proxyPath(6)
     for s in a.samples:
-        d = '/store/user/srothman/boostedV/%s/%s' % (a.tag, s)
-        ls = subprocess.run(['xrdfs', EOS, 'ls', d], check=True, capture_output=True, text=True).stdout.split()
-        files = [EOS + x for x in ls if os.path.basename(x).startswith('nano_') and x.endswith('.root')]
+        if a.merged:
+            with open(os.path.join(WORK, a.tag, s, 'merged', 'sample.json')) as f:
+                meta = json.load(f)
+            if meta['missing']:
+                raise SystemExit('%s: missing jobs %s' % (s, meta['missing']))
+            files = meta['nanoFiles']
+        else:
+            d = '/store/user/srothman/boostedV/%s/%s' % (a.tag, s)
+            ls = subprocess.run(['xrdfs', EOS, 'ls', d], check=True, capture_output=True, text=True).stdout.split()
+            files = [EOS + x for x in ls if os.path.basename(x).startswith('nano_') and x.endswith('.root')]
         jdl = os.path.join(logs, 'submit_%s.jdl' % s)
         with open(jdl, 'w') as f:
             f.write('\n'.join([

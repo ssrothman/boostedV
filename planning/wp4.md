@@ -14,6 +14,7 @@ selection version, code version).
 - [B. Reconstruction of both tops](#b-reconstruction-of-both-tops)
 - [C. Backgrounds and control regions](#c-backgrounds-and-control-regions)
 - [D. Bins in m(tt̄), p(W), |y(W)| and topology](#d-bins-in-mtt-pw-yw-and-topology)
+- [E. Round 2: the 2026-12-17 productions and the open surprises](#e-round-2-the-2026-12-17-productions-and-the-open-surprises)
 - [Records](#records)
 - [Measurements made for the sizing (2026-12-16)](#measurements-made-for-the-sizing-2026-12-16)
 - [Budget](#budget)
@@ -537,7 +538,8 @@ selection version, code version).
     window]. T is low by 2–7% (the three-subjet W pair loses radiation).
   - **y of T** (0.17): T's W rapidity is the AK8 (top) jet's; the subjet four-vectors are not in the records (a gap);
     card D bins T in |y| on that same variable.
-  - The b assignment of R_AK8 (78.4% both b; prediction 50–65%) stays a skim-biased number until the unskimmed NANO.
+  - The b assignment of R_AK8 (78.4% both b; prediction 50–65%). The skim is inert for R_AK8 (its reco AK8 jet above
+    200 GeV, |η| < 2.4 lies inside the skim): 78% is the AK8 requirement's value, not a skim bias (E results).
   - The truth neutrino p_z of the first truth cache was the charged lepton's p_z in every event, both charges (the
     "chosen root closer" was 55%); fixed (now `ttreco.truthQuantities`, tested against the planted neutrino) and checked
     against the generator neutrino (LHEPart ν p_z equals the truth column to 7 × 10⁻⁴ GeV); only ν p_z was affected.
@@ -698,6 +700,267 @@ selection version, code version).
   - Not done: β_i (needs the truth-set extraction per reco bin), the topology migration, the edge moves.
 - *Cost.* Local, minutes.
 
+## E. Round 2: the 2026-12-17 productions and the open surprises
+Card sections written before the code (2026-12-17, lead's request after the WP4 commit 292e39f). Inputs:
+`20261217_vpolttsemi-wp4noskim` (TTtoLNu2Q, 20 MiniAOD files not used by the pilot, no `jetSkim`, no constituents)
+and `20261217_vpolttsemi-wp4qcdall` (21 QCD samples, one file each, with the non-isolated channels, no constituents),
+both read from their merged `sample.json` (`outDir`, `nanoFiles`, `genEventSumw`). Round-5 MC only.
+
+### E1. Records of the new productions
+- *Definition.* `wp4Records.py` rows: every written event passing `Selection_Wmunu`, `Selection_Wenu`,
+  `Selection_WmunuNonIso` or `Selection_WenuNonIso`, the channel taken in that priority (`channel` 0–3; `channelMu`
+  keeps its meaning, the isolated muon). The lepton and leptonic-W columns come from the channel's own collections
+  (`WmunuNonIsoLeptons` etc.); the generator-level lepton from `GenWmunu`/`GenWenu` by flavour. Muon SFs only for the
+  isolated muon (1 elsewhere: no SF exists for the non-isolated definition). Without constituents the round-4 block is
+  replaced by its constituent-free part: the candidate AK8 jet (leading jet with p_T > 200 GeV, |η| < 2.4, tight ID,
+  not overlapping the lepton), its p4, m_SD, τ's and taggers, `matched`, `contained`, `dRb`, the four-vectors of the
+  two most b-like AK4 jets outside it; the E1C estimators and three-subjet columns are absent. The AK8 jets' lepton
+  overlap uses the NANO flag (`RecoJet_vetoWmunu/Wenu`) for the isolated channels and ΔR(AK8, ℓ) < 0.8 for the
+  non-isolated ones (no NANO flag exists for them). For E3, two new column groups: `ak8all_*`, the first four AK8 jets in
+  NANO order before the |η|, tight-ID, lepton-overlap and p_T requirements, with those as flags (p4, m_SD; `ak8all_id`,
+  `ak8all_overlap`), and `gak8all_*`, the first four generator AK8 jets (NANO stores them above 150 GeV).
+- *Consequence for the categories.* T needs the three-subjet W mass, which needs constituents. Without it the
+  categories use T′ = T without that requirement (a superset: p_T > 400, m_SD 140–220, b tag outside;
+  `ttreco.categories(..., subjets=False)`). W is unchanged by it (T's and W's m_SD windows on the same jet are
+  disjoint); R is defined exclusive of T′.
+- *Prediction.* On a pilot file (constituents present) the constituent-free block equals the round-4 block column by
+  column; on isolated rows ΔR(AK8, ℓ) < 0.8 equals the NANO flag for every jet above 200 GeV [I: the flag is a ΔR 0.8
+  match]. W(T′) = W(T) exactly; T′ \ T below 1% of R_AK8 [I]. Noskim rows = the NANO's `Selection_Wmunu ||
+  Selection_Wenu` count; QCD rows = the four channels' union.
+- *Validation.* Known answers on one pilot file (`TTtoLNu2Q nano_0`) before any job: every committed column identical
+  to the committed records (the new code on the isolated path); the constituent-free block identical to the round-4
+  block on the shared columns; the ΔR overlap equal to the NANO flag on isolated rows, with the planted defect ΔR 0.4
+  failing. On the pilot: W(T′) = W(T) exactly, T′ ⊇ T, R(T′) ⊆ R(T). On `QCD_PT-470to600_Mu nano_0`: the row count;
+  the non-isolated rows' `lep_*` equal to the first `WmunuNonIsoLeptons`/`WenuNonIsoLeptons` (a wrong collection gives
+  nan); and the fraction of non-isolated rows with an AK8 jet within ΔR 0.8 of the lepton large [I: > 0.5; a
+  non-isolated lepton sits in a jet; with the wrong lepton it is 0].
+- *Cost.* Records: 20 + 21 files, about 0.2 core-h, about 0.5 GB to `S/records/` (NFS: 152 of 200 GB used); E3's
+  re-run of the 43 pilot tt̄ files with the new columns about 0.15 core-h, 1.6 GB. LHE pass of the 20 noskim files
+  (`wp4Lhe.py --source`): about 0.3 core-h, 0.15 GB to the group area (`20261217_wp4lhepass_noskim/`).
+
+### E2. R without the AK8 requirement (noskim)
+- *Definition.* The R category (card A, exclusive of T′) on the noskim TTtoLNu2Q records, truth from the LHE pass of the
+  same files (joined on run, lumi, event; the joined count must equal the records' rows of e/μ/τ tt̄ events), its own
+  normalisation (σ L / Σ genWeight of the 20 files), not stitched. R's truth bins p_T 0–100, 100–200, 200–300, 300–450
+  GeV; |y| 0–0.8–1.6–2.4: efficiency maps, selection shifts Δ_a per charge (hadronic and leptonic, lab and top frame),
+  card B's R b-assignment and correct-candidate fraction, card D's R migrations and closure.
+- *Prediction.* R selected counts per p_T bin: about 20–30k below 200 GeV and 3k at 200–300 GeV before the pair window
+  (sizing measurement below). Within the noskim sample (nested: paired jackknife), Δ_a of R differs from its R_AK8
+  subset below 200 GeV (the AK8 requirement selects a boosted system) and agrees above 300 GeV (an R event there
+  nearly always has an AK8 jet above 200 GeV) [I]; the b assignment's both-b fraction higher than R_AK8's 78%
+  [I].
+- *Validation.* **Null**: the noskim R_AK8 subset against the pilot's R_AK8, both exclusive of T′ (the pilot recomputed
+  with `subjets=False`), independent events of the same sample. Per bin, charge and (side, frame): χ² of the 8
+  non-constant Δ_a with the sum of the two samples' influence covariances (`ttreco.momentShift(cov=True)`; the first
+  choice, the 20-group jackknife covariances, inflates the χ² of 8 dimensions by (G − 1)/(G − p − 2) = 19/10 on
+  average); the asymptotic χ² is anti-conservative at about 100 selected events (a toy with an exact null: 2.8% of
+  tests above the 99% quantile at 122 events), so the bins below the inclusive one are also tested by
+  `ttreco.shiftPermutationTest` (labels exchanged within the bin and charge; χ² with the pooled sample's influence
+  covariance scaled by N (1/n_A + 1/n_B), which does not depend on the labels, so the p is exact under exchangeability;
+  its test checks that size at 40 selected events), the inclusive bin (about 4k selected events) staying with the
+  asymptotic test; the set of χ² p-values
+  and the pulls judged by their distribution (KS of the p-values; `pairBenchmark.nullOfPulls` for the rms and the
+  largest pull with the pulls' correlation), not by a max-|z| rule. Planted defect: the pilot's shifts of the
+  neighbouring p_T bin must fail. Maps and migrations as card A/D with their planted defects.
+- *Cost.* Local, minutes.
+
+### E3. The open surprises: the W category's requirements switched off one at a time
+- *Definition.* Requirements of the W category on its candidate jet: the candidate requirements C = {p_T > 200 GeV,
+  |η| < 2.4, tight ID, no lepton overlap} (the candidate is the first AK8 jet passing C) and the requirements on the
+  chosen candidate E = {m_SD 65–105, no b tag inside ΔR 0.8, a b tag outside}; "not T" is inert for W (disjoint m_SD
+  windows) and is the inert check, not a candidate carrier. Removals: each r ∈ C (the candidate becomes the first jet
+  passing C \ {r}, so the selection is not a superset: added and removed events are both reported), each r ∈ E (a
+  superset), and the leading-jet choice (W if any of the four stored jets passes C and E). Flags per stored jet from the
+  `ak8all_*` columns (`ttreco.wRequirements`, a new library function independent of `categories`). On the pilot the
+  skim (a reco or generator AK8 jet above 180 GeV, |η| < 2.5) remains: the p_T removal is to 180 GeV there; the noskim
+  records give the full p_T and |η| removals (σ(a₁) about 0.02). Quantities on the pilot tt̄ (inclusive + slice, as
+  card A): a₁, a₂ (card A's 80 cells, W 200–450 GeV, hard-process lab angles) with the nominal's cell set and
+  inverse-variance cell weights held fixed in every variant and replica; the per-charge hadronic Δ(c) at 300–450 GeV.
+  δ_r = (removed) − (nominal), error from 20 event-number jackknife groups (paired). **Generator twin**: the same
+  requirements on the same events at generator level (generator AK8 jets, generator lepton, the top-decay b quarks with
+  p_T > 30 GeV, |η| < 2.5 for the b tags; the window on the ungroomed jet mass, an approximation stated), δ_r(gen) and
+  the paired δ_r(reco) − δ_r(gen); and a₁(reco W) − a₁(generator-twin W) on the same events. The reco-lepton
+  preselection of the records is common to both sides, so their difference isolates the jet-level detector effects; the
+  remaining difference to t1P0 (generator, lepton preselection, m_SD) is not resolved here. R_AK8 m(tt̄) closure
+  remainder: card D's closure with the true columns also split below 700 GeV (400–450, 450–500, 500–600, 600–700).
+- *Prediction.* Controls: the full W category +0.161 ± 0.006 (the nominal of every δ_r), its contained events +0.177,
+  containment alone +0.017 (card A). Which requirement carries the excess is unknown; [I] the acceptance edges acting on
+  the jet rather than on the W (|η|, p_T, lepton overlap) carry the largest δ_r at both levels, and the reco − generator
+  difference of 0.01–0.02 sits in the requirement whose detector version differs most from the generator one (m_SD
+  window or b tags). The sum of single-removal δ_r need not equal the total.
+- *Validation.* **Removal logic**: with independent per-requirement pass flags, the nominal W from `wRequirements`
+  equals `categories`' W exactly on the pilot; for r ∈ E the events that removal r adds are exactly those failing r and
+  passing every other requirement (the N−1 identity), counted per r; an unknown requirement name raises. Planted defect:
+  a removal that also drops a second requirement must fail the identity. **Fit and pairing**: a planted requirement
+  keeping an event with probability 0.9 (1 + b s cos φ*)/1.1, b = 0.1, s = sgn cos θ* (seed fixed), added to the
+  nominal: per cell a₁′ = (a₁ + b + a₂ b/2)/(1 + a₁ b/2) (relative, sign convention of `azimuthTests.amplitudes`), and
+  the measured a₁ must equal this prediction averaged with the held weights within 2σ of the paired jackknife; the term
+  without s must give |δa₁| < 2σ. Jackknife errors checked against 100 bootstrap replicas on one δ_r.
+- *Cost.* Local after the records re-run; minutes per removal.
+
+### E4. Card C on the pilot and the QCD MC
+- *Definition.* Card C as designed (composition, cost and requirement per class with the exact and the linear
+  expression, control regions with purity and the class precision at 310 fb⁻¹, the background-lever and
+  sideband-interpolation validations on halves A/B). QCD MC with the new inputs: (i) isolated-region yields per
+  category, lepton flavour and charge, direct and factorised where the direct count is below 10 effective events, with
+  95% CL upper limits; (ii) the non-isolated sideband on the **common lepton phase space** (μ p_T > 55 GeV, e p_T > 120
+  GeV in both regions; isolated region with its isolated triggers, sideband with `HLT_Mu50`/`HLT_CascadeMu100`/
+  `HLT_HighPtTkMu100` and `HLT_Ele115…`/`HLT_Photon200`): TF = N_iso/N_noniso per flavour at the loosest common jet
+  selection (an AK8 jet above 200 GeV or four AK4 jets), the prediction TF × N_noniso per category against the direct
+  (or factorised) isolated count; planted defect: TF of the other flavour. The isolated region below those thresholds
+  (μ 27–55, e 33–120 GeV) is an extrapolation the sideband does not cover: its share of the isolated QCD per category
+  is reported from the MC. (iii) The production size from the sizing rule (30%, or < 1% at 95% CL), reported to the
+  lead (decision). QCD normalisation: card C's GenXSecAnalyzer cross sections (not in `xsec.yaml`), per channel: muon
+  MuEnriched, electron EMEnriched + bcToE.
+- *Prediction.* QCD below 1% of every category with an isolated lepton [I]. Non-isolated rows 26–47 times the isolated
+  ones in MuEnriched (318/12 in the card-C test, 1172/25 in the 470–600 file). Expected isolated QCD after the category
+  requirements with one file per sample: 0 to a few events per category [I]; at that count the TF closure and its
+  flavour-swap plant can fail only if the muon and electron TFs differ by more than a factor of about 2 [I: Poisson
+  error of a few events]. If the plant does not fail, the closure is a sizing input for the production, not a
+  validation, and is labelled so.
+- *Validation.* As card C, each with its planted defect; the TF closure as above.
+- *Cost.* Local, minutes to an hour.
+
+### E5. Card C for the wide-cone candidates (a) and (b) (user, 2026-12-17)
+- *Definition.* Background yields per 100 fb⁻¹ and composition of the W category (card A, pilot) for three choices of
+  the mass requirement on its candidate, everything else unchanged (the candidate is the categories' AK8 jet `r4_jet`:
+  p_T > 200 GeV, |η| < 2.4, tight ID, no lepton overlap; no b tag inside ΔR 0.8, one outside; e or μ isolated):
+  - **nominal**: m_SD 65–105 GeV;
+  - **(a)** the window relaxed to m_SD > 20 GeV, and removed; with T′ vetoed (p_T > 400 GeV and m_SD 140–220 GeV, T
+    without the three-subjet mass; T has priority over W);
+  - **(b)** the nominal, or else (candidate outside the window) the AK4 jet nearest the AK8 axis with p_T > 30 GeV,
+    |η| < 2.4, ΔR > 0.4 from the lepton, 0.8 < ΔR(AK4, AK8) < R (R = 1.2, 1.5), not b-tagged, and the mass of the
+    AK8 soft-drop four-vector plus the AK4 four-vector in 65–105 GeV (the soft-drop four-vector is this card's choice).
+  The records already hold the AK4 four-vectors (ten leading jets, p_T, η, φ, m) and the soft-drop four-vector of the
+  candidate: **no new records are needed**. Classes: tt̄ e/μ+jets by the candidate's truth (the hadronic W's quarks
+  and the two top-decay b at level ii): *W contained* (the records' `r4_contained` and no b within ΔR 0.8 of the AK8
+  jet, `r4_dRb` > 0.8: the committed signal of the nominal); for (b)'s pair rows *W in the pair* (one quark within
+  0.8 of the AK8 jet, the other within 0.4 of the AK4 jet, neither b in either); *partial W* (one quark, no b), *top
+  jet* (a b within 0.8), *other jet* (no quark, no b);
+  tt̄ τ+jets, dilepton, all-jets; single top (tW, t-channel); W+jets (`WtoLNu-2Jets_PTLNu-100…600`, the AK8 skim is
+  harmless for an AK8 category); DY; VV; QCD multijet (`wp4qcdall`, card E4's weights, few events: counts, upper
+  limits). Per class: yield, simulated count, share; per selection: purity (W contained, plus W in the pair for (b)),
+  in reco candidate p_T 200–300, 300–450 GeV and all.
+- *Prediction.* [I, no prior measurement at detector level] Nominal: the committed `wp4_yields` W column (358k per 100
+  fb⁻¹, purity 0.533 there for the correct candidates; first written here as 0.57, a misquote). (a) without the window: the candidates grow by a factor 2–3, the
+  added ones mainly tt̄ partial-W and other jets, W+jets about doubling, purity of W contained 0.3–0.4; m_SD > 20: in
+  between. (b): +15–25% candidates (the generator-level sizing gives +20% rows for R = 1.2, `planning/wide_cone.md` §3),
+  W in the pair 30–50% of the added rows, the rest tt̄ other jets. QCD below 1–2% of each selection but measured only as
+  a few events or an upper limit.
+- *Validation.* Known answers: the nominal selection reproduces the committed `wp4_yields` W yields per class and per
+  sample (identical counts); planted defect: the window 60–105 must fail. The contained flag computed here equals the
+  records' `r4_contained` on every candidate. The pair mass is a library function (`ttreco`) with a test against the
+  analytic mass of two massless jets, m² = 2 p_T1 p_T2 (cosh Δη − cos Δφ), and of a massive pair; planted defect in the
+  test: the azimuthal term's sign.
+- *Reuse.* `ttreco.wRequirements` (b flags), `wFlags`' b-tag convention, `recordWeights`, the stitched tt̄ truth of the
+  yields; card E4's QCD weights. New: `ttreco.pairMass`.
+- *Cost.* Local on the existing records, minutes; no batch, no storage.
+
+### E results (2026-12-17, wp4b; review `reviews/20261217-wp4-round2-results.md`; files in `vpolgen/scratch_claude/wp4b/r2/res6` (`res4`, `res5` for what did not change), `res7` (nullcal), not yet in `vpolresults`)
+Inputs: pilot NANO (`20261202_vpolttsemi-pilot2`, `20261204_vpolttsemi-pilot3`, boostedV 1985bdd) for E3, E5 and the
+pilot side of E2; `20261217_vpolttsemi-wp4noskim` and `-wp4qcdall` for E2 and E4. Significances: σ = Φ⁻¹(1 − p/2)
+throughout; a 2–3σ deviation is a surprise.
+- **E1 records** (`records_v2`): 84 NANO files, rows = events passing any `Selection_<channel>` in every file (899 143,
+  0 mismatches); noskim LHE pass 20 × 44 220 events, truth cache 884 400 unique keys = `genEventCount`. Batch 0.29
+  core-h (records 0.21, LHE 0.08). Known answers (`wp4b/r2/tools/`, `records_test/`): the 348 committed columns
+  identical to the committed records on TTtoLNu2Q `nano_0`; the constituent-free block equal to the round-4 block on
+  the 96 shared columns (129 E1C and three-subjet columns absent); ΔR(AK8, ℓ) < 0.8 equal to the NANO flag on
+  isolated rows for every AK8 jet above 200 GeV (4 598 jets; planted ΔR 0.4: agreement 0.926); `QCD_PT-470to600_Mu
+  nano_0` 1 201 rows = the four channels' union, non-isolated `lep_pt` = the first `*NonIsoLeptons`, 0.987 of the
+  non-isolated rows with an AK8 jet within 0.8 of the lepton (isolated 0.643). T′ (`result_wp4_tprime`, pilot
+  TTtoLNu2Q): W(T′) = W(T), T′ ⊇ T, R(T′) ⊆ R(T) exactly (planted T′ window 60–220 GeV: W changes in 4 176 rows).
+  **Prediction failed**: T′ \ T is 4 810 events, 9.5% of R_AK8 (predicted < 1%); 765 of them (1.5% of R_AK8) leave R,
+  the rest were in no category. E2's null uses T′ on both sides.
+- **E3, the open surprises** (`result_wp4_switches_pilot`): checks pass (nominal = cached categories, 78 016 events,
+  0/0; N−1 identity for window, noBIn, bOut, planted double drop fails; planted azimuthal requirement δa₁ = 0.0935 ±
+  0.0021 against 0.0931 predicted, sign-blind −0.0013 ± 0.0020; bootstrap σ 0.00332 against jackknife 0.00325).
+  - a₁: reco +0.161 ± 0.005, generator twin on the same events +0.131 ± 0.005, reco − twin +0.030 ± 0.004. **The m_SD
+    window carries most of it, not all**: removing it moves a₁ by −0.141 ± 0.003 (reco) and −0.094 ± 0.002 (twin),
+    reco − twin of that removal −0.047 ± 0.003; **without the window reco − twin is −0.0172 ± 0.0023 (7.6σ)**, of the
+    opposite sign (a₂ +0.0099 ± 0.0033, 3.0σ; paired jackknife, `levelDiff`). Reco − twin of the other removals' δ,
+    **open surprises**: p_T 200 δa₁ +0.0049 ± 0.0012 (4.1σ), leading −0.0048 ± 0.0015 (3.2σ), noBIn −0.0048 ± 0.0016
+    (3.0σ), noOverlap −0.0046 ± 0.0016 (2.9σ), bOut δa₂ −0.0088 ± 0.0024 (3.7σ); |η| −0.0001 ± 0.0003 (ID has no
+    twin). The p_T, lepton-overlap, b-tag and ordering requirements act differently on reco and on the twin. Candidate cause
+    [I]: the twin's requirements are not like-for-like (generator-jet p_T at the 200 GeV edge, generator b quarks for
+    b tags); test: a twin with the generator jet p_T smeared by the measured response and the b requirement replaced
+    by the tagging efficiency (not done). The prediction [I] that the jet acceptance edges carry the largest δ was
+    wrong.
+  - Δ(c), hadronic lab, 300–450 GeV: reco −0.052 / +0.053 (ℓ⁻ / ℓ⁺), twin −0.035 / +0.026; without the window reco
+    −0.001 / +0.004 and twin −0.004 / +0.003, reco − twin +0.003 ± 0.003 / +0.001 ± 0.003: the whole odd structure is
+    the window's.
+  - Not separated: detector response of m_SD and grooming. The twin's window is on the ungroomed generator mass; a
+    groomed generator mass (soft-drop on the generator AK8 jet) would split the two [test, needs a generator soft-drop
+    mass in the records].
+  - Noskim (`switches_noskim`, 4 011 W events): σ(a₁) 0.031, and the bootstrap σ of the window removal is 2.6 times the
+    jackknife's (0.091 against 0.036): at this size the 80-cell fit is not usable; only the pilot answers E3.
+- **R_AK8 m(tt̄) closure remainder** (`result_wp4_closurefine`): χ²/3 nominal 5.8 → 5.3 (true columns split above 700
+  GeV) → 3.4 (also split below 700, p 0.33); under the m(tt̄) slope 18.6 → 9.7 → 5.3 (p 0.15). The remainder was the
+  response varying inside the true 400–700 GeV columns: resolved.
+- **E2, R without the AK8 requirement** (`result_wp4_noskim`, `result_wp4_nullcal`, `result_wp4_nullcompare`):
+  - efficiency of R in true p_T(W) 0–100 / 100–200 / 200–300 / 300–450 GeV: 0.029 / 0.041 / 0.026 / 0.015, against R_AK8
+    0.0030 / 0.0069 / 0.020 / 0.015 (pilot R_AK8 0.0029 / 0.0069 / 0.021 / 0.016): below 200 GeV R is 6–10 times R_AK8;
+  - null (noskim R_AK8 against pilot R_AK8), asymptotic: 64 χ² of 8 dof with the influence covariance
+    (`ttreco.momentShift(cov=True)`; the 20-group jackknife covariance gave KS 9 × 10⁻⁷, its inverse inflating χ² by
+    19/10): KS 0.048, pulls rms 1.037 in [0.937, 1.064], largest pull 3.1 (p 0.58); planted neighbouring bin fails
+    (KS 2 × 10⁻⁹, rms 1.77). The asymptotic χ² is anti-conservative at about 100 selected events (toy with an exact
+    null at 122 events: mean 8.8, variance 21.6, 2.8% above the 99% quantile; the pilot's 11 parts at the noskim size:
+    KS 10⁻⁴ in 300–450 GeV, smallest p 1.4 × 10⁻⁷). Against the 11 parts, noskim ranks 2nd of 12 in 300–450 GeV by the
+    smallest p and by the Fisher sum (about 1σ); KS against the calibration 0.36 without 300–450 GeV, 0.099 with it;
+  - null, permutation test (`ttreco.shiftPermutationTest` with the label-free covariance, exact under exchangeability:
+    toy at about 40 selected events, mean p 0.5030 ± 0.0053 against 0.5050 exact, the first version with the observed
+    labels' covariance 0.4664; per bin the sum of the 8 χ²; `res8`; on the pilot's 11 parts KS 0.62 at 300–450 and 0.11
+    at 200–300 GeV): p 0.67 / 0.41 / 0.58 / **0.0062 ± 0.0008** (10 000 permutations; the others 2 000) in p_T 0–100
+    / 100–200 / 200–300 / 300–450 GeV, 0.93 / 0.75 / 0.10 in |y|. **300–450 GeV: 2.7σ local; 2.0σ for the smallest of
+    the 8 bins of the null** (the 7 permuted and the inclusive one, which the asymptotic test covers; the |y| bins
+    re-slice the p_T bins' events, so 8 is conservative); **open surprise, cause unknown** (117 events; the
+    smallest of the 11 pilot parts in the same bin is 0.036);
+  - R against its R_AK8 subset (paired): hadronic Δ(c) differs by 0.03–0.06 at 0–200 GeV (up to 4.8σ): R's shifts are
+    not R_AK8's, as expected for a different selection;
+  - b assignment, e/μ R candidates, both b correct: 0.747 (noskim R), 0.798 (noskim R_AK8), 0.784 / 0.786 (pilot R /
+    R_AK8). **Prediction failed** (R above R_AK8's 78%). Noskim against pilot R_AK8 +0.012 ± 0.006 (1.9σ): the skim is
+    inert for R_AK8 and 78% is the AK8 requirement's value. Pair `correct` 0.635 / 0.617 / 0.606 / 0.609;
+  - R's migrations (noskim): purity 0.86 / 0.75 / 0.54 / 0.50 in p_T, 0.88 / 0.77 / 0.71 in |y|; closures pass in p_T
+    and |y|; **m(tt̄) closure 11.4/3 (p 0.0097, 2.6σ), finer true columns do not help (10.0/3)**: open.
+- **E4, QCD MC** (`result_wp4_qcd`): isolated QCD per category and flavour (per 100 fb⁻¹, simulated events): T μ 6 (1),
+  T e 48 (4), W μ 3 990 ± 3 470 (3, 1.1% of W), W e 58 (2), R_AK8 μ 351 (1), R_AK8 e 0 (95% UL 18 387, 7.8% of
+  R_AK8). TF on the common lepton phase space: μ 0.062 ± 21% (139 / 8 387 events), e 0.63 ± 89% (203 / 41). Closure:
+  the TF predicts more than the direct count in every μ category (T z −2.2, W −1.7, R −1.2; 1–3 direct events,
+  Gaussian z not reliable); the flavour-swap plant does not fail (z −1.0, −1.1, −0.9): **the closure is a sizing
+  input, not a validation**. The weighted iso/non-iso ratio falls with p̂_T (MuEnriched 170–300 GeV 0.076, 300–470
+  0.022, 470–600 0.016, ≥ 600 0.010–0.012). With the TF per p̂_T sample (MC only, `closurePerSample`), expected against
+  observed isolated events: T 0.85 / 1, W 2.18 / 3, R 0.38 / 1, R_AK8 0.35 / 1. **T's overprediction is the p̂_T
+  dependence** (T sits at 300–800 GeV, the TF at 170–300 GeV). **W's and R's are not**: their weighted non-isolated
+  yields sit at 170–300 GeV like the TF's; that sample's own ratio (0.0763) predicts 0.58 W events there at a mean
+  weight of 21 190 (the global TF, 0.062: 0.47), 0 observed (P(0) 0.56): a Poisson fluctuation of heavily weighted single events. R's unweighted iso/non-iso ratio
+  is 1/22 = 0.045. A transfer binned in an observable that follows the hard scale is needed for T, and [I] for W and
+  R. Electron sideband in QCD MC: 41 events. Below-threshold share of isolated QCD: 0 in the μ categories, 0.95 in W e
+  (one event). Sizing: to know each category's QCD to 30% needs 5–11 times the pilot's QCD MC (T, W, R_AK8 μ: 11.1,
+  8.4, 11.1; e 5.0, 10.1); a 95% bound below 1% is already reached in T μ, T e, W e, R_AK8 μ, needs 7.8 times in R_AK8
+  e and is impossible in W μ (central value 1.1%). For the user: production size 11 times the pilot (about 40 CPU-h,
+  1 GB at the pilot's 70 ms and 4.9 kB per written event), or a binned data-driven TF instead.
+- **E5, wide-cone candidates** (`result_wp4_widebkg`; nominal identical to `wp4_yields` in every class and sample,
+  W contained = the committed signal (56 458 events), the planted 60–105 window fails; the quark part of the
+  contained flag equals `r4_contained` except 49 of 432 686 rows, all without the records' GenHadV match; (b)'s
+  partner ΔR from the AK8 axis, its mass with the soft-drop four-vector): per 100 fb⁻¹, all candidate p_T; purity =
+  W contained (+ W in the pair):
+
+  | selection | total | purity | tt̄ partial W | tt̄ top jet | tt̄ other jet | tt̄ τ, 2ℓ, 4q | single t | W+jets | QCD |
+  |---|---|---|---|---|---|---|---|---|---|
+  | nominal 65–105 | 362k | 0.527 | 0.073 | 0.057 | 0.091 | 0.097 | 0.095 | 0.046 | 0.011 (5 ev.) |
+  | (a) m_SD > 20 | 666k | 0.340 | 0.099 | 0.069 | 0.175 | 0.120 | 0.087 | 0.087 | 0.016 (23 ev.) |
+  | (a) no window | 1 305k | 0.177 | 0.105 | 0.043 | 0.219 | 0.116 | 0.085 | 0.130 | 0.115 (61 ev., ±50%) |
+  | (b) R = 1.2 | 396k | 0.515 (0.483 + 0.032) | 0.073 | 0.056 | 0.102 | 0.098 | 0.093 | 0.048 | 0.010 |
+  | (b) R = 1.5 | 399k | 0.512 (0.480 + 0.033) | 0.073 | 0.056 | 0.103 | 0.098 | 0.093 | 0.050 | 0.010 |
+
+  Shares of the total; DY and VV ≤ 0.6%. Against the predictions: (a) without the window grows 3.6 times (predicted 2–3)
+  with purity 0.18 (predicted 0.3–0.4), W+jets × 10 in yield; the contained W grow by 21% (m_SD > 20: 19%). (b) adds
+  +9.2% / +10.1% (predicted 15–25%; the generator-level +20% had no pair mass and no b veto), W in the pair 38% / 36%
+  of the added yield (predicted 30–50%), almost all at 200–300 GeV (W-in-pair rows 3 386 / 3 507 there, 124 / 125 at
+  300–450 GeV). QCD without the window (150k ± 75k, n_eff 4) is not measured by the pilot's QCD MC.
+- Deferred until the review closes, with cost: card C's levers, control regions and sideband closures on the pilot
+  backgrounds (local, about half a day, no batch); the like-for-like a₁ against t1P0 (local, an hour); the QCD
+  production against a binned transfer factor (the user's decision: about 40 CPU-h, beyond WP4's budget).
+
 ## Records
 - **Pilot records** (`analysis/studies/vpol/wp4Records.py`, thin; logic in `bvana/ttreco.py` and the existing
   `ttRecoRecords` row builders): every written event that passes `Selection_Wmunu` or `Selection_Wenu` (no AK8
@@ -741,7 +1004,7 @@ selection version, code version).
   the LHE pass of the same files; `wp4Truth.py` for its truth; `wp4Results.py cats` with the sample added (its own
   normalisation, not stitched with the skimmed pilot); then R without the AK8 requirement in R's truth bins (p_T 0–100,
   100–200, 200–300, 300–450; |y| 0–0.8–1.6–2.4): maps, shifts per charge, edge and hole (|cos θ*| → 1 and cos θ* ≈ 0
-  above 400 GeV), card B's R b assignment against the skim-biased 78%, card D's R migrations, and the R product tests
+  above 400 GeV), card B's R b assignment against R_AK8's 78%, card D's R migrations, and the R product tests
   per charge (4 p_T bins × 2 frames × 2 charges). Size: about 2/3 of the events have an e/μ; with an R efficiency of
   a few percent per bin [I: R_AK8 is 0.8% inclusive and 1–3% per bin], of order 10⁴ selected per p_T bin, enough for
   20 × 12 maps per bin and for Δ_a to ±0.005.

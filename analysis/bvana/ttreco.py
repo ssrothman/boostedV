@@ -37,12 +37,16 @@ def contained(theta, phi, m, pt, eta, vphi, R=0.8):
     return ok
 
 
-def momentShift(theta, phi, sel, weights=None, groups=None):
+def momentShift(theta, phi, sel, weights=None, groups=None, cov=False):
     """Delta_a (9,) = weighted mean of spin.testFunctions over the selected events minus that over all events; with
-    groups (non-negative int per event), also its delete-a-group jackknife error: (Delta, sigma)."""
+    groups (non-negative int per event), also its delete-a-group jackknife error: (Delta, sigma); with cov, its
+    covariance (9, 9) from the per-event influence of independent events: (Delta, cov)."""
     Y = spin.testFunctions(theta, phi)
     w = np.ones(len(theta)) if weights is None else np.asarray(weights, dtype=float)
     sel = np.asarray(sel, dtype=bool)
+    if cov:
+        # asymptotic: anti-conservative for about 100 selected events (card E2's calibration)
+        return (Y[:, sel] @ w[sel]) / w[sel].sum() - (Y @ w) / w.sum(), _influenceCov(Y, sel, w)
     if groups is None:
         return (Y[:, sel] @ w[sel]) / w[sel].sum() - (Y @ w) / w.sum()
     g = np.asarray(groups)
@@ -54,6 +58,49 @@ def momentShift(theta, phi, sel, weights=None, groups=None):
     jk = np.stack([(Ss.sum(1) - Ss[:, k]) / (Ws.sum() - Ws[k]) - (Sa.sum(1) - Sa[:, k]) / (Wa.sum() - Wa[k])
                    for k in range(G)])
     return full, np.sqrt((G - 1) / G * np.sum((jk - jk.mean(0)) ** 2, axis=0))
+
+
+def shiftPermutationTest(Y, sel, w, label, nPerm, rng, batch=16):
+    """Permutation test that two samples share their selection shifts: Y (K, 9, N) spin.testFunctions of K angle sets
+    over the pooled events of one stratum, sel the selection, w weights, label True for sample A. Statistic per set: the
+    chi2 of the 8 non-constant Delta_A - Delta_B with the pooled sample's influence covariance scaled by
+    N (1/n_A + 1/n_B). Returns (observed (K,), permuted (nPerm, K)); the labels are permuted with the count of A fixed."""
+    Y = np.asarray(Y, dtype=float)
+    K, _, N = Y.shape
+    w = np.asarray(w, dtype=float)
+    sel, label = np.asarray(sel, bool), np.asarray(label, bool)
+    nA = int(label.sum())
+    # label-free covariance: the statistic is one function of the labels, so the permutation p is exact
+    scale = N * (1.0 / nA + 1.0 / (N - nA))
+    Cinv = [np.linalg.inv(scale * _influenceCov(Y[k], sel, w)[1:, 1:]) for k in range(K)]
+    Yw = (Y[:, 1:, :] * w).reshape(K * 8, N)
+    tot, totS = Yw.sum(1), Yw[:, sel].sum(1)
+    W, WS = w.sum(), w[sel].sum()
+
+    def stat(masks):
+        a, aS = Yw @ masks, Yw[:, sel] @ masks[sel]
+        wa, waS = w @ masks, w[sel] @ masks[sel]
+        dA = aS / waS - a / wa
+        dB = (totS[:, None] - aS) / (WS - waS) - (tot[:, None] - a) / (W - wa)
+        d = (dA - dB).reshape(K, 8, -1)
+        return np.stack([np.einsum('in,ij,jn->n', d[k], Cinv[k], d[k]) for k in range(K)], 1)
+    obs = stat(label[:, None].astype(float))[0]
+    out = []
+    for i in range(0, nPerm, batch):
+        nb = min(batch, nPerm - i)
+        masks = np.zeros((N, nb))
+        for j in range(nb):
+            masks[rng.choice(N, nA, replace=False), j] = 1.0
+        out.append(stat(masks))
+    return obs, np.concatenate(out)
+
+
+def _influenceCov(Y, sel, w):
+    """Influence covariance of the shift Delta (selected minus all, weights w; w = 0 drops an event) from (9, N) Y."""
+    Ws, Wa = w[sel].sum(), w.sum()
+    ms, ma = (Y[:, sel] @ w[sel]) / Ws, (Y @ w) / Wa
+    psi = w * ((Y - ms[:, None]) * sel / Ws - (Y - ma[:, None]) / Wa)
+    return psi @ psi.T
 
 
 def productFit(N, K):
@@ -344,7 +391,7 @@ def p4PtEtaPhiM(pt, eta, phi, m):
     return np.stack([np.sqrt(pt * pt + pz * pz + m * m), pt * np.cos(phi), pt * np.sin(phi), pz], axis=-1)
 
 
-def categories(d, sigma, bwp=BWP, jetPt=30.0, nb=2, nJets=6, chunk=20000, sigmaBoosted=None):
+def categories(d, sigma, bwp=BWP, jetPt=30.0, nb=2, nJets=6, chunk=20000, sigmaBoosted=None, subjets=True):
     """Card A categories on WP4 records d (mapping of arrays): masks 'T', 'W', 'R' (exclusive, in this priority) and
     the resolved chi2 assignment 'assign' (assign() over the nJets highest-pT AK4 jets above jetPt and Delta R > 0.4 from
     the lepton, 'jets' indexing that pT order, 'order' (n, nJets) the record columns of that order; filled for the
@@ -357,7 +404,8 @@ def categories(d, sigma, bwp=BWP, jetPt=30.0, nb=2, nJets=6, chunk=20000, sigmaB
     Also 'assignT', 'assignW': assign() of the T and W events ('T', 'W' modes, the AK8 jet with its m_SD as the hadronic
     top or W) over the stored AK4 jets ('jets' index the record columns); b candidates: the tagged jets above jetPt,
     Delta R > 0.4 from the lepton and > 0.8 from the AK8 jet, and with exactly one such tag also the untagged one with
-    the highest score; widths sigmaBoosted (default sigma)."""
+    the highest score; widths sigmaBoosted (default sigma). subjets=False (records without constituents): T without the
+    three-subjet W mass (T', a superset of T)."""
     has = np.asarray(d['r4_has'], bool)
     n = len(has)
     with np.errstate(invalid='ignore'):
@@ -372,8 +420,9 @@ def categories(d, sigma, bwp=BWP, jetPt=30.0, nb=2, nJets=6, chunk=20000, sigmaB
         bOut = has & np.any(tagAll & (dJ > 0.8), axis=1)
         bIn = np.any(tagAll & (dJ < 0.8), axis=1)
         msd = d['r4_jet_msoftdrop']
-        T = bOut & (d['r4_jet_pt'] > 400) & (msd > 140) & (msd < 220) & (d['r4_top3_btag_mass'] > 60) & \
-            (d['r4_top3_btag_mass'] < 100)
+        T = bOut & (d['r4_jet_pt'] > 400) & (msd > 140) & (msd < 220)
+        if subjets:
+            T &= (d['r4_top3_btag_mass'] > 60) & (d['r4_top3_btag_mass'] < 100)
         W = bOut & ~T & (msd > 65) & (msd < 105) & ~bIn
         order = np.argsort(np.where(okAll, -ptAll, np.inf), axis=1, kind='stable')[:, :nJets]
         take = lambda k: np.take_along_axis(np.asarray(d['ak4_' + k], float), order, axis=1)
@@ -419,6 +468,94 @@ def categories(d, sigma, bwp=BWP, jetPt=30.0, nb=2, nJets=6, chunk=20000, sigmaB
                 o[k][e] = v
         res['assign' + mode] = o
     return res
+
+
+W_CANDIDATE = ('pt200', 'eta', 'id', 'noOverlap')
+W_ON_CANDIDATE = ('window', 'noBIn', 'bOut')
+W_REMOVABLE = W_CANDIDATE + W_ON_CANDIDATE + ('leading',)
+
+
+def wRequirements(jets, lep, bObjects, ptFloor=0.0):
+    """Per-jet pass flags (n, J) of the boosted-W requirements of card A, for the jets of each event in their stored
+    order: jets = dict pt, eta, phi, mass (m_SD at reco), id (bool), overlap (bool, the lepton overlap; None: Delta R
+    < 0.8 from lep = (eta, phi)); bObjects = (eta, phi, ok) (n, K) of the b-tagged jets (or the generator b quarks) that
+    count. Flags: 'pt200', 'eta' (|eta| < 2.4), 'id', 'noOverlap', 'window' (65-105), 'noBIn' (no b object within
+    Delta R 0.8), 'bOut' (one outside 0.8), and 'floor' (pt > ptFloor: the residual requirement, never removed)."""
+    pt, eta, phi, mass = (np.asarray(jets[k], float) for k in ('pt', 'eta', 'phi', 'mass'))
+    dphi = lambda a, b: (a - b + np.pi) % (2 * np.pi) - np.pi
+    with np.errstate(invalid='ignore'):
+        overlap = jets.get('overlap')
+        if overlap is None:
+            overlap = np.hypot(eta - np.asarray(lep[0])[:, None], dphi(phi, np.asarray(lep[1])[:, None])) < 0.8
+        be, bp, bok = (np.asarray(x) for x in bObjects)
+        dR = np.hypot(eta[:, :, None] - be[:, None, :], dphi(phi[:, :, None], bp[:, None, :]))
+        ok = bok[:, None, :].astype(bool)
+        return dict(pt200=pt > 200, eta=np.abs(eta) < 2.4, id=np.asarray(jets['id'], bool),
+                    noOverlap=~np.asarray(overlap, bool), window=(mass > 65) & (mass < 105),
+                    noBIn=~np.any(ok & (dR < 0.8), axis=2), bOut=np.any(ok & (dR > 0.8), axis=2),
+                    floor=pt > ptFloor)
+
+
+def wSelect(flags, drop=()):
+    """Events (n,) passing the W requirements of wRequirements' flags with the requirements `drop` removed: the
+    candidate is the first jet passing the candidate requirements (W_CANDIDATE and the floor) and must pass
+    W_ON_CANDIDATE; with 'leading' dropped any jet passing both sets selects the event. Also returns the candidate's
+    index (-1: none)."""
+    drop = set(drop)
+    bad = drop - set(W_REMOVABLE)
+    if bad:
+        raise KeyError('unknown requirements %s' % sorted(bad))
+    cand = flags['floor'].copy()
+    for r in W_CANDIDATE:
+        if r not in drop:
+            cand &= flags[r]
+    on = np.ones_like(cand)
+    for r in W_ON_CANDIDATE:
+        if r not in drop:
+            on &= flags[r]
+    if 'leading' in drop:
+        good = cand & on
+        return good.any(1), np.where(good.any(1), np.argmax(good, 1), -1)
+    has = cand.any(1)
+    first = np.argmax(cand, 1)
+    return has & on[np.arange(len(first)), first], np.where(has, first, -1)
+
+
+def pairMass(a, b):
+    """Invariant mass of the sum of two (pt, eta, phi, m) tuples of equal-shape arrays."""
+    v = p4PtEtaPhiM(*a) + p4PtEtaPhiM(*b)
+    return np.sqrt(np.clip(v[..., 0] ** 2 - np.sum(v[..., 1:] ** 2, axis=-1), 0, None))
+
+
+def wPartner(axis, jet, ak4, lep, rMax, bwp=BWP):
+    """Card E5 (b): per event the AK4 jet nearest the AK8 axis = (eta, phi) (n,) with p_T > 30 GeV, |eta| < 2.4,
+    Delta R > 0.4 from the lepton, 0.8 < Delta R(AK4, axis) < rMax and b score <= bwp, and the mass of the four-vector
+    jet = (pt, eta, phi, m) (n,) plus it; ak4 = (pt, eta, phi, m, b) (n, K); lep = (eta, phi). Returns (index, -1: none;
+    pair mass, nan: none)."""
+    pt, eta, phi, m, b = (np.asarray(x, float) for x in ak4)
+    dphi = lambda x, y: (x - y + np.pi) % (2 * np.pi) - np.pi
+    with np.errstate(invalid='ignore'):
+        dJ = np.hypot(eta - np.asarray(axis[0], float)[:, None], dphi(phi, np.asarray(axis[1], float)[:, None]))
+        dL = np.hypot(eta - np.asarray(lep[0], float)[:, None], dphi(phi, np.asarray(lep[1], float)[:, None]))
+        ok = (pt > 30) & (np.abs(eta) < 2.4) & (dL > 0.4) & (dJ > 0.8) & (dJ < rMax) & ~(b > bwp)
+    idx = np.where(ok.any(1), np.argmin(np.where(ok, dJ, np.inf), 1), -1)
+    r = np.arange(len(idx))
+    k = np.maximum(idx, 0)
+    mass = pairMass(tuple(np.asarray(x, float) for x in jet), (pt[r, k], eta[r, k], phi[r, k], m[r, k]))
+    return idx, np.where(idx >= 0, mass, np.nan)
+
+
+def jackknife(f, groups, cov=False):
+    """(f(all), delete-a-group jackknife sigma) of a statistic f(keep), keep a boolean mask over events; groups:
+    non-negative ints per event. f may return an array; cov=True: its covariance instead of sigma."""
+    g = np.asarray(groups)
+    G = int(g.max()) + 1
+    full = np.asarray(f(np.ones(len(g), bool)), float)
+    jk = np.stack([np.asarray(f(g != k), float) for k in range(G)])
+    dev = jk - jk.mean(0)
+    if cov:
+        return full, (G - 1) / G * np.einsum('ki,kj->ij', dev, dev)
+    return full, np.sqrt((G - 1) / G * np.sum(dev ** 2, axis=0))
 
 
 def decayAngles(tHad, tLep, WHad, WLep, fHad, fLep, hadPlus):

@@ -22,6 +22,7 @@ Newest entries at the end. Earlier history: `Vpol_JOURNAL.md` (Vpol, frozen 2026
 - [2026-12-17 Questions file and plans pruned (tidy)](#2026-12-17-questions-file-and-plans-pruned-tidy)
 - [2026-12-17 Wider-cone W candidates: information and shower sensitivity (wide-cone)](#2026-12-17-wider-cone-w-candidates-information-and-shower-sensitivity-wide-cone)
 - [2026-12-17 vibegraph checks: colour-flow pair, VG13 at 4M, electroweak-only sample (vg-checks)](#2026-12-17-vibegraph-checks-colour-flow-pair-vg13-at-4m-electroweak-only-sample-vg-checks)
+- [2026-12-17 WP4 round 2: the 2026-12-17 productions, the open surprises, wide-cone backgrounds (wp4b)](#2026-12-17-wp4-round-2-the-2026-12-17-productions-the-open-surprises-wide-cone-backgrounds-wp4b)
 
 ## 2026-12-02 Setup and review round 2
 User review `notes/Vpol_AN/human-review-2.md`: move to a tt̄ ℓ+jets–specific study with a new AN, copied from
@@ -1729,3 +1730,42 @@ Three checks of the tier-1 vibegraph samples; method cards and results in
   `pilot_lhe.md`).
 - CPU 2.20 h batch (budget 3), about 0.1 h local.
 
+## 2026-12-17 WP4 round 2: the 2026-12-17 productions, the open surprises, wide-cone backgrounds (wp4b)
+Cards and results: `planning/wp4.md` §E (E1–E5, "E results"); design check `reviews/20261217-wp4-round2-design.md`
+(10 items, replies in); substance review `reviews/20261217-wp4-round2-results.md` (9 items, replies in; corrections
+below). Results in `vpolgen/scratch_claude/wp4b/r2/res4`–`res7` (`wp4Results.py switches`, `closurefine`, `noskim`,
+`nullcal`, `nullcompare`, `tprime`, `qcd`, `widebkg`). σ = Φ⁻¹(1 − p/2). E3 and E5 and the pilot side of E2 still read the pilot NANO
+(`20261202_vpolttsemi-pilot2`, `20261204_vpolttsemi-pilot3`, boostedV 1985bdd).
+- **Records v2** (`wp4Records.py`: non-isolated channels, all four AK8 and generator AK8 jets, records without
+  constituents): rows equal the NANO's selected events in all 84 files; noskim LHE pass and truth complete (884 400).
+  Known answers with their plants in `planning/wp4.md` E results. T′ \ T is 9.5% of R_AK8 (predicted < 1%: failed);
+  1.5% of R_AK8 leaves R.
+- **a₁ (3.4σ) and Δ(c) at 300–450 GeV (2.8σ): the m_SD window carries most, not all.** Removing the window moves a₁
+  by −0.141 (reco) and −0.094 (generator twin, ungroomed mass), reco − twin by −0.047; without the window reco − twin
+  is −0.017 ± 0.002 (7.6σ), of the opposite sign. Open surprises, reco − twin of single removals: p_T 200 +0.005
+  (4.1σ), leading, noBIn, noOverlap −0.005 (2.9–3.2σ), bOut δa₂ −0.009 (3.7σ); candidate cause [I]: the twin's
+  requirements are not like-for-like with reco. Without the window Δ(c) is ≈ 0 at both levels. Detector response and
+  grooming are not separated.
+- **R_AK8 m(tt̄) closure remainder resolved**: finer true columns below 700 GeV, χ² 3.4/3 (slope 5.3/3).
+- **R without the AK8 requirement**: 6–10 times R_AK8's efficiency below 200 GeV. The jackknife covariance from 20
+  groups made the χ² null fail (KS 9 × 10⁻⁷); replaced by the influence covariance (`ttreco.momentShift(cov=True)`),
+  which is anti-conservative at about 100 selected events (reviewer's toy). Valid per-bin test added
+  (`ttreco.shiftPermutationTest`, label-free covariance, exact; calibrated on the pilot's 11 parts): p ≥ 0.10 in six
+  bins, **0.0062 ± 0.0008 at 300–450 GeV (10 000 permutations; 2.7σ local, 2.0σ for the 8 bins of the null): open
+  surprise** (the earlier "2.3σ" came from comparing p-values wrongly and is withdrawn). Both b correct in R 0.747: the prediction (above R_AK8's 78%) failed; 78% is the AK8 requirement's
+  value, not a skim bias. R's m(tt̄) closure 11.4/3 (p 0.0097, 2.6σ): open.
+- **QCD**: about 1% of W (μ), below 0.2% where measured, R_AK8 e unmeasured (95% UL 7.8%), from 1–5 MC events. The
+  iso/non-iso ratio falls by about 7 from p̂_T 170–300 GeV to ≥ 1000 GeV (unweighted 0.068 to 0.0093). The
+  preselection TF overpredicts T because T sits at higher p̂_T (with the TF per p̂_T sample: 0.85 expected, 1
+  observed); W's and R's overpredictions are a Poisson fluctuation of heavily weighted events at 170–300 GeV (W 0.58
+  expected there from that sample's ratio, 0 observed). The flavour-swap plant does not fail, so the closure is a sizing input. Sizing: 5–11
+  times the pilot's QCD MC.
+- **Wide-cone backgrounds (user, 2026-12-17)**: (a) without the window 3.6 times the W category at purity 0.18
+  (W+jets × 10, QCD unmeasured); m_SD > 20 1.8 times at 0.34; (b) AK8 + AK4 pair +9–10% at purity 0.51, W in the pair
+  36–38% of the added yield (partner ΔR from the AK8 axis as specified; W contained = the committed signal, nominal
+  purity 0.527 with QCD). No new records needed (`ttreco.pairMass`, `wPartner`).
+- Library: `ttreco.wRequirements`, `wSelect`, `jackknife`, `pairMass`, `wPartner`, `momentShift(cov=)`,
+  `shiftPermutationTest`, `categories(subjets=)`; tests seen to fail on planted defects (jackknife scale, candidate
+  fall-through, influence term and its centring, pair-mass azimuth and index, partner lepton, |η| and axis,
+  permutation count and pairing).
+- Batch: 0.29 core-h (records 0.21, LHE 0.08). Local runs on the login node: about 2 h in all (each under 30 min).

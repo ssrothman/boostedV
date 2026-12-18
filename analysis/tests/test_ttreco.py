@@ -567,5 +567,153 @@ class LogLink(unittest.TestCase):
         np.testing.assert_allclose(x[1:9], al, atol=4 * err.max() * 3)
 
 
+class Jackknife(unittest.TestCase):
+    def test_mean_error(self):
+        x = np.random.default_rng(3).normal(1.0, 2.0, 20000)
+        full, sig = ttreco.jackknife(lambda k: x[k].mean(), np.arange(len(x)) % 20)
+        self.assertAlmostEqual(float(full), x.mean())
+        self.assertAlmostEqual(float(sig), x.std() / np.sqrt(len(x)), delta=0.35 * x.std() / np.sqrt(len(x)))
+
+
+class WSelect(unittest.TestCase):
+    """Three events, two jets each. 0: jet 0 passes everything. 1: jet 0 fails the window, jet 1 passes everything.
+    2: jet 0 fails |eta|, jet 1 passes everything."""
+    def setUp(self):
+        T, F = True, False
+        f = {k: np.array([[T, T], [T, T], [T, T]]) for k in ('pt200', 'eta', 'id', 'noOverlap', 'window', 'noBIn', 'bOut',
+                                                            'floor')}
+        f['window'] = np.array([[T, T], [F, T], [T, T]])
+        f['eta'] = np.array([[T, T], [T, T], [F, T]])
+        self.f = f
+
+    def test_candidate_and_removals(self):
+        sel, cand = ttreco.wSelect(self.f)
+        self.assertEqual(sel.tolist(), [True, False, True])
+        self.assertEqual(cand.tolist(), [0, 0, 1])
+        self.assertEqual(ttreco.wSelect(self.f, ['window'])[0].tolist(), [True, True, True])
+        self.assertEqual(ttreco.wSelect(self.f, ['leading'])[0].tolist(), [True, True, True])
+        sel, cand = ttreco.wSelect(self.f, ['eta'])
+        self.assertEqual(sel.tolist(), [True, False, True])
+        self.assertEqual(cand.tolist(), [0, 0, 0])
+        with self.assertRaises(KeyError):
+            ttreco.wSelect(self.f, ['windw'])
+
+    def test_requirements_flags(self):
+        nan = np.nan
+        jets = dict(pt=np.array([[250.0, 150.0]]), eta=np.array([[0.0, 2.45]]), phi=np.array([[0.0, 1.0]]),
+                    mass=np.array([[80.0, 120.0]]), id=np.array([[True, True]]), overlap=None)
+        b = (np.array([[0.5, 0.0, nan]]), np.array([[0.0, 3.0, nan]]), np.array([[True, True, False]]))
+        f = ttreco.wRequirements(jets, (np.array([0.0]), np.array([0.3])), b, ptFloor=180)
+        self.assertEqual(f['pt200'].tolist(), [[True, False]])
+        self.assertEqual(f['eta'].tolist(), [[True, False]])
+        self.assertEqual(f['noOverlap'].tolist(), [[False, True]])
+        self.assertEqual(f['window'].tolist(), [[True, False]])
+        self.assertEqual(f['noBIn'].tolist(), [[False, True]])
+        self.assertEqual(f['bOut'].tolist(), [[True, True]])
+        self.assertEqual(f['floor'].tolist(), [[True, False]])
+
+
+class MomentShiftCovariance(unittest.TestCase):
+    def test_covariance_matches_replicas(self):
+        # the influence covariance of one sample against the spread of Delta over independent samples
+        rng = np.random.default_rng(11)
+        draws = []
+        for k in range(400):
+            n = 4000
+            th, ph = np.arccos(rng.uniform(-1, 1, n)), rng.uniform(-np.pi, np.pi, n)
+            sel = rng.uniform(size=n) < 0.3 + 0.4 * np.cos(th) ** 2
+            w = rng.exponential(1.0, n)
+            d, c = ttreco.momentShift(th, ph, sel, w, cov=True)
+            draws.append(d)
+            if k == 0:
+                c0 = c
+        emp = np.cov(np.array(draws)[:, 1:].T)
+        ratio = np.diag(c0)[1:] / np.diag(emp)
+        self.assertTrue(np.all(np.abs(ratio - 1) < 0.25), ratio)
+        corr = lambda m: m / np.sqrt(np.outer(np.diag(m), np.diag(m)))
+        self.assertLess(np.max(np.abs(corr(c0[1:, 1:]) - corr(emp))), 0.2)
+
+
+class WPartner(unittest.TestCase):
+    def test_pair_mass_massless(self):
+        pt1, pt2, deta, dphi = 300.0, 50.0, 0.7, 0.9
+        m = ttreco.pairMass((np.array([pt1]), np.array([0.2]), np.array([0.1]), np.array([0.0])),
+                            (np.array([pt2]), np.array([0.2 + deta]), np.array([0.1 - dphi]), np.array([0.0])))
+        self.assertAlmostEqual(m[0], np.sqrt(2 * pt1 * pt2 * (np.cosh(deta) - np.cos(dphi))), places=6)
+
+    def test_pair_mass_massive_at_rest(self):
+        # two equal masses, opposite pT at eta 0: M = 2 sqrt(pT^2 + m^2)
+        m = ttreco.pairMass((np.array([30.0]), np.array([0.0]), np.array([0.0]), np.array([40.0])),
+                            (np.array([30.0]), np.array([0.0]), np.array([np.pi]), np.array([40.0])))
+        self.assertAlmostEqual(m[0], 100.0, places=6)
+
+    def test_nearest_eligible(self):
+        # AK4 jets by Delta R from the axis: 0.5 (inside), 0.85 (on the lepton), 0.9 (|eta| 2.6), 1.0 (b-tagged),
+        # 1.1 (eligible), 1.3 (eligible, farther), 0.95 (pt 20); the axis (eta 1.7) is not the mass four-vector's
+        eta0 = 1.7
+        dr = np.array([[0.5, 0.85, 0.9, 1.0, 1.1, 1.3, 0.95]])
+        ak4 = (np.array([[50.0, 61, 62, 63, 64, 65, 20]]), eta0 - dr, np.zeros((1, 7)), np.full((1, 7), 5.0),
+               np.array([[0.0, 0, 0, 0.9, 0, 0, 0]]))
+        ak4[1][0, 2] = eta0 + 0.9
+        ak4[1][0, 1], ak4[2][0, 1] = eta0, 0.85
+        jet = (np.array([300.0]), np.array([eta0 + 0.3]), np.array([0.0]), np.array([30.0]))
+        axis = (np.array([eta0]), np.array([0.0]))
+        lep = (np.array([eta0]), np.array([0.9]))
+        idx, m = ttreco.wPartner(axis, jet, ak4, lep, 1.2)
+        self.assertEqual(idx[0], 4)
+        want = ttreco.pairMass(tuple(np.array([x]) for x in (300.0, eta0 + 0.3, 0.0, 30.0)),
+                               tuple(np.array([x]) for x in (64.0, eta0 - 1.1, 0.0, 5.0)))
+        self.assertAlmostEqual(m[0], want[0], places=6)
+        self.assertEqual(ttreco.wPartner(axis, jet, ak4, lep, 1.05)[0][0], -1)
+
+
+class MomentShiftCovarianceSelected(unittest.TestCase):
+    def test_covariance_with_large_shift(self):
+        # selection on cos(theta): Delta(c) about 0.4, so the selected-term centring matters
+        rng = np.random.default_rng(12)
+        draws = []
+        for k in range(400):
+            n = 4000
+            th, ph = np.arccos(rng.uniform(-1, 1, n)), rng.uniform(-np.pi, np.pi, n)
+            sel = rng.uniform(size=n) < 0.05 + 0.9 * (np.cos(th) > 0.3)
+            w = rng.exponential(1.0, n)
+            d, c = ttreco.momentShift(th, ph, sel, w, cov=True)
+            draws.append(d)
+            if k == 0:
+                c0 = c
+        self.assertGreater(np.mean(draws, 0)[1], 0.3)
+        ratio = np.diag(c0)[1:] / np.diag(np.cov(np.array(draws)[:, 1:].T))
+        self.assertTrue(np.all(np.abs(ratio - 1) < 0.25), ratio)
+
+
+class ShiftPermutationTest(unittest.TestCase):
+    def pValue(self, rng, nA, nB, eff, nPerm, planted=False):
+        n = nA + nB
+        c, ph = rng.uniform(-1, 1, n), rng.uniform(-np.pi, np.pi, n)
+        if planted:
+            pr = np.where(np.arange(n) < nA, eff * (1 + c), eff)
+        else:
+            # the same angle-dependent selection in both samples: a large common shift
+            pr = eff * 2.5 * ((c > 0.2) & (np.cos(ph) > -0.3))
+        sel = rng.uniform(size=n) < pr
+        from bvana import spin
+        obs, perm = ttreco.shiftPermutationTest(spin.testFunctions(np.arccos(c), ph)[None], sel, np.ones(n),
+                                                np.arange(n) < nA, nPerm, rng)
+        return (1 + np.sum(perm[:, 0] >= obs[0])) / (1 + nPerm)
+
+    def test_exact_at_forty_selected(self):
+        # about 40 selected events in A against 10 times more: the exact null has mean p 26/51 and P(p <= 0.05) 2/51;
+        # bounds at 3.5 sigma of 1000 nulls
+        rng = np.random.default_rng(13)
+        p = np.array([self.pValue(rng, 1000, 10000, 0.04, 50) for _ in range(1000)])
+        self.assertLess(abs(p.mean() - 26 / 51), 3.5 * 0.29 / np.sqrt(1000))
+        self.assertLess(np.mean(p <= 0.05), 2 / 51 + 3.5 * np.sqrt(2 / 51 * 49 / 51 / 1000))
+
+    def test_planted_difference(self):
+        # selection 0.05 (1 + cos theta) in A only: Delta(c) of A shifted by 1/3, about 6 sigma at 100 events
+        rng = np.random.default_rng(14)
+        self.assertLess(np.median([self.pValue(rng, 2000, 10000, 0.05, 200, planted=True) for _ in range(10)]), 0.01)
+
+
 if __name__ == '__main__':
     unittest.main()
