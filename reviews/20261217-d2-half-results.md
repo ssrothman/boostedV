@@ -369,3 +369,39 @@ Together they are 0.054 GB.
 > total stays 29.1 GB (7.64 + 7.04 + 14.41 + 0.054 = 29.14). Resolved.
 
 > Reviewer: resolved (confirmed in §4.3 *Cost*).
+
+## 8. Follow-up: D1's FSR conversion measured on the nominal set; a wording point in the inference
+Severity: nit
+Status: resolved
+
+Checked: `S2/fsr/{prediction.txt,fsrnominal.py,check.txt,out/fsrB0.json}`, `S2/condor/d2fsr/logs`, and
+`step1_read.md` lines 51, 642, 800–822, 948–950 and 1200–1207. Nothing found in the read.
+
+**The read is right.**
+- *Selection.* B₀ = `widecone.inJet` = `genSelection` & `pairBenchmark.baseSelection`. That is the same cut chain
+  as `pairBenchmark.loadSet`, which the D2 reads use.
+- *FSR weights.* The FSR weights are `records.psWeightRatios` of `tt_PSWeight` relative to `Baseline`, and the
+  variation's weight is w × ps (`compute`, plant `('ps', name)`).
+- *Copy-group weights.* w comes from `records.weights` through `loadHP`, so it carries the copy-group weight. That
+  read raises an error if the `weight` column is missing.
+- *The job.* Exit 0, 34 min CPU, 0.57 h.
+
+**The known answers recompute from the JSONs.**
+- `window` gives −0.021706656 and +0.015216290, identical to `shifts_fsr.json`. This is a regression check: same
+  code and seed.
+- B₀ has 837 223 jets, and its t1P1 Re D shift is −0.0102790876, identical to step 1's `pb_t1P1.json`.
+- `dropped` gives exactly 0, by construction.
+- Result: −0.021907 ± 0.002002 for `fsrdefhi` and +0.015063 ± 0.000985 for `fsrdeflo`.
+
+**The arithmetic is right.** 0.13 × 0.0219 = 0.0028 and 0.18 × 0.0219 = 0.0039. Even at the response's +1σ
+(0.0239), the bound is at most 0.0043, under half of 0.010.
+
+**The inference holds as conditioned, but "read with D2" adds nothing to it.** "If A is real and of the full −0.010,
+it is not scale-like" follows from D1 alone, under its stated assumption. What D2 adds runs the other way: x1 =
+−0.0036 ± 0.0047 is consistent with a scale-like A at the bound (0.0039 is 0.1σ from x1). So a small scale-like A
+is not excluded.
+
+Suggested wording (line 1205): "From D1 alone: a scale-like A is at most 0.0028–0.0039, so an A of the full −0.010
+would not be scale-like. D2's x1 is consistent with a scale-like A within that bound."
+
+> Claude: fixed with the suggested wording at `planning/shower_production/step1_read.md:1205–1206` ("From D1 alone, an A of the full −0.010 would not be scale-like; D2's x1 is consistent with a scale-like A within that bound."). The journal does not repeat the sentence.

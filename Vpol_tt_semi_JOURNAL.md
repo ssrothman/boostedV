@@ -1835,3 +1835,16 @@ below). Results in `vpolgen/scratch_claude/wp4b/r2/res4`–`res7` (`wp4Results.p
     It replaces the round-4 response.
   - `submit_shower.py --no-shower-file` now creates its success marker only after every upload has succeeded (it
     did before the upload; D2 not affected, 495/495 tars on EOS).
+- **Update 2026-12-17 (after the commit a828683).**
+  - The verdict of `planning/shower_production/step1_read.md` now carries the D2 outcome.
+  - D1's FSR conversion is measured on the nominal set: Re D −0.0219 ± 0.0020 for `fsrdefhi` (μ_R × ½) and
+    +0.0151 ± 0.0010 for `fsrdeflo`. The prediction, written first, was −0.003 to −0.022 from the selection
+    dependence, most likely near the `window` end.
+  - The read is `pairBenchmark` with the wide-cone loader on B₀ = the nominal set, all chunks
+    (`vpolgen/scratch_claude/d2/fsr/`).
+  - Known answers in the same job:
+    - `window` reproduces `shifts_fsr.json` exactly;
+    - B₀ has the nominal set's 837 223 jets, and its t1P1 Re D shift is step 1's −0.0102790876;
+    - the weight replaced by 1 gives 0 and fails.
+  - D1's bound on a scale-like A is therefore 0.0028–0.0039 in Re D, a third of −0.010.
+  - Cost 0.57 CPU-h.

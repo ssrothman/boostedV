@@ -8,7 +8,7 @@ Design check: `reviews/20261215-step1-read-design.md` (round 1: 2 major, 6 minor
 The card (section 1) is as reviewed; results and conclusions are in sections 2 and 3.
 
 ## Verdict
-Results 2026-12-16, revised after the substance review `reviews/20261216-step1-read-results.md`.
+Results 2026-12-16, revised after the substance review `reviews/20261216-step1-read-results.md`; D2 added 2026-12-17.
 - **Predictions met: every named prediction but one.**
   - P2 − P0 (recoil to b), nominal set: +0.0113 ± 0.0037 against +0.016 ± 0.004 (−0.9σ); every set agrees with its
     WP3a value (largest |pull| 1.5).
@@ -39,7 +39,8 @@ Results 2026-12-16, revised after the substance review `reviews/20261216-step1-r
   hadronisation and recoil map (2.5).
 - **Surprises, open.**
   - P1 − P0, Re D, nominal set: −0.0103 ± 0.0033 (−3.1σ; −2.2 to −3.2σ in every Re D set). P0 alone runs the
-    weight block (with ×10 oversampling), P1–P8 do not; the data do not say which sample is off.
+    weight block (with ×10 oversampling), P1–P8 do not; step 1 alone does not say which sample is off (D2, below:
+    neither alone).
   - P1 − P0, E2C n = 2 charged ρ₀₀: +3.2σ (n = 2 all +2.8σ); not candidates.
   - The null passes its rule (`pullControl` largest pull p 0.04). Its rms of 1.37 is driven by the Re D cluster
     (1.10 without it).
@@ -47,14 +48,28 @@ Results 2026-12-16, revised after the substance review `reviews/20261216-step1-r
   - No FSR cap is reported in either card.
   - The ISR cap rate differs: 345 against 386 per 1000 events, 13σ.
   - No paired emission observable of the W or b shower moves beyond 3σ. The bound is 0.13–0.18 of an FSR μ_R × ½
-    shift, [I] about 0.003–0.004 in Re D with the tier-1 FSR response on the wide-cone `window` selection, which is
-    strongly selection-dependent (§3, D1 result; edited 2026-12-17 under the round-5-MC rule, replacing a conversion
-    with the frozen Vpol study's response).
+    shift, [I] about 0.003–0.004 in Re D with t1P0's FSR response measured on the nominal set, −0.0219 ± 0.0020 (§3,
+    D1 result; edited 2026-12-17 under the round-5-MC rule, replacing a conversion with the frozen Vpol study's
+    response).
   - W_n +2.1σ and b_n −1.9σ are 2σ surprises, in opposite directions.
 
   A is not excluded.
-- **Decision for the user (§3).** D2: replication of both configurations at 4M (188 CPU-h, 74 GB EOS), each of A, B
-  and C resolved at 3σ; or at half size (about 100 CPU-h, 2.1σ).
+- **D2, the replication at half size (run, §4; review `reviews/20261217-d2-half-results.md`, closed).** P0′ and P1′
+  were reshowered with new seeds on chunks 500–994 (1 989 463 events each). On that half, d_h = P1 − P0 =
+  −0.0145 ± 0.0044, and:
+  - x1 = P1′ − P0′ = −0.0036 ± 0.0047;
+  - x2 = P1′ − P1 = +0.0056 ± 0.0046;
+  - x3 = P0′ − P0 = −0.0053 ± 0.0044.
+
+  Outcome:
+  - **A against Δ = 0 is open:** Δχ² −1.4, |Δ| ≲ 0.013 at 2σ.
+  - **Given Δ = 0, the old samples' deviation is split:** the split is favoured over P1 alone (B) by 73 and over P0
+    alone (C) by 105. So the −3.1σ is not one sample's fluctuation.
+  - This holds for σ scales up to 1.4; the nominal Re D σ is calibrated to ≲ 1.3.
+  - **Open surprise:** the nulls of the new samples fail (rms 1.5–1.7, largest pulls 3.65σ and 4.1σ) while the
+    nominal set's per-chunk calibration passes.
+  - Three candidate tests wait for the user's decision: chance, σ in the non-nominal sets, and node dependence.
+  - Cost: about 111 h of batch, about 10% over the approved 100 CPU-h; 29.1 GB on EOS.
 - **Step 2.** 12M per sample gives σ(ρ₀₀) 0.0021–0.0022 for the candidate sets if the quoted σ is right, 0.0024 if
   it is 10% low. The nominal and its variations should be in one configuration.
 
@@ -624,9 +639,8 @@ herwigDipole` (3.5M events, local, same code; `S/results/tmpl/`):
     `S/results/pb/vsP1.txt`) is the alternative reference.
   - **D1 (§3) bounds A but does not settle it.** No paired emission observable of the W or b shower moves beyond
     3σ; the bound is 0.13–0.18 of an FSR × ½ shift, which is [I] about 0.003–0.004 in Re D with the tier-1 FSR
-    response of t1P0's own weights on the wide-cone `window` selection, a strongly selection-dependent response (§3,
-    D1 result; edited 2026-12-17 under the round-5-MC rule, replacing a conversion with the frozen Vpol study's
-    response). The ISR cap rate does differ. W_n (+2.1σ) and b_n (−1.9σ) are 2σ surprises in opposite
+    response of t1P0's own weights measured on the nominal set, −0.0219 ± 0.0020 (§3, D1 result; edited 2026-12-17
+    under the round-5-MC rule, replacing a conversion with the frozen Vpol study's response). The ISR cap rate does differ. W_n (+2.1σ) and b_n (−1.9σ) are 2σ surprises in opposite
     directions. The resolving test (D2) is still the user's decision.
 - **The σ calibration.** `pullControl`'s rms of 1.37 is driven by the Re D cluster. Recomputed with `nullOfPulls`
   (the review's `pullsplit.py`): 1.10 without the Re D pulls (78 pulls, band 0.56–1.54) and 0.97 without Re D and
@@ -784,12 +798,29 @@ events N per sample (nominal and variation the same size, paired) for σ = 0.002
       - Re D moves by −0.0217 ± 0.0020 for `fsrdefhi` (μ_R × ½);
       - Re D moves by +0.0152 ± 0.0010 for `fsrdeflo` (μ_R × 2).
 
-      [I] A scale-like change would therefore move Re D by at most about 0.13–0.18 × 0.0217 ≈ 0.003–0.004, a third
-      of the −0.010. That assumes a scale-like change, and the `window` response for the nominal set. The response
-      depends strongly on the selection: the same file has −0.0029 ± 0.0018 for `fsrdefhi` on `window or AK4<1.2`,
-      with 20% more jets (1 014 094), a factor of 7 smaller. Most of the response therefore comes from jets near the
-      selection edge, and the conversion to the nominal set could be off by a large factor. Measuring `fsrdefhi` on
-      the nominal set itself (`pairBenchmark --weights` with a loader that provides `ps_<name>`) would settle it.
+      The response depends strongly on the selection. The same file has −0.0029 ± 0.0018 for `fsrdefhi` on `window
+      or AK4<1.2`: 20% more jets (1 014 094), a factor of 7 smaller. Most of the response therefore comes from jets
+      near the selection edge.
+
+      **Measured on the nominal set (2026-12-17, after D2).**
+      - *Prediction, written before the run* (`S2/fsr/prediction.txt`; S2 = `vpolgen/scratch_claude/d2`). Between
+        −0.003 and −0.022, the range of the selections in `shifts_fsr.json`. [I] Most likely near the `window` end,
+        because the nominal set keeps the soft-drop mass-window edge.
+      - *Read.* `S2/fsr/fsrnominal.py`, a wrapper of `pairBenchmark.main` with the wide-cone loader
+        (`widecone.load`, which provides `ps_<name>`). Its selection is B₀ = `widecone.inJet` (genSelection &
+        baseSelection) with the E3d estimators, hp_pT 200–450 GeV, all 995 chunks, 100 replicas with seed 23.
+      - *Known answers in the same run* (`S2/fsr/check.txt`):
+        - `window` reproduces `shifts_fsr.json` exactly (Re D −0.0217066562 and +0.0152162902, difference 0);
+        - B₀ is the nominal set: 837 223 jets, as in step 1, and its t1P1 shift reproduces step 1's nominal P1 − P0
+          Re D, −0.0102790876, to every digit;
+        - a planted defect, the weight replaced by 1 (`dropped`), gives 0, 10.8σ from the known answer, so it fails.
+      - *Result* (`S2/fsr/out/fsrB0.json`; job `S2/condor/d2fsr/`, 0.57 CPU-h). On the nominal set, Re D moves by
+        **−0.0219 ± 0.0020** for `fsrdefhi` and +0.0151 ± 0.0010 for `fsrdeflo`; ρ₀₀ moves by −0.0627 ± 0.0028 and
+        +0.0409 ± 0.0012. This is inside the predicted range, at its `window` end.
+
+      [I] A scale-like change would therefore move Re D by at most 0.13–0.18 × 0.0219 = 0.0028–0.0039, a third of
+      the −0.010. That assumes a scale-like change. The conversion is now measured on the nominal set and no longer
+      depends on a choice of selection.
     - A change at fixed multiplicity and energy flow (in angle only), or in the ISR, is not bounded as tightly: ISR
       to about 0.45 of a × ½ shift. The ISR capping does differ between the cards, as the counts above show.
     - So D1 does not exclude A. It finds no FSR cap and no shift in the W or b shower beyond about 0.18 of a scale
@@ -915,8 +946,8 @@ The x2 and x3 columns give the expectations given d_h (the split taken at its me
   all of its pull. It is not 0.
 - [I] Δ = d is the selected value. Re D was the largest pull among about 90 in 2.6, so the true Δ under A is likely
   smaller in size (the winner's curse). D1 bounds a scale-like effect at 0.13–0.18 of an FSR × ½ shift, [I] about
-  0.003–0.004 in Re D with t1P0's own FSR weights on a selection close to the nominal one, a strongly
-  selection-dependent conversion (§3, D1 result, edited 2026-12-17 under the round-5-MC rule).
+  0.003–0.004 in Re D with t1P0's own FSR weights (§3, D1 result, edited 2026-12-17 under the round-5-MC rule;
+  measured on the nominal set after D2: −0.0219 ± 0.0020).
 
 **Decision rule** (fixed before the production; likelihood ratio 7.4 = Δχ² 4, "strongly" at Δχ² 9):
 - *Q1.* Δχ²₁ = [x1² − (x1 − d)²]/σ_x². A is favoured over Δ = 0 if Δχ²₁ ≥ 4 (x1 ≤ −0.0094), and Δ = 0 over A if
@@ -1151,8 +1182,8 @@ the replica differences:
       same cards (P0″, P1″; about 110 CPU-h at half size, as D2). Under chance those deviations do not return in P0″ − P0′
       and P1″ − P1′.
     - *σ underestimated in the non-nominal sets.* `nullByChunk`'s per-group null on those sets (it needs a set
-      option, a small library change; [I] about 1 CPU-h, from the 0.2 of the nominal set). A per-group rms near the failing 1.5–1.7 would confirm it;
-      rms near 1 together with the shared shift excludes it.
+      option, a small library change; [I] about 1 CPU-h, from the 0.2 of the nominal set). A per-group rms near
+      the failing 1.5–1.7 would confirm it; rms near 1 together with the shared shift excludes it.
     - *Generator output that depends on the node.* 9 crashes in 990 jobs did not repeat with the same seed, against 0
       in t1P0's 995 jobs with the same binaries. Node independence was checked bit by bit on one chunk only (518).
       The test: rerun about 10 chunks of P1′ with their production seeds on other nodes, including chunks first
@@ -1166,6 +1197,14 @@ the replica differences:
 
   So Q2 prefers the split for σ scales up to 1.4, which covers the calibrated range. At the scale the failing nulls
   would imply (1.5–1.7), Q2 would be open. Q1 stays open at any scale ≥ 1.
+- **D1's FSR conversion, measured on the nominal set after D2 (§3, D1 result).**
+  - Prediction: between −0.003 and −0.022, from the selection dependence. Result: Re D −0.0219 ± 0.0020 for
+    `fsrdefhi`.
+  - Three known answers pass in the same run (`window` reproduced exactly, the nominal set's jets and its P1 − P0
+    reproduced to every digit), and the planted defect fails.
+  - So D1's bound on a scale-like A is 0.0028–0.0039 in Re D, a third of the −0.010. [I] From D1 alone, an A of the
+    full −0.010 would not be scale-like; D2's x1 is consistent with a scale-like A within that bound.
+  - Cost 0.57 CPU-h on condor, outside the D2 budget, with the lead's approval of up to 1 CPU-h.
 - **Cost.**
   - Batch about 111 h, at the card's estimate of 110 and about 10% above the approved budget of about 100 CPU-h:
     - production 104.7 h, from the `TIMING` lines of the 990 completed jobs (wall time; single-core jobs):
