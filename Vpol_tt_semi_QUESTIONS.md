@@ -36,11 +36,6 @@ git history (the long form up to bacb12b and wp4b's working-tree entries of 2026
    either a witness on the accepted region (a fiducial claim) or no entanglement statement. User 2026-12-17: "No
    decision yet". *Lead*: no recommendation before WP4 delivers the power per bin (first result: no power in any
    laboratory-frame bin, where the truth state is not detected). *Meanwhile*: WP4 and WP5 keep both routes open.
-15. **Control (a) of the witness test, fresh draws on parts 4–7** (`planning/r5_migrate.md`; review
-   `reviews/20261217-r5-migrate-results.md` item 3). The original χ² 26.2/12 sits in parts 4–7 (24.0/12); fresh draws
-   on parts 0–3 give 12.1/12, so only parts 4–7 test whether the excess re-randomises. Cost about 1.8 CPU-h, about 0.8
-   beyond r5-migrate's 10 CPU-h (9.0 used). *Lead*: recommended. *Meanwhile*: control (a) is reported as an open
-   overdispersion.
 16. **An independent resolved sample for the SMEFT C_tW tension** (review item 9). On t1rP0 the charge mean of the
    C_tW slope is +3.2σ and of its Im even part −2.8σ from the event-mass prediction; the b mass is excluded as cause.
    The other resolved tier-1 samples shower the same LHE events, so a fluctuation and a bias cannot be told apart
@@ -50,11 +45,6 @@ git history (the long form up to bacb12b and wp4b's working-tree entries of 2026
    about 200 CPU-h [I: needs a pilot chunk]; storage 26 GB with LHE files, about 8 GB records only. *Lead*: not now —
    the cost is of the order of a tier-1 production for a tension in a parameter the analysis does not measure;
    revisit if the SMEFT interpretation becomes a deliverable. *Meanwhile*: an open surprise in sec_bsm.
-17. **Tests of the D2 null-validation surprise** (`planning/shower_production/step1_read.md` §4.3). The nulls of the
-   new D2 samples fail by a small shift shared by all 50 chunk groups. Candidate tests: σ of the non-nominal sets per
-   chunk (about 1 CPU-h, a small library change); about 10 P1′ chunks rerun with their seeds and compared bit by bit
-   (about 0.5 CPU-h); a further reseed (about 110 CPU-h). D2 used about 111 CPU-h of an approved ~100. *Lead*: the
-   two cheap tests, not the reseed. *Meanwhile*: open surprise.
 18. **QCD multijet MC beyond the pilot** (`planning/wp4.md` E4, E5 step 3). Options: none (transfer-factor uncertainty
    only); 11 times the pilot without constituents (about 40 CPU-h, 1 GB; yields, no QCD estimator mean); 11 times with
    constituents (about 55 CPU-h, 3 GB; the mean to 13–26% of its spread). The requirements are known only to a factor
@@ -175,6 +165,11 @@ Who decided: *user* (quoted where the words are the authority) or *lead* (revers
   unskimmed TTtoLNu2Q NANO on 20 MiniAOD files and the 21 QCD samples, submitted from the main checkout (merged,
   6ab378d).
 - The resolved sample size is held until the pilot results of the resolved study (user, 12-17).
+- Control (a) of the witness test (question 15, user 12-18: "go ahead"): fresh draws on parts 4–7, about 1.8 CPU-h,
+  taking r5-migrate to about 10.8 of its 10 CPU-h; parts 0–3 (1.9 CPU-h) ran within the budget.
+- D2 null-validation surprise (question 17, user 12-18: "go ahead"): the two cheap tests, σ of the non-nominal sets
+  per chunk and about 10 P1′ chunks rerun bit by bit, together about 1.5 CPU-h; not the further reseed (about 110
+  CPU-h). D2 used about 111 CPU-h of the approved ~100, and D1's FSR conversion 0.57 CPU-h beyond it (lead).
 - AN results live on NFS (`anResults.RESULTS`); note jobs run with `submit_an.py --no-publish` (lead, 12-15). The EOS
   copies in `/store/user/srothman/vpolresults` hold mass-join results and are kept (user, 12-17: no preference).
 - Nothing is deleted now (user, 12-17). Kept until the user decides: the MadSpin archives `TTsemi_incl_ms0..3`, the
@@ -211,4 +206,5 @@ Who decided: *user* (quoted where the words are the authority) or *lead* (revers
 
 ## Closed question numbers
 1–3, 5–7 and 10: closed in rounds 2–4 (journal; git history). 12: dropped with the round-4 sections (b139cae). 8: QCD
-multijet, 11: FSR without the window, 13: nominal recoil, all three above.
+multijet, 11: FSR without the window, 13: nominal recoil, all three above. 15 and 17: control (a) parts 4–7 and
+the D2 tests, under *Batch* (12-18).
