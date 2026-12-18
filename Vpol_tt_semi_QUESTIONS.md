@@ -44,8 +44,12 @@ git history (the long form up to bacb12b and wp4b's working-tree entries of 2026
 16. **An independent resolved sample for the SMEFT C_tW tension** (review item 9). On t1rP0 the charge mean of the
    C_tW slope is +3.2σ and of its Im even part −2.8σ from the event-mass prediction; the b mass is excluded as cause.
    The other resolved tier-1 samples shower the same LHE events, so a fluctuation and a bias cannot be told apart
-   without a new LHE sample with the EFT reweighting. Cost: to be sized by r5-migrate. *Lead*: no recommendation
-   before the cost. *Meanwhile*: an open surprise in sec_bsm.
+   without a new LHE sample with the EFT reweighting. Size (r5-migrate, review item 9): 8–11M events give a 95% chance
+   of seeing the observed offsets at 3σ if they are real (a t1rP0-sized 4M sample: about 50%); LHE only, no shower.
+   Cost with the production reweight card 490–1 190 CPU-h; a card with only the C_tW hypotheses might bring 8M to
+   about 200 CPU-h [I: needs a pilot chunk]; storage 26 GB with LHE files, about 8 GB records only. *Lead*: not now —
+   the cost is of the order of a tier-1 production for a tension in a parameter the analysis does not measure;
+   revisit if the SMEFT interpretation becomes a deliverable. *Meanwhile*: an open surprise in sec_bsm.
 17. **Tests of the D2 null-validation surprise** (`planning/shower_production/step1_read.md` §4.3). The nulls of the
    new D2 samples fail by a small shift shared by all 50 chunk groups. Candidate tests: σ of the non-nominal sets per
    chunk (about 1 CPU-h, a small library change); about 10 P1′ chunks rerun with their seeds and compared bit by bit
